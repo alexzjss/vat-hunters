@@ -56,6 +56,7 @@ func _ready() -> void:
 			_box(offset + Vector3(x, 0.01, 0.48), Vector3(0.025, 0.63, 0.02), TRIM)
 
 	_car()
+	_entrance_sign()
 	_power_line()
 	_box(GRAVE + Vector3(0, -0.29, -1.25), Vector3(0.92, 0.22, 0.55), STONE, true, "granite")
 	var headstone := _box(GRAVE + Vector3(0, 0.12, -1.25), Vector3(0.63, 0.83, 0.24), STONE, true, "granite")
@@ -570,6 +571,27 @@ func _power_line() -> void:
 			var point := near.lerp(far, t) + Vector3(x, 6.77 - 1.05 * sin(t * PI), 0)
 			_timber(last, point, 0.015, 1.0, METAL)
 			last = point
+
+
+func _entrance_sign() -> void:
+	var at := grounded(Vector3(3.45, 0, 16.45))
+	for x in [-0.68, 0.68]:
+		var base := grounded(Vector3(at.x + x, -0.04, at.z))
+		_box(base + Vector3.UP * 0.77, Vector3(0.16, 1.54, 0.17), TRIM, true, "wood")
+	for i in range(3):
+		var plank := _box(at + Vector3(0.015 * i, 0.94 + i * 0.17, 0.10),
+			Vector3(1.72 - 0.044 * i, 0.16, 0.10), Color("#8d7867"), true, "wood")
+		plank.rotation_degrees.z = -1.8 + i * 1.35
+		for x in [-0.69, 0.69]:
+			_cylinder(at + Vector3(x, 0.94 + i * 0.17, 0.153), 0.020, 0.020, 0.018, METAL, 6).rotation.x = PI / 2.0
+	var lettering := Label3D.new()
+	lettering.text = "PROPRIEDADE PRIVADA"
+	lettering.font_size = 48
+	lettering.pixel_size = 0.00158
+	lettering.outline_size = 0
+	lettering.modulate = Color("#b9ad91")
+	lettering.position = at + Vector3(0.025, 1.10, 0.155)
+	add_child(lettering)
 
 
 func _grave_markers() -> void:

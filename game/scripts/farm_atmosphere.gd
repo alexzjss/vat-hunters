@@ -24,12 +24,12 @@ func build(panorama: Texture2D) -> void:
 	atmosphere.adjustment_enabled = true
 	atmosphere.adjustment_saturation = 0.73
 	atmosphere.fog_enabled = true
-	atmosphere.fog_light_color = Color("#3c4b56")
-	atmosphere.fog_density = 0.0095
-	atmosphere.fog_aerial_perspective = 0.35
+	atmosphere.fog_light_color = Color("#505e66")
+	atmosphere.fog_density = 0.0105
+	atmosphere.fog_aerial_perspective = 0.48
 	atmosphere.fog_height = 0.8
 	atmosphere.fog_height_density = 0.13
-	atmosphere.fog_sky_affect = 0.55
+	atmosphere.fog_sky_affect = 0.73
 	if RenderingServer.get_current_rendering_method() == "forward_plus":
 		atmosphere.volumetric_fog_enabled = true
 		atmosphere.volumetric_fog_density = 0.011

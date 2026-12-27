@@ -47,6 +47,7 @@ func _ready() -> void:
 	lamp = SpotLight3D.new()
 	lamp.light_color = Color("#ffd6a2")
 	lamp.light_energy = 4.5
+	lamp.light_cull_mask = 1
 	lamp.light_volumetric_fog_energy = 2.1
 	lamp.spot_range = 27
 	lamp.spot_angle = 23
@@ -94,6 +95,7 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= 17.0 * delta
 	move_and_slide()
+	equipment_view.feed_motion(Vector2(velocity.x, velocity.z).length() / SPEED if is_on_floor() else 0.0)
 	_update_steps()
 
 
@@ -177,6 +179,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not is_local or downed or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	if event is InputEventMouseMotion:
+		equipment_view.feed_motion(equipment_view.pace, event.screen_relative)
 		rotate_y(-event.relative.x * 0.0025)
 		head.rotation.x = clampf(head.rotation.x - event.relative.y * 0.0025, -1.42, 1.42)
 

@@ -210,17 +210,31 @@ func _verify_equipment(pilot: Pilot) -> bool:
 		return false
 	for slot in range(1, 6):
 		local_view.select_slot(slot)
+		if local_view.transition != null and local_view.transition.is_running():
+			local_view.transition.custom_step(0.25)
 		for i in range(local_view.items.size()):
 			if local_view.items[i].visible != (i == slot - 1):
 				_fail("O equipamento visível não acompanha o slot.")
 				return false
+		var arm := local_view.items[slot - 1].get_node_or_null("RightArm") as Skeleton3D
+		if arm == null or arm.find_bone("hand") < 0:
+			_fail("O equipamento não está acompanhado pelo rig da mão.")
+			return false
+	local_view.select_slot(0)
+	if local_view.selected != 5 or not local_view.items[4].visible:
+		_fail("Um slot inválido alterou o equipamento.")
+		return false
 	for slot in [2, 3]:
 		local_view.select_slot(slot)
 		pilot.local_hunter.play_attack(slot)
 		if local_view.motion == null or not local_view.motion.is_running():
 			_fail("O equipamento não iniciou a animação de ataque.")
 			return false
+		if local_view.muzzle_flash.visible != (slot == 2):
+			_fail("O clarão não acompanha o disparo de sal.")
+			return false
 	local_view.select_slot(1)
+	local_view.transition.custom_step(0.25)
 	local_view.set_emf(3)
 	for i in range(5):
 		if local_view.leds[i].emission_enabled != (i < 3):
