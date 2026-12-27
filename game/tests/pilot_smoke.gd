@@ -54,6 +54,8 @@ func _run() -> void:
 		return
 	if not _verify_assets(pilot):
 		return
+	if not _verify_prop_collisions(pilot):
+		return
 	if not _verify_equipment(pilot):
 		return
 	if hosting:
@@ -113,6 +115,46 @@ func _verify_assets(pilot: Pilot) -> bool:
 		_fail("Os modelos GLB da fazenda não foram carregados.")
 		return false
 	print("TERRAIN PASS: instanced grass and five GLB assets")
+	return true
+
+
+func _verify_prop_collisions(pilot: Pilot) -> bool:
+	var world := pilot.get_world_3d().direct_space_state
+	var query := PhysicsPointQueryParameters3D.new()
+	query.collision_mask = pilot.local_hunter.collision_mask
+	var counts := {"pine_sapling_small": 0, "wooden_crate_02": 0}
+	for prop in pilot.farm.get_node("TerrainDetail").get_children():
+		if not prop.has_meta("asset"):
+			continue
+		var asset: String = prop.get_meta("asset")
+		var bodies := prop.find_children("*", "StaticBody3D", false, false)
+		if not counts.has(asset):
+			if not bodies.is_empty():
+				_fail("A decoração pequena não deve bloquear os caçadores.")
+				return false
+			continue
+		if bodies.size() != 1:
+			_fail("O objeto sólido não tem um corpo estático: " + asset)
+			return false
+		var body := bodies[0] as StaticBody3D
+		query.position = body.global_position
+		var found := false
+		for hit in world.intersect_point(query):
+			if hit.collider == body:
+				found = true
+		if not found:
+			_fail("A colisão do objeto não está ativa: " + asset)
+			return false
+		counts[asset] += 1
+	if counts["pine_sapling_small"] != 6 or counts["wooden_crate_02"] != 2:
+		_fail("Nem todos os pinheiros e caixotes têm colisão.")
+		return false
+	for at: Vector3 in [Vector3(3.3, 1, 10.9), Vector3(16.8, 1, -0.9)]:
+		query.position = pilot.farm.to_global(at)
+		if world.intersect_point(query).is_empty():
+			_fail("O poste de energia não tem colisão ativa.")
+			return false
+	print("COLLISION PASS: six pine trunks, two crates and two utility poles")
 	return true
 
 

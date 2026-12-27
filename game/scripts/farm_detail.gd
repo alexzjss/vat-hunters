@@ -127,13 +127,35 @@ func _place(asset_name: String, at: Vector3, size: float, height_axis: int) -> v
 	pivot.set_meta("asset", asset_name)
 	pivot.position = at
 	pivot.rotation.y = rng.randf() * TAU
-	pivot.scale = Vector3.ONE * size / dimension
 	add_child(pivot)
+	var model_scale := size / dimension
 	var instance := prototype.duplicate() as Node3D
 	var model_base := bounds.get_center()
 	model_base.y = bounds.position.y
 	instance.position -= model_base
-	pivot.add_child(instance)
+	var visual := Node3D.new()
+	visual.scale = Vector3.ONE * model_scale
+	pivot.add_child(visual)
+	visual.add_child(instance)
+	match asset_name:
+		"pine_sapling_small":
+			var trunk := CylinderShape3D.new()
+			trunk.radius = size * 0.025
+			trunk.height = minf(size, 2.4)
+			_add_collider(pivot, trunk, trunk.height)
+		"wooden_crate_02":
+			var crate := BoxShape3D.new()
+			crate.size = bounds.size * model_scale
+			_add_collider(pivot, crate, crate.size.y)
+
+
+func _add_collider(parent: Node3D, shape: Shape3D, height: float) -> void:
+	var body := StaticBody3D.new()
+	body.position.y = height * 0.5
+	parent.add_child(body)
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	body.add_child(collider)
 
 
 func _load_model(asset_name: String) -> Array:

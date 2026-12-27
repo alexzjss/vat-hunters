@@ -434,7 +434,10 @@ func _power_line() -> void:
 	var near := Vector3(3.3, 0, 10.9)
 	var far := Vector3(16.8, 0, -0.9)
 	for at: Vector3 in [near, far]:
-		_timber(at, at + Vector3.UP * 6.8, 0.17, 0.68, TRIM, "wood")
+		var height := 6.8
+		var radius := 0.17
+		_timber(at, at + Vector3.UP * height, radius, 0.68, TRIM, "wood")
+		_collision(self, at + Vector3.UP * (height * 0.5), Vector3(radius * 2.0, height, radius * 2.0))
 		_box(at + Vector3.UP * 6.56, Vector3(1.34, 0.15, 0.15), WOOD, false, "wood")
 		for x in [-0.49, 0.49]:
 			_cylinder(at + Vector3(x, 6.7, 0), 0.052, 0.07, 0.15, STONE, 8)
