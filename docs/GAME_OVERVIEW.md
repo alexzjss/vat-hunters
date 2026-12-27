@@ -70,7 +70,7 @@ preenchimento constante.
 | Controle | Ação |
 | --- | --- |
 | `W A S D` / mouse | Andar / olhar e mirar |
-| `6` / `F` | Empunhar a lanterna (item inicial); `F` com ela em mãos apaga/acende |
+| `6` / `F` | Equipar a lanterna; `F` também liga ou desliga quando equipada |
 | `1` | Equipar leitor EMF e termômetro |
 | `2` + clique esquerdo | Equipar e disparar a espingarda de sal |
 | `3` + clique esquerdo | Equipar e golpear com a barra de ferro |
@@ -81,11 +81,11 @@ preenchimento constante.
 | `Tab` / `J` | Mostrar ou ocultar o diário |
 | `Esc` | Abrir/recolher o menu e liberar/recapturar o mouse; não pausa a sessão |
 
-A tela exibe PV próprios e do parceiro, slot/equipamento atual, cartuchos, sal,
-gasolina, mira central, ação contextual e avisos temporários. EMF (1–5) e
-temperatura só aparecem no HUD com o leitor equipado, em linhas separadas
-(**PISTA** e **AMEAÇA**); no aparelho, os LEDs verdes mostram o EMF e os azuis, o frio. A lanterna é o slot 6: só um item fica em mãos por vez. O painel
-de diário mostra as evidências e as instruções de sepultura conforme o progresso.
+A tela exibe os atalhos de equipamento, mira central, ação contextual e avisos
+temporários. Uma vinheta vermelha indica dano; quando o parceiro cai, um
+indicador aponta sua direção. No leitor, os LEDs verdes mostram o EMF e os azuis,
+o frio. A lanterna ocupa o slot 6 e apaga ao trocar de equipamento. O diário
+mostra as evidências e as instruções de sepultura conforme o progresso.
 
 | Equipamento | Papel no caso |
 | --- | --- |

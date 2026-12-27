@@ -2,13 +2,18 @@ extends Node3D
 
 const MODEL_DIR := "res://assets/models/equipment/"
 const HeroModel := preload("res://scripts/hero_model.gd")
+const FLASHLIGHT_SLOT := 6
+const ITEM_ASSETS := ["emf_reader", "winchester_1200", "iron_bar", "ritual_salt", "gas_can", "flashlight"]
+const SHOTGUN_FALLBACK := "salt_shotgun"
+const LIGHTER_ASSET := "lighter"
 const LIGHTER_AT := Vector3(-0.064, -0.069, 0.068)
 const ITEM_AT := Vector3(0.21, -0.17, -0.46)
+const FLASHLIGHT_AT := Vector3(-0.22, -0.17, -0.49)
 const LED_ON := Color("#8ffa80")
 const LED_OFF := Color("#263b28")
 const COLD_ON := Color("#7fc8ff")
 const COLD_OFF := Color("#233241")
-const FLASHLIGHT_AT := Vector3(-0.22, -0.17, -0.49)
+const AMBIENT_CELSIUS := 13
 const LOWERED := Vector3(0.015, -0.27, 0.065)
 const SHOTGUN_MUZZLE := Vector3(0, 0.027, -0.465)
 const FINGER_BONES := [
@@ -54,8 +59,9 @@ const RIGHT_GRIPS := [EMF_GRIP, SHOTGUN_GRIP, IRON_GRIP, SALT_GRIP, GAS_GRIP]
 var items: Array[Node3D] = []
 var leds: Array[StandardMaterial3D] = []
 var cold_leds: Array[StandardMaterial3D] = []
+var temperature_display: Label3D
 var flashlight_lens: StandardMaterial3D
-var selected := 6
+var selected := 1
 var em_level := 0
 var cold_level := 0
 var motion: Tween
@@ -80,16 +86,16 @@ func _ready() -> void:
 	muzzle_flash = _flame(shotgun, SHOTGUN_MUZZLE, 0.090)
 	muzzle_flash.rotation.x = -PI / 2.0
 	muzzle_flash.hide()
-	_mount_model(_item("BarraDeFerro"), "iron_bar")
-	_mount_model(_item("Sal"), "ritual_salt")
+	_mount_model(_item("BarraDeFerro"), ITEM_ASSETS[2])
+	_mount_model(_item("Sal"), ITEM_ASSETS[3])
 	var fuel := _item("GasolinaIsqueiro")
-	_mount_model(fuel, "gas_can")
-	_mount_model(fuel, "lighter", LIGHTER_AT)
+	_mount_model(fuel, ITEM_ASSETS[4])
+	_mount_model(fuel, LIGHTER_ASSET, LIGHTER_AT)
 	_mount_arm(fuel, left_arm, &"LeftArm", LIGHTER_GRIP)
 	fuel_flame = _flame(fuel, LIGHTER_AT + Vector3(0.003, 0.054, 0), 0.044)
-	_build_flashlight(_item("Lanterna"), left_arm)
 	for i in range(RIGHT_GRIPS.size()):
 		_mount_arm(items[i], right_arm, &"RightArm", RIGHT_GRIPS[i])
+	_build_flashlight(_item("Lanterna"), left_arm)
 	right_arm.free()
 	left_arm.free()
 	var fill := OmniLight3D.new()
@@ -99,10 +105,10 @@ func _ready() -> void:
 	fill.omni_range = 0.95
 	fill.light_cull_mask = 2
 	add_child(fill)
-	_show_slot(selected)
+	_show_slot(1)
 	set_emf(1)
-	set_cold(1)
-	set_flashlight(true)
+	set_cold(1, AMBIENT_CELSIUS)
+	set_flashlight(false)
 
 
 func select_slot(slot: int) -> void:
@@ -112,10 +118,10 @@ func select_slot(slot: int) -> void:
 	_cancel_motion()
 	transition = create_tween().set_trans(Tween.TRANS_QUAD)
 	var old := items[shown - 1]
-	transition.tween_property(old, "position", ITEM_AT + LOWERED, 0.085)
+	transition.tween_property(old, "position", _slot_position(shown) + LOWERED, 0.085)
 	transition.parallel().tween_property(old, "rotation:x", -0.30, 0.085)
 	transition.tween_callback(_raise_slot.bind(slot))
-	transition.tween_property(items[slot - 1], "position", ITEM_AT, 0.145).set_ease(Tween.EASE_OUT)
+	transition.tween_property(items[slot - 1], "position", _slot_position(slot), 0.145).set_ease(Tween.EASE_OUT)
 	transition.parallel().tween_property(items[slot - 1], "rotation:x", 0.0, 0.145)
 
 
@@ -136,10 +142,14 @@ func _raise_slot(slot: int) -> void:
 func _show_slot(slot: int) -> void:
 	for i in range(items.size()):
 		var item := items[i]
-		item.position = ITEM_AT
+		item.position = _slot_position(i + 1)
 		item.rotation = Vector3(0, 0.26 if i == 1 else 0.0, 0)
 		item.visible = i == slot - 1
 	shown = slot
+
+
+func _slot_position(slot: int) -> Vector3:
+	return FLASHLIGHT_AT if slot == FLASHLIGHT_SLOT else ITEM_AT
 
 
 func feed_motion(speed_ratio: float, mouse_motion := Vector2.ZERO) -> void:
@@ -174,7 +184,8 @@ func set_emf(level: int) -> void:
 		leds[i].emission_enabled = i < level
 
 
-func set_cold(level: int) -> void:
+func set_cold(level: int, celsius: int) -> void:
+	temperature_display.text = "%d °C" % celsius
 	level = clampi(level, 0, 5)
 	if level == cold_level:
 		return
@@ -208,18 +219,14 @@ func attack(slot: int) -> void:
 		motion.tween_property(item, "rotation", Vector3.ZERO, 0.22).set_trans(Tween.TRANS_QUAD)
 
 
-func _build_flashlight(item: Node3D, left_arm: Node3D) -> void:
-	var flashlight := Node3D.new()
-	flashlight.position = FLASHLIGHT_AT - ITEM_AT
-	flashlight.rotation.y = -0.18
-	item.add_child(flashlight)
-	var model := _mount_model(flashlight, "flashlight")
+func _build_flashlight(flashlight: Node3D, left_arm: Node3D) -> void:
+	var model := _mount_model(flashlight, ITEM_ASSETS[FLASHLIGHT_SLOT - 1])
 	flashlight_lens = _emissive_material(model, &"Lens", Color("#ffd194"))
 	_mount_arm(flashlight, left_arm, &"LeftArm", FLASHLIGHT_GRIP)
 
 
 func _build_emf(item: Node3D) -> void:
-	var model := _mount_model(item, "emf_reader")
+	var model := _mount_model(item, ITEM_ASSETS[0])
 	for i in range(5):
 		var led := _emissive_material(model, "Led%d" % i, LED_ON)
 		led.albedo_color = LED_OFF
@@ -232,10 +239,18 @@ func _build_emf(item: Node3D) -> void:
 	label.font_size = 52
 	label.pixel_size = 0.00019
 	label.outline_size = 0
-	label.modulate = Color("#1b291f")
-	label.position = Vector3(0, 0.006, 0.039)
+	label.modulate = Color("#d5e8f5")
+	label.position = Vector3(0, 0.066, 0.039)
 	label.layers = 2
 	item.add_child(label)
+	temperature_display = Label3D.new()
+	temperature_display.font_size = 64
+	temperature_display.pixel_size = 0.00034
+	temperature_display.outline_size = 0
+	temperature_display.modulate = Color("#1b291f")
+	temperature_display.position = Vector3(0, 0.006, 0.039)
+	temperature_display.layers = 2
+	item.add_child(temperature_display)
 	_build_cold_row(item)
 
 
@@ -311,14 +326,14 @@ func _mount_model(parent: Node3D, asset: String, at := Vector3.ZERO) -> Node3D:
 
 
 func _mount_shotgun(parent: Node3D) -> void:
-	var model := HeroModel.load_model("equipment/winchester_1200")
+	var model := HeroModel.load_model("equipment/" + ITEM_ASSETS[1])
 	if model == null:
-		_mount_model(parent, "salt_shotgun")
+		_mount_model(parent, SHOTGUN_FALLBACK)
 		return
 	var fit_basis := Basis(Vector3.UP, PI).scaled(Vector3.ONE * 0.70)
 	var source_muzzle := Vector3(0, 0.244, 0.50)
 	model.transform = Transform3D(fit_basis, SHOTGUN_MUZZLE - fit_basis * source_muzzle) * model.transform
-	model.name = "winchester_1200"
+	model.name = ITEM_ASSETS[1]
 	parent.add_child(model)
 	_configure_meshes(model)
 
