@@ -4,6 +4,8 @@ const MainScene := preload("res://scenes/main.tscn")
 const Main := preload("res://scripts/main.gd")
 const Pilot := preload("res://scripts/pilot_case.gd")
 const OpenGrass := preload("res://addons/open_grass/open_grass_3d.gd")
+const Art := preload("res://scripts/art_mesh.gd")
+const HumanoidModel := preload("res://scripts/humanoid_model.gd")
 
 class LobbyProbe extends Node:
 	var guest_saw_outcome := false
@@ -420,11 +422,20 @@ func _verify_character_and_wagon_art(pilot: Pilot) -> bool:
 	if ghost.position != start or is_equal_approx(ghost.figure.position.y, -1.08):
 		_fail("A flutuação deve mover apenas a figura do fantasma.")
 		return false
+	if HumanoidModel.instantiate("") != null or HumanoidModel.instantiate("res://assets/models/missing.glb") != null:
+		_fail("O carregador deve rejeitar caminhos vazios ou inexistentes.")
+		return false
+	if not _verify_humanoid(ghost.figure):
+		_fail("O fantasma não tem malha, rig, pose ou materiais PBR importados.")
+		return false
 	for i in range(pilot.peer_ids.size()):
 		var hunter: Pilot.Hunter = pilot.hunters[pilot.peer_ids[i]]
 		var figure := hunter.avatar.get_child(0) as Pilot.Hunter.HunterAvatar
 		if figure == null or figure.variant != i % 2 or hunter.avatar.visible == hunter.is_local:
 			_fail("Os caçadores não receberam aparências distintas ou ocultaram a aparência errada.")
+			return false
+		if not _verify_humanoid(figure):
+			_fail("O caçador não tem malha, rig, pose ou materiais PBR importados.")
 			return false
 		hunter.set_downed(true)
 		if not is_equal_approx(hunter.avatar.rotation.z, PI / 2.0) or not is_equal_approx(hunter.head.position.y, 0.48):
@@ -437,9 +448,9 @@ func _verify_character_and_wagon_art(pilot: Pilot) -> bool:
 	if wagon == null or wagon.trunk_hatch == null or wagon.trunk_hatch.rotation.x <= PI / 2.0 or pilot._target_at(from, from.direction_to(trunk_at)) != 3:
 		_fail("O porta-malas aberto não está alinhado com o ponto de reabastecimento.")
 		return false
-	for finish: String in ["woven", "skin", "weathered"]:
+	for finish: String in ["woven", "weathered"]:
 		for channel: String in ["albedo", "normal", "roughness"]:
-			var texture := Pilot.GhostVisual.Art.texture("res://assets/textures/art/%s_%s.jpg" % [finish, channel])
+			var texture := Art.texture("res://assets/textures/art/%s_%s.jpg" % [finish, channel])
 			if texture == null or texture.get_width() != 1024 or texture.get_height() != 1024:
 				_fail("Mapa PBR ausente ou com resolução incorreta: %s %s." % [finish, channel])
 				return false
@@ -462,7 +473,22 @@ func _verify_character_and_wagon_art(pilot: Pilot) -> bool:
 		return false
 	print("PILOT ART PASS: corporeal ghost origin, paired hunter variants and accessible wagon cargo")
 	print("PILOT MATERIAL PASS: 1024px PBR maps, eight glass panes, two wiper sweeps")
+	print("PILOT HUMANOID PASS: three skinned GLBs with Standing poses and PBR materials")
 	return true
+
+
+func _verify_humanoid(figure: Node3D) -> bool:
+	var meshes := figure.find_children("*", "MeshInstance3D", true, false)
+	var rigs := figure.find_children("*", "Skeleton3D", true, false)
+	var player := figure.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if meshes.size() != 1 or rigs.size() != 1 or player == null or player.assigned_animation != &"Standing":
+		return false
+	var visual := meshes[0] as MeshInstance3D
+	var rig := rigs[0] as Skeleton3D
+	var material := visual.get_active_material(0) as StandardMaterial3D
+	return visual.skin != null and rig.get_bone_count() >= 24 and material != null \
+		and material.albedo_texture != null and material.normal_texture != null \
+		and material.metallic_texture != null and material.roughness_texture != null
 
 
 func _host_scenario(pilot: Pilot) -> void:

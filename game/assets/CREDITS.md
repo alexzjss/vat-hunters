@@ -53,6 +53,16 @@ GlTF com mapas 1K do [Poly Haven](https://polyhaven.com/license), reempacotados 
 | `wine_barrel_01.glb` | [Wine Barrel 01](https://polyhaven.com/a/wine_barrel_01) | James Ray Cock |
 | `wooden_lantern_01.glb` | [Wooden Lantern 01](https://polyhaven.com/a/wooden_lantern_01) | James Ray Cock |
 
+### Humanoides do piloto
+
+Os GLBs incluem rig, pose em pé e mapas de cor base, normal, rugosidade e metalicidade.
+
+| Arquivo em `models/` | Asset original e autoria | Licença | Modificações |
+| --- | --- | --- | --- |
+| `ghost_period.glb` | [Mechanic (rigged)](https://grab3d.com/models/characters/mechanic/) — Grab3D | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Roupa de trabalho adaptada para o caseiro, pele azul-cinza dessaturada, malha otimizada, escala, orientação e pose em pé. |
+| `hunter_field.glb` | [Casual Man (rigged)](https://grab3d.com/models/characters/man/) — Grab3D | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Jeans e calçados escurecidos, malha otimizada, escala, orientação e pose em pé. |
+| `hunter_coat.glb` | [Hiker (rigged)](https://grab3d.com/models/characters/hiker/) — Grab3D | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Jaqueta recolorida em azul-ardósia, malha otimizada, escala, orientação e pose em pé. |
+
 ## Efeitos sonoros
 
 Fontes do OpenGameArt; os trechos foram convertidos para Ogg Vorbis mono e alguns foram encurtados para reduzir o tamanho.
