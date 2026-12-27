@@ -68,8 +68,6 @@ func _ready() -> void:
 	var table_at := Vector3(-7, 0, -1.74)
 	if furnishings._place("wooden_table_02", table_at, 1.19, 1, 0.0) == null:
 		_table(grounded(table_at))
-	else:
-		_collision(self, grounded(table_at + Vector3.UP * 1.12), Vector3(1.30, 0.14, 0.71))
 	_box(HOUSE_CLUE, Vector3(0.55, 0.08, 0.35), CLUE)
 	_house_furniture(grounded(Vector3(-11.1, 0, 1.6)))
 	_table(grounded(Vector3(10, 0, -9.6)))

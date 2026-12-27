@@ -59,6 +59,8 @@ func _run() -> void:
 		return
 	if not _verify_prop_collisions(pilot):
 		return
+	if not _verify_table_collision(pilot):
+		return
 	if not _verify_equipment(pilot):
 		return
 	if not _verify_atmosphere(pilot):
@@ -204,6 +206,40 @@ func _verify_prop_collisions(pilot: Pilot) -> bool:
 			return false
 	print("COLLISION PASS: six pine trunks, two crates and two utility poles")
 	return true
+
+
+func _verify_table_collision(pilot: Pilot) -> bool:
+	var interior := pilot.farm.get_node("InteriorProps") as Pilot.Farm.Detail
+	for prop in interior.get_children():
+		if prop.get_meta("asset", "") != "wooden_table_02":
+			continue
+		var table := prop as Node3D
+		var bounds := interior._mesh_bounds(table, table.transform.affine_inverse())
+		var bodies := table.find_children("*", "StaticBody3D", false, false)
+		if bodies.size() != 1:
+			break
+		var body := bodies[0] as StaticBody3D
+		var shape := (body.get_child(0) as CollisionShape3D).shape as BoxShape3D
+		if not is_equal_approx(body.position.y + shape.size.y * 0.5, bounds.end.y):
+			break
+		var space := pilot.get_world_3d().direct_space_state
+		var query := PhysicsPointQueryParameters3D.new()
+		query.collision_mask = pilot.local_hunter.collision_mask
+		for direction: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+			var edge := Vector3(0, bounds.end.y - 0.04, 0) + direction * (bounds.size.dot(direction.abs()) * 0.5)
+			for inset: float in [0.01, -0.01]:
+				query.position = table.to_global(edge - direction * inset)
+				var found := false
+				for hit in space.intersect_point(query):
+					if hit.collider == body:
+						found = true
+				if found != (inset > 0.0):
+					_fail("A colisão não coincide com a borda do tampo do casarão.")
+					return false
+		print("TABLE COLLISION PASS: all four tabletop edges match the GLB")
+		return true
+	_fail("A mesa GLB do casarão não tem colisão no tampo.")
+	return false
 
 
 func _verify_equipment(pilot: Pilot) -> bool:

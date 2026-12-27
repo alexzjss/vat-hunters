@@ -5,6 +5,7 @@ const OpenGrass := preload("res://addons/open_grass/open_grass_3d.gd")
 const Surface := preload("res://scripts/farm_surface.gd")
 const GRASS_FIELD := Rect2(-30.0, -34.0, 60.0, 60.0)
 const GRASS_SAMPLES := 241
+const TABLETOP_THICKNESS := 0.068
 const CLEAR_AREAS := [
 	Rect2(-13.1, -3.5, 10.2, 10.1),
 	Rect2(5.0, -12.1, 10.0, 8.8),
@@ -126,17 +127,21 @@ func _place(asset_name: String, at: Vector3, size: float, height_axis: int, yaw 
 			var trunk := CylinderShape3D.new()
 			trunk.radius = size * 0.025
 			trunk.height = minf(size, 2.4)
-			_add_collider(pivot, trunk, trunk.height)
+			_add_collider(pivot, trunk, trunk.height * 0.5)
 		"wooden_crate_02", "wine_barrel_01":
 			var crate := BoxShape3D.new()
 			crate.size = bounds.size * model_scale
-			_add_collider(pivot, crate, crate.size.y)
+			_add_collider(pivot, crate, crate.size.y * 0.5)
+		"wooden_table_02":
+			var top := BoxShape3D.new()
+			top.size = Vector3(bounds.size.x, TABLETOP_THICKNESS, bounds.size.z) * model_scale
+			_add_collider(pivot, top, bounds.size.y * model_scale - top.size.y * 0.5)
 	return pivot
 
 
-func _add_collider(parent: Node3D, shape: Shape3D, height: float) -> void:
+func _add_collider(parent: Node3D, shape: Shape3D, center_y: float) -> void:
 	var body := StaticBody3D.new()
-	body.position.y = height * 0.5
+	body.position.y = center_y
 	parent.add_child(body)
 	var collider := CollisionShape3D.new()
 	collider.shape = shape
