@@ -2,21 +2,29 @@ extends Node3D
 
 const Terrain := preload("res://scripts/farm_terrain.gd")
 const BeamShader := preload("res://shaders/mist_beam.gdshader")
+const NightSky := preload("res://shaders/pnw_night_sky.gdshader")
+
+
+static func forward_effects() -> bool:
+	return DisplayServer.get_name() != "headless" and RenderingServer.get_current_rendering_method() == "forward_plus"
 
 
 func build(panorama: Texture2D) -> void:
 	var world := WorldEnvironment.new()
 	var atmosphere := Environment.new()
 	world.environment = atmosphere
-	atmosphere.background_mode = Environment.BG_SKY if panorama != null else Environment.BG_COLOR
-	atmosphere.background_color = Color("#16202e")
+	var forward := forward_effects()
+	atmosphere.background_mode = Environment.BG_SKY
 	atmosphere.background_energy_multiplier = 0.14
+	var material := ShaderMaterial.new()
+	material.shader = NightSky
 	if panorama != null:
-		var material := PanoramaSkyMaterial.new()
-		material.panorama = panorama
-		atmosphere.sky = Sky.new()
-		atmosphere.sky.sky_material = material
-		atmosphere.sky_rotation.y = 0.72
+		material.set_shader_parameter(&"panorama", panorama)
+		material.set_shader_parameter(&"has_panorama", true)
+	material.set_shader_parameter(&"cloud_steps", 24 if forward else 8)
+	atmosphere.sky = Sky.new()
+	atmosphere.sky.process_mode = Sky.PROCESS_MODE_REALTIME
+	atmosphere.sky.sky_material = material
 	atmosphere.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	atmosphere.ambient_light_color = Color("#5f7c9e")
 	atmosphere.ambient_light_energy = 0.12
@@ -35,7 +43,7 @@ func build(panorama: Texture2D) -> void:
 	atmosphere.fog_height = 0.65
 	atmosphere.fog_height_density = 0.08
 	atmosphere.fog_sky_affect = 0.72
-	if RenderingServer.get_current_rendering_method() == "forward_plus":
+	if forward:
 		atmosphere.volumetric_fog_enabled = true
 		atmosphere.volumetric_fog_density = 0.018
 		atmosphere.volumetric_fog_albedo = Color("#6f849a")
@@ -51,6 +59,11 @@ func build(panorama: Texture2D) -> void:
 		atmosphere.ssil_enabled = true
 		atmosphere.ssil_radius = 4.0
 		atmosphere.ssil_intensity = 0.55
+		atmosphere.ssr_enabled = true
+		atmosphere.ssr_max_steps = 48
+		atmosphere.ssr_fade_in = 0.15
+		atmosphere.ssr_fade_out = 1.6
+		atmosphere.ssr_depth_tolerance = 0.25
 		atmosphere.glow_enabled = true
 		atmosphere.glow_normalized = true
 		atmosphere.glow_intensity = 0.45
@@ -63,8 +76,10 @@ func build(panorama: Texture2D) -> void:
 	moon.light_color = Color("#8fb4e8")
 	moon.light_energy = 0.62
 	moon.shadow_enabled = true
-	moon.shadow_blur = 1.6
+	moon.light_angular_distance = 1.8
+	moon.shadow_blur = 2.0
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	moon.directional_shadow_blend_splits = true
 	moon.directional_shadow_max_distance = 75
 	add_child(moon)
 	_mist(Vector3(13, 0.49, -21), Vector3(5.8, 0.24, 4.1), 28, Vector2(5.3, 1.12))
@@ -72,6 +87,9 @@ func build(panorama: Texture2D) -> void:
 	_mist(Vector3(3, 0.65, -8), Vector3(5.0, 0.30, 4.5), 20, Vector2(7.8, 1.5))
 	_mist(Vector3(17, 1.20, -18), Vector3(7.1, 0.46, 5.8), 16, Vector2(9.1, 2.3))
 	_mist(Vector3(11, 0.43, 9), Vector3(3.8, 0.22, 4.1), 16, Vector2(5.3, 1.13))
+	if forward:
+		_spores(Vector3(0.0, 1.25, 8.0), Vector3(6.0, 1.0, 4.5))
+		_spores(Vector3(13.0, 1.45, -21.0), Vector3(4.6, 1.3, 3.5))
 	add_shaft(Vector3(16.0, 5.3, -24.8), Vector3(11.2, -0.1, -20.1), Color("#a2bfdc"),
 		2.25, 7.0, 11.6, 0.46).light_volumetric_fog_energy = 3.2
 	add_shaft(Vector3(20.0, 6.7, -28.0), Vector3(12.6, -0.2, -21.8), Color("#adbed3"),
@@ -79,7 +97,7 @@ func build(panorama: Texture2D) -> void:
 
 
 func clear_indoor_fog(center: Vector3, size: Vector3) -> void:
-	if RenderingServer.get_current_rendering_method() != "forward_plus":
+	if not forward_effects():
 		return
 	var material := FogMaterial.new()
 	material.density = -0.06
@@ -113,9 +131,37 @@ func _mist(at: Vector3, extents: Vector3, count: int, size: Vector2) -> void:
 	lifetime_fade.offsets = PackedFloat32Array([0.0, 0.27, 0.63, 1.0])
 	lifetime_fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
 	fog.color_ramp = lifetime_fade
+	fog.mesh = _soft_card(size, Color("#8599a5"), 0.10)
+	_add_drifting_particles(self, fog, 0.065)
+
+
+func _spores(at: Vector3, extents: Vector3) -> void:
+	var motes := CPUParticles3D.new()
+	motes.position = at + Vector3.UP * Terrain.height_at(at.x, at.z)
+	motes.amount = 36
+	motes.lifetime = 8.0
+	motes.preprocess = 8.0
+	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	motes.emission_box_extents = extents
+	motes.gravity = Vector3.ZERO
+	motes.direction = Vector3(1.0, 0.25, -0.35)
+	motes.spread = 50.0
+	motes.initial_velocity_min = 0.07
+	motes.initial_velocity_max = 0.19
+	motes.scale_amount_min = 0.45
+	motes.scale_amount_max = 1.15
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.30, 0.66, 1.0])
+	fade.colors = PackedColorArray([Color.TRANSPARENT, Color.WHITE, Color.WHITE, Color.TRANSPARENT])
+	motes.color_ramp = fade
+	motes.mesh = _soft_card(Vector2(0.022, 0.022), Color("#a6adab"), 0.26)
+	_add_drifting_particles(self, motes, 0.09)
+
+
+static func _soft_card(size: Vector2, tint: Color, opacity: float) -> QuadMesh:
 	var radial := Gradient.new()
 	radial.offsets = PackedFloat32Array([0.0, 0.38, 1.0])
-	radial.colors = PackedColorArray([Color(1, 1, 1, 0.10), Color(1, 1, 1, 0.05), Color(1, 1, 1, 0)])
+	radial.colors = PackedColorArray([Color(1, 1, 1, opacity), Color(1, 1, 1, opacity * 0.5), Color(1, 1, 1, 0)])
 	var cloud := GradientTexture2D.new()
 	cloud.gradient = radial
 	cloud.fill = GradientTexture2D.FILL_RADIAL
@@ -126,14 +172,33 @@ func _mist(at: Vector3, extents: Vector3, count: int, size: Vector2) -> void:
 	wisps.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	wisps.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	wisps.vertex_color_use_as_albedo = true
-	wisps.albedo_color = Color("#8599a5")
+	wisps.albedo_color = tint
 	wisps.albedo_texture = cloud
 	var card := QuadMesh.new()
 	card.size = size
 	card.material = wisps
-	fog.mesh = card
-	fog.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(fog)
+	return card
+
+
+static func _add_drifting_particles(parent: Node3D, source: CPUParticles3D, turbulence: float) -> void:
+	source.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not forward_effects():
+		parent.add_child(source)
+		return
+	var gpu := GPUParticles3D.new()
+	gpu.convert_from_particles(source)
+	gpu.position = source.position
+	gpu.cast_shadow = source.cast_shadow
+	var bounds := source.emission_box_extents + Vector3.ONE * (1.0 + source.initial_velocity_max * source.lifetime)
+	bounds += Vector3.ONE * (source.mesh.get_aabb().size.length() * source.scale_amount_max * 0.5)
+	gpu.visibility_aabb = AABB(-bounds, 2.0 * bounds)
+	source.free()
+	var process_material := gpu.process_material as ParticleProcessMaterial
+	process_material.turbulence_enabled = true
+	process_material.turbulence_noise_strength = turbulence
+	process_material.turbulence_noise_scale = 1.6
+	process_material.turbulence_noise_speed = Vector3(0.08, 0.012, -0.03)
+	parent.add_child(gpu)
 
 
 func add_shaft(from: Vector3, target: Vector3, color: Color, energy: float, angle: float, length: float, opacity: float) -> SpotLight3D:
@@ -145,6 +210,8 @@ func add_shaft(from: Vector3, target: Vector3, color: Color, energy: float, angl
 	shaft.spot_angle = angle
 	shaft.spot_range = length
 	shaft.shadow_enabled = true
+	shaft.light_size = 0.12
+	shaft.shadow_blur = 1.6
 	add_child(shaft)
 	shaft.look_at(to_global(target))
 	add_beam(shaft, length, opacity)

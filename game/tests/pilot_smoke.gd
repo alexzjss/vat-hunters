@@ -67,6 +67,8 @@ func _run() -> void:
 		return
 	if not _verify_atmosphere(pilot):
 		return
+	if not _verify_renderer_setup(pilot):
+		return
 	if not _verify_art_pass(pilot):
 		return
 	if hosting:
@@ -365,6 +367,53 @@ func _verify_atmosphere(pilot: Pilot) -> bool:
 		_fail("O pós-processamento não acompanha a distância e a dispersão do fantasma local.")
 		return false
 	print("ATMOSPHERE PASS: local proximity, shader intensity and disappearance fade")
+	return true
+
+
+func _verify_renderer_setup(pilot: Pilot) -> bool:
+	var forward := RenderingServer.get_current_rendering_method() == "forward_plus" and DisplayServer.get_name() != "headless"
+	var environment := pilot.farm.get_world_3d().environment
+	var sky := environment.sky.sky_material as ShaderMaterial
+	if sky == null or not sky.get_shader_parameter(&"has_panorama") or sky.get_shader_parameter(&"cloud_steps") != (24 if forward else 8) \
+			or environment.ssr_enabled != forward or environment.volumetric_fog_enabled != forward:
+		_fail("Céu, reflexão de tela ou neblina não correspondem ao renderizador.")
+		return false
+	var dust := pilot.local_hunter.lamp.find_children("*", "GPUParticles3D" if forward else "CPUParticles3D", false, false)
+	var emitters := pilot.farm.find_children("*", "GPUParticles3D" if forward else "CPUParticles3D", true, false)
+	if dust.size() != 1 or emitters.size() != (7 if forward else 5):
+		_fail("A poeira e a névoa usam emissores incompatíveis com o renderizador.")
+		return false
+	var puddle_count := 0
+	for child in pilot.farm.wear.get_children():
+		var puddle := child as MeshInstance3D
+		if puddle == null:
+			continue
+		var material := puddle.material_override as ShaderMaterial
+		if not material.get_shader_parameter(&"wet"):
+			continue
+		puddle_count += 1
+		var reflection := material.get_shader_parameter(&"planar_reflection") as ViewportTexture
+		if puddle.layers != 8 or (material.get_shader_parameter(&"has_planar_reflection") == true) != forward \
+				or (reflection != null) != forward:
+			_fail("Uma poça não usa a camada ou a textura de reflexão esperada.")
+			return false
+	var skin_count := 0
+	for child in pilot.local_hunter.equipment_view.find_children("*", "MeshInstance3D", true, false):
+		var mesh := child as MeshInstance3D
+		if mesh.mesh == null:
+			continue
+		for surface in range(mesh.mesh.get_surface_count()):
+			var material := mesh.get_active_material(surface) as StandardMaterial3D
+			if material == null or not material.resource_name.containsn("skin"):
+				continue
+			skin_count += 1
+			if material.subsurf_scatter_enabled != forward or (forward and not material.subsurf_scatter_skin_mode):
+				_fail("O material de pele não corresponde ao renderizador.")
+				return false
+	if puddle_count != 8 or skin_count == 0:
+		_fail("Não foram encontradas as poças ou os materiais de pele esperados.")
+		return false
+	print("RENDERER PASS: sky, fog, particles, puddles and skin / ", "Forward+" if forward else "fallback")
 	return true
 
 

@@ -1,17 +1,14 @@
 extends Node3D
 
 const Terrain := preload("res://scripts/farm_terrain.gd")
+const PineNeedles := preload("res://shaders/pine_needles.gdshader")
 var rng := RandomNumberGenerator.new()
 
 
 func populate(bark: StandardMaterial3D) -> void:
 	rng.seed = 19273
-	var needles := StandardMaterial3D.new()
-	needles.vertex_color_use_as_albedo = true
-	needles.cull_mode = BaseMaterial3D.CULL_DISABLED
-	needles.roughness = 0.89
-	needles.backlight_enabled = true
-	needles.backlight = Color("#192822")
+	var needles := ShaderMaterial.new()
+	needles.shader = PineNeedles
 	var batches: Array[Array] = [[], [], [], [], [], []]
 	for i in range(245):
 		var x := rng.randf_range(-37, 37)
@@ -49,7 +46,7 @@ func populate(bark: StandardMaterial3D) -> void:
 		add_child(trees)
 
 
-func _tree(bark: StandardMaterial3D, needles: StandardMaterial3D, kind: int) -> ArrayMesh:
+func _tree(bark: StandardMaterial3D, needles: ShaderMaterial, kind: int) -> ArrayMesh:
 	var wood := SurfaceTool.new()
 	var leaves := SurfaceTool.new()
 	wood.begin(Mesh.PRIMITIVE_TRIANGLES)

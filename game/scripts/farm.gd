@@ -68,6 +68,7 @@ func _ready() -> void:
 	wear.sky_reflection = sky
 	add_child(wear)
 	_wet_road()
+	wear.bind_planar_reflection()
 
 	var house := grounded(Vector3(-8, 0, 1))
 	var house_size := Vector2(9, 8)
@@ -423,6 +424,9 @@ func _lantern(at: Vector3, energy: float, porch := false) -> OmniLight3D:
 	light.light_energy = energy
 	light.light_volumetric_fog_energy = 0.42 if porch else 0.08
 	light.omni_range = 5.8
+	light.shadow_enabled = porch
+	light.light_size = 0.12
+	light.shadow_blur = 1.6
 	add_child(light)
 	return light
 
@@ -502,6 +506,8 @@ func _interior_light(at: Vector3, energy: float, reach: float) -> void:
 	light.light_energy = energy
 	light.omni_range = reach
 	light.shadow_enabled = true
+	light.light_size = 0.12
+	light.shadow_blur = 1.6
 	add_child(light)
 
 
