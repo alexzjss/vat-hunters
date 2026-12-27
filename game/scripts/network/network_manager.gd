@@ -10,6 +10,7 @@ const PORT := 24680
 const GUEST_ID := 2
 const HOST_ID := 1
 const WAIT_SECONDS := 140.0
+const ROOM_RETRY_DELAYS := [1.0, 3.0, 8.0, 18.0, 33.0]
 
 var signaling: Signaling
 var generation := 0
@@ -179,6 +180,16 @@ func _answer_room(attempt: int, code: String) -> void:
 	var response := await signaling.send("/rooms/" + code)
 	if generation != attempt:
 		return
+	for delay in ROOM_RETRY_DELAYS:
+		if response.status != 404:
+			break
+		status_changed.emit("Aguardando a sala aparecer no Worker…")
+		await get_tree().create_timer(delay).timeout
+		if generation != attempt:
+			return
+		response = await signaling.send("/rooms/" + code)
+		if generation != attempt:
+			return
 	if response.status != 200:
 		_fail("Sala indisponível (HTTP %d). Confira o código ou tente novamente." % response.status)
 		return
