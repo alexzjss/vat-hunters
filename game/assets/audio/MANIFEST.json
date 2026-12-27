@@ -1,0 +1,173 @@
+[
+  {
+    "file": "car_tick.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-27",
+    "sha256": "2cf1b10d3b7c70d57b16af05b68014fa7a3919d7567c08260f0481ee4ba21155",
+    "notes": "Original mono cooling exhaust/engine steel ticks."
+  },
+  {
+    "file": "creak.ogg",
+    "author": "laleksic",
+    "url": "https://opengameart.org/content/various-sound-effects",
+    "license": "CC0-1.0",
+    "date": "2026-12-27",
+    "sha256": "a34caa062bb796cc9ca04c725996178c59cf067b0f1fd4d4813192c0cf2a1dac",
+    "notes": "laleksic floor_creak2.wav, high-pass and level restoration."
+  },
+  {
+    "file": "emf.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-27",
+    "sha256": "874d6ae0f00a9db507685684384cf81c8002ef40d30f9067f7d830c11f3e497c",
+    "notes": "Original mono handmade EMF relay double-click and short analog chirp."
+  },
+  {
+    "file": "emf_whistle.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-27",
+    "sha256": "23f5acdc3aaa42d275f13a0f8d7b479824d6e9afba4f1cff907c89e7c5db296d",
+    "notes": "Original mono 4-second analog oscillator loop for the pitch-scaled handmade EMF meter."
+  },
+  {
+    "file": "fire.ogg",
+    "author": "AntumDeluge",
+    "url": "https://opengameart.org/content/fire-crackling",
+    "license": "CC0-1.0",
+    "date": "2026-12-27",
+    "sha256": "396a3cdfeb03611ef69995abd110f516793b285a7826d5167d5bbbc6309e3c51",
+    "notes": "Unmodified pilot fire crackle from fire-1_0.ogg."
+  },
+  {
+    "file": "ghost.ogg",
+    "author": "qubodup",
+    "url": "https://opengameart.org/content/ghost-breath",
+    "license": "CC0-1.0",
+    "date": "2026-12-27",
+    "sha256": "8f31524d7281f388475e3fcc596661165b28559b46aff552be10fb38418159b3",
+    "notes": "qubodup Ghost Breath, 1\u20133.5 kHz presence lift and gentle peak compression."
+  },
+  {
+    "file": "iron.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-27",
+    "sha256": "6b674e8dafaf57dba91a7efa4d5ef4f46a8c828f601baaf1da72233f2d66b52e",
+    "notes": "Original mono iron swing: air swish, heavy inharmonic steel impact and ring."
+  },
+  {
+    "file": "music_banish.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-27",
+    "sha256": "2f167357a0f699fb676c0ff7645ecf9d5c59db29a81cefdbb0585e4adf3b1040",
+    "notes": "Original stereo ritual-victory stinger: boom, transient and resolving D minor guitar decay."
+  },
+  {
+    "file": "music_chase.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-27",
+    "sha256": "dfff174e13975b700e8da74e20a25e720183403a47f8d28226c42af9d8100809",
+    "notes": "Original 16-second stereo chase loop: palm-muted riff, slide, kick, tom, rim and shaker."
+  },
+  {
+    "file": "music_exploration.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-27",
+    "sha256": "312c795834603804c07d8a5df295046e66742a01815ccf1287904f9f2157e734",
+    "notes": "Original 24-second stereo loop: fingerpicked D minor/Dorian acoustic and bent slide; no percussion."
+  },
+  {
+    "file": "owl.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-27",
+    "sha256": "bf8477c8edd37c952dac53f85be6b76d0d95efedd68faf0afd9e6094ed5f8a9d",
+    "notes": "Original mono great horned owl-inspired three-note call with short forest reflections."
+  },
+  {
+    "file": "power_hum.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-27",
+    "sha256": "839732484ee8102d34e9985d4d5ec728d7715a91b18202595298dd4813ba1762",
+    "notes": "Original mono utility transformer loop: 60, 120, 180 and 300 Hz with quiet corona crackle."
+  },
+  {
+    "file": "radio_am.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-27",
+    "sha256": "613e711d949e6d203b058bcb499c3361fcc70ea343ff41e867d2590cefc76e46",
+    "notes": "Original 20-second mono blues guitar loop, 400\u20132800 Hz AM filter with static and heterodyne."
+  },
+  {
+    "file": "rain.ogg",
+    "author": "Kresiek The Furry",
+    "url": "https://opengameart.org/content/amb-rain-loop-1",
+    "license": "CC0-1.0",
+    "date": "2026-12-27",
+    "sha256": "cfa2b9f750fa259b43a7d2a309b16227315a20c190c250bd26034f01989cb6d4",
+    "notes": "Unmodified pilot rain loop, unused in the dry pilot."
+  },
+  {
+    "file": "shotgun.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-27",
+    "sha256": "f02c7277a752c8c33e0abd292fc12926853b467aab5d830ad3c8cfc6389be0a0",
+    "notes": "Original mono salt shotgun: low body, crisp dry slap, two-stage pump rack and bouncing shell."
+  },
+  {
+    "file": "step_1.ogg",
+    "author": "GboxMikeFozzy",
+    "url": "https://opengameart.org/content/footsteps-0",
+    "license": "CC0-1.0",
+    "date": "2026-12-27",
+    "sha256": "709c8fa09601780d16a81f1c43ffd7c8b299414fa26fec5885f28957f573356b",
+    "notes": "Original 01-footstep.ogg, level restored."
+  },
+  {
+    "file": "step_2.ogg",
+    "author": "GboxMikeFozzy",
+    "url": "https://opengameart.org/content/footsteps-0",
+    "license": "CC0-1.0",
+    "date": "2026-12-27",
+    "sha256": "c4038f5c5d969c54467181e53f5a441d51ea4370f6b64e2a69b556e8c15c6c54",
+    "notes": "Original 02-footstep.ogg, level restored."
+  },
+  {
+    "file": "step_3.ogg",
+    "author": "GboxMikeFozzy",
+    "url": "https://opengameart.org/content/footsteps-0",
+    "license": "CC0-1.0",
+    "date": "2026-12-27",
+    "sha256": "8105cc5a9812607025d46a5df6edb272601cc8de70dcd1a4f444abe45f8deb41",
+    "notes": "Original 03-footstep.ogg, level restored."
+  },
+  {
+    "file": "wind.ogg",
+    "author": "SketchMan3",
+    "url": "https://opengameart.org/content/wind-whoosh-loop",
+    "license": "CC0-1.0",
+    "date": "2026-12-27",
+    "sha256": "1b8627a53bbbce41a4094f76875823895e9af8b8d932b712219e7de29665990a",
+    "notes": "SketchMan3 wind, dry pine EQ, stereo decorrelation and loop crossfade."
+  }
+]
