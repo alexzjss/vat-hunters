@@ -7,6 +7,7 @@ signal leave_requested
 
 const Farm := preload("res://scripts/farm.gd")
 const Hunter := preload("res://scripts/hunter.gd")
+const GhostVisual := preload("res://scripts/ghost_visual.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const KITS := ["Leitor EMF + termômetro", "Espingarda de sal", "Barra de ferro", "Sal", "Gasolina + isqueiro"]
 const TARGETS := [Farm.HOUSE_CLUE, Farm.BARN_CLUE, Farm.GRAVE, Farm.TRUNK]
@@ -27,7 +28,7 @@ var targets_checked := [false, false]
 var grave_stage := 0
 var outcome := 0
 var banished_for := 0.0
-var ghost: MeshInstance3D
+var ghost: Node3D
 var ghost_spawn := Vector3(0, 1.2, -13)
 var farm: Farm
 var local_hunter: Hunter
@@ -57,17 +58,7 @@ func _ready() -> void:
 	farm = Farm.new()
 	add_child(farm)
 	ghost_spawn = Farm.grounded(ghost_spawn)
-	ghost = MeshInstance3D.new()
-	var body := CapsuleMesh.new()
-	body.height = 2.1
-	body.radius = 0.34
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#92b1c4")
-	material.emission_enabled = true
-	material.emission = Color("#537487")
-	material.emission_energy_multiplier = 0.65
-	ghost.material_override = material
-	ghost.mesh = body
+	ghost = GhostVisual.new()
 	ghost.position = ghost_spawn
 	add_child(ghost)
 	ghost_sound = Audio.spatial(ghost, Audio.clip("res://assets/audio/ghost.ogg"), -12.0, 16.0)
@@ -79,6 +70,7 @@ func _ready() -> void:
 		var hunter := Hunter.new()
 		hunter.name = "Hunter_%d" % id
 		hunter.is_local = id == multiplayer.get_unique_id()
+		hunter.variant = i % 2
 		hunter.position = Farm.grounded(Vector3(i * 1.4, 0.05, 13.4))
 		hunters[id] = hunter
 		health[id] = 100

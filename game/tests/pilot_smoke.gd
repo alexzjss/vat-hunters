@@ -67,6 +67,8 @@ func _run() -> void:
 		return
 	if not _verify_art_pass(pilot):
 		return
+	if not _verify_character_and_wagon_art(pilot):
+		return
 	if hosting:
 		await _host_scenario(pilot)
 	elif route == "win":
@@ -359,6 +361,37 @@ func _verify_art_pass(pilot: Pilot) -> bool:
 		_fail("A oscilação não acompanha a manifestação ou alterou o comando da lanterna.")
 		return false
 	print("ART PASS: GLB interiors, wet overlays, spatial creaks and ghost-driven lighting")
+	return true
+
+
+func _verify_character_and_wagon_art(pilot: Pilot) -> bool:
+	var ghost := pilot.ghost as Pilot.GhostVisual
+	if ghost == null or not ghost.position.is_equal_approx(pilot.ghost_spawn) or ghost.ghost_mist == null:
+		_fail("A arte do fantasma não manteve a origem ou não montou a névoa.")
+		return false
+	var start := ghost.position
+	ghost._process(0.35)
+	if ghost.position != start or is_equal_approx(ghost.figure.position.y, -1.08):
+		_fail("A flutuação deve mover apenas a figura do fantasma.")
+		return false
+	for i in range(pilot.peer_ids.size()):
+		var hunter: Pilot.Hunter = pilot.hunters[pilot.peer_ids[i]]
+		var figure := hunter.avatar.get_child(0) as Pilot.Hunter.HunterAvatar
+		if figure == null or figure.variant != i % 2 or hunter.avatar.visible == hunter.is_local:
+			_fail("Os caçadores não receberam aparências distintas ou ocultaram a aparência errada.")
+			return false
+		hunter.set_downed(true)
+		if not is_equal_approx(hunter.avatar.rotation.z, PI / 2.0) or not is_equal_approx(hunter.head.position.y, 0.48):
+			_fail("A aparência caída ou a altura da câmera não acompanha o caçador.")
+			return false
+		hunter.set_downed(false)
+	var wagon := pilot.farm.get_node_or_null("StationWagon") as Pilot.Farm.StationWagon
+	var trunk_at := Pilot.Farm.TRUNK
+	var from := trunk_at + Vector3(0, 0.55, -1.7)
+	if wagon == null or wagon.trunk_hatch == null or wagon.trunk_hatch.rotation.x <= PI / 2.0 or pilot._target_at(from, from.direction_to(trunk_at)) != 3:
+		_fail("O porta-malas aberto não está alinhado com o ponto de reabastecimento.")
+		return false
+	print("PILOT ART PASS: corporeal ghost origin, paired hunter variants and accessible wagon cargo")
 	return true
 
 

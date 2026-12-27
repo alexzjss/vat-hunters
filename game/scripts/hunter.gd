@@ -7,15 +7,17 @@ const FLASHLIGHT_BEAM_OPACITY := 0.105
 const EYE_HEIGHT := 1.65
 const Audio := preload("res://scripts/case_audio.gd")
 const EquipmentView := preload("res://scripts/equipment_view.gd")
+const HunterAvatar := preload("res://scripts/hunter_avatar.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 const GrassBody := preload("res://addons/open_grass/open_grass_body_3d.gd")
 
 var is_local := false
+var variant: int = 0
 var downed := false
 var camera: Camera3D
 var lamp: SpotLight3D
 var lamp_beam: ShaderMaterial
-var avatar: MeshInstance3D
+var avatar: Node3D
 var equipment_view: EquipmentView
 var head: Node3D
 var footstep: AudioStreamPlayer3D
@@ -64,14 +66,11 @@ func _ready() -> void:
 		equipment_view = EquipmentView.new()
 		camera.add_child(equipment_view)
 
-	avatar = MeshInstance3D.new()
-	var body := CapsuleMesh.new()
-	body.radius = 0.34
-	body.height = 1.75
-	avatar.mesh = body
-	var coat := StandardMaterial3D.new()
-	coat.albedo_color = Color("#516573")
-	avatar.material_override = coat
+	var figure := HunterAvatar.new()
+	figure.variant = variant
+	figure.position.y = -0.88
+	avatar = Node3D.new()
+	avatar.add_child(figure)
 	avatar.position.y = 0.88
 	avatar.visible = not is_local
 	add_child(avatar)

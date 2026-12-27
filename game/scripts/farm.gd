@@ -6,6 +6,7 @@ const Landscape := preload("res://scripts/farm_landscape.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 const Wear := preload("res://scripts/farm_wear.gd")
 const Surface := preload("res://scripts/farm_surface.gd")
+const StationWagon := preload("res://scripts/station_wagon.gd")
 const HOUSE_CLUE := Vector3(-7, 1.25 + Terrain.HOUSE_PAD, -1.4)
 const BARN_CLUE := Vector3(10, 1.25 + Terrain.BARN_PAD, -9)
 const GRAVE := Vector3(13, 0.4 + Terrain.GRAVE_FLOOR, -21)
@@ -471,102 +472,11 @@ func _table(at: Vector3) -> void:
 
 
 func _car() -> void:
-	var chrome := Color("#938f8d")
-	var glass := Color("#32424e")
-	var paint := _material(Color("#25262b")).duplicate() as StandardMaterial3D
-	paint.roughness = 0.28
-	paint.metallic = 0.20
-	paint.clearcoat_enabled = true
-	paint.clearcoat = 0.28
-	paint.clearcoat_roughness = 0.19
-	var glazing := _material(glass).duplicate() as StandardMaterial3D
-	glazing.roughness = 0.18
-	glazing.metallic_specular = 0.84
-	_sedan_shell([
-		Vector4(14.36, 0.83, 0.94, 0.40), Vector4(14.55, 0.94, 0.99, 0.37),
-		Vector4(15.18, 0.98, 0.96, 0.36), Vector4(16.20, 0.92, 0.97, 0.34),
-		Vector4(17.30, 0.95, 0.99, 0.35), Vector4(18.44, 0.92, 0.94, 0.41),
-		Vector4(18.67, 0.87, 0.90, 0.43)
-	], paint)
-	_sedan_shell([
-		Vector4(15.29, 0.79, 1.01, 0.9), Vector4(15.78, 0.74, 1.52, 0.91),
-		Vector4(16.96, 0.78, 1.50, 0.91), Vector4(17.56, 0.80, 0.99, 0.90)
-	], glazing, true)
-	_sedan_shell([
-		Vector4(15.73, 0.67, 1.54, 1.49), Vector4(15.88, 0.72, 1.63, 1.52),
-		Vector4(16.83, 0.72, 1.61, 1.50), Vector4(17.01, 0.67, 1.53, 1.49)
-	], paint)
-	_collision(self, Vector3(-3, 0.65, 16.5), Vector3(1.94, 0.63, 4.26))
-	_collision(self, Vector3(-3, 1.25, 16.38), Vector3(1.49, 0.59, 1.23))
-	for side: float in [-1.0, 1.0]:
-		_box(Vector3(-3, 0.46, 16.5 + side * 2.17), Vector3(1.95, 0.12, 0.19), chrome)
-		var x := -3.0 + side * 0.97
-		_box(Vector3(x, 0.77, 16.5), Vector3(0.045, 0.048, 3.92), chrome)
-		_box(Vector3(x, 0.52, 16.5), Vector3(0.044, 0.03, 3.88), chrome)
-		_box(Vector3(-3 + side * 0.774, 1.23, 16.37), Vector3(0.042, 0.55, 0.068), METAL)
-		_box(Vector3(-3 + side * 0.79, 0.96, 16.38), Vector3(0.032, 0.033, 2.22), chrome)
-		_box(Vector3(x, 0.87, 16.13), Vector3(0.052, 0.03, 0.18), chrome)
-		_box(Vector3(x + side * 0.10, 1.06, 17.0), Vector3(0.28, 0.10, 0.13), METAL)
-		for z in [15.25, 17.65]:
-			_cylinder(Vector3(x, 0.37, z), 0.37, 0.37, 0.25, Color("#24252a"), 32).rotation.z = PI / 2.0
-			_cylinder(Vector3(x + side * 0.131, 0.37, z), 0.225, 0.225, 0.030, Color("#6c6960"), 28).rotation.z = PI / 2.0
-			_cylinder(Vector3(x + side * 0.148, 0.37, z), 0.193, 0.193, 0.034, chrome, 24).rotation.z = PI / 2.0
-			_cylinder(Vector3(x + side * 0.17, 0.37, z), 0.105, 0.105, 0.045, METAL, 18).rotation.z = PI / 2.0
-		var axle_x := -3.0 + side * 0.68
-		for shift in [-0.11, 0.11]:
-			var trim := _cylinder(Vector3(axle_x + shift, 0.75, 18.68), 0.108, 0.108, 0.095, chrome, 24)
-			trim.rotation.x = PI / 2.0
-			var lamp := _cylinder(Vector3(axle_x + shift, 0.75, 18.72), 0.087, 0.087, 0.095, CLUE, 24)
-			lamp.rotation.x = PI / 2.0
-			_glow(lamp, Color("#ffd8a5"), 2.1)
-		_glow(_box(Vector3(axle_x, 0.75, 14.345), Vector3(0.35, 0.13, 0.07), Color("#571d22")), Color("#a42826"), 0.8)
-		var beam := SpotLight3D.new()
-		beam.position = Vector3(axle_x, 0.75, 18.78)
-		beam.rotation_degrees = Vector3(-6, 180, 0)
-		beam.light_color = Color("#ffe2bc")
-		beam.light_energy = 6.2
-		beam.light_volumetric_fog_energy = 2.2
-		beam.spot_range = 19
-		beam.spot_angle = 16
-		add_child(beam)
-		Atmosphere.add_beam(beam, 11.8, 0.17)
-	_box(Vector3(-3, 0.73, 18.68), Vector3(0.83, 0.17, 0.1), glass)
-	for i in range(6):
-		_box(Vector3(-3.35 + i * 0.14, 0.73, 18.74), Vector3(0.023, 0.16, 0.035), chrome)
-	_box(TRUNK + Vector3(0, -0.10, 0.065), Vector3(0.18, 0.045, 0.065), chrome)
-
-
-func _sedan_shell(profile: Array, material: StandardMaterial3D, cabin := false) -> void:
-	var rings: Array[PackedVector3Array] = []
-	for station: Vector4 in profile:
-		var z := station.x
-		var w := station.y
-		var y := station.z
-		var base := station.w
-		var section := PackedVector3Array()
-		var shoulder := 0.07 if cabin else 0.046
-		for point: Vector2 in [
-			Vector2(-w * 0.84, base), Vector2(-w, base + 0.055), Vector2(-w, y - shoulder),
-			Vector2(-w * 0.86, y), Vector2(w * 0.86, y), Vector2(w, y - shoulder),
-			Vector2(w, base + 0.055), Vector2(w * 0.84, base)
-		]:
-			section.append(Vector3(-3 + point.x, point.y, z))
-		rings.append(section)
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in range(rings.size() - 1):
-		for j in range(8):
-			var next := (j + 1) % 8
-			for point: Vector3 in [rings[i][j], rings[i][next], rings[i + 1][j], rings[i][next], rings[i + 1][next], rings[i + 1][j]]:
-				surface.add_vertex(point)
-	for j in range(1, 7):
-		for point: Vector3 in [rings[0][0], rings[0][j + 1], rings[0][j], rings[-1][0], rings[-1][j], rings[-1][j + 1]]:
-			surface.add_vertex(point)
-	surface.generate_normals()
-	var mesh := MeshInstance3D.new()
-	mesh.mesh = surface.commit()
-	mesh.material_override = material
-	add_child(mesh)
+	var wagon := StationWagon.new()
+	wagon.name = "StationWagon"
+	wagon.position = Vector3(TRUNK.x, 0.0, TRUNK.z + 0.10)
+	wagon.wood_texture = _texture("res://assets/textures/wood_albedo.jpg")
+	add_child(wagon)
 
 
 func _material(color: Color, texture := "") -> StandardMaterial3D:
