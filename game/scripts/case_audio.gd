@@ -2,6 +2,8 @@ extends RefCounted
 
 const BUS_LAYOUT := preload("res://default_bus_layout.tres")
 const BUSES := [&"Master", &"Music", &"Ambience", &"SFX", &"Ghost", &"Voice", &"UI"]
+const SETTINGS_PATH := "user://audio_settings.cfg"
+static var settings_path := SETTINGS_PATH
 
 
 static func ensure_buses() -> void:
@@ -25,6 +27,24 @@ static func get_bus_linear(bus_name: StringName) -> float:
 	if index == -1 or AudioServer.is_bus_mute(index):
 		return 0.0
 	return db_to_linear(AudioServer.get_bus_volume_db(index))
+
+
+static func load_settings() -> void:
+	ensure_buses()
+	var config := ConfigFile.new()
+	if config.load(settings_path) != OK:
+		return
+	for bus: StringName in BUSES:
+		var level: Variant = config.get_value("volume", bus, null) if config.has_section_key("volume", bus) else null
+		if (level is float or level is int) and is_finite(float(level)):
+			set_bus_linear(bus, float(level))
+
+
+static func save_settings(music_level: float) -> Error:
+	var config := ConfigFile.new()
+	for bus: StringName in BUSES:
+		config.set_value("volume", bus, music_level if bus == &"Music" else get_bus_linear(bus))
+	return config.save(settings_path)
 
 
 static func clip(path: String) -> AudioStreamOggVorbis:

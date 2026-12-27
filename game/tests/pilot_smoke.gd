@@ -21,12 +21,18 @@ var verified_outcome := false
 
 
 func _initialize() -> void:
+	Pilot.Audio.settings_path = "user://audio_smoke_%d.cfg" % OS.get_process_id()
 	var args := OS.get_cmdline_user_args()
 	hosting = "--host" in args
 	route = "loss" if "--loss" in args else "win"
 	online = "--online" in args
 	create_timer(55.0).timeout.connect(func() -> void: _fail("O teste excedeu o tempo limite."))
 	_run.call_deferred()
+
+
+func _finalize() -> void:
+	if FileAccess.file_exists(Pilot.Audio.settings_path):
+		DirAccess.remove_absolute(Pilot.Audio.settings_path)
 
 
 func _run() -> void:
@@ -93,6 +99,8 @@ func _run() -> void:
 	if pilot.music_banish.playing != (expected == 1) or pilot.music_exploration.volume_db > -80.0 or pilot.music_chase.volume_db > -80.0:
 		_fail("A trilha não encerrou com o resultado correto.")
 		return
+	await process_frame
+	await process_frame
 	if not _verify_ending(pilot, expected):
 		return
 	verified_outcome = true
@@ -100,7 +108,7 @@ func _run() -> void:
 	if hosting:
 		while not lobby_probe.guest_saw_outcome:
 			await process_frame
-		var back := pilot.finish.get_child(1) as Button
+		var back := pilot.hud.finish_back
 		back.pressed.emit()
 	else:
 		lobby_probe.confirm_outcome.rpc_id(1)
@@ -130,19 +138,27 @@ func _verify_opening(pilot: Pilot) -> bool:
 	if pilot.journal.text != opening:
 		_fail("O diário inicial não deve revelar pistas nem desfecho.")
 		return false
+	if pilot.journal_panel.visible or pilot.pause_menu.visible or pilot.finish.visible:
+		_fail("Os painéis do dossiê devem iniciar fechados.")
+		return false
 	return true
 
 
 func _verify_ending(pilot: Pilot, expected: int) -> bool:
+	var viewport := pilot.hud.layout.get_global_rect()
+	var report := pilot.finish.get_global_rect()
+	if pilot.pause_menu.visible or not viewport.encloses(report) or not report.encloses(pilot.finish_message.get_global_rect()):
+		_fail("O relatório deve caber na tela sem o menu de áudio.")
+		return false
 	var journal_key := InputEventAction.new()
 	journal_key.action = &"journal"
 	journal_key.pressed = true
-	pilot._unhandled_input(journal_key)
+	root.push_input(journal_key, true)
 	pilot._update_hud()
-	if not pilot.journal.visible:
+	if not pilot.journal_panel.visible:
 		_fail("O diário não pode ser aberto no desfecho.")
 		return false
-	var journal_panel := pilot.journal.get_parent() as PanelContainer
+	var journal_panel := pilot.journal_panel
 	if pilot.finish.get_global_rect().intersects(journal_panel.get_global_rect()):
 		_fail("O menu de desfecho sobrepõe o diário de campo.")
 		return false
@@ -659,38 +675,61 @@ func _verify_audio_mix(pilot: Pilot) -> bool:
 		if AudioServer.get_bus_index(Pilot.Audio.BUSES[i]) != i:
 			_fail("Os buses de áudio do caso não foram carregados.")
 			return false
-	var volume_panel := pilot.finish.get_child(2) as PanelContainer
-	var controls := volume_panel.get_child(0) as VBoxContainer if volume_panel != null else null
-	if pilot.finish.get_child(0) != pilot.finish_message or not pilot.finish.get_child(1) is Button \
-			or controls == null or controls.get_child_count() != Pilot.Audio.BUSES.size():
+	var controls := pilot.hud.volume_rows
+	if not pilot.finish.is_ancestor_of(pilot.finish_message) or not pilot.finish.is_ancestor_of(pilot.hud.finish_back) \
+			or not pilot.pause_menu.is_ancestor_of(controls) or controls.get_child_count() != Pilot.Audio.BUSES.size():
 		_fail("Os controles de volume não preservam o botão do lobby.")
 		return false
 	var music_slider: HSlider
+	var bus_labels := ["Geral", "Música", "Ambiente", "Efeitos", "Fantasma", "Voz", "Interface"]
 	for i in range(Pilot.Audio.BUSES.size()):
 		var row := controls.get_child(i) as HBoxContainer
 		var label := row.get_child(0) as Label if row != null else null
 		var slider := row.get_child(1) as HSlider if row != null else null
-		if label == null or slider == null or label.text != String(Pilot.Audio.BUSES[i]) \
+		var percent := row.get_child(2) as Label if row != null else null
+		if label == null or slider == null or label.text != bus_labels[i] \
 				or row.get_theme_constant("separation") < 12 or label.custom_minimum_size.x < 110.0 \
-				or slider.custom_minimum_size.x < 180.0:
+				or slider.custom_minimum_size.x < 180.0 or slider.focus_mode != Control.FOCUS_ALL \
+				or percent == null or percent.text != "%d%%" % roundi(slider.value * 100.0):
 			_fail("Cada bus deve ter rótulo e controle separados em sua própria linha.")
 			return false
 		if Pilot.Audio.BUSES[i] == &"Music":
 			music_slider = slider
-	pilot.finish.show()
+	_press_key(KEY_ESCAPE)
+	if not pilot.pause_menu.visible or pilot.finish.visible or paused:
+		_fail("O menu de áudio deve abrir sem pausar e sem mostrar o relatório final.")
+		return false
+	music_slider.grab_focus()
+	_press_key(KEY_DOWN)
+	if root.gui_get_focus_owner() != (controls.get_child(2) as HBoxContainer).get_child(1):
+		_fail("As setas devem navegar entre os controles de áudio.")
+		return false
 	music_slider.grab_focus()
 	music_slider.value = 0.5
+	var config := ConfigFile.new()
+	if (music_slider.get_parent().get_child(2) as Label).text != "50%" \
+			or config.load(Pilot.Audio.settings_path) != OK:
+		_fail("O volume não atualizou o percentual ou não foi salvo.")
+		return false
+	Pilot.Audio.set_bus_linear(&"Music", 0.9)
+	Pilot.Audio.load_settings()
+	if not is_equal_approx(Pilot.Audio.get_bus_linear(&"Music"), 0.5):
+		_fail("O volume salvo não foi restaurado.")
+		return false
 	var tab := InputEventKey.new()
 	tab.physical_keycode = KEY_TAB
 	tab.keycode = KEY_TAB
 	tab.pressed = true
-	var journal_was_visible := pilot.journal.visible
+	var journal_was_visible := pilot.journal_panel.visible
 	root.push_input(tab, true)
-	var journal_toggled := pilot.journal.visible != journal_was_visible
-	pilot.journal.visible = journal_was_visible
-	pilot.finish.hide()
+	var journal_toggled := pilot.journal_panel.visible != journal_was_visible
+	root.push_input(tab, true)
+	_press_key(KEY_ESCAPE)
 	if not journal_toggled:
 		_fail("Tab deve alternar o diário depois de ajustar o volume.")
+		return false
+	if pilot.journal_panel.visible or pilot.pause_menu.visible:
+		_fail("Fechar o diário deve ocultar o painel inteiro.")
 		return false
 	print("JOURNAL INPUT PASS: Tab toggles the journal after a volume adjustment")
 	var radio := pilot.farm.radio_sound
@@ -945,6 +984,14 @@ func _interact_at(pilot: Pilot, target: Vector3, at: Vector3, slot: int) -> void
 	await physics_frame
 	var aim := pilot.local_hunter.head.global_position.direction_to(target)
 	pilot._handle_action(1, 0, slot, aim)
+
+
+func _press_key(key: Key) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	event.keycode = key
+	event.pressed = true
+	root.push_input(event, true)
 
 
 func _fail(message: String) -> void:
