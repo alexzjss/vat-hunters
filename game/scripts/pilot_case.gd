@@ -174,6 +174,8 @@ func _update_music(delta: float) -> void:
 
 
 func _duck_music(slot: int, hunter: Hunter) -> void:
+	if Audio.get_bus_linear(&"SFX") <= 0.0:
+		return
 	if not hunter.is_local:
 		var source := hunter.attack_sound
 		if local_hunter.camera.global_position.distance_to(source.global_position) > source.max_distance:
@@ -598,6 +600,7 @@ func _build_hud() -> void:
 		label.custom_minimum_size.x = 110
 		row.add_child(label)
 		var slider := HSlider.new()
+		slider.focus_mode = Control.FOCUS_NONE
 		slider.max_value = 1.0
 		slider.step = 0.01
 		slider.value = Audio.get_bus_linear(bus)

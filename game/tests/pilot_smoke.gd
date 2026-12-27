@@ -711,6 +711,22 @@ func _verify_audio_mix(pilot: Pilot) -> bool:
 			return false
 		if Pilot.Audio.BUSES[i] == &"Music":
 			music_slider = slider
+	pilot.finish.show()
+	music_slider.grab_focus()
+	music_slider.value = 0.5
+	var tab := InputEventKey.new()
+	tab.physical_keycode = KEY_TAB
+	tab.keycode = KEY_TAB
+	tab.pressed = true
+	var journal_was_visible := pilot.journal.visible
+	root.push_input(tab, true)
+	var journal_toggled := pilot.journal.visible != journal_was_visible
+	pilot.journal.visible = journal_was_visible
+	pilot.finish.hide()
+	if not journal_toggled:
+		_fail("Tab deve alternar o diário depois de ajustar o volume.")
+		return false
+	print("JOURNAL INPUT PASS: Tab toggles the journal after a volume adjustment")
 	var radio := pilot.farm.radio_sound
 	var ghost_sound := pilot.ghost_sound
 	var hunter := pilot.local_hunter
@@ -745,6 +761,21 @@ func _verify_audio_mix(pilot: Pilot) -> bool:
 	if not is_equal_approx(Pilot.Audio.get_bus_linear(&"Music"), 0.5 * db_to_linear(-5.0)):
 		_fail("O golpe de ferro não reduz o volume da trilha.")
 		return false
+	pilot._update_music(1.0)
+	var sfx_index := AudioServer.get_bus_index(&"SFX")
+	var sfx_level := Pilot.Audio.get_bus_linear(&"SFX")
+	AudioServer.set_bus_mute(sfx_index, true)
+	hunter.play_attack(2)
+	var muted_mix := Pilot.Audio.get_bus_linear(&"Music")
+	pilot._update_music(1.0)
+	pilot._set_mix_volume(0.0, &"SFX")
+	hunter.play_attack(3)
+	var zero_mix := Pilot.Audio.get_bus_linear(&"Music")
+	pilot._set_mix_volume(sfx_level, &"SFX")
+	if not is_equal_approx(muted_mix, 0.5) or not is_equal_approx(zero_mix, 0.5):
+		_fail("Ataques silenciosos não devem reduzir o volume da trilha.")
+		return false
+	print("SFX DUCKING PASS: muted and zero-volume attacks leave music unchanged")
 	music_slider.value = 0.0
 	pilot._update_music(1.0)
 	if Pilot.Audio.get_bus_linear(&"Music") != 0.0 or Pilot.Audio.get_bus_linear(&"Missing") != 0.0:
