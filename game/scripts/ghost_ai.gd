@@ -55,6 +55,7 @@ var cue := Cue.NONE
 var timer: float = PHASES[Phase.EARLY].hide.x
 var whisper_left: float = PHASES[Phase.EARLY].whisper.x
 var windup := 0.0
+var lunging := false
 var seen_for := 0.0
 var appearances := 0
 var spot_kind := &""
@@ -137,7 +138,7 @@ func advance(delta: float, at: Vector3, stage: Phase, preys: Array[Dictionary], 
 					else:
 						vanish()
 		State.CHARGE:
-			if windup > 0.0:
+			if windup > 0.0 or lunging:
 				windup -= delta
 				timer += delta
 			elif timer <= 0.0:

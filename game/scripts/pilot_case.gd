@@ -9,6 +9,7 @@ const Farm := preload("res://scripts/farm.gd")
 const Hunter := preload("res://scripts/hunter.gd")
 const Equipment := preload("res://scripts/equipment_view.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
+const CharacterAnimator := preload("res://scripts/character_animator.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const GhostAI := preload("res://scripts/ghost_ai.gd")
 const PilotUI := preload("res://scripts/pilot_ui.gd")
@@ -38,6 +39,10 @@ const REVIVE_DISTANCE := 2.3
 const SILENT_DB := -80.0
 const EARLY_STALKING_RANGE := 7.0
 const LATE_STALKING_RANGE := 18.0
+const GHOST_EYE_HEIGHT := 1.2
+const GHOST_WINDUP_RANGE := 3.2
+const GHOST_WINDUP_SECONDS := 0.34
+const GHOST_STRIKE_SECONDS := 0.56
 
 var peer_ids: PackedInt32Array
 var hunters: Dictionary = {}
@@ -59,7 +64,18 @@ var ghost_ai := GhostAI.new()
 var pose_timer := 0.0
 var ghost_timer := 0.0
 var attack_timer := 0.0
+var ghost_animator := CharacterAnimator.new()
+var _ghost_motion := Vector3.ZERO
+var _ghost_snapshot := Vector3.ZERO
+var _ghost_visual_at := Vector3.ZERO
+var _ghost_visual_speed := 0.0
+var _ghost_pose := CharacterAnimator.GhostPose.FLOAT
+var _ghost_phase_left := 0.0
+var _ghost_attack_target := 0
 var holding_revive := false
+var _ritual_animation_slot := 0
+var _ritual_animation_stock := 0
+var _ritual_animation_wait := 0.0
 var revive_elapsed := 0.0
 var notice := ""
 var notice_time := 0.0
@@ -100,6 +116,8 @@ func _ready() -> void:
 	ghost = Node3D.new()
 	ghost.name = "Ghost"
 	ghost.position = ghost_spawn
+	_ghost_snapshot = ghost_spawn
+	_ghost_visual_at = ghost_spawn
 	add_child(ghost)
 	ghost.hide()
 	_build_ghost_visual()
@@ -139,6 +157,8 @@ func _build_ghost_visual() -> void:
 		if HeroModel.fit(model, PI / 2.0, Vector3.AXIS_Y, 1.88, Vector3.DOWN * 1.2):
 			model.name = "vengeful_ghost"
 			ghost.add_child(model)
+			ghost_animator.bind(model)
+			ghost_animator.update_ghost(1.0, CharacterAnimator.GhostPose.FLOAT, 0.0, 0.0)
 			return
 		model.free()
 	var fallback := MeshInstance3D.new()
@@ -159,7 +179,11 @@ func _process(delta: float) -> void:
 	_update_music(delta)
 	_update_emf_whistle(delta)
 	var manifested := outcome == 0 and ghost.visible
-	atmosphere_post.advance(local_hunter.camera.global_position.distance_to(ghost.global_position), manifested and not local_hunter.downed, delta)
+	if manifested:
+		_update_ghost_visual(delta)
+	var distance := local_hunter.camera.global_position.distance_to(ghost.global_position)
+	atmosphere_post.advance(distance, manifested and not local_hunter.downed, delta)
+	local_hunter.equipment_view.set_threat(1.0 - smoothstep(2.3, 13.0, distance) if manifested and not local_hunter.downed else 0.0)
 	flicker_phase += delta
 	farm.flicker_porch(flicker_phase, ghost.global_position, manifested)
 	for hunter: Hunter in hunters.values():
@@ -254,6 +278,8 @@ func _physics_process(delta: float) -> void:
 		if multiplayer.is_server():
 			_update_ghost(delta)
 			_update_revives(delta)
+		elif ghost.visible:
+			_interpolate_ghost(delta)
 		if holding_revive:
 			if local_hunter.downed or _downed_partner(multiplayer.get_unique_id()) == 0:
 				_stop_revive()
@@ -262,6 +288,9 @@ func _physics_process(delta: float) -> void:
 	notice_time = maxf(0, notice_time - delta)
 	emf_cooldown = maxf(0, emf_cooldown - delta)
 	whisper_cooldown = maxf(0, whisper_cooldown - delta)
+	_ritual_animation_wait = maxf(0.0, _ritual_animation_wait - delta)
+	if _ritual_animation_wait == 0.0:
+		_ritual_animation_slot = 0
 	if outcome == 0 and ghost_sound.stream != null and ghost.visible and whisper_cooldown == 0.0 and local_hunter.position.distance_to(ghost.position) < 11.0:
 		ghost_sound.pitch_scale = 1.0
 		ghost_sound.play()
@@ -344,7 +373,13 @@ func _set_flashlight(on: bool) -> void:
 
 
 func _send_action(kind: int) -> void:
-	var aim := -local_hunter.camera.global_basis.z
+	var aim := -local_hunter.head.global_basis.z
+	if kind == 0 and ((kit == 4 and grave_stage == 1) or (kit == 5 and grave_stage == 2)):
+		var id := multiplayer.get_unique_id()
+		if _target_at(local_hunter.head.global_position, aim) == 2:
+			_ritual_animation_slot = kit
+			_ritual_animation_stock = supplies[id][kit - 3]
+			_ritual_animation_wait = 1.6
 	if multiplayer.is_server():
 		_handle_action(1, kind, kit, aim)
 	else:
@@ -369,6 +404,7 @@ func _apply_pose(id: int, at: Vector3, yaw: float, pitch: float, light: bool) ->
 	if hunter == null or hunter.is_local:
 		return
 	if not hunter.downed:
+		# Keep network samples authoritative for interactions; Hunter smooths only its presentation.
 		hunter.position = at
 		hunter.rotation.y = yaw
 		hunter.head.rotation.x = clampf(pitch, -1.42, 1.42)
@@ -385,7 +421,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 	if not hunters.has(id) or outcome != 0:
 		return
 	if kind == 3:
-		revive_time.erase(id)
+		_stop_reviving(id)
 		return
 	if health[id] == 0 or not aim.is_finite() or not is_equal_approx(aim.length_squared(), 1.0):
 		return
@@ -395,6 +431,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 	if kind == 2:
 		if _downed_partner(id) != 0 and not revive_time.has(id):
 			revive_time[id] = 0.0
+			_set_revive_pose.rpc(id, true)
 		return
 	if kind == 1:
 		if not (slot in [2, 3]) or cooldown[id] > 0.0:
@@ -460,6 +497,9 @@ func _update_ghost(delta: float) -> void:
 			return
 		_sync_apparition()
 	attack_timer = maxf(0.0, attack_timer - delta)
+	var idle := CharacterAnimator.GhostPose.FLOAT
+	var windup := CharacterAnimator.GhostPose.LUNGE_TELEGRAPH
+	var strike := CharacterAnimator.GhostPose.LUNGE_STRIKE
 	var preys: Array[Dictionary] = []
 	for id in peer_ids:
 		if health[id] == 0:
@@ -469,41 +509,61 @@ func _update_ghost(delta: float) -> void:
 			"sees": _sees_ghost(hunter)})
 	if preys.is_empty():
 		return
+	ghost_ai.lunging = _ghost_pose != idle
 	var at := ghost_ai.advance(delta, ghost.position, _ghost_phase(), preys, _sightline)
-	at.y = Farm.terrain_height(at.x, at.z) + 1.2
+	at.y = Farm.terrain_height(at.x, at.z) + GHOST_EYE_HEIGHT
 	ghost.position = at
-	if ghost_ai.shown():
+	if ghost.visible != ghost_ai.shown():
 		var toward := ghost_ai.focus - at
 		ghost.rotation.y = atan2(-toward.x, -toward.z)
-	if ghost.visible != ghost_ai.shown():
 		_sync_apparition()
 	match ghost_ai.cue:
 		GhostAI.Cue.CHARGE, GhostAI.Cue.SCARE:
 			_ghost_cry.rpc()
 		GhostAI.Cue.WHISPER:
 			_ghost_whisper.rpc(at)
-	var nearest := 0
-	var gap := INF
-	for id in peer_ids:
-		var hunter: Hunter = hunters[id]
-		var dist := hunter.position.distance_to(ghost.position - Vector3.UP * 1.2)
-		if health[id] > 0 and dist < gap:
-			nearest = id
-			gap = dist
-	if ghost_ai.state == GhostAI.State.CHARGE and ghost_ai.windup <= 0.0 and gap < 1.2 and attack_timer == 0.0:
-		attack_timer = 1.5
-		health[nearest] = maxi(0, health[nearest] - 25)
-		if health[nearest] == 0:
-			revive_time.erase(nearest)
-		if health[peer_ids[0]] == 0 and health[peer_ids[1]] == 0:
-			outcome = -1
-		ghost_ai.strike()
-		_sync_apparition()
-		_send_state()
+	var nearest := _nearest_ghost_target()
+	if _ghost_pose == windup and health.get(_ghost_attack_target, 0) == 0:
+		_set_ghost_attack_pose.rpc(idle, 0)
+	if _ghost_pose == idle and ghost_ai.state == GhostAI.State.CHARGE and ghost_ai.windup <= 0.0 \
+			and nearest != 0 and _ghost_gap(hunters[nearest]) < GHOST_WINDUP_RANGE and attack_timer == 0.0:
+		_ghost_phase_left = GHOST_WINDUP_SECONDS
+		_set_ghost_attack_pose.rpc(windup, nearest)
+	elif _ghost_pose == windup:
+		_ghost_phase_left -= delta
+		if _ghost_phase_left <= 0.0:
+			_ghost_phase_left = GHOST_STRIKE_SECONDS
+			_set_ghost_attack_pose.rpc(strike, _ghost_attack_target)
+	elif _ghost_pose == strike:
+		_ghost_phase_left -= delta
+	if _ghost_attack_target != 0:
+		var target: Hunter = hunters[_ghost_attack_target]
+		var offset := target.position - ghost.position
+		offset.y = 0.0
+		var desired := offset.normalized() * 5.4 if _ghost_pose == strike and offset.length() > 0.9 else Vector3.ZERO
+		_ghost_motion = _ghost_motion.move_toward(desired, (21.0 if _ghost_pose == strike else 7.5) * delta)
+		if not _ghost_motion.is_zero_approx():
+			ghost.position += _ghost_motion * delta
+			ghost.position.y = Farm.terrain_height(ghost.position.x, ghost.position.z) + GHOST_EYE_HEIGHT
+		if _ghost_pose == strike and health[_ghost_attack_target] > 0 and _ghost_gap(target) < 1.2 \
+				and attack_timer == 0.0:
+			attack_timer = 1.5
+			_ghost_phase_left = minf(_ghost_phase_left, 0.22)
+			health[_ghost_attack_target] = maxi(0, health[_ghost_attack_target] - 25)
+			if health[_ghost_attack_target] == 0:
+				_stop_reviving(_ghost_attack_target)
+			if health[peer_ids[0]] == 0 and health[peer_ids[1]] == 0:
+				outcome = -1
+			_send_state()
+	if _ghost_pose == strike and _ghost_phase_left <= 0.0:
+		_set_ghost_attack_pose.rpc(idle, 0)
+		if attack_timer > 0.0:
+			ghost_ai.strike()
+			_sync_apparition()
 	ghost_timer += delta
 	if ghost_timer >= 0.08:
 		ghost_timer = 0.0
-		_update_ghost_position.rpc(ghost.position, ghost.rotation.y)
+		_update_ghost_position.rpc(ghost.position)
 
 
 func _ghost_phase() -> GhostAI.Phase:
@@ -536,10 +596,49 @@ func _beam_on_ghost(hunter: Hunter) -> bool:
 		and _clear_line(origin, ghost.global_position)
 
 
+func _ghost_gap(hunter: Hunter) -> float:
+	return hunter.position.distance_to(ghost.position - Vector3.UP * GHOST_EYE_HEIGHT)
+
+
+func _nearest_ghost_target() -> int:
+	var nearest := 0
+	var gap := INF
+	for id in peer_ids:
+		if health[id] == 0:
+			continue
+		var dist := _ghost_gap(hunters[id])
+		if dist < gap:
+			nearest = id
+			gap = dist
+	return nearest
+
+
+func _interpolate_ghost(delta: float) -> void:
+	ghost.position = ghost.position.lerp(_ghost_snapshot, 1.0 - exp(-13.0 * delta))
+
+
+func _update_ghost_visual(delta: float) -> void:
+	var velocity := ghost.position - _ghost_visual_at
+	_ghost_visual_at = ghost.position
+	var speed := Vector2(velocity.x, velocity.z).length() / maxf(delta, 0.0001)
+	_ghost_visual_speed = lerpf(_ghost_visual_speed, minf(speed, 5.4), 1.0 - exp(-9.0 * delta))
+	var nearest := _ghost_attack_target if _ghost_attack_target != 0 else _nearest_ghost_target()
+	var look_pitch := 0.0
+	if nearest != 0:
+		var target: Hunter = hunters[nearest]
+		if ghost.visible or _ghost_attack_target != 0:
+			var look := target.head.global_position - ghost.global_position - Vector3.UP * 0.45
+			var distance := Vector2(look.x, look.z).length()
+			if distance > 0.10:
+				var heading := atan2(-look.x, -look.z)
+				ghost.rotation.y = rotate_toward(ghost.rotation.y, heading, 4.7 * delta)
+				look_pitch = clampf(atan2(look.y, distance), -0.68, 0.68)
+	ghost_animator.update_ghost(delta, _ghost_pose, _ghost_visual_speed / 3.0, look_pitch)
+
+
 @rpc("authority", "call_remote", "unreliable_ordered")
-func _update_ghost_position(at: Vector3, yaw: float) -> void:
-	ghost.position = at
-	ghost.rotation.y = yaw
+func _update_ghost_position(at: Vector3) -> void:
+	_ghost_snapshot = at
 
 
 func _sync_apparition() -> void:
@@ -547,10 +646,22 @@ func _sync_apparition() -> void:
 
 
 @rpc("authority", "call_local", "reliable")
+func _set_ghost_attack_pose(pose: CharacterAnimator.GhostPose, target: int) -> void:
+	_ghost_pose = pose
+	_ghost_attack_target = target
+
+
+@rpc("authority", "call_local", "reliable")
 func _set_apparition(at: Vector3, yaw: float, seen: bool, dispersed: bool) -> void:
 	var repelled := dispersed and not ghost_dispersed
 	ghost.position = at
 	ghost.rotation.y = yaw
+	_ghost_snapshot = at
+	_ghost_visual_at = at
+	_ghost_motion = Vector3.ZERO
+	_ghost_visual_speed = 0.0
+	_ghost_phase_left = 0.0
+	_set_ghost_attack_pose(CharacterAnimator.GhostPose.FLOAT, 0)
 	ghost.visible = seen and outcome == 0
 	ghost_dispersed = dispersed
 	if repelled:
@@ -566,6 +677,7 @@ func _ghost_cry() -> void:
 func _ghost_whisper(at: Vector3) -> void:
 	if not ghost.visible:
 		ghost.position = at
+		_ghost_snapshot = at
 	_play_ghost(0.55)
 
 
@@ -588,15 +700,26 @@ func _update_revives(delta: float) -> void:
 	for id in revive_time.keys():
 		var partner := _downed_partner(id)
 		if partner == 0 or health[id] == 0:
-			revive_time.erase(id)
+			_stop_reviving(id)
 			continue
 		revive_time[id] += delta
 		if revive_time[id] >= REVIVE_SECONDS:
-			revive_time.erase(id)
+			_stop_reviving(id)
 			health[partner] = 50
 			_notify(id, "Parceiro de pé. Continuem juntos.")
 			_notify(partner, "De pé outra vez. Não fiquem parados.")
 			_send_state()
+
+
+func _stop_reviving(id: int) -> void:
+	if revive_time.erase(id):
+		_set_revive_pose.rpc(id, false)
+
+
+@rpc("authority", "call_local", "reliable")
+func _set_revive_pose(id: int, active: bool) -> void:
+	var hunter: Hunter = hunters[id]
+	hunter.reviving = active and not hunter.downed
 
 
 func _downed_partner(id: int) -> int:
@@ -638,6 +761,12 @@ func _send_state() -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: Dictionary) -> void:
+	if _ritual_animation_slot != 0 and stage >= _ritual_animation_slot - 2:
+		var slot := _ritual_animation_slot
+		var id := multiplayer.get_unique_id()
+		if stage == slot - 2 and stock[id][slot - 3] < _ritual_animation_stock:
+			local_hunter.equipment_view.play_ritual(slot)
+		_ritual_animation_slot = 0
 	for i in range(clues.size()):
 		if clues[i] and not _recorded_clues[i]:
 			hud.flag_clue()
@@ -653,6 +782,8 @@ func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: 
 		hunter.set_downed(health[id] == 0)
 	if result != 0:
 		ghost.hide()
+		for hunter: Hunter in hunters.values():
+			hunter.reviving = false
 		hud.show_result(result == 1, VICTORY + "\n" + VICTORY_HOOK if result == 1 else DEFEAT)
 		_sync_cursor()
 
@@ -754,7 +885,7 @@ func _update_hud() -> void:
 		prompt = "Segure [E] para reanimar o parceiro."
 		revive_progress = revive_elapsed / REVIVE_SECONDS
 	elif not local_hunter.downed:
-		match _target_at(local_hunter.head.global_position, -local_hunter.camera.global_basis.z):
+		match _target_at(local_hunter.head.global_position, -local_hunter.head.global_basis.z):
 			0: prompt = "[E] Registrar diário do casarão"
 			1: prompt = "[E] Registrar livro do celeiro"
 			2:
