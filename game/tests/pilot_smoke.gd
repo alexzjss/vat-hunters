@@ -3,7 +3,10 @@ extends SceneTree
 const MainScene := preload("res://scenes/main.tscn")
 const Main := preload("res://scripts/main.gd")
 const Pilot := preload("res://scripts/pilot_case.gd")
+const EquipmentView := preload("res://scripts/equipment_view.gd")
+const HeroModel := preload("res://scripts/hero_model.gd")
 const OpenGrass := preload("res://addons/open_grass/open_grass_3d.gd")
+const SMOKE_TIMEOUT_SECONDS := 55.0
 
 class LobbyProbe extends Node:
 	var guest_saw_outcome := false
@@ -31,7 +34,7 @@ func _initialize() -> void:
 	hosting = "--host" in args
 	route = "loss" if "--loss" in args else "win"
 	online = "--online" in args
-	create_timer(55.0).timeout.connect(func() -> void: _fail("O teste excedeu o tempo limite."))
+	create_timer(SMOKE_TIMEOUT_SECONDS).timeout.connect(func() -> void: _fail("O teste excedeu o tempo limite."))
 	_run.call_deferred()
 
 
@@ -41,6 +44,8 @@ func _finalize() -> void:
 
 
 func _run() -> void:
+	if not online:
+		root.multiplayer.peer_connected.connect(_set_lan_smoke_timeout)
 	game = MainScene.instantiate() as Main
 	root.add_child(game)
 	lobby_probe = LobbyProbe.new()
@@ -71,6 +76,8 @@ func _run() -> void:
 	if not _verify_assets(pilot):
 		return
 	if not _verify_hero_models(pilot):
+		return
+	if not _verify_character_animation(pilot):
 		return
 	if not _verify_trunk_collision(pilot):
 		return
@@ -135,6 +142,14 @@ func _run() -> void:
 	print("LOBBY PASS: ", "host" if hosting else "guest", " / ", route)
 	await create_timer(0.25).timeout
 	quit()
+
+
+func _set_lan_smoke_timeout(id: int) -> void:
+	var peer := root.multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if peer != null:
+		# Case startup builds the farm synchronously before polling ENet again.
+		var timeout_ms := int(SMOKE_TIMEOUT_SECONDS * 1000.0)
+		peer.get_peer(id).set_timeout(32, timeout_ms, timeout_ms)
 
 
 func _verify_opening(pilot: Pilot) -> bool:
@@ -580,11 +595,167 @@ func _verify_rigged_model(model: Node3D, height: float, floor_y: float) -> bool:
 	return is_equal_approx(bounds.size.y, height) and is_equal_approx(bounds.position.y, floor_y)
 
 
+func _verify_character_animation(pilot: Pilot) -> bool:
+	var animator_type := Pilot.CharacterAnimator
+	var missing := animator_type.new()
+	if missing.bind(null):
+		_fail("Um modelo ausente não deve fornecer um rig.")
+		return false
+	missing.update_hunter(0.1, 0.0, 0.0, false, false)
+	missing.update_ghost(0.1, animator_type.GhostPose.FLOAT, 0.0, 0.0)
+	var remote: Pilot.Hunter = pilot.hunters[pilot.peer_ids[1] if hosting else pilot.peer_ids[0]]
+	var animator := remote.animator
+	var rig := animator.skeleton
+	var hips := rig.find_bone("mixamorig_Hips")
+	var hand := rig.find_bone("mixamorig_RightHand")
+	var forearm := rig.find_bone("mixamorig_RightForeArm")
+	var knee := rig.find_bone("mixamorig_LeftLeg")
+	var neck := rig.find_bone("mixamorig_Neck")
+	animator.update_hunter(0.5, 0.0, 0.0, false, false)
+	var idle_hand := rig.get_bone_global_pose(hand).origin
+	var idle_hips := rig.get_bone_pose_position(hips)
+	var idle_neck := rig.get_bone_pose_rotation(neck)
+	var idle_elbow := rig.get_bone_pose_rotation(forearm)
+	var idle_knee := rig.get_bone_pose_rotation(knee)
+	var middle := rig.find_bone("mixamorig_RightHandMiddle1")
+	var idle_finger := rig.get_bone_pose_rotation(middle)
+	if not _verify_finger_curl(rig):
+		return false
+	for limb: String in ["Left", "Right"]:
+		var wrist := rig.find_bone("mixamorig_" + limb + "Hand")
+		var knuckles := PackedVector3Array()
+		for digit: String in ["Middle", "Index", "Pinky"]:
+			var bone := rig.find_bone("mixamorig_" + limb + "Hand" + digit + "1")
+			knuckles.append((rig.get_bone_global_pose(bone).origin - rig.get_bone_global_pose(wrist).origin).normalized())
+		var palm := knuckles[0].cross(knuckles[1] - knuckles[2]).normalized()
+		if (animator._character_to_skeleton.inverse() * palm).x < 0.5:
+			_fail("As palmas do caçador devem apontar para o corpo em repouso.")
+			return false
+	var hand_rest := rig.get_bone_global_rest(hand).origin
+	if idle_hand.y > hand_rest.y - 0.085 or absf(idle_hand.z) > absf(hand_rest.z) * 0.72:
+		_fail("O braço em repouso não saiu da pose de referência.")
+		return false
+	var stride := 0.0
+	var sprint_elbow := 0.0
+	for frame in range(60):
+		animator.update_hunter(1.0 / 60.0, 1.0 if frame < 30 else 1.5, 0.5, false, false)
+		if frame < 30:
+			stride = maxf(stride, rig.get_bone_pose_rotation(knee).angle_to(idle_knee))
+		else:
+			sprint_elbow = maxf(sprint_elbow, rig.get_bone_pose_rotation(forearm).angle_to(idle_elbow))
+		if frame in [29, 59] and not _verify_finger_curl(rig):
+			return false
+	if rig.get_bone_pose_rotation(middle).angle_to(idle_finger) < 0.35:
+		_fail("A corrida deve fechar mais os dedos do caçador.")
+		return false
+	if stride < 0.22 or sprint_elbow < 0.45 or rig.get_bone_pose_rotation(neck).angle_to(idle_neck) < 0.05:
+		_fail("A passada, a corrida e a inclinação da cabeça devem articular o rig.")
+		return false
+	animator.update_hunter(0.5, 0.0, 0.0, false, true)
+	if not _verify_finger_curl(rig):
+		return false
+	var revive_hips := rig.get_bone_pose_position(hips)
+	remote.set_downed(true)
+	animator.update_hunter(0.5, 0.0, 0.0, true, false)
+	if not _verify_finger_curl(rig):
+		return false
+	if not is_zero_approx(remote.avatar.rotation.z) or rig.get_bone_pose_position(hips).y >= revive_hips.y or revive_hips.y > idle_hips.y - 0.20:
+		_fail("O caçador com rig deve ajoelhar e cair sem girar o avatar inteiro.")
+		return false
+	remote.set_downed(false)
+	animator.update_hunter(0.5, 0.0, 0.0, false, false)
+	for slot in [2, 3]:
+		remote.play_attack(slot)
+		remote._update_attack_flash(0.016)
+		if not remote._attack_flash.visible or (remote._attack_light.light_energy > 0.0) != (slot == 2):
+			_fail("O ataque remoto deve mostrar clarão de disparo ou brilho de ferro.")
+			return false
+		for frame in range(12):
+			animator.update_hunter(1.0 / 60.0, 0.0, 0.0, false, false)
+		if not _verify_finger_curl(rig):
+			return false
+		if rig.get_bone_pose_rotation(forearm).angle_to(idle_elbow) < 0.07:
+			_fail("O golpe não afetou o braço do caçador remoto.")
+			return false
+		for frame in range(60):
+			animator.update_hunter(1.0 / 60.0, 0.0, 0.0, false, false)
+		remote._update_attack_flash(0.25)
+		if remote._attack_flash.visible:
+			_fail("O clarão remoto deve desaparecer após o golpe.")
+			return false
+	var original_at := remote.position
+	var original_yaw := remote.rotation.y
+	var original_pitch := remote.head.rotation.x
+	var remote_id := pilot.peer_ids[1] if hosting else pilot.peer_ids[0]
+	var visual_start := remote.avatar.position
+	pilot._apply_pose(remote_id, original_at + Vector3.RIGHT, original_yaw + 0.7, 0.52, remote.lamp.visible)
+	remote._process(0.02)
+	if remote.position.is_equal_approx(original_at) or remote._visual_at.distance_to(remote.position) < 0.1 \
+			or remote.avatar.position.is_equal_approx(visual_start) or is_equal_approx(remote._visual_pitch, remote.head.rotation.x):
+		_fail("A pose remota deve interpolar a apresentação sem atrasar a posição autoritativa.")
+		return false
+	pilot._apply_pose(remote_id, original_at, original_yaw, original_pitch, remote.lamp.visible)
+	remote._process(0.5)
+	var ghost_rig := pilot.ghost_animator.skeleton
+	var ghost_hips := ghost_rig.find_bone("mixamorig_Hips")
+	var ghost_hand := ghost_rig.find_bone("mixamorig_RightHand")
+	pilot.ghost_animator.update_ghost(0.3, animator_type.GhostPose.LUNGE_TELEGRAPH, 0.0, 0.0)
+	if not _verify_finger_curl(ghost_rig):
+		return false
+	var windup := ghost_rig.get_bone_global_pose(ghost_hand).origin
+	var drawn_back := ghost_rig.get_bone_pose_position(ghost_hips)
+	pilot.ghost_animator.update_ghost(0.3, animator_type.GhostPose.LUNGE_STRIKE, 1.0, 0.0)
+	if not _verify_finger_curl(ghost_rig):
+		return false
+	var lunge := ghost_rig.get_bone_global_pose(ghost_hand).origin
+	if lunge.x <= windup.x + 0.15 or ghost_rig.get_bone_pose_position(ghost_hips).x <= drawn_back.x + 0.10:
+		_fail("A investida deve avançar o corpo e as mãos após o recuo.")
+		return false
+	pilot.ghost_animator.update_ghost(0.5, animator_type.GhostPose.FLOAT, 0.0, 0.0)
+	if not _verify_finger_curl(ghost_rig):
+		return false
+	if not hosting:
+		var ghost_at := pilot.ghost.position
+		var sample := ghost_at + Vector3.RIGHT
+		pilot._update_ghost_position(sample)
+		if pilot.ghost.position != ghost_at:
+			_fail("Receber uma amostra não deve mover o fantasma imediatamente.")
+			return false
+		pilot._interpolate_ghost(0.02)
+		var displacement := pilot.ghost.position.distance_to(ghost_at)
+		if displacement <= 0.0 or displacement >= 1.0:
+			_fail("O fantasma no cliente deve interpolar as amostras recebidas.")
+			return false
+		pilot._set_ghost_visibility(ghost_at, true)
+		if pilot.ghost.position != ghost_at or pilot._ghost_snapshot != ghost_at:
+			_fail("Manifestar o fantasma deve sincronizar a posição imediatamente.")
+			return false
+	print("SKELETAL PASS: relaxed idle, gait, sprint, head tracking, revive, downed, attack and ghost lunge")
+	print("3P HANDS PASS: inward hunter palms, relaxed and sprint curls, and ghost claws")
+	return true
+
+
+func _verify_finger_curl(rig: Skeleton3D) -> bool:
+	for limb: String in ["Left", "Right"]:
+		for digit: String in ["Thumb", "Index", "Middle", "Ring", "Pinky"]:
+			for segment in range(1, 4):
+				var name := "mixamorig_" + limb + "Hand" + digit + str(segment)
+				var bone := rig.find_bone(name)
+				if bone < 0 or rig.get_bone_pose_rotation(bone).angle_to(rig.get_bone_rest(bone).basis.get_rotation_quaternion()) < 0.04:
+					_fail("A falange não acompanhou a pose da mão: " + name)
+					return false
+	return true
+
+
 func _verify_equipment(pilot: Pilot) -> bool:
 	var local_view := pilot.local_hunter.equipment_view
 	var remote: Pilot.Hunter = pilot.hunters[pilot.peer_ids[0] if not hosting else pilot.peer_ids[1]]
 	if local_view == null or remote.equipment_view != null or local_view.items.size() != 6:
 		_fail("O equipamento em primeira pessoa deve existir só na câmera local.")
+		return false
+	var expected_outfit := "characters/hunter_1" if hosting else "characters/hunter_2"
+	if local_view.arms_asset != expected_outfit or local_view.grips.size() != 8 or local_view.revive_grip == null:
+		_fail("A câmera não está usando o rig Tripo do caçador local.")
 		return false
 	var flashlight_slot := Pilot.Equipment.FLASHLIGHT_SLOT
 	for slot in range(1, local_view.items.size() + 1):
@@ -595,10 +766,53 @@ func _verify_equipment(pilot: Pilot) -> bool:
 			if local_view.items[i].visible != (i == slot - 1):
 				_fail("O equipamento visível não acompanha o slot.")
 				return false
-		var arm_name := "LeftArm" if slot == flashlight_slot else "RightArm"
-		var arm := local_view.items[slot - 1].get_node_or_null(arm_name) as Skeleton3D
-		if arm == null or arm.find_bone("hand") < 0:
-			_fail("O equipamento não está acompanhado pelo rig da mão.")
+		local_view._pose_grips(true)
+		var hands := 0
+		var left_hands := 0
+		for grip in local_view.grips:
+			if not grip.arm.is_visible_in_tree():
+				continue
+			hands += 1
+			left_hands += int(grip.side == "Left")
+			var mount := grip.arm.get_parent() as Node3D
+			var wrist_at := grip.arm.get_bone_global_pose(grip.wrist).origin
+			var index_at := grip.arm.get_bone_global_pose(grip.fingers[1][0]).origin
+			var middle_at := grip.arm.get_bone_global_pose(grip.fingers[2][0]).origin
+			var pinky_at := grip.arm.get_bone_global_pose(grip.fingers[4][0]).origin
+			var palm_normal := (middle_at - wrist_at).cross(index_at - pinky_at).normalized()
+			var facing := (mount.global_basis.inverse() * grip.arm.global_basis * palm_normal).normalized()
+			if facing.dot(grip.inward) * (-1.0 if grip.side == "Right" else 1.0) < 0.9:
+				_fail("A mão do caçador está invertida: %s." % mount.name)
+				return false
+			var bounds := AABB()
+			for child in mount.get_children():
+				if child is Skeleton3D or child == local_view.forend or child == local_view.muzzle_flash or child == local_view.fuel_flame:
+					continue
+				var model_bounds := HeroModel.mesh_bounds(child)
+				if model_bounds.has_volume():
+					bounds = model_bounds if not bounds.has_volume() else bounds.merge(model_bounds)
+			var palm := mount.to_local(grip.palm_position())
+			if not palm.is_equal_approx(grip.anchor - grip.inward * grip.depth) or not bounds.grow(0.035).has_point(grip.anchor):
+				_fail("A palma não acompanha a empunhadura do equipamento: %s." % mount.name)
+				return false
+			var close_tips := 0
+			for digit in grip.fingers:
+				var tip := mount.to_local(grip.arm.to_global(grip.arm.get_bone_global_pose(digit[2] + 1).origin))
+				if mount == local_view.lighter_grip:
+					for bone in [digit[0], digit[1], digit[2], digit[2] + 1]:
+						var joint := mount.to_local(grip.arm.to_global(grip.arm.get_bone_global_pose(bone).origin))
+						if joint.y >= 0.01:
+							_fail("Os dedos devem ficar abaixo da chaminé do isqueiro.")
+							return false
+				if bounds.grow(0.065).has_point(tip) and tip.distance_to(grip.anchor) < 0.15:
+					close_tips += 1
+			var mesh := grip.arm.get_child(0) as MeshInstance3D
+			if close_tips < 3 or mesh == null or mesh.layers != 2 or mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				_fail("Os dedos ou a malha do caçador não acompanham o equipamento: %s." % mount.name)
+				return false
+		var two_handed := slot in [2, 5]
+		if hands != (2 if two_handed else 1) or left_hands != int(two_handed or slot == flashlight_slot):
+			_fail("Cada slot deve mostrar só as mãos do equipamento selecionado, sem lanterna auxiliar.")
 			return false
 		if pilot.local_hunter.lamp.visible != (slot == flashlight_slot):
 			_fail("O feixe deve aparecer somente com a lanterna equipada.")
@@ -619,6 +833,16 @@ func _verify_equipment(pilot: Pilot) -> bool:
 	if not pilot.local_hunter.lamp.visible or not local_view.flashlight_lens.emission_enabled:
 		_fail("O feixe e a lente da lanterna devem acender juntos.")
 		return false
+	local_view.set_reviving(true)
+	local_view._process(0.25)
+	if not local_view.revive_hand.visible or local_view.items[flashlight_slot - 1].visible:
+		_fail("A mão de reanimação não substituiu a lanterna.")
+		return false
+	local_view.set_reviving(false)
+	local_view._process(0.25)
+	if not local_view.items[flashlight_slot - 1].position.is_equal_approx(local_view.FLASHLIGHT_AT):
+		_fail("A lanterna não voltou à posição de repouso.")
+		return false
 	for slot in [2, 3]:
 		pilot._select_kit(slot)
 		pilot.local_hunter.play_attack(slot)
@@ -628,6 +852,47 @@ func _verify_equipment(pilot: Pilot) -> bool:
 		if local_view.muzzle_flash.visible != (slot == 2):
 			_fail("O clarão não acompanha o disparo de sal.")
 			return false
+		local_view.motion.custom_step(0.30)
+		local_view._process(0.016)
+		if (slot == 2 and local_view.forend.position.z <= 0.0) or pilot.local_hunter.camera.rotation.is_zero_approx():
+			_fail("O ataque não animou a câmera ou a telha móvel.")
+			return false
+		local_view.motion.custom_step(1.0)
+		if not local_view.forend.position.is_zero_approx() or local_view.muzzle_flash.visible:
+			_fail("O ataque não retornou à posição de repouso.")
+			return false
+	pilot._select_kit(1)
+	local_view.transition.custom_step(0.25)
+	local_view.set_threat(0.0)
+	var phase_before := local_view._breathing_phase
+	local_view._process(0.10)
+	var slow := fposmod(local_view._breathing_phase - phase_before, TAU)
+	local_view.set_threat(1.0)
+	phase_before = local_view._breathing_phase
+	local_view._process(0.10)
+	if fposmod(local_view._breathing_phase - phase_before, TAU) <= slow:
+		_fail("A proximidade da aparição não acelerou a respiração.")
+		return false
+	local_view.set_threat(0.0)
+	local_view.set_reviving(true)
+	local_view._process(0.25)
+	if not local_view.revive_hand.visible or local_view.items[0].visible:
+		_fail("A mão de reanimação não substituiu o equipamento.")
+		return false
+	local_view.set_reviving(false)
+	local_view._process(0.25)
+	var fallback := EquipmentView.new()
+	fallback.avatar_asset = "characters/nonexistent"
+	root.add_child(fallback)
+	var fallback_arm := fallback.items[0].get_node_or_null("RightArm") as Skeleton3D
+	var fallback_flashlight_arm := fallback.items[flashlight_slot - 1].get_node_or_null("LeftArm") as Skeleton3D
+	var has_fallback := fallback.arms_asset.is_empty() and fallback_arm != null and fallback_arm.find_bone("hand") >= 0 \
+		and fallback_flashlight_arm != null and fallback_flashlight_arm.find_bone("hand") >= 0
+	fallback.free()
+	if not has_fallback:
+		_fail("O equipamento não tem fallback para um personagem indisponível.")
+		return false
+	pilot._select_kit(5)
 	pilot._select_kit(1)
 	local_view.transition.custom_step(0.25)
 	if pilot.local_hunter.lamp.visible or local_view.flashlight_lens.emission_enabled:
@@ -638,7 +903,9 @@ func _verify_equipment(pilot: Pilot) -> bool:
 		if local_view.leds[i].emission_enabled != (i < 3):
 			_fail("Os LEDs não representam a leitura de EMF.")
 			return false
+	print("FP HANDS PASS: correct palm chirality, single-item grips, and no off-hand flashlight")
 	print("EQUIPMENT PASS: slots, EMF, flashlight and both attack animations")
+	print("FP RIG PASS: ", local_view.arms_asset, " / all grips, recoil, pump, breathing, revive and missing-asset fallback")
 	return true
 
 
@@ -698,7 +965,9 @@ func _verify_renderer_setup(pilot: Pilot) -> bool:
 			_fail("Uma poça não usa a camada ou a textura de reflexão esperada.")
 			return false
 	var skin_count := 0
-	for child in pilot.local_hunter.equipment_view.find_children("*", "MeshInstance3D", true, false):
+	var fallback := EquipmentView.new()
+	root.add_child(fallback)
+	for child in fallback.find_children("*", "MeshInstance3D", true, false):
 		var mesh := child as MeshInstance3D
 		if mesh.mesh == null:
 			continue
@@ -708,8 +977,10 @@ func _verify_renderer_setup(pilot: Pilot) -> bool:
 				continue
 			skin_count += 1
 			if material.subsurf_scatter_enabled != forward or (forward and not material.subsurf_scatter_skin_mode):
+				fallback.free()
 				_fail("O material de pele não corresponde ao renderizador.")
 				return false
+	fallback.free()
 	if puddle_count != 17 or skin_count == 0:
 		_fail("Não foram encontradas as poças ou os materiais de pele esperados.")
 		return false
@@ -1140,8 +1411,13 @@ func _host_scenario(pilot: Pilot) -> void:
 	pilot.attack_timer = 0.0
 	# O fantasma procura o caçador mais próximo; afaste-se antes do golpe.
 	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(-5, 0.04, 12))
+	var telegraphed := false
 	while pilot.health[guest_id] > 0:
 		await physics_frame
+		telegraphed = telegraphed or pilot._ghost_pose == Pilot.CharacterAnimator.GhostPose.LUNGE_TELEGRAPH
+	if not telegraphed or pilot._ghost_pose != Pilot.CharacterAnimator.GhostPose.LUNGE_STRIKE:
+		_fail("O golpe autoritativo deve vir depois da preparação e durante a investida.")
+		return
 	if pilot.outcome != 0:
 		_fail("Um único caçador derrubado não deve encerrar o caso.")
 		return
@@ -1195,12 +1471,35 @@ func _host_scenario(pilot: Pilot) -> void:
 	if not pilot.notice.begins_with("A ordem importa: sal, depois fogo."):
 		_fail("A tentativa de usar fogo cedo não indicou a ordem do ritual.")
 		return
+	if pilot.local_hunter.equipment_view.fuel_flame.visible:
+		_fail("Uma tentativa de fogo rejeitada mostrou a ignição.")
+		return
 	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 4)
+	var view := pilot.local_hunter.equipment_view
+	if view.motion == null or not view.motion.is_running():
+		_fail("O sal aceito não iniciou o gesto em primeira pessoa.")
+		return
+	view.motion.custom_step(0.26)
+	if view.items[3].rotation.x > -1.0:
+		_fail("O gesto não inclinou o recipiente de sal.")
+		return
 	pilot._update_hud()
 	if not pilot.journal.text.ends_with("O frio atravessa o sal. Queimem os ossos [5] + [E]."):
 		_fail("O diário não indicou o fogo depois do sal.")
 		return
 	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 5)
+	if view.motion == null or not view.motion.is_running():
+		_fail("O fogo aceito não iniciou o gesto em primeira pessoa.")
+		return
+	view.motion.custom_step(0.30)
+	if view.can_grip.rotation.z > -1.0 or view.fuel_flame.visible:
+		_fail("A gasolina deve ser derramada antes da ignição.")
+		return
+	view.motion.custom_step(0.35)
+	if not view.fuel_flame.visible:
+		_fail("O gesto não acendeu o isqueiro.")
+		return
+	print("FP RITUAL PASS: rejected early fire, accepted salt shake, pour and ignition")
 
 
 func _guest_scenario(pilot: Pilot) -> void:
@@ -1231,7 +1530,14 @@ func _interact_at(pilot: Pilot, target: Vector3, at: Vector3, slot: int) -> void
 	pilot.local_hunter.position = Pilot.Farm.grounded(at)
 	await physics_frame
 	var aim := pilot.local_hunter.head.global_position.direction_to(target)
-	pilot._handle_action(1, 0, slot, aim)
+	if slot in [4, 5]:
+		pilot.kit = slot
+		pilot.local_hunter.equipment_view.select_slot(slot)
+		pilot.local_hunter.rotation.y = atan2(-aim.x, -aim.z)
+		pilot.local_hunter.head.rotation.x = asin(aim.y)
+		pilot._send_action(0)
+	else:
+		pilot._handle_action(1, 0, slot, aim)
 
 
 func _press_key(key: Key) -> void:
