@@ -58,11 +58,15 @@
   pontos investigáveis (**pista**) e a temperatura cai só perto da aparição
   manifestada (**ameaça**). A aparição tem som espacial; fontes de luz podem
   oscilar. Sal disparado ou ferro, com alcance e linha de mira, dispersam a
-  aparição por 8 s. Ela retorna ao ponto inicial.
-- **[existente] Transições:** fora do alcance, a aparição fica parada; dentro
-  dele, persegue o caçador em pé mais próximo. Com as duas pistas, o alcance
-  de perseguição sobe de 7 para 18 m e a velocidade de 2,3 para 3 m/s. A
-  menos de 1,2 m, pode tirar 25 PV a cada 1,5 s.
+  aparição por 8 s. Ela volta escondida.
+- **[existente] Transições:** a aparição fica escondida e só espia de quinas,
+  portas e da beira do bosque. Sem pistas, são vislumbres raros e distantes que
+  somem ao serem vistos, sem ataque. Com uma pista, espia de perto, embosca de
+  portas e árvores e faz investidas curtas. Com as duas pistas ou o ritual
+  iniciado, persegue sem descanso e surge pelas costas com frequência. Depois de
+  um golpe (25 PV) ou de ser repelida, ela desaparece.
+- **[existente] Lanterna:** é um item da mão (`6` ou `F`); com o leitor, a
+  arma ou o material do ritual em mãos, o caçador fica sem a luz dela.
 - **[adaptação] Instruções dentro da ficção:** a cova confirmada manda expor
   os ossos; o frio que sobe da cova aponta para o sal; o frio que atravessa o
   sal aponta para o fogo. São instruções do diário, não falas do fantasma nem

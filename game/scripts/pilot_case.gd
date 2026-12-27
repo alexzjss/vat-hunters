@@ -11,10 +11,13 @@ const Equipment := preload("res://scripts/equipment_view.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const CharacterAnimator := preload("res://scripts/character_animator.gd")
 const Audio := preload("res://scripts/case_audio.gd")
+const GhostAI := preload("res://scripts/ghost_ai.gd")
 const PilotUI := preload("res://scripts/pilot_ui.gd")
 const CASE_ID := "case_01_peao_sem_nome"
 const CASE_TITLE := "O Peão Sem Nome"
 const CASE_LOCATION := "Fazenda Vale Frio"
+const SIGHT_ANGLE := 30.0
+const LURKING_COLD := 3
 const TARGETS := [Farm.HOUSE_CLUE, Farm.BARN_CLUE, Farm.GRAVE, Farm.TRUNK]
 const CLUES := [
 	"Casarão — diário: “O peão achou as contas verdadeiras. Os donos o mataram no celeiro, na geada. Toda geada ele volta.” Procure a cova sem nome no bosque atrás do celeiro.",
@@ -60,11 +63,13 @@ var targets_checked := [false, false]
 var grave_stage := 0
 var outcome := 0
 var banished_for := 0.0
+var ghost_dispersed := false
 var ghost: Node3D
 var ghost_spawn := Vector3(0, 1.2, -13)
 var farm: Farm
 var local_hunter: Hunter
 var kit := 1
+var ghost_ai := GhostAI.new()
 var pose_timer := 0.0
 var ghost_timer := 0.0
 var attack_timer := 0.0
@@ -124,6 +129,7 @@ func _ready() -> void:
 	_ghost_snapshot = ghost_spawn
 	_ghost_visual_at = ghost_spawn
 	add_child(ghost)
+	ghost.hide()
 	_build_ghost_visual()
 	ghost_sound = Audio.spatial(ghost, Audio.clip("res://assets/audio/ghost.ogg"), -4.0, 22.0,
 		Vector3.ZERO, &"Ghost", 0.0, 5.5)
@@ -221,7 +227,8 @@ func _stalking_range() -> float:
 
 func _update_music(delta: float) -> void:
 	var chasing := outcome == 0 and ghost.visible and not local_hunter.downed \
-		and local_hunter.position.distance_to(ghost.position - Vector3.UP * 1.2) < _stalking_range()
+		and local_hunter.position.distance_to(ghost.position - Vector3.UP * 1.2) \
+			< _stalking_range() * (GhostAI.LIGHT_LURE if local_hunter.lamp.visible else 1.0)
 	_chase_mix = move_toward(_chase_mix, 1.0 if chasing else 0.0, delta / 0.8)
 	_score_mix = move_toward(_score_mix, 1.0 if outcome == 0 else 0.0, delta / 0.6)
 	music_exploration.volume_db = -16.0 + linear_to_db(maxf(0.0001, (1.0 - _chase_mix) * _score_mix))
@@ -281,7 +288,7 @@ func _physics_process(delta: float) -> void:
 		if multiplayer.is_server():
 			_update_ghost(delta)
 			_update_revives(delta)
-		elif ghost.visible:
+		else:
 			_interpolate_ghost(delta)
 		if holding_revive:
 			if local_hunter.downed or _downed_partner(multiplayer.get_unique_id()) == 0:
@@ -449,7 +456,8 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 		var distance := 11.0 if slot == 2 else 2.4
 		if _ghost_in_weapon_sight(origin, aim, distance, slot == 2 and not hunter.is_local):
 			banished_for = 8.0
-			_set_ghost_visibility.rpc(ghost.position, false)
+			ghost_ai.vanish()
+			_sync_apparition()
 			_notify(id, "A aparição recuou. O frio ficou.")
 		elif slot == 2:
 			_notify(id, "Disparo de sal. Nenhuma reação.")
@@ -515,24 +523,42 @@ func _update_ghost(delta: float) -> void:
 		cooldown[id] = maxf(0.0, cooldown[id] - delta)
 	if banished_for > 0.0:
 		banished_for -= delta
-		if banished_for <= 0.0:
-			_set_ghost_visibility.rpc(ghost_spawn, true)
-		else:
+		if banished_for > 0.0:
 			return
+		_sync_apparition()
 	if ghost.visible:
 		_remember_ghost_position()
 	attack_timer = maxf(0.0, attack_timer - delta)
-	var nearest := _nearest_ghost_target()
-	if nearest == 0:
-		return
-	var target: Hunter = hunters[nearest]
-	var gap := _ghost_gap(target)
 	var idle := CharacterAnimator.GhostPose.FLOAT
 	var windup := CharacterAnimator.GhostPose.LUNGE_TELEGRAPH
 	var strike := CharacterAnimator.GhostPose.LUNGE_STRIKE
+	var preys: Array[Dictionary] = []
+	for id in peer_ids:
+		if health[id] == 0:
+			continue
+		var hunter: Hunter = hunters[id]
+		preys.append({"at": hunter.position, "ahead": -hunter.global_basis.z, "lit": hunter.lamp.visible,
+			"sees": _sees_ghost(hunter)})
+	if preys.is_empty():
+		return
+	ghost_ai.lunging = _ghost_pose != idle
+	var at := ghost_ai.advance(delta, ghost.position, _ghost_phase(), preys, _sightline)
+	at.y = Farm.terrain_height(at.x, at.z) + GHOST_EYE_HEIGHT
+	ghost.position = at
+	if ghost.visible != ghost_ai.shown():
+		var toward := ghost_ai.focus - at
+		ghost.rotation.y = atan2(-toward.x, -toward.z)
+		_sync_apparition()
+	match ghost_ai.cue:
+		GhostAI.Cue.CHARGE, GhostAI.Cue.SCARE:
+			_ghost_cry.rpc()
+		GhostAI.Cue.WHISPER:
+			_ghost_whisper.rpc(at)
+	var nearest := _reachable_ghost_target()
 	if _ghost_pose == windup and health.get(_ghost_attack_target, 0) == 0:
 		_set_ghost_attack_pose.rpc(idle, 0)
-	if _ghost_pose == idle and gap < GHOST_WINDUP_RANGE and attack_timer == 0.0:
+	if _ghost_pose == idle and ghost_ai.state == GhostAI.State.CHARGE and ghost_ai.windup <= 0.0 \
+			and nearest != 0 and _ghost_gap(hunters[nearest]) < GHOST_WINDUP_RANGE and attack_timer == 0.0:
 		_ghost_phase_left = GHOST_WINDUP_SECONDS
 		_set_ghost_attack_pose.rpc(windup, nearest)
 	elif _ghost_pose == windup:
@@ -543,38 +569,63 @@ func _update_ghost(delta: float) -> void:
 	elif _ghost_pose == strike:
 		_ghost_phase_left -= delta
 	if _ghost_attack_target != 0:
-		nearest = _ghost_attack_target
-		target = hunters[nearest]
-		gap = _ghost_gap(target)
-	var desired := Vector3.ZERO
-	var offset := target.position - ghost.position
-	offset.y = 0.0
-	if health[nearest] > 0 and gap < _stalking_range() and offset.length() > 0.9:
-		var speed := 3.0 if _grave_found() else 2.3
-		if _ghost_pose == windup:
-			speed = 0.0
-		elif _ghost_pose == strike:
-			speed = 5.4
-		desired = offset.normalized() * speed
-	_ghost_motion = _ghost_motion.move_toward(desired, (21.0 if _ghost_pose == strike else 7.5) * delta)
-	if not _ghost_motion.is_zero_approx():
-		ghost.position += _ghost_motion * delta
-		ghost.position.y = Farm.terrain_height(ghost.position.x, ghost.position.z) + GHOST_EYE_HEIGHT
-	if _ghost_pose == strike and health[nearest] > 0 and _ghost_gap(target) < 1.2 and attack_timer == 0.0:
-		attack_timer = 1.5
-		_ghost_phase_left = minf(_ghost_phase_left, 0.22)
-		health[nearest] = maxi(0, health[nearest] - 25)
-		if health[nearest] == 0:
-			_stop_reviving(nearest)
-		if health[peer_ids[0]] == 0 and health[peer_ids[1]] == 0:
-			outcome = -1
-		_send_state()
+		var target: Hunter = hunters[_ghost_attack_target]
+		var offset := target.position - ghost.position
+		offset.y = 0.0
+		var desired := offset.normalized() * 5.4 if _ghost_pose == strike and offset.length() > 0.9 else Vector3.ZERO
+		_ghost_motion = _ghost_motion.move_toward(desired, (21.0 if _ghost_pose == strike else 7.5) * delta)
+		if not _ghost_motion.is_zero_approx():
+			ghost.position += _ghost_motion * delta
+			ghost.position.y = Farm.terrain_height(ghost.position.x, ghost.position.z) + GHOST_EYE_HEIGHT
+		if _ghost_pose == strike and health[_ghost_attack_target] > 0 and _ghost_gap(target) < 1.2 \
+				and attack_timer == 0.0 and _ghost_reaches(target):
+			attack_timer = 1.5
+			_ghost_phase_left = minf(_ghost_phase_left, 0.22)
+			health[_ghost_attack_target] = maxi(0, health[_ghost_attack_target] - 25)
+			if health[_ghost_attack_target] == 0:
+				_stop_reviving(_ghost_attack_target)
+			if health[peer_ids[0]] == 0 and health[peer_ids[1]] == 0:
+				outcome = -1
+			_send_state()
 	if _ghost_pose == strike and _ghost_phase_left <= 0.0:
 		_set_ghost_attack_pose.rpc(idle, 0)
+		if attack_timer > 0.0:
+			ghost_ai.strike()
+			_sync_apparition()
 	ghost_timer += delta
 	if ghost_timer >= 0.08:
 		ghost_timer = 0.0
 		_update_ghost_position.rpc(ghost.position)
+
+
+func _ghost_phase() -> GhostAI.Phase:
+	if _grave_found() or grave_stage > 0:
+		return GhostAI.Phase.LATE
+	return GhostAI.Phase.MID if targets_checked[0] or targets_checked[1] else GhostAI.Phase.EARLY
+
+
+func _sightline(feet: Vector3, spot: Vector3) -> bool:
+	return _clear_line(feet + Vector3.UP * Hunter.EYE_HEIGHT, Farm.grounded(Vector3(spot.x, 1.4, spot.z)))
+
+
+func _sees_ghost(hunter: Hunter) -> bool:
+	if not ghost.visible:
+		return false
+	if _beam_on_ghost(hunter):
+		return true
+	var origin := hunter.head.global_position
+	return (-hunter.head.global_basis.z).angle_to(ghost.global_position - origin) <= deg_to_rad(SIGHT_ANGLE) \
+		and _clear_line(origin, ghost.global_position)
+
+
+func _beam_on_ghost(hunter: Hunter) -> bool:
+	if not hunter.lamp.visible or not ghost.visible:
+		return false
+	var origin := hunter.head.global_position
+	var offset := ghost.global_position - origin
+	return offset.length() <= hunter.lamp.spot_range \
+		and (-hunter.head.global_basis.z).angle_to(offset) <= deg_to_rad(hunter.lamp.spot_angle) \
+		and _clear_line(origin, ghost.global_position)
 
 
 func _ghost_gap(hunter: Hunter) -> float:
@@ -586,6 +637,24 @@ func _nearest_ghost_target() -> int:
 	var gap := INF
 	for id in peer_ids:
 		if health[id] == 0:
+			continue
+		var dist := _ghost_gap(hunters[id])
+		if dist < gap:
+			nearest = id
+			gap = dist
+	return nearest
+
+
+## O raio parte do caçador para também barrar o golpe com o fantasma dentro da parede.
+func _ghost_reaches(hunter: Hunter) -> bool:
+	return _clear_line(hunter.position + Vector3.UP * GHOST_EYE_HEIGHT, ghost.position)
+
+
+func _reachable_ghost_target() -> int:
+	var nearest := 0
+	var gap := INF
+	for id in peer_ids:
+		if health[id] == 0 or not _ghost_reaches(hunters[id]):
 			continue
 		var dist := _ghost_gap(hunters[id])
 		if dist < gap:
@@ -607,7 +676,7 @@ func _update_ghost_visual(delta: float) -> void:
 	var look_pitch := 0.0
 	if nearest != 0:
 		var target: Hunter = hunters[nearest]
-		if _ghost_gap(target) < _stalking_range() or _ghost_attack_target != 0:
+		if ghost.visible or _ghost_attack_target != 0:
 			var look := target.head.global_position - ghost.global_position - Vector3.UP * 0.45
 			var distance := Vector2(look.x, look.z).length()
 			if distance > 0.10:
@@ -619,8 +688,11 @@ func _update_ghost_visual(delta: float) -> void:
 
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _update_ghost_position(at: Vector3) -> void:
-	if ghost.visible:
-		_ghost_snapshot = at
+	_ghost_snapshot = at
+
+
+func _sync_apparition() -> void:
+	_set_apparition.rpc(ghost.position, ghost.rotation.y, ghost_ai.shown(), banished_for > 0.0)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -630,9 +702,11 @@ func _set_ghost_attack_pose(pose: CharacterAnimator.GhostPose, target: int) -> v
 
 
 @rpc("authority", "call_local", "reliable")
-func _set_ghost_visibility(at: Vector3, seen: bool) -> void:
+func _set_apparition(at: Vector3, yaw: float, seen: bool, dispersed: bool) -> void:
+	var repelled := dispersed and not ghost_dispersed
 	_ghost_shot_history.clear()
 	ghost.position = at
+	ghost.rotation.y = yaw
 	_ghost_snapshot = at
 	_ghost_visual_at = at
 	_ghost_motion = Vector3.ZERO
@@ -640,8 +714,27 @@ func _set_ghost_visibility(at: Vector3, seen: bool) -> void:
 	_ghost_phase_left = 0.0
 	_set_ghost_attack_pose(CharacterAnimator.GhostPose.FLOAT, 0)
 	ghost.visible = seen and outcome == 0
+	ghost_dispersed = dispersed
+	if repelled:
+		_play_ghost(1.20)
+
+
+@rpc("authority", "call_local", "reliable")
+func _ghost_cry() -> void:
+	_play_ghost(0.68)
+
+
+@rpc("authority", "call_local", "reliable")
+func _ghost_whisper(at: Vector3) -> void:
+	if not ghost.visible:
+		ghost.position = at
+		_ghost_snapshot = at
+	_play_ghost(0.55)
+
+
+func _play_ghost(pitch: float) -> void:
 	if outcome == 0 and ghost_sound.stream != null:
-		ghost_sound.pitch_scale = 0.82 if seen else 1.20
+		ghost_sound.pitch_scale = pitch
 		ghost_sound.play()
 		whisper_cooldown = 9.0
 
@@ -801,7 +894,9 @@ func _emf_level(at: Vector3) -> int:
 
 
 func _cold_level(at: Vector3) -> int:
-	return _reading(at.distance_to(ghost.position) if ghost.visible else INF)
+	if ghost.visible:
+		return _reading(at.distance_to(ghost.position))
+	return 1 if ghost_dispersed else mini(_reading(at.distance_to(ghost.position)), LURKING_COLD)
 
 
 func _reading(distance: float) -> int:

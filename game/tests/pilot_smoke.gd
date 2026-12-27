@@ -3,6 +3,7 @@ extends SceneTree
 const MainScene := preload("res://scenes/main.tscn")
 const Main := preload("res://scripts/main.gd")
 const Pilot := preload("res://scripts/pilot_case.gd")
+const GhostAI := preload("res://scripts/ghost_ai.gd")
 const EquipmentView := preload("res://scripts/equipment_view.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const OpenGrass := preload("res://addons/open_grass/open_grass_3d.gd")
@@ -92,6 +93,12 @@ func _run() -> void:
 	if not _verify_table_collision(pilot):
 		return
 	if not _verify_equipment(pilot):
+		return
+	if not _verify_ghost_ai():
+		return
+	if not _verify_ghost_stage(pilot):
+		return
+	if not _verify_ghost_light(pilot):
 		return
 	if not _verify_atmosphere(pilot):
 		return
@@ -412,6 +419,11 @@ func _verify_valley_pose(pilot: Pilot) -> bool:
 		if remote.position.distance_to(explore) > 0.1:
 			_fail("A posição do convidado dentro do vale não foi sincronizada.")
 			return false
+		while remote.lamp.visible and Time.get_ticks_msec() < limit:
+			await process_frame
+		if remote.lamp.visible:
+			_fail("O anfitrião não viu a lanterna apagar quando o convidado trocou de item.")
+			return false
 		lobby_probe.confirm_valley_pose.rpc_id(pilot.peer_ids[1])
 		while remote.position.distance_to(spawn) > 0.4 and Time.get_ticks_msec() < limit:
 			if remote.position.distance_to(explore) > 0.1:
@@ -426,6 +438,7 @@ func _verify_valley_pose(pilot: Pilot) -> bool:
 		var spawn := hunter.position
 		hunter.set_physics_process(false)
 		hunter.position = explore
+		pilot._select_kit(1)
 		while not lobby_probe.valley_pose_seen and Time.get_ticks_msec() < limit:
 			await process_frame
 		if not lobby_probe.valley_pose_seen:
@@ -434,6 +447,7 @@ func _verify_valley_pose(pilot: Pilot) -> bool:
 		hunter.position = Pilot.Farm.grounded(Vector3(81, 0.04, 77))
 		await create_timer(0.35).timeout
 		hunter.position = spawn
+		pilot._select_kit(Pilot.Equipment.FLASHLIGHT_SLOT)
 		hunter.set_physics_process(true)
 	print("VALLEY POSE PASS: ", "host" if hosting else "guest")
 	return true
@@ -728,9 +742,15 @@ func _verify_character_animation(pilot: Pilot) -> bool:
 		if displacement <= 0.0 or displacement >= 1.0:
 			_fail("O fantasma no cliente deve interpolar as amostras recebidas.")
 			return false
-		pilot._set_ghost_visibility(ghost_at, true)
+		pilot._set_apparition(ghost_at, 0.0, true, false)
 		if pilot.ghost.position != ghost_at or pilot._ghost_snapshot != ghost_at:
 			_fail("Manifestar o fantasma deve sincronizar a posição imediatamente.")
+			return false
+		pilot.ghost.hide()
+		pilot._update_ghost_position(sample)
+		pilot._physics_process(0.02)
+		if pilot.ghost.position.distance_to(sample) >= ghost_at.distance_to(sample):
+			_fail("O convidado deve acompanhar o fantasma escondido.")
 			return false
 	print("SKELETAL PASS: relaxed idle, gait, sprint, head tracking, revive, downed, attack and ghost lunge")
 	print("3P HANDS PASS: inward hunter palms, relaxed and sprint curls, and ghost claws")
@@ -908,6 +928,202 @@ func _verify_equipment(pilot: Pilot) -> bool:
 	print("FP HANDS PASS: correct palm chirality, single-item grips, and no off-hand flashlight")
 	print("EQUIPMENT PASS: slots, EMF, flashlight and both attack animations")
 	print("FP RIG PASS: ", local_view.arms_asset, " / all grips, recoil, pump, breathing, revive and missing-asset fallback")
+	return true
+
+
+func _prey(at: Vector3, sees := false) -> Array[Dictionary]:
+	var preys: Array[Dictionary] = [{"at": at, "ahead": Vector3.FORWARD, "lit": true, "sees": sees}]
+	return preys
+
+
+func _open_sight(_feet: Vector3, _spot: Vector3) -> bool:
+	return true
+
+
+func _no_sight(_feet: Vector3, _spot: Vector3) -> bool:
+	return false
+
+
+func _on_cover(at: Vector3) -> bool:
+	return GhostAI.COVER.any(func(spot: Dictionary) -> bool: return spot.at.is_equal_approx(at))
+
+
+func _peeking(stage: GhostAI.Phase, prey_at: Vector3) -> Array:
+	var ai := GhostAI.new()
+	ai.rng.seed = 7
+	ai.phase = stage
+	ai.timer = 0.0
+	var at := ai.advance(0.05, Vector3.ZERO, stage, _prey(prey_at), _open_sight)
+	return [ai, at]
+
+
+## Simula cinco minutos com um caçador parado no quintal, sem olhar para o fantasma.
+func _haunt(stage: GhostAI.Phase) -> Dictionary:
+	var ai := GhostAI.new()
+	ai.rng.seed = 11
+	var at := Vector3(0, 0, -13)
+	var yard := Vector3(0, 0, 10)
+	var seen := {"peeks": 0, "charges": 0, "scares": 0, "shown": 0.0, "whispers": 0, "open_peeks": 0, "front_scares": 0}
+	for i in range(6000):
+		var before := ai.state
+		at = ai.advance(0.05, at, stage, _prey(yard), _open_sight)
+		if ai.shown():
+			seen.shown += 0.05
+		if ai.cue == GhostAI.Cue.WHISPER:
+			seen.whispers += 1
+		if ai.cue == GhostAI.Cue.SCARE:
+			seen.scares += 1
+			if (at - yard).dot(Vector3.FORWARD) >= 0.0:
+				seen.front_scares += 1
+		if ai.state == GhostAI.State.PEEK:
+			if before != GhostAI.State.PEEK:
+				seen.peeks += 1
+			if not _on_cover(at):
+				seen.open_peeks += 1
+		if ai.state == GhostAI.State.CHARGE and before != GhostAI.State.CHARGE:
+			seen.charges += 1
+		if ai.state == GhostAI.State.CHARGE and Vector2(at.x - yard.x, at.z - yard.z).length() < 1.2:
+			ai.strike()
+	return seen
+
+
+func _verify_ghost_ai() -> bool:
+	var early := _haunt(GhostAI.Phase.EARLY)
+	var mid := _haunt(GhostAI.Phase.MID)
+	var late := _haunt(GhostAI.Phase.LATE)
+	for seen: Dictionary in [early, mid, late]:
+		if seen.open_peeks != 0 or seen.front_scares != 0 or seen.whispers == 0 or seen.shown > 150.0:
+			_fail("O fantasma se expôs fora da cobertura, assustou pela frente ou ficou sem presença: %s" % seen)
+			return false
+	if early.peeks < 3 or early.charges != 0 or early.shown > 30.0:
+		_fail("No começo só deve haver vislumbres raros: %s" % early)
+		return false
+	if mid.peeks <= early.peeks or mid.scares == 0 or late.charges <= mid.charges or late.scares <= mid.scares:
+		_fail("A pressão deve crescer com as pistas: %s / %s / %s" % [early, mid, late])
+		return false
+
+	var prey_at := Vector3(0, 0, 10)
+	for stage: GhostAI.Phase in [GhostAI.Phase.EARLY, GhostAI.Phase.MID, GhostAI.Phase.LATE]:
+		var pair := _peeking(stage, prey_at)
+		var ai: GhostAI = pair[0]
+		var at: Vector3 = pair[1]
+		var rules := GhostAI.PHASES[stage]
+		var distance := Vector2(at.x - prey_at.x, at.z - prey_at.z).length()
+		if ai.state != GhostAI.State.PEEK or not _on_cover(at) or distance < rules.near or distance > rules.far:
+			_fail("A espiada deve partir de uma cobertura na distância da fase.")
+			return false
+		if ai.advance(0.05, at, stage, _prey(prey_at, true), _open_sight) != at or ai.state != GhostAI.State.PEEK:
+			_fail("A espiada deve ficar parada e durar o bastante para ser notada.")
+			return false
+		ai.advance(rules.tolerance, at, stage, _prey(prey_at, true), _open_sight)
+		var expected := GhostAI.State.CHARGE if stage == GhostAI.Phase.LATE else GhostAI.State.HIDDEN
+		if ai.state != expected:
+			_fail("Ao ser visto, deve sumir cedo e investir no fim do caso.")
+			return false
+
+	for stage: GhostAI.Phase in [GhostAI.Phase.EARLY, GhostAI.Phase.MID]:
+		var pair := _peeking(stage, prey_at)
+		var ai: GhostAI = pair[0]
+		var at: Vector3 = pair[1]
+		ai.spot_kind = &"corner"
+		ai.advance(0.05, at, stage, _prey(at + Vector3(GhostAI.PHASES[stage].flee - 0.1, 0, 0)), _open_sight)
+		if ai.state != GhostAI.State.HIDDEN:
+			_fail("Aproximar-se cedo de uma quina deve espantar a aparição.")
+			return false
+
+	for kind: StringName in [&"door", &"tree"]:
+		var pair := _peeking(GhostAI.Phase.MID, prey_at)
+		var ai: GhostAI = pair[0]
+		var at: Vector3 = pair[1]
+		ai.spot_kind = kind
+		var close := _prey(at + Vector3(5, 0, 0))
+		ai.advance(0.05, at, GhostAI.Phase.MID, close, _open_sight)
+		if ai.state != GhostAI.State.CHARGE or ai.cue != GhostAI.Cue.CHARGE:
+			_fail("Porta e bosque devem esconder uma emboscada na fase intermediária.")
+			return false
+		var rush := ai.advance(0.1, at, GhostAI.Phase.MID, close, _open_sight)
+		if not is_equal_approx(rush.distance_to(at), 0.3):
+			_fail("A emboscada não investiu contra o caçador.")
+			return false
+		ai.advance(GhostAI.PHASES[GhostAI.Phase.MID].charge, rush, GhostAI.Phase.MID, close, _open_sight)
+		ai.advance(0.1, rush, GhostAI.Phase.MID, close, _open_sight)
+		if ai.state != GhostAI.State.HIDDEN:
+			_fail("A investida intermediária deve ser breve.")
+			return false
+
+	var flank := GhostAI.new()
+	flank.phase = GhostAI.Phase.LATE
+	flank.appearances = 1
+	flank.timer = 0.0
+	var behind := flank.advance(0.05, Vector3.ZERO, GhostAI.Phase.LATE, _prey(prey_at), _open_sight)
+	if flank.cue != GhostAI.Cue.SCARE or behind.z <= prey_at.z \
+			or flank.advance(0.1, behind, GhostAI.Phase.LATE, _prey(prey_at), _open_sight) != behind:
+		_fail("O susto deve surgir pelas costas e hesitar antes de investir.")
+		return false
+	flank.strike()
+	if flank.shown() or not is_equal_approx(flank.timer, GhostAI.PHASES[GhostAI.Phase.LATE].rest):
+		_fail("Depois do golpe a aparição deve sumir.")
+		return false
+
+	var blind := GhostAI.new()
+	blind.timer = 0.0
+	if blind.advance(0.05, Vector3.ONE, GhostAI.Phase.EARLY, _prey(prey_at), _no_sight) != Vector3.ONE or blind.shown():
+		_fail("Sem linha de visão não deve haver aparição.")
+		return false
+	print("GHOST AI PASS: cover peeks, early vanish, mid ambush, late hunt, flank and escalation")
+	return true
+
+
+func _verify_ghost_stage(pilot: Pilot) -> bool:
+	if pilot.ghost.visible or pilot.ghost_dispersed or pilot._ghost_phase() != GhostAI.Phase.EARLY:
+		_fail("O caso deve começar sem aparição à vista.")
+		return false
+	var clues := pilot.targets_checked
+	var phases := []
+	for found: Array in [[true, false], [false, true], [true, true]]:
+		pilot.targets_checked = found
+		phases.append(pilot._ghost_phase())
+	pilot.targets_checked = clues
+	if phases != [GhostAI.Phase.MID, GhostAI.Phase.MID, GhostAI.Phase.LATE]:
+		_fail("A fase do fantasma não acompanha as pistas.")
+		return false
+	var sphere := SphereShape3D.new()
+	sphere.radius = 0.25
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = sphere
+	query.collision_mask = 1
+	for spot in GhostAI.COVER:
+		query.transform.origin = Pilot.Farm.grounded(spot.at + Vector3.UP * 1.2)
+		if not pilot.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+			_fail("Cobertura dentro de um colisor: %s" % spot.at)
+			return false
+	print("GHOST STAGE PASS: hidden opening, clue phases and clear cover spots")
+	return true
+
+
+func _verify_ghost_light(pilot: Pilot) -> bool:
+	var hunter := pilot.local_hunter
+	var original_at := pilot.ghost.global_position
+	var original_visibility := pilot.ghost.visible
+	pilot.ghost.show()
+	var original_lamp := hunter.lamp.visible
+	hunter.lamp.show()
+	var eye := hunter.head.global_position
+	var forward := -hunter.head.global_basis.z
+	pilot.ghost.global_position = eye + forward * 2.0
+	var seen := pilot._beam_on_ghost(hunter)
+	pilot.ghost.global_position = eye - forward * 2.0
+	var behind := pilot._beam_on_ghost(hunter)
+	pilot.ghost.global_position = eye + forward * 2.0
+	hunter.lamp.hide()
+	var dark := pilot._beam_on_ghost(hunter)
+	hunter.lamp.visible = original_lamp
+	pilot.ghost.global_position = original_at
+	pilot.ghost.visible = original_visibility
+	if not seen or behind or dark:
+		_fail("Só um facho aceso e apontado deve alcançar o fantasma.")
+		return false
+	print("GHOST LIGHT PASS: beam cone and switched-off lamp")
 	return true
 
 
@@ -1265,13 +1481,17 @@ func _verify_audio_mix(pilot: Pilot) -> bool:
 		return false
 	music_slider.value = 1.0
 	var original_at := pilot.ghost.position
+	var original_visibility := pilot.ghost.visible
 	pilot.ghost.position = hunter.position + Vector3(0, 1.2, -3.0)
+	pilot.ghost.show()
 	pilot._update_music(0.8)
 	pilot.ghost.position = original_at
+	pilot.ghost.visible = original_visibility
 	if pilot.music_chase.stream == null or not is_equal_approx(pilot.music_chase.volume_db, -10.0):
 		_fail("A trilha de perseguição não acompanhou a aproximação do fantasma.")
 		return false
 	pilot._update_music(0.8)
+	pilot._select_kit(1)
 	pilot.emf_level = 3
 	pilot._update_emf_whistle(0.25)
 	if not pilot.emf_whistle.playing or not is_equal_approx(pilot.emf_whistle.pitch_scale, 1.23):
@@ -1315,9 +1535,12 @@ func _verify_reader(pilot: Pilot) -> bool:
 	var original_ghost := pilot.ghost.position
 	var original_visibility := pilot.ghost.visible
 	var original_clues := pilot.targets_checked
+	var original_dispersed := pilot.ghost_dispersed
 	var away := Pilot.Farm.grounded(Vector3(0, 0.05, 13.4))
 	var view := hunter.equipment_view
 	var temperature := view.temperature_display
+
+	pilot._select_kit(1)
 
 	# Ameaça sem pista: só a temperatura reage à aparição.
 	hunter.position = away
@@ -1335,6 +1558,14 @@ func _verify_reader(pilot: Pilot) -> bool:
 	if not _reads(pilot, 1, 3) or temperature.text != "6 °C":
 		_fail("O visor deve acompanhar uma leitura intermediária.")
 		return false
+
+	pilot.ghost.hide()
+	pilot.ghost_dispersed = false
+	pilot._update_hud()
+	if not _reads(pilot, 1, Pilot.LURKING_COLD) or temperature.text != "6 °C":
+		_fail("A aparição oculta deve ser sentida pelo frio, mais fraco.")
+		return false
+	pilot.ghost_dispersed = true
 
 	# Pista sem ameaça: só o EMF reage ao vestígio, mesmo com a aparição dispersa em cima dele.
 	for clue: Vector3 in [Pilot.Farm.HOUSE_CLUE, Pilot.Farm.BARN_CLUE]:
@@ -1379,7 +1610,9 @@ func _verify_reader(pilot: Pilot) -> bool:
 	pilot.ghost.position = original_ghost
 	pilot.ghost.visible = original_visibility
 	pilot.targets_checked = original_clues
+	pilot.ghost_dispersed = original_dispersed
 	pilot._update_hud()
+	pilot._select_kit(Pilot.Equipment.FLASHLIGHT_SLOT)
 	print("READER PASS: independent EMF clues and cold threat, journal deduction in either order")
 	return true
 
@@ -1403,6 +1636,7 @@ func _verify_guest_shot_history(pilot: Pilot) -> bool:
 	var in_range := origin + aim * 10.85
 	var out_of_range := origin + aim * 11.15
 	pilot._ghost_shot_history.clear()
+	pilot.ghost.show()
 	pilot.ghost.position = in_range
 	pilot._remember_ghost_position()
 	pilot._update_ghost_position(out_of_range)
@@ -1432,7 +1666,7 @@ func _verify_guest_shot_history(pilot: Pilot) -> bool:
 	pilot.banished_for = 0.0
 	pilot.cooldown[guest_id] = 0.0
 	pilot.supplies[guest_id][0] = shells
-	pilot._set_ghost_visibility.rpc(original_at, true)
+	pilot._set_apparition.rpc(original_at, 0.0, false, false)
 	pilot._send_state()
 	print("GUEST SHOT PASS: interpolated ghost hit across the range boundary; stale and off-aim samples rejected")
 	return true
@@ -1441,20 +1675,36 @@ func _verify_guest_shot_history(pilot: Pilot) -> bool:
 func _host_scenario(pilot: Pilot) -> void:
 	var guest_id := pilot.peer_ids[1]
 	var guest: Pilot.Hunter = pilot.hunters[guest_id]
+	# Golpe não atravessa a parede oeste do casarão.
+	var health_before: int = pilot.health[1]
+	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(-12.0, 0.04, 0))
+	await physics_frame
+	_charge_from(pilot, Pilot.Farm.grounded(Vector3(-12.95, 0.04, 0)) + Vector3.UP * 1.2)
+	pilot._set_ghost_attack_pose(Pilot.CharacterAnimator.GhostPose.LUNGE_STRIKE, 1)
+	pilot._ghost_phase_left = 0.3
+	for frame in range(3):
+		await physics_frame
+	if pilot.health[1] != health_before or pilot._reachable_ghost_target() == 1:
+		_fail("O golpe do fantasma não deve atravessar paredes.")
+		return
+	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(0, 0.05, 13.4))
+	await physics_frame
+
 	if route == "loss":
 		pilot.health[1] = 25
 		pilot.health[guest_id] = 25
-		pilot.ghost.position = pilot.local_hunter.position + Vector3.UP * 1.2
-		pilot.attack_timer = 0.0
+		_charge_from(pilot, pilot.local_hunter.position + Vector3.UP * 1.2)
 		while pilot.health[1] > 0:
 			await physics_frame
-		pilot.ghost.position = guest.position + Vector3.UP * 1.2
-		pilot.attack_timer = 0.0
+		await create_timer(0.4).timeout
+		if pilot.ghost.visible:
+			_fail("O fantasma não sumiu depois do golpe.")
+			return
+		_charge_from(pilot, guest.position + Vector3.UP * 1.2)
 		return
 
-	pilot.ghost.position = guest.position + Vector3.UP * 1.2
+	_charge_from(pilot, guest.position + Vector3.UP * 1.2)
 	pilot.health[guest_id] = 25
-	pilot.attack_timer = 0.0
 	# O fantasma procura o caçador mais próximo; afaste-se antes do golpe.
 	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(-5, 0.04, 12))
 	var telegraphed := false
@@ -1476,9 +1726,9 @@ func _host_scenario(pilot: Pilot) -> void:
 		_fail("Reanimação não restaurou a vida do parceiro.")
 		return
 
-	pilot.ghost.position = pilot.local_hunter.head.global_position + Vector3.FORWARD * 4.0
+	_charge_from(pilot, pilot.local_hunter.head.global_position + Vector3.FORWARD * 4.0)
 	pilot._handle_action(1, 1, 2, Vector3.FORWARD)
-	if pilot.ghost.visible:
+	if pilot.ghost.visible or not pilot.ghost_dispersed:
 		_fail("O fantasma não se dispersou após o disparo de sal.")
 		return
 
@@ -1557,10 +1807,16 @@ func _guest_scenario(pilot: Pilot) -> void:
 	if pilot.health[id] != 50:
 		_fail("O parceiro reanimado não recebeu o novo estado.")
 		return
-	while pilot.ghost.visible:
+	while not pilot.ghost_dispersed:
 		await physics_frame
-	while not pilot.ghost.visible:
+	if pilot.ghost.visible:
+		_fail("O convidado continuou vendo a aparição dispersada.")
+		return
+	while pilot.ghost_dispersed:
 		await physics_frame
+	if pilot.ghost.visible:
+		_fail("A aparição deve voltar escondida.")
+		return
 	print("GHOST PASS: guest received banishment and return")
 	pilot._update_hud()
 	if not pilot.journal.text.contains("Casarão — diário: “") or pilot.journal.text.contains("Celeiro — registro: “"):
@@ -1570,6 +1826,13 @@ func _guest_scenario(pilot: Pilot) -> void:
 	await create_timer(0.22).timeout
 	var aim := pilot.local_hunter.head.global_position.direction_to(Pilot.Farm.BARN_CLUE)
 	pilot._request_action.rpc_id(1, 0, 1, aim)
+
+
+func _charge_from(pilot: Pilot, at: Vector3) -> void:
+	pilot.ghost.position = at
+	pilot.attack_timer = 0.0
+	pilot.ghost_ai.charge()
+	pilot._sync_apparition()
 
 
 func _interact_at(pilot: Pilot, target: Vector3, at: Vector3, slot: int) -> void:
