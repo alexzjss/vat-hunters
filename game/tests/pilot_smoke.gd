@@ -91,6 +91,12 @@ func _host_scenario(pilot: Pilot) -> void:
 		_fail("Reanimação não restaurou a vida do parceiro.")
 		return
 
+	pilot.ghost.position = pilot.local_hunter.head.global_position + Vector3.FORWARD * 4.0
+	pilot._handle_action(1, 1, 2, Vector3.FORWARD)
+	if pilot.ghost.visible:
+		_fail("O fantasma não se dispersou após o disparo de sal.")
+		return
+
 	var grave := Pilot.Farm.GRAVE
 	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 1)
 	if pilot.grave_stage != 0:
@@ -120,6 +126,11 @@ func _guest_scenario(pilot: Pilot) -> void:
 	if pilot.health[id] != 50:
 		_fail("O parceiro reanimado não recebeu o novo estado.")
 		return
+	while pilot.ghost.visible:
+		await physics_frame
+	while not pilot.ghost.visible:
+		await physics_frame
+	print("GHOST PASS: guest received banishment and return")
 	pilot.local_hunter.position = Vector3(10, 0.04, -7.3)
 	await create_timer(0.22).timeout
 	var aim := pilot.local_hunter.head.global_position.direction_to(Pilot.Farm.BARN_CLUE)

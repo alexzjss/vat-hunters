@@ -190,8 +190,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 		var distance := 11.0 if slot == 2 else 2.4
 		if ghost.visible and _aims_at(origin, aim, ghost.global_position, distance, 0.7):
 			banished_for = 8.0
-			_update_ghost_display(ghost.position, false)
-			_update_ghost_display.rpc(ghost.position, false)
+			_set_ghost_visibility.rpc(ghost.position, false)
 			_notify(id, "A aparição se dispersou temporariamente.")
 		elif slot == 2:
 			_notify(id, "Disparo de sal.")
@@ -238,7 +237,7 @@ func _update_ghost(delta: float) -> void:
 	if banished_for > 0.0:
 		banished_for -= delta
 		if banished_for <= 0.0:
-			ghost.position = ghost_spawn
+			_set_ghost_visibility.rpc(ghost_spawn, true)
 		else:
 			return
 	attack_timer = maxf(0.0, attack_timer - delta)
@@ -267,14 +266,18 @@ func _update_ghost(delta: float) -> void:
 			outcome = -1
 		_send_state()
 	ghost_timer += delta
-	ghost.visible = outcome == 0
 	if ghost_timer >= 0.08:
 		ghost_timer = 0.0
-		_update_ghost_display.rpc(ghost.position, ghost.visible)
+		_update_ghost_position.rpc(ghost.position)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
-func _update_ghost_display(at: Vector3, seen: bool) -> void:
+func _update_ghost_position(at: Vector3) -> void:
+	ghost.position = at
+
+
+@rpc("authority", "call_local", "reliable")
+func _set_ghost_visibility(at: Vector3, seen: bool) -> void:
 	ghost.position = at
 	ghost.visible = seen and outcome == 0
 
