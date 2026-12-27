@@ -59,6 +59,8 @@ func _run() -> void:
 		return
 	if not _verify_hero_models(pilot):
 		return
+	if not _verify_trunk_collision(pilot):
+		return
 	if not _verify_terrain(pilot):
 		return
 	if not _verify_prop_collisions(pilot):
@@ -358,6 +360,31 @@ func _verify_hero_models(pilot: Pilot) -> bool:
 		_fail("O caçador sem modelo não preservou a cápsula ou a pose caída.")
 		return false
 	print("HERO MODELS PASS: rigged hunters and ghost, grounded Maverick and pendant, first-person Winchester, fallback")
+	return true
+
+
+func _verify_trunk_collision(pilot: Pilot) -> bool:
+	var trunk := Pilot.Farm.TRUNK
+	var hunter := pilot.local_hunter
+	var space := pilot.get_world_3d().direct_space_state
+	for offset: float in [-0.65, 0.0, 0.65]:
+		var rear := Vector3(trunk.x + offset, 0.85, trunk.z)
+		var query := PhysicsRayQueryParameters3D.create(rear - Vector3.BACK * 0.10, rear, hunter.collision_mask)
+		if space.intersect_ray(query).is_empty():
+			_fail("A colisão não cobre o painel traseiro do porta-malas.")
+			return false
+	var motion := PhysicsTestMotionParameters3D.new()
+	motion.from = Transform3D(Basis.IDENTITY, Pilot.Farm.grounded(Vector3(trunk.x, 0.02, trunk.z - 1.2)))
+	motion.motion = Vector3.BACK * 1.2
+	var result := PhysicsTestMotionResult3D.new()
+	if not PhysicsServer3D.body_test_motion(hunter.get_rid(), motion, result):
+		_fail("O caçador atravessou o painel traseiro.")
+		return false
+	var eye := motion.from.origin + result.get_travel() + Vector3.UP * Pilot.Hunter.EYE_HEIGHT
+	if pilot._target_at(eye, eye.direction_to(trunk)) != 3:
+		_fail("O porta-malas não pode ser alcançado ao encostar no carro.")
+		return false
+	print("TRUNK COLLISION PASS: rear panel blocks hunters and resupply remains reachable")
 	return true
 
 

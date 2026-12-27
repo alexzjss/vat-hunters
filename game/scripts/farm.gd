@@ -572,7 +572,7 @@ func _table(at: Vector3) -> void:
 
 
 func _car() -> void:
-	_collision(self, Vector3(-3, 0.65, 16.5), Vector3(1.94, 0.63, 4.26))
+	_collision(self, Vector3(-3, 0.65, 16.43), Vector3(1.94, 0.63, 4.40))
 	_collision(self, Vector3(-3, 1.25, 16.38), Vector3(1.49, 0.59, 1.23))
 	for side: float in [-1.0, 1.0]:
 		var beam := SpotLight3D.new()
