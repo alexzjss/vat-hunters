@@ -705,11 +705,19 @@ func _verify_audio_mix(pilot: Pilot) -> bool:
 		_fail("As setas devem navegar entre os controles de áudio.")
 		return false
 	music_slider.grab_focus()
-	music_slider.value = 0.5
 	var config := ConfigFile.new()
+	config.set_value("volume", &"Voice", 0.33)
+	if config.save(Pilot.Audio.settings_path) != OK:
+		_fail("Não foi possível preparar as configurações de áudio compartilhadas.")
+		return false
+	music_slider.value = 0.5
 	if (music_slider.get_parent().get_child(2) as Label).text != "50%" \
 			or config.load(Pilot.Audio.settings_path) != OK:
 		_fail("O volume não atualizou o percentual ou não foi salvo.")
+		return false
+	if not is_equal_approx(config.get_value("volume", &"Voice", 1.0), 0.33) \
+			or config.has_section_key("volume", &"SFX"):
+		_fail("Salvar a música não deve sobrescrever os demais volumes.")
 		return false
 	Pilot.Audio.set_bus_linear(&"Music", 0.9)
 	Pilot.Audio.load_settings()

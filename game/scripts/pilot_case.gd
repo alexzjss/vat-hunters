@@ -603,7 +603,7 @@ func _build_hud() -> void:
 
 func _save_mix_volume(linear: float, bus: StringName) -> void:
 	_set_mix_volume(linear, bus)
-	if Audio.save_settings(_music_level) != OK:
+	if Audio.save_settings(bus, linear) != OK:
 		push_warning("Não foi possível salvar os ajustes de áudio.")
 
 

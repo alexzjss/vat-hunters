@@ -40,10 +40,13 @@ static func load_settings() -> void:
 			set_bus_linear(bus, float(level))
 
 
-static func save_settings(music_level: float) -> Error:
+static func save_settings(bus: StringName, level: float) -> Error:
 	var config := ConfigFile.new()
-	for bus: StringName in BUSES:
-		config.set_value("volume", bus, music_level if bus == &"Music" else get_bus_linear(bus))
+	if FileAccess.file_exists(settings_path):
+		var loaded := config.load(settings_path)
+		if loaded != OK:
+			return loaded
+	config.set_value("volume", bus, level)
 	return config.save(settings_path)
 
 
