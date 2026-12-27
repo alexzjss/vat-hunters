@@ -28,5 +28,10 @@ func send(path: String, method: HTTPClient.Method = HTTPClient.METHOD_GET, body:
 	if response[0] != HTTPRequest.RESULT_SUCCESS:
 		return {"status": 0, "data": {}}
 	var payload: PackedByteArray = response[3]
-	var parsed: Variant = JSON.parse_string(payload.get_string_from_utf8())
-	return {"status": response[1], "data": parsed if parsed is Dictionary else {}}
+	var body_text := payload.get_string_from_utf8().strip_edges()
+	var data := {}
+	if not body_text.is_empty():
+		var json := JSON.new()
+		if json.parse(body_text) == OK and json.data is Dictionary:
+			data = json.data
+	return {"status": response[1], "data": data}
