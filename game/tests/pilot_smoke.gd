@@ -873,6 +873,93 @@ func _verify_finger_curl(rig: Skeleton3D) -> bool:
 	return true
 
 
+func _verify_grip_clearance(pilot: Pilot) -> bool:
+	var view := pilot.local_hunter.equipment_view
+	for slot: int in [1, 2, 4]:
+		pilot._select_kit(slot)
+		view._cancel_motion()
+		view._show_slot(slot)
+		if not _hands_clear_of_item(view, slot):
+			return false
+	pilot._select_kit(2)
+	view._cancel_motion()
+	view._show_slot(2)
+	view.attack(2)
+	view.motion.pause()
+	for step: float in [0.048, 0.14, 0.13, 0.035, 0.08, 0.07]:
+		view.motion.custom_step(step)
+		if not _hands_clear_of_item(view, 2):
+			return false
+	pilot._select_kit(4)
+	view._cancel_motion()
+	view._show_slot(4)
+	view.play_ritual(4)
+	view.motion.pause()
+	for step: float in [0.19, 0.085, 0.085, 0.085]:
+		view.motion.custom_step(step)
+		if not _hands_clear_of_item(view, 4):
+			return false
+	pilot._select_kit(Pilot.Equipment.FLASHLIGHT_SLOT)
+	view._cancel_motion()
+	view._show_slot(Pilot.Equipment.FLASHLIGHT_SLOT)
+	return true
+
+
+## Fails when an edge of the visible arm mesh crosses the surface of the held item.
+func _hands_clear_of_item(view: Pilot.Equipment, slot: int) -> bool:
+	view._pose_grips(true)
+	var item := view.items[slot - 1]
+	# Geometry is tested in millimetres: the engine's absolute epsilon drops millimetre-sized hits.
+	var faces := PackedVector3Array()
+	_collect_item_faces(item, view.muzzle_flash, Transform3D.IDENTITY.scaled(Vector3.ONE * 1000.0), faces)
+	var solid := TriangleMesh.new()
+	if not solid.create_from_faces(faces):
+		_fail("O item empunhado não tem geometria: %s." % item.name)
+		return false
+	for grip in view.grips:
+		if not grip.arm.is_visible_in_tree():
+			continue
+		var mesh := grip.arm.get_child(0) as MeshInstance3D
+		var to_item := item.global_transform.affine_inverse() * grip.arm.global_transform
+		to_item = Transform3D.IDENTITY.scaled(Vector3.ONE * 1000.0) * to_item
+		var binds: Array[Transform3D] = []
+		for bind in mesh.skin.get_bind_count():
+			var bone_name := mesh.skin.get_bind_name(bind)
+			var bone := grip.arm.find_bone(bone_name) if not bone_name.is_empty() else mesh.skin.get_bind_bone(bind)
+			binds.append(to_item * grip.arm.get_bone_global_pose(bone) * mesh.skin.get_bind_pose(bind))
+		for surface in mesh.mesh.get_surface_count():
+			var arrays := mesh.mesh.surface_get_arrays(surface)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			var influences := bones.size() / vertices.size()
+			var posed := PackedVector3Array()
+			posed.resize(vertices.size())
+			for vertex in vertices.size():
+				for influence in influences:
+					var i := vertex * influences + influence
+					if weights[i] > 0.0:
+						posed[vertex] += binds[bones[i]] * vertices[vertex] * weights[i]
+			for triangle in range(0, indices.size(), 3):
+				for edge in 3:
+					var from := posed[indices[triangle + edge]]
+					var to := posed[indices[triangle + (edge + 1) % 3]]
+					if not solid.intersect_segment(from, to).is_empty():
+						_fail("O braço atravessa o item: %s (%s)." % [item.name, grip.arm.name])
+						return false
+	return true
+
+
+func _collect_item_faces(node: Node3D, skip: Node3D, to_item: Transform3D, faces: PackedVector3Array) -> void:
+	if node is MeshInstance3D and node.mesh != null:
+		for point: Vector3 in node.mesh.get_faces():
+			faces.append(to_item * point)
+	for child in node.get_children():
+		if child is Node3D and child != skip and not child is Skeleton3D and child.visible:
+			_collect_item_faces(child, skip, to_item * child.transform, faces)
+
+
 func _verify_equipment(pilot: Pilot) -> bool:
 	var local_view := pilot.local_hunter.equipment_view
 	var remote: Pilot.Hunter = pilot.hunters[pilot.peer_ids[0] if not hosting else pilot.peer_ids[1]]
@@ -943,6 +1030,8 @@ func _verify_equipment(pilot: Pilot) -> bool:
 		if pilot.local_hunter.lamp.visible != (slot == flashlight_slot):
 			_fail("O feixe deve aparecer somente com a lanterna equipada.")
 			return false
+	if not _verify_grip_clearance(pilot):
+		return false
 	local_view.select_slot(0)
 	if local_view.selected != flashlight_slot or not local_view.items[flashlight_slot - 1].visible:
 		_fail("Um slot inválido alterou o equipamento.")
