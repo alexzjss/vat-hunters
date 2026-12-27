@@ -10,7 +10,8 @@ func _ready() -> void:
 	var jacket := Art.cloth("#303e50" if parka else "#93835c", "#242a32")
 	var hem := Art.cloth("#3e4855" if parka else "#645b43", "#282b31")
 	var inner := Art.cloth("#acafb0" if parka else "#783d35", "#51585f" if parka else "#252d36", 0.0 if parka else 1.0)
-	var pants := Art.cloth("#3b4545" if parka else "#465571", "#252c35")
+	var pants := Art.cloth("#3b4545" if parka else "#373b3b", "#252c35" if parka else "#302a25",
+		0.0, 0.0, 0.0 if parka else 0.53)
 	var boot := Art.paint("#252928" if parka else "#4d3c2e", 0.68)
 	var sole := Art.paint("#242628")
 	var leather := Art.paint("#47392d" if parka else "#3a352b", 0.75)
@@ -21,8 +22,9 @@ func _ready() -> void:
 	var lower := 0.61 if parka else 0.88
 	var chest := 0.010 if parka else 0.0
 	Art.loft(self, Vector3.ZERO, [
-		Vector4(lower, 0.194 if parka else 0.164, 0.118, 0.018),
-		Vector4(0.96, 0.169, 0.117, 0.015), Vector4(1.04, 0.160, 0.113, 0.009),
+		Vector4(lower, 0.249 if parka else 0.164, 0.185 if parka else 0.118, 0.007 if parka else 0.018),
+		Vector4(0.93, 0.246 if parka else 0.169, 0.179 if parka else 0.117, 0.015),
+		Vector4(1.04, 0.174 if parka else 0.160, 0.126 if parka else 0.113, 0.009),
 		Vector4(1.32, 0.206, 0.131 + chest, 0.003), Vector4(1.46, 0.208, 0.103 + chest, 0.007),
 		Vector4(1.53, 0.069, 0.065, 0.009)
 	], jacket, 20, 0.006)

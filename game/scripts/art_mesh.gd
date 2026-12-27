@@ -3,13 +3,14 @@ extends RefCounted
 const ClothShader := preload("res://shaders/field_cloth.gdshader")
 
 
-static func cloth(tint: String, thread: String, plaid := 0.0, haunt := 0.0) -> ShaderMaterial:
+static func cloth(tint: String, thread: String, plaid := 0.0, haunt := 0.0, grime := 0.0) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = ClothShader
 	material.set_shader_parameter(&"cloth", Color(tint))
 	material.set_shader_parameter(&"thread", Color(thread))
 	material.set_shader_parameter(&"plaid", plaid)
 	material.set_shader_parameter(&"haunt", haunt)
+	material.set_shader_parameter(&"grime", grime)
 	return material
 
 
@@ -63,7 +64,7 @@ static func seam(parent: Node3D, points: PackedVector3Array, radius: float, mate
 		rod(parent, points[i], points[i + 1], radius, radius, material, 6)
 
 
-static func loft(parent: Node3D, center: Vector3, rings: Array[Vector4], material: Material, sides := 16, wear := 0.0) -> MeshInstance3D:
+static func loft(parent: Node3D, center: Vector3, rings: Array[Vector4], material: Material, sides := 16, wear := 0.0, sculpt := Callable()) -> MeshInstance3D:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for row in range(rings.size() - 1):
@@ -75,12 +76,16 @@ static func loft(parent: Node3D, center: Vector3, rings: Array[Vector4], materia
 				var angle := TAU * u
 				var rip := wear * (sin(angle * 5.0) + 0.6 * cos(angle * 9.0)) if corner.x == 0 else 0.0
 				surface.set_uv(Vector2(u, ring.x))
-				surface.add_vertex(Vector3(cos(angle) * ring.y, ring.x + rip, sin(angle) * ring.z + ring.w))
+				var point := Vector3(cos(angle) * ring.y, ring.x + rip, sin(angle) * ring.z + ring.w)
+				if sculpt.is_valid():
+					sculpt.call(surface, point)
+				else:
+					surface.add_vertex(point)
 	surface.generate_normals()
 	return mesh(parent, center, surface.commit(), material)
 
 
-static func face(parent: Node3D, center: Vector3, skin: Material, shade: Material, sockets: Material, eyes: Material, gaunt := false) -> void:
+static func face(parent: Node3D, center: Vector3, skin: Material, shade: Material, sockets: Material, eyes: Material) -> void:
 	loft(parent, center, [
 		Vector4(-0.124, 0.016, 0.039, -0.043), Vector4(-0.106, 0.048, 0.067, -0.017),
 		Vector4(-0.067, 0.068, 0.077, -0.006), Vector4(-0.018, 0.077, 0.082, 0.0),
@@ -89,13 +94,10 @@ static func face(parent: Node3D, center: Vector3, skin: Material, shade: Materia
 	], skin, 20)
 	for side: float in [-1.0, 1.0]:
 		oval(parent, center + Vector3(side * 0.075, -0.017, 0.008), Vector3(0.029, 0.050, 0.032), skin)
-		var orbit := oval(parent, center + Vector3(side * 0.038, 0.017, -0.073), Vector3(0.052, 0.034 if gaunt else 0.015, 0.020), sockets)
+		var orbit := oval(parent, center + Vector3(side * 0.038, 0.017, -0.073), Vector3(0.052, 0.015, 0.020), sockets)
 		orbit.rotation.z = side * -0.12
 		oval(parent, center + Vector3(side * 0.034, 0.015, -0.084), Vector3(0.015, 0.008, 0.006), eyes)
 		oval(parent, center + Vector3(side * 0.041, 0.034, -0.076), Vector3(0.049, 0.014, 0.017), shade)
-		if gaunt:
-			var cheek := oval(parent, center + Vector3(side * 0.055, -0.020, -0.066), Vector3(0.050, 0.026, 0.025), skin)
-			cheek.rotation.z = side * 0.29
 	oval(parent, center + Vector3(0.0, -0.002, -0.081), Vector3(0.025, 0.066, 0.038), skin)
 	oval(parent, center + Vector3(0.0, -0.029, -0.094), Vector3(0.037, 0.020, 0.026), skin)
 	oval(parent, center + Vector3(0.0, -0.064, -0.083), Vector3(0.047, 0.010, 0.016), shade)
