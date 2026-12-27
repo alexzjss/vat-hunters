@@ -2,31 +2,46 @@ extends Node3D
 
 const Terrain := preload("res://scripts/farm_terrain.gd")
 const PineNeedles := preload("res://shaders/pine_needles.gdshader")
+const TREE_COUNT := 840
 var rng := RandomNumberGenerator.new()
 var perimeter_perches: Array[Vector3] = []
+var _batches: Array[Array] = [[], [], [], [], [], []]
+var _instances: Array[MultiMesh] = []
+var _last_eye := Vector2(INF, INF)
+var _last_forward := Vector2.ZERO
+var _last_cone := 0.0
 
 
 func populate(bark: StandardMaterial3D) -> void:
 	rng.seed = 19273
 	var needles := ShaderMaterial.new()
 	needles.shader = PineNeedles
-	var batches: Array[Array] = [[], [], [], [], [], []]
-	for i in range(245):
-		var x := rng.randf_range(-37, 37)
-		var z := rng.randf_range(-41, 33)
+	var planted := 0
+	var occupied := {}
+	while planted < TREE_COUNT:
+		var x := rng.randf_range(-84, 84)
+		var z := rng.randf_range(-102, 88)
 		if absf(x) < 18.0 and z > -16.0 and z < 24.0:
 			continue
-		if Vector2(x, z).distance_to(Vector2(13, -21)) < 4.4 or Terrain.road_distance(x, z) < 2.5:
+		var point := Vector2(x, z)
+		if point.distance_to(Vector2(13, -21)) < 4.4 or Terrain.road_distance(x, z) < 2.5:
 			continue
-		var kind := i % batches.size()
+		if Terrain.LANDMARK_CLEARINGS.any(func(area: Rect2) -> bool: return area.grow(1.7).has_point(point)):
+			continue
+		var cell := Vector2i((point / 2.25).floor())
+		if occupied.has(cell):
+			continue
+		occupied[cell] = true
+		var kind := planted % _batches.size()
+		planted += 1
 		var height := rng.randf_range(7.6, 15.3)
 		var spread := rng.randf_range(0.87, 1.20)
 		var at := Vector3(x, Terrain.height_at(x, z) - 0.04, z)
-		if absf(x) > 24.0 or z < -27.0 or z > 22.0:
+		if point.length() >= 25.0 and point.length() <= 45.0:
 			perimeter_perches.append(at + Vector3.UP * height * 0.48)
 		var basis := Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3(height * spread, height, height * spread))
-		batches[kind].append(Transform3D(basis, at))
-		if absf(x) < 29.6 and z > -33.6 and z < 25.6:
+		_batches[kind].append(Transform3D(basis, at))
+		if Terrain.VALLEY.has_point(point):
 			var body := StaticBody3D.new()
 			body.position = at + Vector3.UP * 1.35
 			add_child(body)
@@ -36,17 +51,52 @@ func populate(bark: StandardMaterial3D) -> void:
 			trunk.height = 2.7
 			collision.shape = trunk
 			body.add_child(collision)
-	for kind in range(batches.size()):
+	for kind in range(_batches.size()):
 		var mesh := _tree(bark, needles, kind)
 		var instances := MultiMesh.new()
 		instances.transform_format = MultiMesh.TRANSFORM_3D
 		instances.mesh = mesh
-		instances.instance_count = batches[kind].size()
+		instances.instance_count = _batches[kind].size()
 		for i in range(instances.instance_count):
-			instances.set_instance_transform(i, batches[kind][i])
+			instances.set_instance_transform(i, _batches[kind][i])
+		_instances.append(instances)
 		var trees := MultiMeshInstance3D.new()
 		trees.multimesh = instances
 		add_child(trees)
+	set_process(DisplayServer.get_name() != "headless")
+
+
+func _process(_delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var pose := camera.global_transform
+	var eye := Vector2(pose.origin.x, pose.origin.z)
+	var direction := -pose.basis.z
+	var forward := Vector2(direction.x, direction.z)
+	var viewport_size := get_viewport().get_visible_rect().size
+	var half_width := tan(deg_to_rad(camera.fov * 0.5)) * viewport_size.aspect()
+	var cone := forward.length() / sqrt(1.0 + half_width * half_width)
+	forward = forward.normalized()
+	if (eye.distance_squared_to(_last_eye) < 0.09 and forward.distance_squared_to(_last_forward) < 0.0004
+			and is_equal_approx(cone, _last_cone)):
+		return
+	_last_eye = eye
+	_last_forward = forward
+	_last_cone = cone
+	for kind in range(_batches.size()):
+		var count := 0
+		var instances := _instances[kind]
+		for tree: Transform3D in _batches[kind]:
+			var relative := Vector2(tree.origin.x, tree.origin.z) - eye
+			var distance_sq := relative.length_squared()
+			if distance_sq > 95.0 * 95.0:
+				continue
+			if distance_sq > 21.0 * 21.0 and relative.dot(forward) < sqrt(distance_sq) * cone - 12.0:
+				continue
+			instances.set_instance_transform(count, tree)
+			count += 1
+		instances.visible_instance_count = count
 
 
 func _tree(bark: StandardMaterial3D, needles: ShaderMaterial, kind: int) -> ArrayMesh:
@@ -64,7 +114,7 @@ func _tree(bark: StandardMaterial3D, needles: ShaderMaterial, kind: int) -> Arra
 		var root := 0.025 if kind >= 4 else 0.021
 		_tube(wood, Vector3.UP * t + lean * t * t, Vector3.UP * next + lean * next * next,
 			lerpf(root, 0.002, t), lerpf(root, 0.002, next), 9)
-	var branches := 34 if bare else 88
+	var branches := 28 if bare else 64
 	for i in range(branches):
 		var t := float(i) / branches
 		var tier := floorf(float(i) / 5.0)
@@ -82,8 +132,8 @@ func _tree(bark: StandardMaterial3D, needles: ShaderMaterial, kind: int) -> Arra
 		var tip := start + outward * length + Vector3.UP * length * (0.73 if bare else lerpf(-0.16, 0.37, t))
 		_tube(wood, start, elbow, length * 0.053, length * 0.027, 5)
 		_tube(wood, elbow, tip, length * 0.027, 0.001, 5)
-		for twig in range(9 if not bare else 4):
-			var progress := (twig + 2) / (11.0 if not bare else 6.0)
+		for twig in range(5 if not bare else 3):
+			var progress := (twig + 1) / (6.0 if not bare else 4.0)
 			var base := start.lerp(elbow, progress / 0.62) if progress < 0.62 else elbow.lerp(tip, (progress - 0.62) / 0.38)
 			var side := -1.0 if twig % 2 else 1.0
 			var spread := (1.0 - progress * 0.75) * length * rng.randf_range(0.24, 0.46)
@@ -97,9 +147,11 @@ func _tree(bark: StandardMaterial3D, needles: ShaderMaterial, kind: int) -> Arra
 			_spray(leaves, elbow.lerp(tip, 0.35), tip, length * 0.28, kind)
 	wood.generate_normals()
 	wood.generate_tangents()
+	wood.index()
 	var mesh := wood.commit()
 	if not bare:
 		leaves.generate_normals()
+		leaves.index()
 		leaves.commit(mesh)
 	return mesh
 
@@ -138,8 +190,8 @@ func _spray(surface: SurfaceTool, a: Vector3, b: Vector3, span: float, kind: int
 		for point: Vector3 in [a, fold, fringe, a, fringe, b]:
 			surface.set_color(base.darkened(0.15))
 			surface.add_vertex(point)
-	for i in range(8):
-		var t := i / 8.0
+	for i in range(5):
+		var t := i / 5.0
 		var root := a.lerp(b, t)
 		var w := span * (0.75 * sin(t * PI) + 0.26)
 		for side: float in [-1.0, 1.0]:

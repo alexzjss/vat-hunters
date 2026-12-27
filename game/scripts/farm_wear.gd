@@ -10,7 +10,7 @@ var _puddle_centers := PackedVector3Array()
 var _puddle_materials: Array[ShaderMaterial] = []
 
 
-func puddle(center: Vector2, half_size: Vector2, seed: float) -> void:
+func puddle(center: Vector2, half_size: Vector2, seed: float, water_level := INF) -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	const GRID := 16
@@ -19,15 +19,20 @@ func puddle(center: Vector2, half_size: Vector2, seed: float) -> void:
 			var uv := Vector2(x, z) / GRID
 			var at := center + (uv * 2.0 - Vector2.ONE) * half_size
 			surface.set_uv(uv)
-			surface.add_vertex(Vector3(at.x, Terrain.height_at(at.x, at.y) + 0.013, at.y))
+			var height := _puddle_height(at, water_level)
+			surface.add_vertex(Vector3(at.x, height, at.y))
 	for z in range(GRID):
 		for x in range(GRID):
 			var a := z * (GRID + 1) + x
 			for index in [a, a + 1, a + GRID + 2, a, a + GRID + 2, a + GRID + 1]:
 				surface.add_index(index)
 	surface.generate_normals()
-	_puddle_centers.append(Vector3(center.x, Terrain.height_at(center.x, center.y) + 0.013, center.y))
+	_puddle_centers.append(Vector3(center.x, _puddle_height(center, water_level), center.y))
 	_apply(surface.commit(), Vector3.ZERO, Vector3.ZERO, Color("#37352a"), true, seed)
+
+
+func _puddle_height(at: Vector2, water_level: float) -> float:
+	return Terrain.height_at(at.x, at.y) + 0.013 if is_inf(water_level) else water_level
 
 
 func bind_planar_reflection() -> void:

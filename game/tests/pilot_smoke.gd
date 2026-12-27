@@ -7,10 +7,15 @@ const OpenGrass := preload("res://addons/open_grass/open_grass_3d.gd")
 
 class LobbyProbe extends Node:
 	var guest_saw_outcome := false
+	var valley_pose_seen := false
 
 	@rpc("any_peer", "call_remote", "reliable")
 	func confirm_outcome() -> void:
 		guest_saw_outcome = true
+
+	@rpc("authority", "call_remote", "reliable")
+	func confirm_valley_pose() -> void:
+		valley_pose_seen = true
 
 var game: Main
 var lobby_probe: LobbyProbe
@@ -63,6 +68,10 @@ func _run() -> void:
 		return
 	if not _verify_terrain(pilot):
 		return
+	if not _verify_valley(pilot):
+		return
+	if not await _verify_landmark_entries(pilot):
+		return
 	if not _verify_prop_collisions(pilot):
 		return
 	if not _verify_table_collision(pilot):
@@ -78,6 +87,8 @@ func _run() -> void:
 	if not _verify_audio_mix(pilot):
 		return
 	if not _verify_reader(pilot):
+		return
+	if not await _verify_valley_pose(pilot):
 		return
 	if hosting:
 		await _host_scenario(pilot)
@@ -237,6 +248,127 @@ func _verify_terrain(pilot: Pilot) -> bool:
 	return true
 
 
+func _verify_valley(pilot: Pilot) -> bool:
+	var farm := pilot.farm
+	var terrain := pilot.get_world_3d().direct_space_state
+	var bridge := Pilot.Farm.Terrain.BRIDGE_CENTER
+	var grade := Pilot.Farm.Terrain.road_grade(bridge.y)
+	for z: float in [bridge.y - 4.6, bridge.y, bridge.y + 4.6]:
+		var at := Vector3(bridge.x, grade, z)
+		var hit := terrain.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP, at - Vector3.UP * 2.0))
+		if hit.is_empty() or hit.collider.name != &"CreekBridgeDeck" or absf(hit.position.y - grade - 0.10) > 0.02:
+			_fail("O tabuleiro da ponte não está contínuo e acima do riacho.")
+			return false
+	var creek := Pilot.Farm.terrain_height(bridge.x + 2.24, bridge.y)
+	if grade - creek < 0.75 or Pilot.Farm.terrain_height(bridge.x, bridge.y + 5.0) < grade - 0.2:
+		_fail("O riacho ou a aproximação da ponte não coincide com o relevo.")
+		return false
+	var grass := farm.get_node("TerrainDetail/FieldGrass") as OpenGrass
+	var mask := grass.mask.get_image()
+	for point: Vector2 in [bridge, Vector2(24, 14), Vector2(28, -14), Vector2(-36, -38), Vector2(-26, -20), Vector2(-10.8, -77)]:
+		var uv := (point - grass.mask_rect.position) / grass.mask_rect.size
+		var pixel := Vector2i((uv * Vector2(mask.get_size() - Vector2i.ONE)).round())
+		if mask.get_pixelv(pixel).r > 0.0:
+			_fail("A grama invadiu um marco ou caminho do vale.")
+			return false
+	var point_query := PhysicsPointQueryParameters3D.new()
+	point_query.collision_mask = 1
+	for at: Vector3 in [Vector3(-78, 0.65, 17), Vector3(78, 0.65, 17), Vector3(7, 0.65, -96), Vector3(7, 0.65, 84)]:
+		point_query.position = Pilot.Farm.grounded(at)
+		if terrain.intersect_point(point_query).is_empty():
+			_fail("O perímetro do vale deixou uma abertura.")
+			return false
+	var count := 0
+	var batches := 0
+	var trunks := 0
+	for child in farm.get_node("Forest").get_children():
+		if child is MultiMeshInstance3D:
+			count += child.multimesh.instance_count
+			batches += 1
+		elif child is StaticBody3D:
+			trunks += 1
+	if batches != 6 or count < 750 or count > 900 or trunks < 650 or trunks >= count:
+		_fail("A floresta expandida perdeu as seis instâncias ou colisões dos troncos.")
+		return false
+	for floor_name: String in ["GeneratorShedFloor", "StableFloor", "TimberSilo"]:
+		var mesh := farm.get_node(floor_name) as MeshInstance3D
+		point_query.position = mesh.global_position
+		if terrain.intersect_point(point_query).is_empty():
+			_fail("Falta colisão em " + floor_name)
+			return false
+	var gate := Pilot.Farm.grounded(Vector3(-36, 0.9, -33.29))
+	point_query.position = gate
+	if not terrain.intersect_point(point_query).is_empty():
+		_fail("O portão aberto do cemitério está bloqueado.")
+		return false
+	print("VALLEY PASS: bridge, creek, terrain mask, fence, six tree batches and landmark collisions")
+	return true
+
+
+func _verify_landmark_entries(pilot: Pilot) -> bool:
+	var walker := CharacterBody3D.new()
+	walker.collision_layer = 0
+	walker.collision_mask = pilot.local_hunter.collision_mask
+	var shape := pilot.local_hunter.find_children("*", "CollisionShape3D", false, false)[0]
+	walker.add_child(shape.duplicate())
+	pilot.add_child(walker)
+	var step := 1.0 / Engine.physics_ticks_per_second
+	for start: Vector3 in [Vector3(23.8, 0.01, 16.7), Vector3(25.62, 0.01, -10.0)]:
+		walker.position = Pilot.Farm.grounded(start)
+		walker.velocity = Vector3.ZERO
+		for frame in range(45):
+			await physics_frame
+			walker.velocity.z = -2.5
+			if not walker.is_on_floor():
+				walker.velocity.y -= 17.0 * step
+			walker.move_and_slide()
+		if walker.position.z > start.z - 1.5 or not walker.is_on_floor():
+			walker.queue_free()
+			_fail("A soleira do gerador ou do estábulo impede a entrada do caçador.")
+			return false
+	walker.queue_free()
+	print("THRESHOLD PASS: hunter capsule walks into the generator shed and the stable")
+	return true
+
+
+func _verify_valley_pose(pilot: Pilot) -> bool:
+	var explore := Pilot.Farm.grounded(Vector3(-49, 0.04, -61))
+	var limit := Time.get_ticks_msec() + 6000
+	if hosting:
+		var remote: Pilot.Hunter = pilot.hunters[pilot.peer_ids[1]]
+		var spawn := remote.position
+		while remote.position.distance_to(explore) > 0.1 and Time.get_ticks_msec() < limit:
+			await process_frame
+		if remote.position.distance_to(explore) > 0.1:
+			_fail("A posição do convidado dentro do vale não foi sincronizada.")
+			return false
+		lobby_probe.confirm_valley_pose.rpc_id(pilot.peer_ids[1])
+		while remote.position.distance_to(spawn) > 0.4 and Time.get_ticks_msec() < limit:
+			if remote.position.distance_to(explore) > 0.1:
+				_fail("O servidor aceitou uma posição fora do perímetro do vale.")
+				return false
+			await process_frame
+		if remote.position.distance_to(spawn) > 0.4:
+			_fail("O convidado não retornou da exploração do vale.")
+			return false
+	else:
+		var hunter := pilot.local_hunter
+		var spawn := hunter.position
+		hunter.set_physics_process(false)
+		hunter.position = explore
+		while not lobby_probe.valley_pose_seen and Time.get_ticks_msec() < limit:
+			await process_frame
+		if not lobby_probe.valley_pose_seen:
+			_fail("O anfitrião não recebeu a posição do convidado no vale.")
+			return false
+		hunter.position = Pilot.Farm.grounded(Vector3(81, 0.04, 77))
+		await create_timer(0.35).timeout
+		hunter.position = spawn
+		hunter.set_physics_process(true)
+	print("VALLEY POSE PASS: ", "host" if hosting else "guest")
+	return true
+
+
 func _verify_prop_collisions(pilot: Pilot) -> bool:
 	var world := pilot.get_world_3d().direct_space_state
 	var query := PhysicsPointQueryParameters3D.new()
@@ -265,7 +397,7 @@ func _verify_prop_collisions(pilot: Pilot) -> bool:
 			_fail("A colisão do objeto não está ativa: " + asset)
 			return false
 		counts[asset] += 1
-	if counts["pine_sapling_small"] != 6 or counts["wooden_crate_02"] != 2:
+	if counts["pine_sapling_small"] != 16 or counts["wooden_crate_02"] != 2:
 		_fail("Nem todos os pinheiros e caixotes têm colisão.")
 		return false
 	for at: Vector3 in [Vector3(3.3, 1, 10.9), Vector3(16.8, 1, -0.9)]:
@@ -273,7 +405,7 @@ func _verify_prop_collisions(pilot: Pilot) -> bool:
 		if world.intersect_point(query).is_empty():
 			_fail("O poste de energia não tem colisão ativa.")
 			return false
-	print("COLLISION PASS: six pine trunks, two crates and two utility poles")
+	print("COLLISION PASS: sixteen sapling trunks, two crates and two utility poles")
 	return true
 
 
@@ -510,7 +642,7 @@ func _verify_renderer_setup(pilot: Pilot) -> bool:
 			if material.subsurf_scatter_enabled != forward or (forward and not material.subsurf_scatter_skin_mode):
 				_fail("O material de pele não corresponde ao renderizador.")
 				return false
-	if puddle_count != 8 or skin_count == 0:
+	if puddle_count != 17 or skin_count == 0:
 		_fail("Não foram encontradas as poças ou os materiais de pele esperados.")
 		return false
 	if not _verify_puddle_planes(pilot.farm.wear):
@@ -528,6 +660,9 @@ func _verify_puddle_planes(wear: Pilot.Farm.Wear) -> bool:
 		var height := Pilot.Farm.terrain_height(center.x, center.y) + 0.013
 		var source := Vector3(center.x + 0.2, height + 1.65, center.y)
 		valid = valid and is_equal_approx(reflection._plane_height_at(source), height)
+	var creek := Pilot.Farm.Terrain.BRIDGE_CENTER
+	var water := Pilot.Farm.Terrain.road_grade(creek.y) - 0.65
+	valid = valid and is_equal_approx(reflection._plane_height_at(Vector3(creek.x, water + 0.75, creek.y)), water)
 	reflection.free()
 	if not valid:
 		_fail("A altura do espelho não acompanha a poça mais próxima ou a altura de reserva.")
