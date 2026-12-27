@@ -479,8 +479,8 @@ func _build_hud() -> void:
 	finish.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	finish.offset_left = -260
 	finish.offset_right = 260
-	finish.offset_top = -82
-	finish.offset_bottom = -22
+	finish.offset_top = 80
+	finish.offset_bottom = 160
 	finish_message = Label.new()
 	finish_message.text = "Registro em aberto. [Esc] para voltar à investigação."
 	finish_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
