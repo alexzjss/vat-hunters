@@ -69,9 +69,13 @@ func _run() -> void:
 		return
 	if not _verify_atmosphere(pilot):
 		return
+	if not _verify_renderer_setup(pilot):
+		return
 	if not _verify_art_pass(pilot):
 		return
 	if not _verify_character_and_wagon_art(pilot):
+		return
+	if not _verify_audio_mix(pilot):
 		return
 	if not _verify_reader(pilot):
 		return
@@ -84,6 +88,10 @@ func _run() -> void:
 	var expected := 1 if route == "win" else -1
 	if pilot.outcome != expected or not pilot.finish.visible or (expected == 1 and (pilot.grave_stage != 3 or not pilot._grave_found())):
 		_fail("O resultado do caso ou o diário não foi sincronizado.")
+		return
+	pilot._update_music(0.6)
+	if pilot.music_banish.playing != (expected == 1) or pilot.music_exploration.volume_db > -80.0 or pilot.music_chase.volume_db > -80.0:
+		_fail("A trilha não encerrou com o resultado correto.")
 		return
 	if not _verify_ending(pilot, expected):
 		return
@@ -133,6 +141,10 @@ func _verify_ending(pilot: Pilot, expected: int) -> bool:
 	pilot._update_hud()
 	if not pilot.journal.visible:
 		_fail("O diário não pode ser aberto no desfecho.")
+		return false
+	var journal_panel := pilot.journal.get_parent() as PanelContainer
+	if pilot.finish.get_global_rect().intersects(journal_panel.get_global_rect()):
+		_fail("O menu de desfecho sobrepõe o diário de campo.")
 		return false
 	var hook := "O selo VF-17 aparece em registros de outros três vales."
 	if expected == 1:
@@ -374,6 +386,72 @@ func _verify_atmosphere(pilot: Pilot) -> bool:
 	return true
 
 
+func _verify_renderer_setup(pilot: Pilot) -> bool:
+	var forward := RenderingServer.get_current_rendering_method() == "forward_plus" and DisplayServer.get_name() != "headless"
+	var environment := pilot.farm.get_world_3d().environment
+	var sky := environment.sky.sky_material as ShaderMaterial
+	if sky == null or not sky.get_shader_parameter(&"has_panorama") or sky.get_shader_parameter(&"cloud_steps") != (24 if forward else 8) \
+			or environment.ssr_enabled != forward or environment.volumetric_fog_enabled != forward:
+		_fail("Céu, reflexão de tela ou neblina não correspondem ao renderizador.")
+		return false
+	var dust := pilot.local_hunter.lamp.find_children("*", "GPUParticles3D" if forward else "CPUParticles3D", false, false)
+	var emitters := pilot.farm.find_children("*", "GPUParticles3D" if forward else "CPUParticles3D", true, false)
+	if dust.size() != 1 or emitters.size() != (7 if forward else 5):
+		_fail("A poeira e a névoa usam emissores incompatíveis com o renderizador.")
+		return false
+	var puddle_count := 0
+	for child in pilot.farm.wear.get_children():
+		var puddle := child as MeshInstance3D
+		if puddle == null:
+			continue
+		var material := puddle.material_override as ShaderMaterial
+		if not material.get_shader_parameter(&"wet"):
+			continue
+		puddle_count += 1
+		var reflection := material.get_shader_parameter(&"planar_reflection") as ViewportTexture
+		if puddle.layers != 8 or (material.get_shader_parameter(&"has_planar_reflection") == true) != forward \
+				or (reflection != null) != forward:
+			_fail("Uma poça não usa a camada ou a textura de reflexão esperada.")
+			return false
+	var skin_count := 0
+	for child in pilot.local_hunter.equipment_view.find_children("*", "MeshInstance3D", true, false):
+		var mesh := child as MeshInstance3D
+		if mesh.mesh == null:
+			continue
+		for surface in range(mesh.mesh.get_surface_count()):
+			var material := mesh.get_active_material(surface) as StandardMaterial3D
+			if material == null or not material.resource_name.containsn("skin"):
+				continue
+			skin_count += 1
+			if material.subsurf_scatter_enabled != forward or (forward and not material.subsurf_scatter_skin_mode):
+				_fail("O material de pele não corresponde ao renderizador.")
+				return false
+	if puddle_count != 8 or skin_count == 0:
+		_fail("Não foram encontradas as poças ou os materiais de pele esperados.")
+		return false
+	if not _verify_puddle_planes(pilot.farm.wear):
+		return false
+	print("RENDERER PASS: sky, fog, particles, puddles and skin / ", "Forward+" if forward else "fallback")
+	return true
+
+
+func _verify_puddle_planes(wear: Pilot.Farm.Wear) -> bool:
+	var reflection := Pilot.Farm.Wear.PlanarReflection.new()
+	reflection.plane_height = 0.25
+	var valid := is_equal_approx(reflection._plane_height_at(Vector3.ZERO), 0.25)
+	reflection.puddle_centers = wear._puddle_centers
+	for center in [Vector2(-7.15, 6.94), Vector2(-2.24, 20.75)]:
+		var height := Pilot.Farm.terrain_height(center.x, center.y) + 0.013
+		var source := Vector3(center.x + 0.2, height + 1.65, center.y)
+		valid = valid and is_equal_approx(reflection._plane_height_at(source), height)
+	reflection.free()
+	if not valid:
+		_fail("A altura do espelho não acompanha a poça mais próxima ou a altura de reserva.")
+		return false
+	print("PLANAR PASS: porch and road puddle heights and empty fallback")
+	return true
+
+
 func _verify_furniture_collision(pilot: Pilot, interior: Pilot.Farm.Detail, prop: Node3D, asset: String) -> bool:
 	var bounds := interior._mesh_bounds(prop.get_node("Visual"), Transform3D.IDENTITY)
 	var shapes := prop.find_children("*", "CollisionShape3D", true, false)
@@ -610,6 +688,91 @@ func _posed_hunter_height_range(hunter: Pilot.Hunter) -> Vector2:
 	return bounds
 
 
+func _verify_audio_mix(pilot: Pilot) -> bool:
+	for i in range(Pilot.Audio.BUSES.size()):
+		if AudioServer.get_bus_index(Pilot.Audio.BUSES[i]) != i:
+			_fail("Os buses de áudio do caso não foram carregados.")
+			return false
+	var volume_panel := pilot.finish.get_child(2) as PanelContainer
+	var controls := volume_panel.get_child(0) as VBoxContainer if volume_panel != null else null
+	if pilot.finish.get_child(0) != pilot.finish_message or not pilot.finish.get_child(1) is Button \
+			or controls == null or controls.get_child_count() != Pilot.Audio.BUSES.size():
+		_fail("Os controles de volume não preservam o botão do lobby.")
+		return false
+	var music_slider: HSlider
+	for i in range(Pilot.Audio.BUSES.size()):
+		var row := controls.get_child(i) as HBoxContainer
+		var label := row.get_child(0) as Label if row != null else null
+		var slider := row.get_child(1) as HSlider if row != null else null
+		if label == null or slider == null or label.text != String(Pilot.Audio.BUSES[i]) \
+				or row.get_theme_constant("separation") < 12 or label.custom_minimum_size.x < 110.0 \
+				or slider.custom_minimum_size.x < 180.0:
+			_fail("Cada bus deve ter rótulo e controle separados em sua própria linha.")
+			return false
+		if Pilot.Audio.BUSES[i] == &"Music":
+			music_slider = slider
+	var radio := pilot.farm.radio_sound
+	var ghost_sound := pilot.ghost_sound
+	var hunter := pilot.local_hunter
+	if radio.bus != &"Ambience" or not radio.playing or radio.position != Pilot.Farm.grounded(Vector3(-3.0, 1.15, 15.6)) or ghost_sound.bus != &"Ghost" or ghost_sound.max_db != 0.0:
+		_fail("O rádio ou o fantasma não usa a origem e o bus esperados.")
+		return false
+	var partner_id := pilot.peer_ids[1] if hunter == pilot.hunters[1] else 1
+	var partner: Pilot.Hunter = pilot.hunters[partner_id]
+	if hunter.local_attack_sound.bus != &"SFX" or hunter.attack_sound != null or partner.local_attack_sound != null or partner.attack_sound.max_db != 0.0:
+		_fail("O áudio de armas local e espacial não está separado.")
+		return false
+	if hunter.local_attack_sound.max_polyphony != 3 or partner.attack_sound.max_polyphony != 3 \
+			or hunter.local_attack_sound.stream != hunter.shot or partner.attack_sound.stream != partner.shot \
+			or hunter.local_iron_sound.stream != hunter.iron or partner.iron_sound.stream != partner.iron:
+		_fail("Os sons das armas devem sobrepor disparos e preservar suas caudas.")
+		return false
+	music_slider.value = 0.5
+	hunter.play_attack(2)
+	if not is_equal_approx(Pilot.Audio.get_bus_linear(&"Music"), 0.5 * db_to_linear(-10.0)):
+		_fail("O disparo não reduz o volume da trilha.")
+		return false
+	pilot._update_music(1.0)
+	var partner_at := partner.position
+	partner.position = hunter.position + Vector3(31.0, 0.0, 0.0)
+	partner.play_attack(2)
+	if not is_equal_approx(Pilot.Audio.get_bus_linear(&"Music"), 0.5):
+		_fail("Um disparo fora de alcance não deve reduzir a trilha.")
+		return false
+	partner.position = hunter.position + Vector3(3.0, 0.0, 0.0)
+	partner.play_attack(3)
+	partner.position = partner_at
+	if not is_equal_approx(Pilot.Audio.get_bus_linear(&"Music"), 0.5 * db_to_linear(-5.0)):
+		_fail("O golpe de ferro não reduz o volume da trilha.")
+		return false
+	music_slider.value = 0.0
+	pilot._update_music(1.0)
+	if Pilot.Audio.get_bus_linear(&"Music") != 0.0 or Pilot.Audio.get_bus_linear(&"Missing") != 0.0:
+		_fail("Um bus silenciado ou ausente não deve produzir volume.")
+		return false
+	music_slider.value = 1.0
+	var original_at := pilot.ghost.position
+	pilot.ghost.position = hunter.position + Vector3(0, 1.2, -3.0)
+	pilot._update_music(0.8)
+	pilot.ghost.position = original_at
+	if pilot.music_chase.stream == null or not is_equal_approx(pilot.music_chase.volume_db, -10.0):
+		_fail("A trilha de perseguição não acompanhou a aproximação do fantasma.")
+		return false
+	pilot._update_music(0.8)
+	pilot.emf_level = 3
+	pilot._update_emf_whistle(0.25)
+	if not pilot.emf_whistle.playing or not is_equal_approx(pilot.emf_whistle.pitch_scale, 1.23):
+		_fail("O assobio do EMF não acompanhou o nível do sinal.")
+		return false
+	pilot.emf_level = 1
+	pilot._update_emf_whistle(0.25)
+	if pilot.emf_whistle.playing:
+		_fail("O assobio do EMF não parou sem sinal.")
+		return false
+	print("AUDIO PASS: buses, volume and mute, radio, local and remote weapons, chase, EMF")
+	return true
+
+
 func _verify_reader(pilot: Pilot) -> bool:
 	var hunter := pilot.local_hunter
 	var original_at := hunter.position
@@ -665,6 +828,8 @@ func _verify_reader(pilot: Pilot) -> bool:
 
 
 func _reads(pilot: Pilot, emf: int, cold: int, text: String) -> bool:
+	if pilot.emf_level != emf:
+		return false
 	var view := pilot.local_hunter.equipment_view
 	for i in range(5):
 		if view.leds[i].emission_enabled != (i < emf) or view.cold_leds[i].emission_enabled != (i < cold):

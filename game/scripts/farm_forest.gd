@@ -1,17 +1,15 @@
 extends Node3D
 
 const Terrain := preload("res://scripts/farm_terrain.gd")
+const PineNeedles := preload("res://shaders/pine_needles.gdshader")
 var rng := RandomNumberGenerator.new()
+var perimeter_perches: Array[Vector3] = []
 
 
 func populate(bark: StandardMaterial3D) -> void:
 	rng.seed = 19273
-	var needles := StandardMaterial3D.new()
-	needles.vertex_color_use_as_albedo = true
-	needles.cull_mode = BaseMaterial3D.CULL_DISABLED
-	needles.roughness = 0.89
-	needles.backlight_enabled = true
-	needles.backlight = Color("#192822")
+	var needles := ShaderMaterial.new()
+	needles.shader = PineNeedles
 	var batches: Array[Array] = [[], [], [], [], [], []]
 	for i in range(245):
 		var x := rng.randf_range(-37, 37)
@@ -24,6 +22,8 @@ func populate(bark: StandardMaterial3D) -> void:
 		var height := rng.randf_range(7.6, 15.3)
 		var spread := rng.randf_range(0.87, 1.20)
 		var at := Vector3(x, Terrain.height_at(x, z) - 0.04, z)
+		if absf(x) > 24.0 or z < -27.0 or z > 22.0:
+			perimeter_perches.append(at + Vector3.UP * height * 0.48)
 		var basis := Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3(height * spread, height, height * spread))
 		batches[kind].append(Transform3D(basis, at))
 		if absf(x) < 29.6 and z > -33.6 and z < 25.6:
@@ -49,7 +49,7 @@ func populate(bark: StandardMaterial3D) -> void:
 		add_child(trees)
 
 
-func _tree(bark: StandardMaterial3D, needles: StandardMaterial3D, kind: int) -> ArrayMesh:
+func _tree(bark: StandardMaterial3D, needles: ShaderMaterial, kind: int) -> ArrayMesh:
 	var wood := SurfaceTool.new()
 	var leaves := SurfaceTool.new()
 	wood.begin(Mesh.PRIMITIVE_TRIANGLES)

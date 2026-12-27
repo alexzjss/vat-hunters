@@ -8,6 +8,45 @@ const LED_OFF := Color("#263b28")
 const COLD_ON := Color("#7fc8ff")
 const COLD_OFF := Color("#233241")
 const LOWERED := Vector3(0.015, -0.27, 0.065)
+const FINGER_BONES := [
+	&"thumb_1", &"thumb_2", &"index_1", &"index_2", &"middle_1", &"middle_2",
+	&"ring_1", &"ring_2", &"pinky_1", &"pinky_2",
+]
+## Each pose stores translation, wrist rotation vector (radians), and thumb-to-pinky
+## triples of proximal curl, distal curl and proximal spread (degrees).
+const EMF_GRIP := [
+	Vector3(0.07189, -0.04668, -0.0063), Vector3(-0.8831, 0.1533, -0.8234),
+	[Vector3(20.1, 5.7, 1), Vector3(-19.6, 5.7, -2.6), Vector3(-18.6, 5.7, -15.5), Vector3(0.8, 5.7, -20.1), Vector3(20.1, 5.7, -20.1)],
+]
+const SHOTGUN_GRIP := [
+	Vector3(0.00574, -0.08356, 0.10529), Vector3(-2.0664, 1.3984, -0.7619),
+	[Vector3(20.1, 5.7, 12.4), Vector3(-33.2, 5.7, -11.5), Vector3(-20.6, 5.7, -13), Vector3(7.4, 5.7, -13.4), Vector3(20.1, 5.7, -20.1)],
+]
+const IRON_GRIP := [
+	Vector3(-0.06895, -0.08414, 0.08323), Vector3(-1.3264, 0.2276, -1.2784),
+	[Vector3(-31.7, -11.7, 18.8), Vector3(-56.4, -56.2, -4.2), Vector3(-65, -65.1, -14.9), Vector3(-68.6, -51.3, -13.3), Vector3(-41.4, -37.5, -0.6)],
+]
+const SALT_GRIP := [
+	Vector3(0.06566, -0.0382, -0.02069), Vector3(-0.847, 0.3857, -0.3248),
+	[Vector3(20.1, 5.7, -9.5), Vector3(-41.1, 5.7, 14.6), Vector3(-26.6, 5.7, 4.2), Vector3(7.3, -4.6, -7.8), Vector3(20.1, 5.7, -20.1)],
+]
+const GAS_GRIP := [
+	Vector3(0.02359, 0.10626, -0.02682), Vector3(0.3111, -0.6412, 0.3746),
+	[Vector3(14.3, 5.7, 20.1), Vector3(4.6, -27.2, -0.7), Vector3(18.8, -80.2, -20.1), Vector3(20.0, -36.6, -20.1), Vector3(20.1, 5.7, -19.3)],
+]
+const FLASHLIGHT_GRIP := [
+	Vector3(-0.02465, -0.03968, 0.00916), Vector3(-0.2736, 1.4687, 0.1509),
+	[Vector3(-13.5, 5.5, 2.3), Vector3(10.4, -15.3, -9.8), Vector3(4.1, -37.3, 6.3), Vector3(-13.7, -17, 14.4), Vector3(-35.5, -60.3, -15.6)],
+]
+const SHOTGUN_SUPPORT_GRIP := [
+	Vector3(0.03173, -0.05268, -0.20885), Vector3(-1.5176, -2.6872, 1.353),
+	[Vector3(20.1, 5.7, -5.3), Vector3(-34.8, 5.7, -7), Vector3(-27.2, 5.7, 4.6), Vector3(6, 5, 9.5), Vector3(20.1, 5.7, 20.1)],
+]
+const LIGHTER_GRIP := [
+	Vector3(-0.01854, -0.08325, 0.09309), Vector3(-1.0266, -0.7043, 1.164),
+	[Vector3(-31.7, 5.7, -20.1), Vector3(-34.3, 4, -19.9), Vector3(-80.2, -25.1, 20), Vector3(-49.9, -69.1, 9.2), Vector3(-46.7, -2.7, 20)],
+]
+const RIGHT_GRIPS := [EMF_GRIP, SHOTGUN_GRIP, IRON_GRIP, SALT_GRIP, GAS_GRIP]
 
 var items: Array[Node3D] = []
 var leds: Array[StandardMaterial3D] = []
@@ -36,7 +75,7 @@ func _ready() -> void:
 	_build_emf(_item("LeitorEMF"))
 	var shotgun := _item("EspingardaDeSal")
 	_mount_model(shotgun, "salt_shotgun")
-	_mount_arm(shotgun, left_arm, &"LeftArm", Vector3(-0.024, -0.052, -0.23))
+	_mount_arm(shotgun, left_arm, &"LeftArm", SHOTGUN_SUPPORT_GRIP)
 	muzzle_flash = _flame(shotgun, Vector3(0, 0.027, -0.465), 0.090)
 	muzzle_flash.rotation.x = -PI / 2.0
 	muzzle_flash.hide()
@@ -45,15 +84,10 @@ func _ready() -> void:
 	var fuel := _item("GasolinaIsqueiro")
 	_mount_model(fuel, "gas_can")
 	_mount_model(fuel, "lighter", LIGHTER_AT)
-	_mount_arm(fuel, left_arm, &"LeftArm", Vector3(-0.077, -0.085, 0.085))
+	_mount_arm(fuel, left_arm, &"LeftArm", LIGHTER_GRIP)
 	fuel_flame = _flame(fuel, LIGHTER_AT + Vector3(0.003, 0.054, 0), 0.044)
-	var grips := [
-		Vector3(0.05, -0.047, 0.024), Vector3(0.026, -0.065, 0.067),
-		Vector3(0.026, -0.085, 0.061), Vector3(0.051, -0.065, 0.028),
-		Vector3(0.029, 0.087, -0.038),
-	]
 	for i in range(items.size()):
-		_mount_arm(items[i], right_arm, &"RightArm", grips[i])
+		_mount_arm(items[i], right_arm, &"RightArm", RIGHT_GRIPS[i])
 	right_arm.free()
 	left_arm.free()
 	var fill := OmniLight3D.new()
@@ -181,7 +215,7 @@ func _build_flashlight(left_arm: Node3D) -> void:
 	add_child(flashlight)
 	var model := _mount_model(flashlight, "flashlight")
 	flashlight_lens = _emissive_material(model, &"Lens", Color("#ffd194"))
-	_mount_arm(flashlight, left_arm, &"LeftArm", Vector3(-0.007, -0.027, 0.055))
+	_mount_arm(flashlight, left_arm, &"LeftArm", FLASHLIGHT_GRIP)
 
 
 func _build_emf(item: Node3D) -> void:
@@ -276,7 +310,7 @@ func _mount_model(parent: Node3D, asset: String, at := Vector3.ZERO) -> Node3D:
 	return model
 
 
-func _mount_arm(parent: Node3D, prototype: Node3D, arm_name: StringName, grip: Vector3) -> void:
+func _mount_arm(parent: Node3D, prototype: Node3D, arm_name: StringName, grip: Array) -> void:
 	var source := prototype.find_child("Skeleton3D", true, false) as Skeleton3D
 	if source == null:
 		push_error("Equipment model lacks skeleton: " + String(arm_name))
@@ -284,9 +318,41 @@ func _mount_arm(parent: Node3D, prototype: Node3D, arm_name: StringName, grip: V
 	var arm := source.duplicate(0) as Skeleton3D
 	arm.name = arm_name
 	arm.transform = prototype.transform * source.transform
-	arm.position += grip
+	var pose_axis: Vector3 = grip[1]
+	var pose_basis := Basis(pose_axis.normalized(), pose_axis.length())
+	arm.transform = Transform3D(pose_basis, grip[0]) * arm.transform
+	var digits: Array = grip[2]
+	for i in range(digits.size()):
+		var angles: Vector3 = digits[i]
+		_pose_finger_bone(arm, FINGER_BONES[i * 2], Vector3(angles.x, 0.0, angles.z))
+		_pose_finger_bone(arm, FINGER_BONES[i * 2 + 1], Vector3(angles.y, 0.0, 0.0))
 	parent.add_child(arm)
 	_configure_meshes(arm)
+	if DisplayServer.get_name() != "headless" and RenderingServer.get_current_rendering_method() == "forward_plus":
+		_enable_skin_scattering(arm)
+
+
+func _enable_skin_scattering(arm: Skeleton3D) -> void:
+	for child in arm.find_children("*", "MeshInstance3D", true, false):
+		var mesh := child as MeshInstance3D
+		if mesh.mesh == null:
+			continue
+		for surface in range(mesh.mesh.get_surface_count()):
+			var material := mesh.get_active_material(surface) as StandardMaterial3D
+			if material == null or not material.resource_name.containsn("skin"):
+				continue
+			var skin := material.duplicate() as StandardMaterial3D
+			skin.subsurf_scatter_enabled = true
+			skin.subsurf_scatter_skin_mode = true
+			skin.subsurf_scatter_strength = 0.45
+			mesh.set_surface_override_material(surface, skin)
+
+
+func _pose_finger_bone(arm: Skeleton3D, bone_name: StringName, degrees: Vector3) -> void:
+	var bone := arm.find_bone(bone_name)
+	if bone >= 0 and not degrees.is_zero_approx():
+		var offset := Quaternion(degrees.normalized(), deg_to_rad(degrees.length()))
+		arm.set_bone_pose_rotation(bone, arm.get_bone_pose_rotation(bone) * offset)
 
 
 func _configure_meshes(node: Node) -> void:

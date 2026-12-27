@@ -43,6 +43,7 @@ var porch_shaft: SpotLight3D
 var porch_beam: ShaderMaterial
 var porch_glass: StandardMaterial3D
 var drone: AudioStreamPlayer
+var radio_sound: AudioStreamPlayer3D
 var creak_clock: Timer
 var creak_sources: Array[AudioStreamPlayer3D] = []
 
@@ -69,6 +70,7 @@ func _ready() -> void:
 	wear.sky_reflection = sky
 	add_child(wear)
 	_wet_road()
+	wear.bind_planar_reflection()
 
 	var house := grounded(Vector3(-8, 0, 1))
 	var house_size := Vector2(9, 8)
@@ -147,7 +149,7 @@ func _ready() -> void:
 		_fence(Vector3(x, 0, -34), Vector3(x, 0, 26))
 	for z in [-34.0, 26.0]:
 		_fence(Vector3(-30, 0, z), Vector3(30, 0, z))
-	_add_ambience()
+	_add_ambience(forest.perimeter_perches)
 	var detail := Detail.new()
 	detail.name = "TerrainDetail"
 	add_child(detail)
@@ -216,30 +218,67 @@ func show_grave(stage: int) -> void:
 		fire_sound.play()
 
 
-func _add_ambience() -> void:
+func _add_ambience(owl_perches: Array[Vector3]) -> void:
 	var wind := AudioStreamPlayer.new()
 	wind.stream = Audio.loop(Audio.clip("res://assets/audio/wind.ogg"))
-	wind.volume_db = -22.0
+	wind.bus = &"Ambience"
+	wind.volume_db = -20.0
 	add_child(wind)
 	if wind.stream != null:
 		wind.play()
 	drone = AudioStreamPlayer.new()
 	drone.stream = Audio.drone()
-	drone.volume_db = -28.0
+	drone.bus = &"Ambience"
+	drone.volume_db = -26.0
 	add_child(drone)
 	drone.play()
-	fire_sound = Audio.spatial(self, Audio.loop(Audio.clip("res://assets/audio/fire.ogg")), -10.0, 13.0, GRAVE)
+	fire_sound = Audio.spatial(self, Audio.loop(Audio.clip("res://assets/audio/fire.ogg")), -8.0, 13.0, GRAVE, &"Ambience")
+	radio_sound = _ambience_loop("radio_am", -10.0, 16.0, Vector3(-3.0, 1.15, 15.6), 3.0)
+	_ambience_loop("power_hum", -16.0, 14.0, Vector3(3.3, 3.8, 10.9), 2.5)
+	_ambience_loop("power_hum", -16.0, 14.0, Vector3(16.8, 3.8, -0.9), 2.5)
+	if not owl_perches.is_empty():
+		var owl := Audio.spatial(self, Audio.clip("res://assets/audio/owl.ogg"), -12.0, 45.0, owl_perches[0], &"Ambience")
+		_repeat_sound(owl, 18.0, 38.0, _position_owl.bind(owl, owl_perches))
+	var tick := Audio.spatial(self, Audio.clip("res://assets/audio/car_tick.ogg"), -14.0, 10.0,
+		grounded(Vector3(-3.0, 0.85, 17.8)), &"Ambience")
+	_repeat_sound(tick, 4.0, 11.0)
 	var creak := Audio.clip("res://assets/audio/creak.ogg")
 	if creak == null:
 		return
 	for at: Vector3 in [Vector3(-8.5, 1.4, 4.0), Vector3(-11.4, 2.6, -1.3),
 			Vector3(10.0, 2.6, -5.3), Vector3(13.7, 3.65, -9.9)]:
-		creak_sources.append(Audio.spatial(self, creak, -17.0, 12.0, at))
+		creak_sources.append(Audio.spatial(self, creak, -10.0, 14.0, at, &"Ambience"))
 	creak_clock = Timer.new()
 	creak_clock.one_shot = true
 	creak_clock.timeout.connect(_play_creak)
 	add_child(creak_clock)
 	creak_clock.start(randf_range(8.0, 19.0))
+
+
+func _ambience_loop(clip_name: String, volume: float, reach: float, at: Vector3, unit_size: float) -> AudioStreamPlayer3D:
+	var stream := Audio.loop(Audio.clip("res://assets/audio/%s.ogg" % clip_name))
+	var source := Audio.spatial(self, stream, volume, reach, grounded(at), &"Ambience", 0.0, unit_size)
+	if stream != null:
+		source.play()
+	return source
+
+
+func _position_owl(source: AudioStreamPlayer3D, perches: Array[Vector3]) -> void:
+	source.position = perches.pick_random()
+
+
+func _repeat_sound(source: AudioStreamPlayer3D, minimum: float, maximum: float, prepare := Callable()) -> void:
+	if source.stream == null:
+		return
+	var timer := Timer.new()
+	timer.one_shot = true
+	timer.timeout.connect(func() -> void:
+		if prepare.is_valid():
+			prepare.call()
+		source.play()
+		timer.start(randf_range(minimum, maximum)))
+	source.add_child(timer)
+	timer.start(randf_range(minimum, maximum))
 
 
 func _play_creak() -> void:
@@ -424,6 +463,9 @@ func _lantern(at: Vector3, energy: float, porch := false) -> OmniLight3D:
 	light.light_energy = energy
 	light.light_volumetric_fog_energy = 0.42 if porch else 0.08
 	light.omni_range = 5.8
+	light.shadow_enabled = porch
+	light.light_size = 0.12
+	light.shadow_blur = 1.6
 	add_child(light)
 	return light
 
@@ -503,6 +545,8 @@ func _interior_light(at: Vector3, energy: float, reach: float) -> void:
 	light.light_energy = energy
 	light.omni_range = reach
 	light.shadow_enabled = true
+	light.light_size = 0.12
+	light.shadow_blur = 1.6
 	add_child(light)
 
 

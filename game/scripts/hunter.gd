@@ -1,14 +1,18 @@
 extends CharacterBody3D
 
+signal weapon_fired(slot: int)
+
 const SPEED := 4.1
 const FLASHLIGHT_ENERGY := 4.5
 const FLASHLIGHT_FOG_ENERGY := 2.1
 const FLASHLIGHT_BEAM_OPACITY := 0.105
 const EYE_HEIGHT := 1.65
+const WEAPON_OFFSET := Vector3(0, 1.35, 0)
 const Audio := preload("res://scripts/case_audio.gd")
 const EquipmentView := preload("res://scripts/equipment_view.gd")
 const HunterAvatar := preload("res://scripts/hunter_avatar.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
+const PlanarReflection := preload("res://scripts/planar_reflection.gd")
 const GrassBody := preload("res://addons/open_grass/open_grass_body_3d.gd")
 
 var is_local := false
@@ -22,6 +26,9 @@ var equipment_view: EquipmentView
 var head: Node3D
 var footstep: AudioStreamPlayer3D
 var attack_sound: AudioStreamPlayer3D
+var iron_sound: AudioStreamPlayer3D
+var local_attack_sound: AudioStreamPlayer
+var local_iron_sound: AudioStreamPlayer
 var steps: Array[AudioStreamOggVorbis] = []
 var shot: AudioStreamOggVorbis
 var iron: AudioStreamOggVorbis
@@ -53,11 +60,13 @@ func _ready() -> void:
 	lamp = SpotLight3D.new()
 	lamp.light_color = Color("#ffd6a2")
 	lamp.light_energy = FLASHLIGHT_ENERGY
-	lamp.light_cull_mask = 1
+	lamp.light_cull_mask = 1 | PlanarReflection.PUDDLE_LAYER
 	lamp.light_volumetric_fog_energy = FLASHLIGHT_FOG_ENERGY
 	lamp.spot_range = 27
 	lamp.spot_angle = 23
 	lamp.shadow_enabled = true
+	lamp.light_size = 0.08
+	lamp.shadow_blur = 1.6
 	lamp.position = Vector3(0.18, -0.16, 0)
 	head.add_child(lamp)
 	lamp_beam = Atmosphere.add_beam(lamp, 10.0, FLASHLIGHT_BEAM_OPACITY)
@@ -80,9 +89,30 @@ func _ready() -> void:
 			steps.append(clip)
 	shot = Audio.clip("res://assets/audio/shotgun.ogg")
 	iron = Audio.clip("res://assets/audio/iron.ogg")
-	footstep = Audio.spatial(self, null, -15.0, 11.0, Vector3(0, 0.15, 0))
-	attack_sound = Audio.spatial(self, null, -7.0, 30.0, Vector3(0, 1.35, 0))
+	footstep = Audio.spatial(self, null, -14.0, 11.0, Vector3(0, 0.15, 0))
+	if is_local:
+		local_attack_sound = _local_weapon(shot, -3.0)
+		local_iron_sound = _local_weapon(iron, -6.0)
+	else:
+		attack_sound = _spatial_weapon(shot, -7.0)
+		iron_sound = _spatial_weapon(iron, -14.0)
 	last_step_position = global_position
+
+
+func _local_weapon(stream: AudioStream, volume: float) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	player.stream = stream
+	player.volume_db = volume
+	player.bus = &"SFX"
+	player.max_polyphony = 3
+	add_child(player)
+	return player
+
+
+func _spatial_weapon(stream: AudioStream, volume: float) -> AudioStreamPlayer3D:
+	var player := Audio.spatial(self, stream, volume, 30.0, WEAPON_OFFSET)
+	player.max_polyphony = 3
+	return player
 
 
 func _physics_process(delta: float) -> void:
@@ -122,12 +152,15 @@ func _update_steps() -> void:
 func play_attack(slot: int) -> void:
 	if equipment_view != null:
 		equipment_view.attack(slot)
-	var clip := shot if slot == 2 else iron
-	if clip == null:
-		return
-	attack_sound.stream = clip
-	attack_sound.volume_db = -7.0 if slot == 2 else -14.0
-	attack_sound.play()
+	if is_local:
+		var player := local_attack_sound if slot == 2 else local_iron_sound
+		if player.stream != null:
+			player.play()
+	else:
+		var player := attack_sound if slot == 2 else iron_sound
+		if player.stream != null:
+			player.play()
+	weapon_fired.emit(slot)
 
 
 func _add_dust() -> void:
@@ -173,9 +206,8 @@ func _add_dust() -> void:
 		Color(0.84, 0.76, 0.63, 0.18), Color(0.84, 0.76, 0.63, 0.0),
 	])
 	dust.color_ramp = fade
-	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	dust.mesh = mote
-	lamp.add_child(dust)
+	Atmosphere._add_drifting_particles(lamp, dust, 0.05)
 
 
 func _unhandled_input(event: InputEvent) -> void:
