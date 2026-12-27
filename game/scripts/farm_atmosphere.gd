@@ -9,8 +9,8 @@ func build(panorama: Texture2D) -> void:
 	var atmosphere := Environment.new()
 	world.environment = atmosphere
 	atmosphere.background_mode = Environment.BG_SKY if panorama != null else Environment.BG_COLOR
-	atmosphere.background_color = Color("#303e50")
-	atmosphere.background_energy_multiplier = 0.19
+	atmosphere.background_color = Color("#16202e")
+	atmosphere.background_energy_multiplier = 0.14
 	if panorama != null:
 		var material := PanoramaSkyMaterial.new()
 		material.panorama = panorama
@@ -18,45 +18,78 @@ func build(panorama: Texture2D) -> void:
 		atmosphere.sky.sky_material = material
 		atmosphere.sky_rotation.y = 0.72
 	atmosphere.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	atmosphere.ambient_light_color = Color("#a7bed7")
-	atmosphere.ambient_light_energy = 0.16
+	atmosphere.ambient_light_color = Color("#5f7c9e")
+	atmosphere.ambient_light_energy = 0.12
 	atmosphere.tonemap_mode = Environment.TONE_MAPPER_ACES
 	atmosphere.adjustment_enabled = true
 	atmosphere.adjustment_saturation = 0.90
 	atmosphere.fog_enabled = true
 	atmosphere.fog_mode = Environment.FOG_MODE_DEPTH
-	atmosphere.fog_light_color = Color("#596771")
-	atmosphere.fog_light_energy = 0.76
-	atmosphere.fog_density = 0.94
-	atmosphere.fog_depth_begin = 8.0
-	atmosphere.fog_depth_end = 66.0
-	atmosphere.fog_depth_curve = 1.30
-	atmosphere.fog_aerial_perspective = 0.38
-	atmosphere.fog_height = 1.32
-	atmosphere.fog_height_density = 0.16
-	atmosphere.fog_sky_affect = 0.76
+	atmosphere.fog_light_color = Color("#344456")
+	atmosphere.fog_light_energy = 0.68
+	atmosphere.fog_density = 0.92
+	atmosphere.fog_depth_begin = 9.0
+	atmosphere.fog_depth_end = 58.0
+	atmosphere.fog_depth_curve = 1.25
+	atmosphere.fog_aerial_perspective = 0.45
+	atmosphere.fog_height = 0.65
+	atmosphere.fog_height_density = 0.08
+	atmosphere.fog_sky_affect = 0.72
 	if RenderingServer.get_current_rendering_method() == "forward_plus":
 		atmosphere.volumetric_fog_enabled = true
-		atmosphere.volumetric_fog_density = 0.011
-		atmosphere.volumetric_fog_albedo = Color("#a4b3c0")
+		atmosphere.volumetric_fog_density = 0.018
+		atmosphere.volumetric_fog_albedo = Color("#6f849a")
+		atmosphere.volumetric_fog_emission = Color("#0c131d")
+		atmosphere.volumetric_fog_emission_energy = 0.35
+		atmosphere.volumetric_fog_anisotropy = 0.62
+		atmosphere.volumetric_fog_length = 68.0
+		atmosphere.volumetric_fog_detail_spread = 1.6
+		atmosphere.ssao_enabled = true
+		atmosphere.ssao_radius = 1.2
+		atmosphere.ssao_intensity = 1.6
+		atmosphere.ssao_power = 1.8
+		atmosphere.ssil_enabled = true
+		atmosphere.ssil_radius = 4.0
+		atmosphere.ssil_intensity = 0.55
 		atmosphere.glow_enabled = true
-		atmosphere.glow_intensity = 0.38
-		atmosphere.glow_bloom = 0.12
+		atmosphere.glow_normalized = true
+		atmosphere.glow_intensity = 0.45
+		atmosphere.glow_strength = 0.85
+		atmosphere.glow_bloom = 0.14
+		atmosphere.glow_hdr_threshold = 0.95
 	add_child(world)
 	var moon := DirectionalLight3D.new()
 	moon.rotation_degrees = Vector3(-29, -39, 0)
-	moon.light_color = Color("#a6c5fa")
-	moon.light_energy = 0.76
+	moon.light_color = Color("#8fb4e8")
+	moon.light_energy = 0.62
 	moon.shadow_enabled = true
+	moon.shadow_blur = 1.6
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	moon.directional_shadow_max_distance = 75
 	add_child(moon)
-	_mist(Vector3(13, 0.49, -21), Vector3(5.8, 0.20, 4.1), 32, Vector2(5.3, 0.82))
-	_mist(Vector3(-22, 0.57, -11), Vector3(5.0, 0.19, 5.6), 18, Vector2(6.5, 1.0))
-	_mist(Vector3(3, 0.65, -8), Vector3(6.1, 0.24, 5.0), 22, Vector2(7.8, 1.3))
-	_mist(Vector3(17, 1.20, -18), Vector3(7.1, 0.39, 5.8), 20, Vector2(10.3, 2.2))
-	_mist(Vector3(11, 0.43, 9), Vector3(3.8, 0.16, 4.1), 16, Vector2(5.3, 0.94))
-	add_shaft(Vector3(23, 8.6, -26), Vector3(9.0, -0.2, -18), Color("#a2bccd"), 1.28, 9.0, 17.0, 0.29)
-	add_shaft(Vector3(20, 6.7, -28), Vector3(10.8, -0.4, -19), Color("#adbdc7"), 0.64, 6.7, 14.0, 0.20)
+	_mist(Vector3(13, 0.49, -21), Vector3(5.8, 0.24, 4.1), 28, Vector2(5.3, 1.12))
+	_mist(Vector3(-22, 0.57, -11), Vector3(5.0, 0.23, 5.6), 18, Vector2(6.5, 1.2))
+	_mist(Vector3(3, 0.65, -8), Vector3(5.0, 0.30, 4.5), 20, Vector2(7.8, 1.5))
+	_mist(Vector3(17, 1.20, -18), Vector3(7.1, 0.46, 5.8), 16, Vector2(9.1, 2.3))
+	_mist(Vector3(11, 0.43, 9), Vector3(3.8, 0.22, 4.1), 16, Vector2(5.3, 1.13))
+	add_shaft(Vector3(16.0, 5.3, -24.8), Vector3(11.2, -0.1, -20.1), Color("#a2bfdc"),
+		2.25, 7.0, 11.6, 0.46).light_volumetric_fog_energy = 3.2
+	add_shaft(Vector3(20.0, 6.7, -28.0), Vector3(12.6, -0.2, -21.8), Color("#adbed3"),
+		1.05, 5.5, 13.8, 0.31).light_volumetric_fog_energy = 3.2
+
+
+func clear_indoor_fog(center: Vector3, size: Vector3) -> void:
+	if RenderingServer.get_current_rendering_method() != "forward_plus":
+		return
+	var material := FogMaterial.new()
+	material.density = -0.06
+	material.edge_fade = 0.25
+	var volume := FogVolume.new()
+	volume.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
+	volume.size = size
+	volume.position = center
+	volume.material = material
+	add_child(volume)
 
 
 func _mist(at: Vector3, extents: Vector3, count: int, size: Vector2) -> void:
@@ -68,19 +101,21 @@ func _mist(at: Vector3, extents: Vector3, count: int, size: Vector2) -> void:
 	fog.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	fog.emission_box_extents = extents
 	fog.gravity = Vector3.ZERO
-	fog.direction = Vector3(1, 0.015, -0.35)
-	fog.spread = 14.0
+	fog.direction = Vector3(1, 0.04, -0.35)
+	fog.spread = 23.0
 	fog.initial_velocity_min = 0.08
 	fog.initial_velocity_max = 0.28
 	fog.scale_amount_min = 0.7
 	fog.scale_amount_max = 1.45
+	fog.angle_min = -9.0
+	fog.angle_max = 9.0
 	var lifetime_fade := Gradient.new()
 	lifetime_fade.offsets = PackedFloat32Array([0.0, 0.27, 0.63, 1.0])
 	lifetime_fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
 	fog.color_ramp = lifetime_fade
 	var radial := Gradient.new()
-	radial.offsets = PackedFloat32Array([0.0, 0.30, 1.0])
-	radial.colors = PackedColorArray([Color(1, 1, 1, 0.16), Color(1, 1, 1, 0.10), Color(1, 1, 1, 0)])
+	radial.offsets = PackedFloat32Array([0.0, 0.38, 1.0])
+	radial.colors = PackedColorArray([Color(1, 1, 1, 0.10), Color(1, 1, 1, 0.05), Color(1, 1, 1, 0)])
 	var cloud := GradientTexture2D.new()
 	cloud.gradient = radial
 	cloud.fill = GradientTexture2D.FILL_RADIAL
