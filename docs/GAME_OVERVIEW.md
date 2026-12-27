@@ -124,8 +124,8 @@ caçadores em pé, prefere quem está com a lanterna acesa.
 | Uma pista | Espia mais de perto (7–18 m); embosca de portas e árvores, às vezes surge pelas costas e faz investidas curtas. |
 | Duas pistas / ritual | Volta em poucos segundos, investe ao ser vista, embosca de qualquer cobertura e surge pelas costas com mais frequência. |
 
-Toda investida começa com um grito. A menos de 1,2 m, o golpe tira 25 PV e a
-aparição some. Sal ou ferro precisam atingir a mira e ter linha livre; dispersam a
+Toda investida começa com um grito. Antes do golpe a aparição arma o bote; a
+menos de 1,2 m, e sem parede no caminho, ele tira 25 PV e a aparição some. Sal ou ferro precisam atingir a mira e ter linha livre; dispersam a
 aparição por 8 s, e ela volta escondida. Não há possessão nem diálogo.
 
 ### Cooperação e autoridade

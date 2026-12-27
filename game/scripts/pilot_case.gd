@@ -522,7 +522,7 @@ func _update_ghost(delta: float) -> void:
 			_ghost_cry.rpc()
 		GhostAI.Cue.WHISPER:
 			_ghost_whisper.rpc(at)
-	var nearest := _nearest_ghost_target()
+	var nearest := _reachable_ghost_target()
 	if _ghost_pose == windup and health.get(_ghost_attack_target, 0) == 0:
 		_set_ghost_attack_pose.rpc(idle, 0)
 	if _ghost_pose == idle and ghost_ai.state == GhostAI.State.CHARGE and ghost_ai.windup <= 0.0 \
@@ -546,7 +546,7 @@ func _update_ghost(delta: float) -> void:
 			ghost.position += _ghost_motion * delta
 			ghost.position.y = Farm.terrain_height(ghost.position.x, ghost.position.z) + GHOST_EYE_HEIGHT
 		if _ghost_pose == strike and health[_ghost_attack_target] > 0 and _ghost_gap(target) < 1.2 \
-				and attack_timer == 0.0:
+				and attack_timer == 0.0 and _ghost_reaches(target):
 			attack_timer = 1.5
 			_ghost_phase_left = minf(_ghost_phase_left, 0.22)
 			health[_ghost_attack_target] = maxi(0, health[_ghost_attack_target] - 25)
@@ -605,6 +605,24 @@ func _nearest_ghost_target() -> int:
 	var gap := INF
 	for id in peer_ids:
 		if health[id] == 0:
+			continue
+		var dist := _ghost_gap(hunters[id])
+		if dist < gap:
+			nearest = id
+			gap = dist
+	return nearest
+
+
+## O raio parte do caçador para também barrar o golpe com o fantasma dentro da parede.
+func _ghost_reaches(hunter: Hunter) -> bool:
+	return _clear_line(hunter.position + Vector3.UP * GHOST_EYE_HEIGHT, ghost.position)
+
+
+func _reachable_ghost_target() -> int:
+	var nearest := 0
+	var gap := INF
+	for id in peer_ids:
+		if health[id] == 0 or not _ghost_reaches(hunters[id]):
 			continue
 		var dist := _ghost_gap(hunters[id])
 		if dist < gap:

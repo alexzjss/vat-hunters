@@ -1623,6 +1623,21 @@ func _reads(pilot: Pilot, emf: int, cold: int) -> bool:
 func _host_scenario(pilot: Pilot) -> void:
 	var guest_id := pilot.peer_ids[1]
 	var guest: Pilot.Hunter = pilot.hunters[guest_id]
+	# Golpe não atravessa a parede oeste do casarão.
+	var health_before: int = pilot.health[1]
+	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(-12.0, 0.04, 0))
+	await physics_frame
+	_charge_from(pilot, Pilot.Farm.grounded(Vector3(-12.95, 0.04, 0)) + Vector3.UP * 1.2)
+	pilot._set_ghost_attack_pose(Pilot.CharacterAnimator.GhostPose.LUNGE_STRIKE, 1)
+	pilot._ghost_phase_left = 0.3
+	for frame in range(3):
+		await physics_frame
+	if pilot.health[1] != health_before or pilot._reachable_ghost_target() == 1:
+		_fail("O golpe do fantasma não deve atravessar paredes.")
+		return
+	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(0, 0.05, 13.4))
+	await physics_frame
+
 	if route == "loss":
 		pilot.health[1] = 25
 		pilot.health[guest_id] = 25
