@@ -19,9 +19,13 @@ void fragment() {
 		scene.b = texture(scene_color, SCREEN_UV - split).b;
 	}
 	float luminance = dot(scene, vec3(0.2126, 0.7152, 0.0722));
-	float warm = smoothstep(0.025, 0.22, scene.r - scene.b) * smoothstep(0.1, 0.42, luminance);
-	float shadow = (1.0 - smoothstep(0.12, 0.67, luminance)) * (1.0 - warm);
-	vec3 slate = mix(scene, vec3(luminance), 0.26 * shadow);
-	ALBEDO = slate * mix(vec3(1.0), vec3(0.83, 0.97, 1.09), shadow);
+	float warm = smoothstep(0.025, 0.18, scene.r - scene.b) * smoothstep(0.04, 0.24, luminance);
+	float shadow = (1.0 - smoothstep(0.07, 0.54, luminance)) * (1.0 - warm);
+	vec3 slate = mix(scene, vec3(luminance), 0.22 * shadow);
+	slate *= mix(vec3(1.0), vec3(0.91, 0.99, 1.13), shadow);
+	float toe = 0.16 * (1.0 - smoothstep(0.0, 0.10, luminance));
+	float contrast = 0.08 * (1.0 - smoothstep(0.08, 0.42, luminance));
+	float filmic = 1.0 + (toe - contrast) * (1.0 - warm);
+	ALBEDO = slate * filmic;
 	ALPHA = 1.0;
 }
