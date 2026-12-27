@@ -30,7 +30,8 @@ func _slope(layer: int, theta: float, t: float) -> Vector3:
 	var phase := layer * 0.94
 	var direction := Vector2(cos(theta), sin(theta))
 	var folded := sin(4.0 * theta + phase) * 6.3 + cos(7.0 * theta - phase) * 4.2
-	var radius := 39.0 + layer * 35.0 + t * (39.0 + layer * 8.0)
+	var corner_extent := minf(84.0 / maxf(absf(direction.x), 0.01), 96.0 / maxf(absf(direction.y), 0.01))
+	var radius := maxf(98.0, corner_extent) + layer * 39.0 + t * (43.0 + layer * 8.0)
 	radius += folded * (t * 0.79 + 0.21)
 	var summit := 14.5 + layer * 11.6 + folded * 0.89 + sin(theta * 11.0 + phase) * 2.8
 	summit += sin(21.0 * theta - phase) * 0.76 + sin(37.0 * theta + phase) * 0.42

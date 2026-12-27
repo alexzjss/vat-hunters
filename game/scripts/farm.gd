@@ -92,6 +92,10 @@ func _ready() -> void:
 	_box(BARN_CLUE, Vector3(0.42, 0.13, 0.34), CLUE)
 	_dress_interiors(furnishings)
 	furnishings.release_models()
+	_creek_bridge()
+	_generator_shed(atmosphere)
+	_stable_and_silo()
+	_family_graveyard(atmosphere)
 	for at: Vector3 in [Vector3(12.75, 0.35, -10.25), Vector3(12.60, 0.35, -9.2), Vector3(12.70, 0.98, -9.55)]:
 		var offset := grounded(at)
 		_box(offset, Vector3(1.04, 0.63, 0.94), Color("#8c7947"), false, "ground")
@@ -146,10 +150,11 @@ func _ready() -> void:
 	landscape.build(_texture("res://assets/textures/granite_albedo.jpg"),
 		_texture("res://assets/textures/granite_normal.jpg"), _texture("res://assets/textures/ground_albedo.jpg"))
 	_fallen_timber()
-	for x in [-30.0, 30.0]:
-		_fence(Vector3(x, 0, -34), Vector3(x, 0, 26))
-	for z in [-34.0, 26.0]:
-		_fence(Vector3(-30, 0, z), Vector3(30, 0, z))
+	var valley := Terrain.VALLEY
+	for x: float in [valley.position.x, valley.end.x]:
+		_fence(Vector3(x, 0, valley.position.y), Vector3(x, 0, valley.end.y))
+	for z: float in [valley.position.y, valley.end.y]:
+		_fence(Vector3(valley.position.x, 0, z), Vector3(valley.end.x, 0, z))
 	_add_ambience(forest.perimeter_perches)
 	var detail := Detail.new()
 	detail.name = "TerrainDetail"
@@ -197,8 +202,9 @@ static func grounded(at: Vector3) -> Vector3:
 
 func _fence(from: Vector3, to: Vector3) -> void:
 	var last := grounded(from)
-	for i in range(1, 16):
-		var at := grounded(from.lerp(to, i / 15.0))
+	var spans := ceili(from.distance_to(to) / 4.5)
+	for i in range(1, spans + 1):
+		var at := grounded(from.lerp(to, float(i) / spans))
 		_box(last + Vector3.UP * 0.68, Vector3(0.22, 1.36, 0.22), TRIM, false, "wood")
 		for y: float in [0.40, 0.91]:
 			var a := last + Vector3.UP * y
@@ -572,7 +578,7 @@ func _table(at: Vector3) -> void:
 
 
 func _car() -> void:
-	_collision(self, Vector3(-3, 0.65, 16.5), Vector3(1.94, 0.63, 4.26))
+	_collision(self, Vector3(-3, 0.65, 16.43), Vector3(1.94, 0.63, 4.40))
 	_collision(self, Vector3(-3, 1.25, 16.38), Vector3(1.49, 0.59, 1.23))
 	for side: float in [-1.0, 1.0]:
 		var beam := SpotLight3D.new()
@@ -804,14 +810,19 @@ func _box(at: Vector3, size: Vector3, color: Color, solid := false, texture := "
 
 
 func _collision(parent: Node3D, at: Vector3, size: Vector3) -> void:
+	var box := BoxShape3D.new()
+	box.size = size
+	_shape_collision(parent, at, box)
+
+
+func _shape_collision(parent: Node3D, at: Vector3, shape: Shape3D) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.position = at
 	parent.add_child(body)
 	var collider := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = size
-	collider.shape = box
+	collider.shape = shape
 	body.add_child(collider)
+	return body
 
 
 func _cylinder(at: Vector3, top: float, bottom: float, height: float, color: Color, sides: int, texture := "") -> MeshInstance3D:
@@ -829,10 +840,317 @@ func _timber(from: Vector3, to: Vector3, radius: float, taper: float, color: Col
 	beam.quaternion = Quaternion(Vector3.UP, from.direction_to(to))
 
 
+func _creek_bridge() -> void:
+	var center := Terrain.BRIDGE_CENTER
+	var deck_top := Terrain.road_grade(center.y) + 0.10
+	var at := Vector3(center.x, deck_top, center.y)
+	for end: float in [-3.75, 3.75]:
+		for row in range(3):
+			for block in range(7):
+				var offset := Vector3((block - 3) * 0.55 + (row % 2) * 0.12, -0.41 - row * 0.21, end)
+				_box(at + offset, Vector3(0.53, 0.20, 0.72), STONE.darkened(0.08 * ((block + row) % 3)), false, "stone")
+		_box(at + Vector3(0, -0.30, end), Vector3(4.06, 0.18, 0.87), TRIM, false, "wood")
+	for x: float in [-1.39, 0.0, 1.39]:
+		_box(at + Vector3(x, -0.22, 0), Vector3(0.24, 0.23, 9.30), TRIM, false, "wood")
+	for plank in range(36):
+		var z := (plank - 17.5) * 0.26
+		var offset := sin(plank * 5.39) * 0.024
+		_box(at + Vector3(offset, -0.072, z), Vector3(3.75, 0.144, 0.25),
+			WOOD.darkened(0.095 * (plank % 4)), false, "wood")
+		if plank % 2 == 0:
+			for x: float in [-1.39, 1.39]:
+				_cylinder(at + Vector3(x, 0.005, z), 0.026, 0.028, 0.011, METAL, 6, "metal")
+	var deck := BoxShape3D.new()
+	deck.size = Vector3(3.75, 0.15, 9.35)
+	_shape_collision(self, at + Vector3.DOWN * 0.075, deck).name = "CreekBridgeDeck"
+	for side: float in [-1.0, 1.0]:
+		var x := side * 1.82
+		for z: float in [-4.38, -2.19, 0, 2.19, 4.38]:
+			_box(at + Vector3(x, 0.31, z), Vector3(0.16, 0.95, 0.16), TRIM, false, "wood")
+			_box(at + Vector3(x, 0.80, z), Vector3(0.21, 0.075, 0.22), WOOD, false, "wood")
+		for y: float in [0.33, 0.73]:
+			_box(at + Vector3(x, y, 0), Vector3(0.12, 0.13, 9.01), WOOD, false, "wood")
+		_collision(self, at + Vector3(x, 0.40, 0), Vector3(0.16, 0.82, 8.94))
+	for i in range(26):
+		var x := center.x + (i - 12.5) * 0.96
+		var z := Terrain.creek_center_z(x) + (1.16 + 0.38 * sin(i * 6.18)) * (-1.0 if i % 2 == 0 else 1.0)
+		var rock := _mesh(SphereMesh.new(), grounded(Vector3(x, 0.03, z)), STONE.darkened(0.22), "granite")
+		rock.scale = Vector3(0.30 + (i % 4) * 0.10, 0.16 + (i % 3) * 0.10, 0.32)
+	_moon_bounce(at + Vector3(-4.2, 4.9, 3.1), 16.0, 1.5)
+
+
+func _gable(at: Vector3, half_width: float, depth: float, eave: float, rise: float, roof_color: Color) -> void:
+	var span := Vector2(half_width, rise).length()
+	var pitch := atan2(rise, half_width)
+	for side: float in [-1.0, 1.0]:
+		var roof := _box(at + Vector3(side * half_width * 0.5, eave + rise * 0.5, 0),
+			Vector3(span, 0.11, depth), roof_color, true, "metal")
+		roof.rotation.z = -side * pitch
+		for rib in range(1, ceili(span / 0.16)):
+			var t := rib * 0.16 / span
+			var seam := _box(at + Vector3(side * half_width * t, eave + rise * (1.0 - t) + 0.058, 0),
+				Vector3(0.028, 0.043, depth), roof_color.lightened(0.10), false, "metal")
+			seam.rotation.z = -side * pitch
+	_box(at + Vector3(0, eave + rise + 0.04, 0), Vector3(0.25, 0.11, depth + 0.08), ROOF, false, "metal")
+
+
+func _generator_shed(atmosphere: Atmosphere) -> void:
+	var center := Terrain.GENERATOR_CENTER
+	var at := grounded(Vector3(center.x, 0, center.y))
+	var floor_size := Vector3(4.7, 0.16, 3.9)
+	_box(at + Vector3.UP * (FLOOR_TOP - floor_size.y * 0.5), floor_size,
+		STONE.darkened(0.30), true, "granite").name = "GeneratorShedFloor"
+	for x: float in [-2.22, 2.22]:
+		_box(at + Vector3(x, 1.20, 0), Vector3(0.18, 2.39, 3.80), TRIM, true, "wood")
+		for i in range(22):
+			_box(at + Vector3(x + signf(x) * 0.10, 1.135, (i - 10.5) * 0.17), Vector3(0.052, 2.25, 0.13),
+				ROOF.lightened(0.025 * (i % 5)), false, "metal")
+		for z: float in [-1.83, 1.83]:
+			_box(at + Vector3(x, 1.29, z), Vector3(0.23, 2.57, 0.23), WOOD, false, "wood")
+	_box(at + Vector3(0, 1.195, -1.83), Vector3(4.4, 2.37, 0.16), TRIM, true, "wood")
+	_box(at + Vector3(0, 2.18, 1.83), Vector3(4.42, 0.45, 0.18), WOOD, true, "wood")
+	for i in range(22):
+		var x := (i - 10.5) * 0.197
+		if absf(x) < 0.99:
+			continue
+		_box(at + Vector3(x, 1.01, 1.84), Vector3(0.188, 2.01, 0.16),
+			WOOD.darkened(0.08 * (i % 4)), true, "wood")
+	for row in range(6):
+		for z: float in [-1.83, 1.83]:
+			_box(at + Vector3(0, 2.41 + row * 0.14, z), Vector3(3.97 - row * 0.65, 0.14, 0.14), TRIM, false, "wood")
+	_gable(at, 2.55, 4.46, 2.40, 0.90, Color("#626265"))
+	var door := _box(at + Vector3(1.37, 0.985, 2.02), Vector3(1.23, 1.92, 0.12), Color("#746956"), true, "wood")
+	for y: float in [-0.65, 0.64]:
+		_box(door.position + Vector3(0, y, 0.075), Vector3(1.16, 0.13, 0.064), TRIM, false, "wood").reparent(door)
+	var handle := _box(door.position + Vector3(-0.44, 0, 0.12), Vector3(0.06, 0.16, 0.07), METAL, false, "metal")
+	handle.reparent(door)
+	door.rotation.y = -0.23
+	var unit := at + Vector3(-0.54, FLOOR_TOP, -0.66)
+	_box(unit + Vector3(0, 0.10, 0), Vector3(2.03, 0.20, 0.99), TRIM, true, "wood")
+	_box(unit + Vector3(0, 0.53, 0), Vector3(1.64, 0.70, 0.86), Color("#687267"), true, "metal")
+	_box(unit + Vector3(-0.28, 0.94, 0), Vector3(0.92, 0.16, 0.69), METAL, false, "metal")
+	for i in range(9):
+		_box(unit + Vector3(-0.72 + i * 0.106, 0.56, 0.44), Vector3(0.059, 0.32, 0.026), METAL, false, "metal")
+	var flywheel := _cylinder(unit + Vector3(0.54, 0.54, 0.49), 0.27, 0.27, 0.13, METAL, 18, "metal")
+	flywheel.rotation.x = PI / 2.0
+	var hub := _cylinder(unit + Vector3(0.54, 0.54, 0.57), 0.096, 0.12, 0.065, STONE, 10, "metal")
+	hub.rotation.x = PI / 2.0
+	var pipe := unit + Vector3(0.61, 0.86, -0.26)
+	_timber(pipe, pipe + Vector3(0, 0.75, 0), 0.061, 1.0, METAL, "metal")
+	_timber(pipe + Vector3(0, 0.75, 0), pipe + Vector3(0, 0.75, -0.36), 0.061, 1.0, METAL, "metal")
+	var drum := _cylinder(at + Vector3(1.35, FLOOR_TOP + 0.41, -0.76), 0.31, 0.31, 0.82, Color("#795141"), 20, "metal")
+	_collision(drum, Vector3.ZERO, Vector3(0.58, 0.82, 0.58))
+	for y: float in [-0.27, 0.26]:
+		_cylinder(drum.position + Vector3.UP * y, 0.327, 0.327, 0.055, METAL, 20, "metal")
+	var lamp := at + Vector3(-0.71, 2.16, 1.99)
+	_lantern(lamp, 2.9)
+	var shaft := atmosphere.add_shaft(lamp - Vector3.UP * 0.10, at + Vector3(-0.74, 0.07, 4.02),
+		Color("#ffc482"), 0.74, 23.0, 3.4, 0.085)
+	shaft.light_volumetric_fog_energy = 0.37
+	var bounce := OmniLight3D.new()
+	bounce.position = at + Vector3(0.18, 1.92, 0.49)
+	bounce.omni_range = 4.5
+	bounce.light_color = Color("#ffd397")
+	bounce.light_energy = 0.85
+	add_child(bounce)
+	_ambience_loop("power_hum", -14.0, 12.0, Vector3(center.x - 0.54, 0.72, center.y - 0.66), 1.6)
+
+
+func _stable_and_silo() -> void:
+	var center := Terrain.STABLE_CENTER
+	var at := grounded(Vector3(center.x, 0, center.y))
+	var stable := at + Vector3(-2.38, 0, 0)
+	var floor_size := Vector3(8.12, 0.15, 6.65)
+	_box(stable + Vector3.UP * (FLOOR_TOP - floor_size.y * 0.5), floor_size,
+		TRIM, true, "wood_floor").name = "StableFloor"
+	for x: float in [-3.97, 3.97]:
+		_box(stable + Vector3(x, 1.335, 0), Vector3(0.20, 2.66, 6.42), TRIM, true, "wood")
+		for board in range(22):
+			_box(stable + Vector3(x + signf(x) * 0.12, 1.28, (board - 10.5) * 0.29),
+				Vector3(0.052, 2.55, 0.27), WOOD.darkened(0.075 * (board % 5)), false, "wood")
+	_box(stable + Vector3(0, 1.335, -3.20), Vector3(8.02, 2.65, 0.17), WOOD, true, "wood")
+	for x: float in [-3.90, -1.32, 1.32, 3.90]:
+		_box(stable + Vector3(x, 1.40, 3.15), Vector3(0.27, 2.81, 0.27), TRIM, true, "wood")
+	_box(stable + Vector3(0, 2.64, 3.16), Vector3(8.22, 0.27, 0.30), TRIM, true, "wood")
+	for row in range(8):
+		for z: float in [-3.20, 3.20]:
+			_box(stable + Vector3(0, 2.76 + row * 0.14, z), Vector3(7.96 - row * 1.01, 0.15, 0.18),
+				WOOD.darkened(0.055 * (row % 4)), false, "wood")
+	for x: float in [-1.32, 1.32]:
+		for y: float in [0.37, 0.70, 1.04]:
+			_box(stable + Vector3(x, y, -0.56), Vector3(0.13, 0.23, 5.23), WOOD, true, "wood")
+		for z: float in [-2.2, 2.09]:
+			_box(stable + Vector3(x, 0.685, z), Vector3(0.22, 1.35, 0.22), TRIM, true, "wood")
+	_gable(stable, 4.35, 7.16, 2.74, 1.23, Color("#595456"))
+	for offset: Vector3 in [Vector3(-2.80, 0.315, -2.35), Vector3(-2.77, 0.945, -2.31), Vector3(-2.80, 0.315, -1.3)]:
+		var bale := stable + offset + Vector3.UP * FLOOR_TOP
+		_box(bale, Vector3(1.12, 0.63, 0.91), Color("#9c854e"), true, "ground")
+		for x: float in [-0.34, 0.34]:
+			_box(bale + Vector3(x, 0, 0), Vector3(0.023, 0.642, 0.921), Color("#544739"))
+	var props := Detail.new()
+	props.name = "StableProps"
+	add_child(props)
+	for prop: Vector3 in [stable + Vector3(2.82, 0, -2.37), stable + Vector3(2.83, 0, 1.36)]:
+		var barrel := prop.z > stable.z
+		props._place("wine_barrel_01" if barrel else "wooden_crate_02",
+			Vector3(prop.x, FLOOR_TOP, prop.z), 0.89, 1 if barrel else 0, 0.28)
+	props.release_models()
+	var silo := at + Vector3(4.73, 0, -0.77)
+	_cylinder(silo + Vector3.UP * 0.16, 2.31, 2.38, 0.38, STONE, 24, "stone")
+	var silo_wall := _cylinder(silo + Vector3.UP * 4.12, 2.16, 2.17, 7.85, TRIM, 24, "wood")
+	silo_wall.name = "TimberSilo"
+	var shape := CylinderShape3D.new()
+	shape.radius = 2.29
+	shape.height = 8.20
+	_shape_collision(silo_wall, Vector3.DOWN * 0.03, shape)
+	for i in range(48):
+		var angle := (i + 0.5) * TAU / 48.0
+		var radial := Vector3(sin(angle), 0, cos(angle))
+		var stave := _box(silo + radial * 2.15 + Vector3.UP * 4.13, Vector3(0.262, 7.59, 0.083),
+			WOOD.darkened(0.058 * (i % 6)), false, "wood")
+		stave.rotation.y = angle
+	for y: float in [0.51, 1.58, 2.91, 4.26, 5.64, 6.96, 7.94]:
+		_cylinder(silo + Vector3.UP * y, 2.214, 2.214, 0.094, Color("#545653"), 48, "metal")
+	_cylinder(silo + Vector3.UP * 8.69, 0.29, 2.43, 1.32, Color("#5a5551"), 24, "metal")
+	_cylinder(silo + Vector3.UP * 9.45, 0.13, 0.33, 0.24, ROOF, 14, "metal")
+	for x: float in [-0.29, 0.29]:
+		_box(silo + Vector3(x, 4.46, 2.34), Vector3(0.062, 7.52, 0.063), METAL, false, "metal")
+		for y: float in [1.1, 3.55, 6.1, 8.01]:
+			_box(silo + Vector3(x, y, 2.24), Vector3(0.10, 0.11, 0.27), METAL, false, "metal")
+	for i in range(25):
+		_box(silo + Vector3(0, 0.90 + 0.30 * i, 2.34), Vector3(0.63, 0.047, 0.051), ROOF, false, "metal")
+	_moon_bounce(at + Vector3(1.3, 7.0, 6.5), 18.0, 1.85)
+
+
+func _family_graveyard(atmosphere: Atmosphere) -> void:
+	var center := Terrain.GRAVEYARD_CENTER
+	var at := grounded(Vector3(center.x, 0, center.y))
+	var corners: Array[Vector3] = [Vector3(-1.28, 0, 4.71), Vector3(-5.35, 0, 4.71),
+		Vector3(-5.35, 0, -4.58), Vector3(5.35, 0, -4.58), Vector3(5.35, 0, 4.71), Vector3(1.28, 0, 4.71)]
+	for i in range(1, corners.size()):
+		_graveyard_fence(Vector3(at.x, 0, at.z) + corners[i - 1], Vector3(at.x, 0, at.z) + corners[i])
+	var gate := grounded(Vector3(at.x, 0, at.z + 4.71))
+	for x: float in [-1.24, 1.24]:
+		_box(gate + Vector3(x, 0.12, 0), Vector3(0.64, 0.35, 0.65), STONE.darkened(0.20), true, "stone")
+		for course in range(6):
+			_box(gate + Vector3(x, 0.39 + course * 0.25, 0), Vector3(0.49, 0.241, 0.52),
+				STONE.darkened(0.07 * (course % 3)), true, "granite")
+		_box(gate + Vector3(x, 1.82, 0), Vector3(0.64, 0.12, 0.64), STONE, true, "granite")
+		for i in range(6):
+			var z := -(i + 0.35) * 0.17
+			_box(gate + Vector3(x, 0.59, z), Vector3(0.044, 1.02, 0.034), METAL, false, "metal")
+		for y: float in [0.25, 1.04]:
+			_box(gate + Vector3(x, y, -0.45), Vector3(0.055, 0.055, 1.03), METAL, true, "metal")
+	for i in range(13):
+		var angle := (i + 0.5) * PI / 13.0
+		var stone := _box(gate + Vector3(1.235 * cos(angle), 1.79 + 0.63 * sin(angle), 0),
+			Vector3(0.29, 0.25, 0.36), STONE.darkened(0.08 * (i % 3)), true, "granite")
+		stone.rotation.z = atan2(0.63 * cos(angle), -1.235 * sin(angle))
+	var names: Array[String] = ["E. ALMEIDA", "M. ALMEIDA", "R. ALMEIDA", "J. ALMEIDA", "C. ALMEIDA", "L. ALMEIDA"]
+	for i in range(names.size()):
+		var marker := grounded(Vector3(at.x + (i % 3 - 1) * 2.80, 0, at.z + (0.72 if i < 3 else -2.47)))
+		_family_marker(marker, i, names[i])
+	var bench := grounded(Vector3(at.x + 3.91, 0, at.z + 2.68))
+	for x: float in [-0.49, 0.49]:
+		_box(bench + Vector3(x, 0.19, 0), Vector3(0.22, 0.42, 0.39), STONE, true, "granite")
+	_box(bench + Vector3.UP * 0.46, Vector3(1.37, 0.13, 0.45), STONE.darkened(0.13), true, "granite")
+	var urn := grounded(Vector3(at.x - 4.27, 0, at.z - 1.07))
+	_cylinder(urn + Vector3.UP * 0.105, 0.18, 0.24, 0.23, STONE, 10, "granite")
+	_cylinder(urn + Vector3.UP * 0.36, 0.25, 0.13, 0.29, STONE, 12, "granite")
+	_cylinder(urn + Vector3.UP * 0.52, 0.29, 0.23, 0.087, STONE.darkened(0.16), 12, "granite")
+	_moon_bounce(at + Vector3(-1.9, 4.9, 5.25), 16.0, 1.65)
+	atmosphere.add_shaft(at + Vector3(-3.8, 6.6, -4.5), at + Vector3(0, 0.35, -0.5),
+		Color("#adbfde"), 0.62, 19.0, 9.0, 0.072)
+
+
+func _moon_bounce(at: Vector3, reach: float, energy: float) -> void:
+	var moon := OmniLight3D.new()
+	moon.position = at
+	moon.omni_range = reach
+	moon.light_color = Color("#a7bddf")
+	moon.light_energy = energy
+	moon.light_volumetric_fog_energy = 0.05
+	add_child(moon)
+
+
+func _graveyard_fence(from: Vector3, to: Vector3) -> void:
+	var span := from.distance_to(to)
+	var pieces := ceili(span / 0.53)
+	var along_x := absf(from.x - to.x) > 0.001
+	var width := span / pieces
+	for i in range(pieces):
+		var base := grounded(from.lerp(to, (i + 0.5) / pieces))
+		for course in range(2):
+			var size := Vector3(width - 0.015, 0.21, 0.44) if along_x else Vector3(0.44, 0.21, width - 0.015)
+			_box(base + Vector3.UP * (0.075 + course * 0.21), size,
+				STONE.darkened(0.10 * ((i + course * 2) % 3)), false, "stone")
+		for y: float in [0.48, 0.80]:
+			var size := Vector3(width + 0.005, 0.055, 0.055) if along_x else Vector3(0.055, 0.055, width + 0.005)
+			_box(base + Vector3.UP * y, size, METAL, false, "metal")
+		for side: float in [-1.0, 1.0]:
+			var rod := base + (Vector3.RIGHT if along_x else Vector3.BACK) * (0.24 * width * side)
+			_box(rod + Vector3.UP * 0.63, Vector3(0.037, 0.59, 0.037), METAL, false, "metal")
+			_cylinder(rod + Vector3.UP * 0.96, 0.0, 0.038, 0.10, METAL, 4)
+		_collision(self, base + Vector3.UP * 0.50,
+			Vector3(width, 1.12, 0.44) if along_x else Vector3(0.44, 1.12, width))
+
+
+func _family_marker(at: Vector3, index: int, inscription: String) -> void:
+	var granite := STONE.lightened(0.075 * (index % 3))
+	var width := 0.58 + 0.061 * index
+	_box(at + Vector3.UP * 0.095, Vector3(width + 0.25, 0.24, 0.52), Color("#616553"), true, "granite")
+	var marker := Node3D.new()
+	marker.name = "FamilyMarker"
+	marker.position = at
+	add_child(marker)
+	var tablet := _box(at + Vector3.UP * 0.55, Vector3(width, 0.79, 0.20), granite, true, "granite")
+	tablet.reparent(marker)
+	match index:
+		0:
+			_box(at + Vector3.UP * 1.13, Vector3(0.20, 0.54, 0.19), granite, true, "granite").reparent(marker)
+			_box(at + Vector3.UP * 1.16, Vector3(0.64, 0.17, 0.19), granite, true, "granite").reparent(marker)
+		1:
+			var taper := _cylinder(at + Vector3.UP * 1.27, 0.11, 0.27, 0.67, granite, 4, "granite")
+			taper.rotation.y = PI / 4.0
+			_collision(taper, Vector3.ZERO, Vector3(0.28, 0.67, 0.28))
+			taper.reparent(marker)
+			var crown := _cylinder(at + Vector3.UP * 1.68, 0.0, 0.11, 0.17, granite, 4, "granite")
+			crown.rotation.y = PI / 4.0
+			crown.reparent(marker)
+		_:
+			var rounded := _cylinder(at + Vector3.UP * 0.939, width * 0.5, width * 0.5,
+				0.199, granite, 16, "granite")
+			rounded.rotation.x = PI / 2.0
+			var shape := CylinderShape3D.new()
+			shape.radius = width * 0.5
+			shape.height = 0.199
+			_shape_collision(rounded, Vector3.ZERO, shape)
+			rounded.reparent(marker)
+			_box(at + Vector3(0, 0.26, 0.105), Vector3(width * 0.79, 0.075, 0.018),
+				granite.darkened(0.24), false, "granite").reparent(marker)
+	var label := Label3D.new()
+	label.text = inscription
+	label.font_size = 35
+	label.pixel_size = 0.0022
+	label.outline_size = 0
+	label.shaded = true
+	label.modulate = Color("#504e48")
+	label.position = Vector3(0, 0.59 + 0.031 * (index % 3), 0.101)
+	marker.add_child(label)
+	_box(at + Vector3(0, 0.45, 0.104), Vector3(width * 0.46, 0.019, 0.009),
+		granite.darkened(0.36), false, "granite").reparent(marker)
+	marker.rotation = Vector3(0.026 * (index % 3 - 1), 0.052 * (index % 3 - 1), 0.028 * (index - 2))
+
+
 func _power_line() -> void:
-	var near := grounded(Vector3(3.3, 0, 10.9))
-	var far := grounded(Vector3(16.8, 0, -0.9))
-	for at: Vector3 in [near, far]:
+	var poles: Array[Vector3] = [
+		Vector3(-15, 0, 73), Vector3(-5, 0, 59), Vector3(10.5, 0, 54.6),
+		Vector3(10.5, 0, 38.5), Vector3(5.2, 0, 25.8), Vector3(3.3, 0, 10.9),
+		Vector3(16.8, 0, -0.9), Vector3(27.7, 0, 13.5),
+	]
+	for i in range(poles.size()):
+		poles[i] = grounded(poles[i])
+	for at in poles:
 		var height := 6.8
 		var radius := 0.17
 		_timber(at, at + Vector3.UP * height, radius, 0.68, TRIM, "wood")
@@ -840,13 +1158,16 @@ func _power_line() -> void:
 		_box(at + Vector3.UP * 6.56, Vector3(1.34, 0.15, 0.15), WOOD, false, "wood")
 		for x in [-0.49, 0.49]:
 			_cylinder(at + Vector3(x, 6.7, 0), 0.052, 0.07, 0.15, STONE, 8)
-	for x in [-0.49, 0.49]:
-		var last := near + Vector3(x, 6.77, 0)
-		for i in range(1, 13):
-			var t := i / 12.0
-			var point := near.lerp(far, t) + Vector3(x, 6.77 - 1.05 * sin(t * PI), 0)
-			_timber(last, point, 0.015, 1.0, METAL)
-			last = point
+	for span in range(1, poles.size()):
+		var near := poles[span - 1]
+		var far := poles[span]
+		for x in [-0.49, 0.49]:
+			var last := near + Vector3(x, 6.77, 0)
+			for i in range(1, 13):
+				var t := i / 12.0
+				var point := near.lerp(far, t) + Vector3(x, 6.77 - 1.05 * sin(t * PI), 0)
+				_timber(last, point, 0.015, 1.0, METAL)
+				last = point
 
 
 func _entrance_sign() -> void:
@@ -909,6 +1230,15 @@ func _wet_road() -> void:
 	wear.puddle(Vector2(-7.15, 6.94), Vector2(0.78, 0.45), 8.0)
 	wear.puddle(Vector2(6.9, -3.93), Vector2(1.13, 0.57), 12.0)
 	wear.puddle(Vector2(1.44, -6.42), Vector2(0.56, 1.34), 14.0)
+	wear.puddle(Vector2(-9.3, 70.0), Vector2(0.87, 1.86), 16.0)
+	wear.puddle(Vector2(-1.5, 58.3), Vector2(1.17, 0.65), 17.0)
+	wear.puddle(Vector2(6.55, 54.1), Vector2(0.89, 1.04), 18.0)
+	wear.puddle(Vector2(5.65, 41.3), Vector2(0.68, 1.68), 19.0)
+	wear.puddle(Vector2(22.3, 17.8), Vector2(1.31, 0.63), 20.0)
+	wear.puddle(Vector2(4.9, -33.6), Vector2(1.04, 1.61), 21.0)
+	wear.puddle(Vector2(-5.2, -56.3), Vector2(1.10, 1.42), 22.0)
+	wear.puddle(Vector2(-11.7, -74.5), Vector2(0.52, 1.18), 23.0)
+	wear.puddle(Terrain.BRIDGE_CENTER, Vector2(15.0, 1.7), 25.0, Terrain.road_grade(Terrain.BRIDGE_CENTER.y) - 0.65)
 
 
 func _fallen_timber() -> void:

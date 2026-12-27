@@ -9,10 +9,15 @@ const OpenGrass := preload("res://addons/open_grass/open_grass_3d.gd")
 
 class LobbyProbe extends Node:
 	var guest_saw_outcome := false
+	var valley_pose_seen := false
 
 	@rpc("any_peer", "call_remote", "reliable")
 	func confirm_outcome() -> void:
 		guest_saw_outcome = true
+
+	@rpc("authority", "call_remote", "reliable")
+	func confirm_valley_pose() -> void:
+		valley_pose_seen = true
 
 var game: Main
 var lobby_probe: LobbyProbe
@@ -63,7 +68,13 @@ func _run() -> void:
 		return
 	if not _verify_character_animation(pilot):
 		return
+	if not _verify_trunk_collision(pilot):
+		return
 	if not _verify_terrain(pilot):
+		return
+	if not _verify_valley(pilot):
+		return
+	if not await _verify_landmark_entries(pilot):
 		return
 	if not _verify_prop_collisions(pilot):
 		return
@@ -80,6 +91,8 @@ func _run() -> void:
 	if not _verify_audio_mix(pilot):
 		return
 	if not _verify_reader(pilot):
+		return
+	if not await _verify_valley_pose(pilot):
 		return
 	if hosting:
 		await _host_scenario(pilot)
@@ -239,6 +252,127 @@ func _verify_terrain(pilot: Pilot) -> bool:
 	return true
 
 
+func _verify_valley(pilot: Pilot) -> bool:
+	var farm := pilot.farm
+	var terrain := pilot.get_world_3d().direct_space_state
+	var bridge := Pilot.Farm.Terrain.BRIDGE_CENTER
+	var grade := Pilot.Farm.Terrain.road_grade(bridge.y)
+	for z: float in [bridge.y - 4.6, bridge.y, bridge.y + 4.6]:
+		var at := Vector3(bridge.x, grade, z)
+		var hit := terrain.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP, at - Vector3.UP * 2.0))
+		if hit.is_empty() or hit.collider.name != &"CreekBridgeDeck" or absf(hit.position.y - grade - 0.10) > 0.02:
+			_fail("O tabuleiro da ponte não está contínuo e acima do riacho.")
+			return false
+	var creek := Pilot.Farm.terrain_height(bridge.x + 2.24, bridge.y)
+	if grade - creek < 0.75 or Pilot.Farm.terrain_height(bridge.x, bridge.y + 5.0) < grade - 0.2:
+		_fail("O riacho ou a aproximação da ponte não coincide com o relevo.")
+		return false
+	var grass := farm.get_node("TerrainDetail/FieldGrass") as OpenGrass
+	var mask := grass.mask.get_image()
+	for point: Vector2 in [bridge, Vector2(24, 14), Vector2(28, -14), Vector2(-36, -38), Vector2(-26, -20), Vector2(-10.8, -77)]:
+		var uv := (point - grass.mask_rect.position) / grass.mask_rect.size
+		var pixel := Vector2i((uv * Vector2(mask.get_size() - Vector2i.ONE)).round())
+		if mask.get_pixelv(pixel).r > 0.0:
+			_fail("A grama invadiu um marco ou caminho do vale.")
+			return false
+	var point_query := PhysicsPointQueryParameters3D.new()
+	point_query.collision_mask = 1
+	for at: Vector3 in [Vector3(-78, 0.65, 17), Vector3(78, 0.65, 17), Vector3(7, 0.65, -96), Vector3(7, 0.65, 84)]:
+		point_query.position = Pilot.Farm.grounded(at)
+		if terrain.intersect_point(point_query).is_empty():
+			_fail("O perímetro do vale deixou uma abertura.")
+			return false
+	var count := 0
+	var batches := 0
+	var trunks := 0
+	for child in farm.get_node("Forest").get_children():
+		if child is MultiMeshInstance3D:
+			count += child.multimesh.instance_count
+			batches += 1
+		elif child is StaticBody3D:
+			trunks += 1
+	if batches != 6 or count < 750 or count > 900 or trunks < 650 or trunks >= count:
+		_fail("A floresta expandida perdeu as seis instâncias ou colisões dos troncos.")
+		return false
+	for floor_name: String in ["GeneratorShedFloor", "StableFloor", "TimberSilo"]:
+		var mesh := farm.get_node(floor_name) as MeshInstance3D
+		point_query.position = mesh.global_position
+		if terrain.intersect_point(point_query).is_empty():
+			_fail("Falta colisão em " + floor_name)
+			return false
+	var gate := Pilot.Farm.grounded(Vector3(-36, 0.9, -33.29))
+	point_query.position = gate
+	if not terrain.intersect_point(point_query).is_empty():
+		_fail("O portão aberto do cemitério está bloqueado.")
+		return false
+	print("VALLEY PASS: bridge, creek, terrain mask, fence, six tree batches and landmark collisions")
+	return true
+
+
+func _verify_landmark_entries(pilot: Pilot) -> bool:
+	var walker := CharacterBody3D.new()
+	walker.collision_layer = 0
+	walker.collision_mask = pilot.local_hunter.collision_mask
+	var shape := pilot.local_hunter.find_children("*", "CollisionShape3D", false, false)[0]
+	walker.add_child(shape.duplicate())
+	pilot.add_child(walker)
+	var step := 1.0 / Engine.physics_ticks_per_second
+	for start: Vector3 in [Vector3(23.8, 0.01, 16.7), Vector3(25.62, 0.01, -10.0)]:
+		walker.position = Pilot.Farm.grounded(start)
+		walker.velocity = Vector3.ZERO
+		for frame in range(45):
+			await physics_frame
+			walker.velocity.z = -2.5
+			if not walker.is_on_floor():
+				walker.velocity.y -= 17.0 * step
+			walker.move_and_slide()
+		if walker.position.z > start.z - 1.5 or not walker.is_on_floor():
+			walker.queue_free()
+			_fail("A soleira do gerador ou do estábulo impede a entrada do caçador.")
+			return false
+	walker.queue_free()
+	print("THRESHOLD PASS: hunter capsule walks into the generator shed and the stable")
+	return true
+
+
+func _verify_valley_pose(pilot: Pilot) -> bool:
+	var explore := Pilot.Farm.grounded(Vector3(-49, 0.04, -61))
+	var limit := Time.get_ticks_msec() + 6000
+	if hosting:
+		var remote: Pilot.Hunter = pilot.hunters[pilot.peer_ids[1]]
+		var spawn := remote.position
+		while remote.position.distance_to(explore) > 0.1 and Time.get_ticks_msec() < limit:
+			await process_frame
+		if remote.position.distance_to(explore) > 0.1:
+			_fail("A posição do convidado dentro do vale não foi sincronizada.")
+			return false
+		lobby_probe.confirm_valley_pose.rpc_id(pilot.peer_ids[1])
+		while remote.position.distance_to(spawn) > 0.4 and Time.get_ticks_msec() < limit:
+			if remote.position.distance_to(explore) > 0.1:
+				_fail("O servidor aceitou uma posição fora do perímetro do vale.")
+				return false
+			await process_frame
+		if remote.position.distance_to(spawn) > 0.4:
+			_fail("O convidado não retornou da exploração do vale.")
+			return false
+	else:
+		var hunter := pilot.local_hunter
+		var spawn := hunter.position
+		hunter.set_physics_process(false)
+		hunter.position = explore
+		while not lobby_probe.valley_pose_seen and Time.get_ticks_msec() < limit:
+			await process_frame
+		if not lobby_probe.valley_pose_seen:
+			_fail("O anfitrião não recebeu a posição do convidado no vale.")
+			return false
+		hunter.position = Pilot.Farm.grounded(Vector3(81, 0.04, 77))
+		await create_timer(0.35).timeout
+		hunter.position = spawn
+		hunter.set_physics_process(true)
+	print("VALLEY POSE PASS: ", "host" if hosting else "guest")
+	return true
+
+
 func _verify_prop_collisions(pilot: Pilot) -> bool:
 	var world := pilot.get_world_3d().direct_space_state
 	var query := PhysicsPointQueryParameters3D.new()
@@ -267,7 +401,7 @@ func _verify_prop_collisions(pilot: Pilot) -> bool:
 			_fail("A colisão do objeto não está ativa: " + asset)
 			return false
 		counts[asset] += 1
-	if counts["pine_sapling_small"] != 6 or counts["wooden_crate_02"] != 2:
+	if counts["pine_sapling_small"] != 16 or counts["wooden_crate_02"] != 2:
 		_fail("Nem todos os pinheiros e caixotes têm colisão.")
 		return false
 	for at: Vector3 in [Vector3(3.3, 1, 10.9), Vector3(16.8, 1, -0.9)]:
@@ -275,7 +409,7 @@ func _verify_prop_collisions(pilot: Pilot) -> bool:
 		if world.intersect_point(query).is_empty():
 			_fail("O poste de energia não tem colisão ativa.")
 			return false
-	print("COLLISION PASS: six pine trunks, two crates and two utility poles")
+	print("COLLISION PASS: sixteen sapling trunks, two crates and two utility poles")
 	return true
 
 
@@ -365,6 +499,31 @@ func _verify_hero_models(pilot: Pilot) -> bool:
 	return true
 
 
+func _verify_trunk_collision(pilot: Pilot) -> bool:
+	var trunk := Pilot.Farm.TRUNK
+	var hunter := pilot.local_hunter
+	var space := pilot.get_world_3d().direct_space_state
+	for offset: float in [-0.65, 0.0, 0.65]:
+		var rear := Vector3(trunk.x + offset, 0.85, trunk.z)
+		var query := PhysicsRayQueryParameters3D.create(rear - Vector3.BACK * 0.10, rear, hunter.collision_mask)
+		if space.intersect_ray(query).is_empty():
+			_fail("A colisão não cobre o painel traseiro do porta-malas.")
+			return false
+	var motion := PhysicsTestMotionParameters3D.new()
+	motion.from = Transform3D(Basis.IDENTITY, Pilot.Farm.grounded(Vector3(trunk.x, 0.02, trunk.z - 1.2)))
+	motion.motion = Vector3.BACK * 1.2
+	var result := PhysicsTestMotionResult3D.new()
+	if not PhysicsServer3D.body_test_motion(hunter.get_rid(), motion, result):
+		_fail("O caçador atravessou o painel traseiro.")
+		return false
+	var eye := motion.from.origin + result.get_travel() + Vector3.UP * Pilot.Hunter.EYE_HEIGHT
+	if pilot._target_at(eye, eye.direction_to(trunk)) != 3:
+		_fail("O porta-malas não pode ser alcançado ao encostar no carro.")
+		return false
+	print("TRUNK COLLISION PASS: rear panel blocks hunters and resupply remains reachable")
+	return true
+
+
 func _verify_rigged_model(model: Node3D, height: float, floor_y: float) -> bool:
 	if model == null or model.find_children("*", "Skeleton3D", true, false).is_empty():
 		return false
@@ -394,6 +553,20 @@ func _verify_character_animation(pilot: Pilot) -> bool:
 	var idle_neck := rig.get_bone_pose_rotation(neck)
 	var idle_elbow := rig.get_bone_pose_rotation(forearm)
 	var idle_knee := rig.get_bone_pose_rotation(knee)
+	var middle := rig.find_bone("mixamorig_RightHandMiddle1")
+	var idle_finger := rig.get_bone_pose_rotation(middle)
+	if not _verify_finger_curl(rig):
+		return false
+	for limb: String in ["Left", "Right"]:
+		var wrist := rig.find_bone("mixamorig_" + limb + "Hand")
+		var knuckles := PackedVector3Array()
+		for digit: String in ["Middle", "Index", "Pinky"]:
+			var bone := rig.find_bone("mixamorig_" + limb + "Hand" + digit + "1")
+			knuckles.append((rig.get_bone_global_pose(bone).origin - rig.get_bone_global_pose(wrist).origin).normalized())
+		var palm := knuckles[0].cross(knuckles[1] - knuckles[2]).normalized()
+		if (animator._character_to_skeleton.inverse() * palm).x < 0.5:
+			_fail("As palmas do caçador devem apontar para o corpo em repouso.")
+			return false
 	var hand_rest := rig.get_bone_global_rest(hand).origin
 	if idle_hand.y > hand_rest.y - 0.085 or absf(idle_hand.z) > absf(hand_rest.z) * 0.72:
 		_fail("O braço em repouso não saiu da pose de referência.")
@@ -406,13 +579,22 @@ func _verify_character_animation(pilot: Pilot) -> bool:
 			stride = maxf(stride, rig.get_bone_pose_rotation(knee).angle_to(idle_knee))
 		else:
 			sprint_elbow = maxf(sprint_elbow, rig.get_bone_pose_rotation(forearm).angle_to(idle_elbow))
+		if frame in [29, 59] and not _verify_finger_curl(rig):
+			return false
+	if rig.get_bone_pose_rotation(middle).angle_to(idle_finger) < 0.35:
+		_fail("A corrida deve fechar mais os dedos do caçador.")
+		return false
 	if stride < 0.22 or sprint_elbow < 0.45 or rig.get_bone_pose_rotation(neck).angle_to(idle_neck) < 0.05:
 		_fail("A passada, a corrida e a inclinação da cabeça devem articular o rig.")
 		return false
 	animator.update_hunter(0.5, 0.0, 0.0, false, true)
+	if not _verify_finger_curl(rig):
+		return false
 	var revive_hips := rig.get_bone_pose_position(hips)
 	remote.set_downed(true)
 	animator.update_hunter(0.5, 0.0, 0.0, true, false)
+	if not _verify_finger_curl(rig):
+		return false
 	if not is_zero_approx(remote.avatar.rotation.z) or rig.get_bone_pose_position(hips).y >= revive_hips.y or revive_hips.y > idle_hips.y - 0.20:
 		_fail("O caçador com rig deve ajoelhar e cair sem girar o avatar inteiro.")
 		return false
@@ -426,6 +608,8 @@ func _verify_character_animation(pilot: Pilot) -> bool:
 			return false
 		for frame in range(12):
 			animator.update_hunter(1.0 / 60.0, 0.0, 0.0, false, false)
+		if not _verify_finger_curl(rig):
+			return false
 		if rig.get_bone_pose_rotation(forearm).angle_to(idle_elbow) < 0.07:
 			_fail("O golpe não afetou o braço do caçador remoto.")
 			return false
@@ -452,14 +636,20 @@ func _verify_character_animation(pilot: Pilot) -> bool:
 	var ghost_hips := ghost_rig.find_bone("mixamorig_Hips")
 	var ghost_hand := ghost_rig.find_bone("mixamorig_RightHand")
 	pilot.ghost_animator.update_ghost(0.3, animator_type.GhostPose.LUNGE_TELEGRAPH, 0.0, 0.0)
+	if not _verify_finger_curl(ghost_rig):
+		return false
 	var windup := ghost_rig.get_bone_global_pose(ghost_hand).origin
 	var drawn_back := ghost_rig.get_bone_pose_position(ghost_hips)
 	pilot.ghost_animator.update_ghost(0.3, animator_type.GhostPose.LUNGE_STRIKE, 1.0, 0.0)
+	if not _verify_finger_curl(ghost_rig):
+		return false
 	var lunge := ghost_rig.get_bone_global_pose(ghost_hand).origin
 	if lunge.x <= windup.x + 0.15 or ghost_rig.get_bone_pose_position(ghost_hips).x <= drawn_back.x + 0.10:
 		_fail("A investida deve avançar o corpo e as mãos após o recuo.")
 		return false
 	pilot.ghost_animator.update_ghost(0.5, animator_type.GhostPose.FLOAT, 0.0, 0.0)
+	if not _verify_finger_curl(ghost_rig):
+		return false
 	if not hosting:
 		var ghost_at := pilot.ghost.position
 		var sample := ghost_at + Vector3.RIGHT
@@ -477,6 +667,19 @@ func _verify_character_animation(pilot: Pilot) -> bool:
 			_fail("Manifestar o fantasma deve sincronizar a posição imediatamente.")
 			return false
 	print("SKELETAL PASS: relaxed idle, gait, sprint, head tracking, revive, downed, attack and ghost lunge")
+	print("3P HANDS PASS: inward hunter palms, relaxed and sprint curls, and ghost claws")
+	return true
+
+
+func _verify_finger_curl(rig: Skeleton3D) -> bool:
+	for limb: String in ["Left", "Right"]:
+		for digit: String in ["Thumb", "Index", "Middle", "Ring", "Pinky"]:
+			for segment in range(1, 4):
+				var name := "mixamorig_" + limb + "Hand" + digit + str(segment)
+				var bone := rig.find_bone(name)
+				if bone < 0 or rig.get_bone_pose_rotation(bone).angle_to(rig.get_bone_rest(bone).basis.get_rotation_quaternion()) < 0.04:
+					_fail("A falange não acompanhou a pose da mão: " + name)
+					return false
 	return true
 
 
@@ -675,7 +878,7 @@ func _verify_renderer_setup(pilot: Pilot) -> bool:
 				_fail("O material de pele não corresponde ao renderizador.")
 				return false
 	fallback.free()
-	if puddle_count != 8 or skin_count == 0:
+	if puddle_count != 17 or skin_count == 0:
 		_fail("Não foram encontradas as poças ou os materiais de pele esperados.")
 		return false
 	if not _verify_puddle_planes(pilot.farm.wear):
@@ -693,6 +896,9 @@ func _verify_puddle_planes(wear: Pilot.Farm.Wear) -> bool:
 		var height := Pilot.Farm.terrain_height(center.x, center.y) + 0.013
 		var source := Vector3(center.x + 0.2, height + 1.65, center.y)
 		valid = valid and is_equal_approx(reflection._plane_height_at(source), height)
+	var creek := Pilot.Farm.Terrain.BRIDGE_CENTER
+	var water := Pilot.Farm.Terrain.road_grade(creek.y) - 0.65
+	valid = valid and is_equal_approx(reflection._plane_height_at(Vector3(creek.x, water + 0.75, creek.y)), water)
 	reflection.free()
 	if not valid:
 		_fail("A altura do espelho não acompanha a poça mais próxima ou a altura de reserva.")

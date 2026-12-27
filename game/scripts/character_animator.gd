@@ -2,6 +2,7 @@ extends RefCounted
 
 const PREFIX := "mixamorig_"
 const DIGITS := ["Thumb", "Index", "Middle", "Ring", "Pinky"]
+const DIGIT_CURL := [0.46, 0.86, 1.0, 1.08, 1.15]
 
 enum GhostPose { FLOAT, LUNGE_TELEGRAPH, LUNGE_STRIKE }
 
@@ -102,7 +103,7 @@ func update_hunter(delta: float, speed_ratio: float, look_pitch: float, downed: 
 			_rotate(limb + "ToeBase", Vector3(12.0 * plant * gait, 0, 0))
 			_rotate(limb + "Shoulder", Vector3(0, -1.5 * step * gait, side * (1.5 + 0.8 * breath)))
 			_arm(limb, side, 61.0 - 6.0 * sprint, 4.0 - step * gait * (22.0 + 13.0 * sprint),
-				15.0 + (12.0 * swing + 55.0 * sprint) * gait, 24.0 + 13.0 * sprint)
+				15.0 + (12.0 * swing + 55.0 * sprint) * gait, lerpf(24.0 + 4.0 * gait, 62.0, sprint))
 		_attack_pose()
 	if _attack_slot != 0:
 		_attack_time += delta
@@ -124,7 +125,7 @@ func _downed_pose() -> void:
 	_rotate("RightUpLeg", Vector3(83, -24, -32))
 	_rotate("RightLeg", Vector3(-58, 0, 0))
 	_rotate("RightFoot", Vector3(-16, 0, 0))
-	_arm("Left", -1.0, 38, 6, 42, 7)
+	_arm("Left", -1.0, 38, 6, 42, 16)
 	_arm("Right", 1.0, 57, 56, 13, 17)
 
 
@@ -140,8 +141,8 @@ func _revive_pose() -> void:
 	_rotate("RightUpLeg", Vector3(32, 8, -11))
 	_rotate("RightLeg", Vector3(-110, 0, 0))
 	_rotate("RightFoot", Vector3(-6, 0, 0))
-	_arm("Left", -1.0, 67, 32 + 6 * sin(_time * 7.0), 30, 20)
-	_arm("Right", 1.0, 69, 31 + 5 * sin(_time * 7.0 + 0.6), 26, 19)
+	_arm("Left", -1.0, 67, 32 + 6 * sin(_time * 7.0), 30, 20, 1.0, Vector3.DOWN)
+	_arm("Right", 1.0, 69, 31 + 5 * sin(_time * 7.0 + 0.6), 26, 19, 1.0, Vector3.DOWN)
 
 
 func _attack_pose() -> void:
@@ -151,7 +152,7 @@ func _attack_pose() -> void:
 		_rotate("Spine2", Vector3(8, -5, 0) * kick)
 		_rotate("RightShoulder", Vector3(12, 7, 0) * kick)
 		_arm("Right", 1.0, 74, 46 + kick * 12, 86, 50, kick)
-		_arm("Left", -1.0, 76, 61 + kick * 9, 63, 42, kick)
+		_arm("Left", -1.0, 76, 61 + kick * 9, 63, 42, kick, Vector3.UP)
 	elif _attack_slot == 3:
 		var arc := sin(clampf(_attack_time / 0.55, 0.0, 1.0) * PI)
 		var sweep := lerpf(-38.0, 54.0, smoothstep(0.11, 0.33, _attack_time))
@@ -201,7 +202,8 @@ func update_ghost(delta: float, pose: GhostPose, travel: float, look_pitch: floa
 		_rotate(limb + "Leg", Vector3(-14.0 - 7.0 * sway, 0, 0))
 		_rotate(limb + "Foot", Vector3(-10.0 + 4.0 * wave, 0, 0))
 		_rotate(limb + "Shoulder", Vector3(-4, side * 5, -side * 6))
-		_arm(limb, side, spread + 4.0 * sway, reach + 5.0 * sway, elbow, claws)
+		_arm(limb, side, spread + 4.0 * sway, reach + 5.0 * sway, elbow, claws,
+			1.0, Vector3(side * -0.55, -0.25, -1.0))
 		_rotate(limb + "Hand", Vector3(-14.0, side * 8.0, 0))
 	_apply_pose(hips, 1.0 - exp(-(13.0 if pose == GhostPose.FLOAT else 21.0) * delta))
 
@@ -211,19 +213,40 @@ func _begin_pose(delta: float) -> void:
 	_target.fill(Quaternion.IDENTITY)
 
 
-func _arm(limb: String, side: float, drop: float, reach: float, elbow: float, curl: float, weight := 1.0) -> void:
+func _arm(limb: String, side: float, drop: float, reach: float, elbow: float, curl: float,
+		weight := 1.0, palm_target := Vector3.ZERO) -> void:
 	var shoulders := Quaternion(Vector3.RIGHT, deg_to_rad(reach)) * Quaternion(Vector3.FORWARD, deg_to_rad(side * drop))
 	_set_rotation(limb + "Arm", shoulders, weight)
 	_bend(limb + "ForeArm", limb + "Hand", Vector3.FORWARD, elbow, weight)
-	var index := _direction(limb + "Hand", limb + "HandIndex1")
-	var pinky := _direction(limb + "Hand", limb + "HandPinky1")
-	var palm := index.cross(pinky).normalized() * -side
-	for digit: String in DIGITS:
-		var first := limb + "Hand" + digit + "1"
-		var second := limb + "Hand" + digit + "2"
-		var third := limb + "Hand" + digit + "3"
-		_bend(first, second, palm, curl * (0.48 if digit == "Thumb" else 1.0), weight)
-		_bend(second, third, palm, curl * 0.60, weight)
+	var wrist := limb + "Hand"
+	var forward := _direction(wrist, wrist + "Middle1")
+	var across := _direction(wrist, wrist + "Index1") - _direction(wrist, wrist + "Pinky1")
+	var palm := forward.cross(across).normalized() * -side
+	_turn_palm(wrist, forward, palm, Vector3.LEFT * side if palm_target == Vector3.ZERO else palm_target, weight)
+	for digit in DIGITS.size():
+		var chain := wrist + str(DIGITS[digit])
+		var amount := curl * float(DIGIT_CURL[digit])
+		var toward := (palm - across.normalized() * 0.7).normalized() if digit == 0 else palm
+		_bend(chain + "1", chain + "2", toward, amount, weight)
+		_bend(chain + "2", chain + "3", toward, amount * 0.82, weight)
+		_bend(chain + "3", chain + "4", toward, amount * 0.50, weight)
+
+
+func _turn_palm(wrist: String, forward: Vector3, palm: Vector3, toward: Vector3, weight: float) -> void:
+	if not _bones.has(wrist) or palm.is_zero_approx():
+		return
+	var hand := _bones[wrist]
+	var frame := skeleton.get_bone_rest(hand).basis
+	var parent := skeleton.get_bone_parent(hand)
+	while parent >= 0:
+		frame = skeleton.get_bone_rest(parent).basis * Basis(_target[parent]) * frame
+		parent = skeleton.get_bone_parent(parent)
+	var posed := _character_to_skeleton.inverse() * frame.orthonormalized() * _rest_axes[hand]
+	var long_axis := (posed * forward).normalized()
+	var aim := toward.slide(long_axis)
+	if aim.length_squared() > 0.06:
+		var twist := (posed * palm).signed_angle_to(aim, long_axis)
+		_set_rotation(wrist, Quaternion(forward, clampf(twist, -1.30, 1.30)), weight)
 
 
 func _direction(from: String, to: String) -> Vector3:

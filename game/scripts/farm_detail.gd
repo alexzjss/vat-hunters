@@ -3,8 +3,8 @@ extends Node3D
 const Terrain := preload("res://scripts/farm_terrain.gd")
 const OpenGrass := preload("res://addons/open_grass/open_grass_3d.gd")
 const Surface := preload("res://scripts/farm_surface.gd")
-const GRASS_FIELD := Rect2(-30.0, -34.0, 60.0, 60.0)
-const GRASS_SAMPLES := 241
+const GRASS_FIELD := Terrain.VALLEY
+const GRASS_SAMPLES := Vector2i(313, 361)
 const TABLETOP_THICKNESS := 0.068
 const CLEAR_AREAS := [
 	Rect2(-13.1, -3.5, 10.2, 10.1),
@@ -15,12 +15,13 @@ const CLEAR_AREAS := [
 
 var models: Dictionary = {}
 var rng := RandomNumberGenerator.new()
+var _clear_areas := CLEAR_AREAS + Terrain.LANDMARK_CLEARINGS
 
 
 func populate() -> void:
 	rng.seed = 7142
 	_grass()
-	for i in range(180):
+	for i in range(445):
 		var at := _terrain_point()
 		if not _can_place(at):
 			continue
@@ -33,6 +34,9 @@ func populate() -> void:
 	for at: Vector3 in [
 		Vector3(-14, 0, -8), Vector3(-18, 0, 2), Vector3(7, 0, 2),
 		Vector3(20, 0, -11), Vector3(8, 0, -21), Vector3(17, 0, -23),
+		Vector3(-25.2, 0, -12), Vector3(-28.7, 0, -23.6), Vector3(-17.4, 0, -34.7),
+		Vector3(12, 0, 36), Vector3(18, 0, 55), Vector3(-14, 0, 69),
+		Vector3(13, 0, -52), Vector3(-18, 0, -71), Vector3(-44, 0, -56), Vector3(48, 0, -18),
 	]:
 		_place("pine_sapling_small", at, rng.randf_range(3.4, 5.8), 1)
 	_place("wooden_crate_02", Vector3(-10.9, 0, 6.0), 0.72, 0)
@@ -50,23 +54,31 @@ func release_models() -> void:
 
 
 func _terrain_point() -> Vector3:
-	return Vector3(rng.randf_range(-29.4, 29.4), 0.006, rng.randf_range(-33.4, 25.4))
+	return Vector3(rng.randf_range(-77.4, 77.4), 0.006, rng.randf_range(-95.4, 83.4))
 
 
 func _can_place(at: Vector3) -> bool:
 	if Terrain.road_distance(at.x, at.z) < 1.82:
 		return false
 	var point := Vector2(at.x, at.z)
-	for area: Rect2 in CLEAR_AREAS:
-		if area.has_point(point):
-			return false
-	return true
+	return not _in_clearing(point)
+
+
+func _in_clearing(point: Vector2, margin := 0.0) -> bool:
+	for area: Rect2 in _clear_areas:
+		if area.grow(margin).has_point(point):
+			return true
+	return false
 
 
 func _scatter_undergrowth() -> void:
 	var patches: Array[Vector2] = [Vector2(4.7, 23), Vector2(6.2, 14.1), Vector2(-5.7, 11.2),
 		Vector2(-14.1, 5.6), Vector2(5.7, 1.0), Vector2(-17.5, -9.3), Vector2(19.8, -12.3),
-		Vector2(-8.2, -15.9), Vector2(-22.2, -22.4), Vector2(21.3, -26.1)]
+		Vector2(-8.2, -15.9), Vector2(-22.2, -22.4), Vector2(21.3, -26.1),
+		Vector2(-24.7, -9.8), Vector2(-29.3, -19.4), Vector2(-18.3, -35.6), Vector2(-8.1, -34.2),
+		Vector2(13.4, 35.2), Vector2(-2.1, 56.7), Vector2(-16.4, 72.4), Vector2(15.0, 67),
+		Vector2(12.0, -41), Vector2(-5.7, -56.4), Vector2(-17.6, -67.3), Vector2(-5.6, -78.4),
+		Vector2(-46.2, -37), Vector2(44, -20), Vector2(45, 25), Vector2(-49, 24)]
 	var species: Array[String] = ["rock_moss_set_01", "tree_stump_01", "shrub_04", "shrub_04", "fern_02"]
 	var occupied: Array[Vector2] = []
 	for center in patches:
@@ -76,7 +88,7 @@ func _scatter_undergrowth() -> void:
 			var clearance := 1.32 if kind == 0 else 0.78
 			if Terrain.road_distance(point.x, point.y) < 1.82 + clearance:
 				continue
-			if CLEAR_AREAS.any(func(area: Rect2) -> bool: return area.grow(clearance).has_point(point)):
+			if _in_clearing(point, clearance):
 				continue
 			if occupied.any(func(at: Vector2) -> bool: return at.distance_to(point) < clearance + 0.32):
 				continue
@@ -89,18 +101,20 @@ func _scatter_undergrowth() -> void:
 
 
 func _grass() -> void:
-	var heights := Image.create_empty(GRASS_SAMPLES, GRASS_SAMPLES, false, Image.FORMAT_RF)
-	var mask := Image.create_empty(GRASS_SAMPLES, GRASS_SAMPLES, false, Image.FORMAT_R8)
-	for z in range(GRASS_SAMPLES):
-		for x in range(GRASS_SAMPLES):
-			var point := GRASS_FIELD.position + Vector2(x, z) * GRASS_FIELD.size / (GRASS_SAMPLES - 1)
+	var heights := Image.create_empty(GRASS_SAMPLES.x, GRASS_SAMPLES.y, false, Image.FORMAT_RF)
+	var mask := Image.create_empty(GRASS_SAMPLES.x, GRASS_SAMPLES.y, false, Image.FORMAT_R8)
+	var sample_spacing := GRASS_FIELD.size / Vector2(GRASS_SAMPLES - Vector2i.ONE)
+	for z in range(GRASS_SAMPLES.y):
+		for x in range(GRASS_SAMPLES.x):
+			var point := GRASS_FIELD.position + Vector2(x, z) * sample_spacing
 			var y := Terrain.height_at(point.x, point.y)
 			heights.set_pixel(x, z, Color(y, 0, 0))
-			if not _can_place(Vector3(point.x, y, point.y)):
+			var distance := Terrain.road_distance(point.x, point.y)
+			if distance < 1.82 or _in_clearing(point):
 				continue
 			var pattern := sin(point.x * 0.82 + cos(point.y * 0.46)) * cos(point.y * 0.74)
 			var clumps := lerpf(0.28, 0.99, smoothstep(-0.75, 0.76, pattern))
-			var shoulder := smoothstep(1.82, 2.65, Terrain.road_distance(point.x, point.y))
+			var shoulder := smoothstep(1.82, 2.65, distance)
 			mask.set_pixel(x, z, Color(clumps * shoulder, 0, 0))
 
 	var grass := OpenGrass.new()
