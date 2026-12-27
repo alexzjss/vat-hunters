@@ -437,7 +437,31 @@ func _verify_character_and_wagon_art(pilot: Pilot) -> bool:
 	if wagon == null or wagon.trunk_hatch == null or wagon.trunk_hatch.rotation.x <= PI / 2.0 or pilot._target_at(from, from.direction_to(trunk_at)) != 3:
 		_fail("O porta-malas aberto não está alinhado com o ponto de reabastecimento.")
 		return false
+	for finish: String in ["woven", "skin", "weathered"]:
+		for channel: String in ["albedo", "normal", "roughness"]:
+			var texture := Pilot.GhostVisual.Art.texture("res://assets/textures/art/%s_%s.jpg" % [finish, channel])
+			if texture == null or texture.get_width() != 1024 or texture.get_height() != 1024:
+				_fail("Mapa PBR ausente ou com resolução incorreta: %s %s." % [finish, channel])
+				return false
+	var glass_panes := 0
+	var swept_panes := 0
+	var pane_owners: Array[Node] = [wagon, wagon.trunk_hatch]
+	for owner_node in pane_owners:
+		for child in owner_node.get_children():
+			var pane := child as MeshInstance3D
+			if pane == null or not pane.material_override is ShaderMaterial:
+				continue
+			var material := pane.material_override as ShaderMaterial
+			if material.shader != Pilot.Farm.StationWagon.Glass:
+				continue
+			glass_panes += 1
+			if material.get_shader_parameter(&"swept"):
+				swept_panes += 1
+	if glass_panes != 8 or swept_panes != 2:
+		_fail("O vidro deve cobrir as oito janelas, com passagem de limpador na dianteira e na traseira.")
+		return false
 	print("PILOT ART PASS: corporeal ghost origin, paired hunter variants and accessible wagon cargo")
+	print("PILOT MATERIAL PASS: 1024px PBR maps, eight glass panes, two wiper sweeps")
 	return true
 
 

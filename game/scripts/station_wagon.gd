@@ -3,6 +3,7 @@ extends Node3D
 const Art := preload("res://scripts/art_mesh.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 const Finish := preload("res://shaders/wagon_finish.gdshader")
+const Glass := preload("res://shaders/wagon_glass.gdshader")
 
 var wood_texture: Texture2D
 var trunk_hatch: Node3D
@@ -11,16 +12,16 @@ var steel := Art.paint("#777b77", 0.44, 0.72)
 var trim := Art.paint("#353735", 0.72, 0.13)
 var black := Art.paint("#242725", 0.89)
 var vinyl := Art.paint("#625948", 0.76)
-var glass := Art.paint("#425058", 0.22, 0.12)
+var glass := ShaderMaterial.new()
 
 
 func _ready() -> void:
 	var paint := _finish("#56716e")
 	var wood := _finish("#a57649", 1.0 if wood_texture != null else 0.0)
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
-	glass.albedo_color.a = 0.38
-	var tire := Art.paint("#302d28", 0.94)
+	glass.shader = Glass
+	var swept_glass := glass.duplicate() as ShaderMaterial
+	swept_glass.set_shader_parameter(&"swept", true)
+	var tire := Art.textured_paint("#302d28", "weathered", 0.94, 0.23)
 	var rubber := Art.paint("#252624", 0.85)
 	var red := _lens("#8e3430", 0.78)
 	var amber := _lens("#c58e48", 0.74)
@@ -41,7 +42,7 @@ func _ready() -> void:
 	Art.box(self, Vector3(0, 0.738, -0.040), Vector3(0.278, 0.115, 0.018), Art.paint("#a29977"))
 	Art.box(self, Vector3(0, 1.670, 1.62), Vector3(1.63, 0.090, 3.17), paint)
 	_pane(self, Vector3(-0.755, 1.055, 3.18), Vector3(0.755, 1.055, 3.18),
-		Vector3(0.730, 1.63, 2.85), Vector3(-0.730, 1.63, 2.85), glass)
+		Vector3(0.730, 1.63, 2.85), Vector3(-0.730, 1.63, 2.85), swept_glass)
 	Art.box(self, Vector3(0, 1.075, 2.99), Vector3(1.45, 0.12, 0.32), black)
 	for side: float in [-1.0, 1.0]:
 		_side(side, paint, wood, steel)
@@ -93,8 +94,11 @@ func _side(side: float, paint: Material, wood: Material, metal: Material) -> voi
 		Art.box(self, Vector3(x + side * 0.055, height, 2.18), Vector3(0.026, 0.019, 4.20), metal)
 	for z: float in [0.11, 1.40, 2.21]:
 		Art.rod(self, Vector3(side * 0.848, 1.017, z), Vector3(side * 0.789, 1.66, z + 0.015), 0.034, 0.033, paint, 8)
-	_pane(self, Vector3(side * 0.842, 1.034, 0.13), Vector3(side * 0.842, 1.034, 3.20),
-		Vector3(side * 0.792, 1.63, 2.86), Vector3(side * 0.792, 1.63, 0.13), glass)
+	var sills := [0.13, 1.40, 2.21, 3.20]
+	var tops := [0.13, 1.415, 2.225, 2.86]
+	for i in range(sills.size() - 1):
+		_pane(self, Vector3(side * 0.842, 1.034, sills[i]), Vector3(side * 0.842, 1.034, sills[i + 1]),
+			Vector3(side * 0.792, 1.63, tops[i + 1]), Vector3(side * 0.792, 1.63, tops[i]), glass)
 	Art.rod(self, Vector3(side * 0.847, 1.029, 3.21), Vector3(side * 0.791, 1.661, 2.86), 0.036, 0.034, paint, 8)
 	Art.box(self, Vector3(side * 0.848, 1.033, 1.66), Vector3(0.040, 0.030, 3.10), metal)
 	for z: float in [1.41, 2.22, 3.19]:
@@ -114,10 +118,13 @@ func _wheel(side: float, z: float, tire: Material, rubber: Material) -> void:
 	ring.inner_radius = 0.279
 	ring.outer_radius = 0.370
 	Art.mesh(self, center + Vector3.RIGHT * side * 0.112, ring, rubber).rotation.z = PI * 0.5
-	for i in range(24):
-		var angle := TAU * float(i) / 24.0
-		var pad := Art.box(self, center + Vector3(0, sin(angle), cos(angle)) * 0.364, Vector3(0.224, 0.011, 0.032), rubber)
-		pad.rotation.x = -angle + PI * 0.5
+	for i in range(36):
+		for lane in range(3):
+			var angle := TAU * (float(i) + 0.23 * lane) / 36.0
+			var pad := Art.box(self, center + Vector3(0, sin(angle), cos(angle)) * 0.366
+				+ Vector3.RIGHT * (lane - 1) * 0.072, Vector3(0.064, 0.008, 0.037), rubber)
+			pad.rotation.x = -angle
+			pad.rotate_object_local(Vector3.UP, 0.31 * (lane - 1))
 	var outer := center + Vector3.RIGHT * side * 0.118
 	Art.rod(self, outer, outer + Vector3.RIGHT * side * 0.019, 0.250, 0.246, steel, 32)
 	Art.rod(self, outer, outer + Vector3.RIGHT * side * 0.029, 0.196, 0.196, trim, 32)
@@ -152,7 +159,10 @@ func _hatch(paint: Material, white: Material) -> void:
 	Art.box(trunk_hatch, Vector3(0, -0.629, 0), Vector3(1.63, 0.153, 0.083), paint)
 	Art.box(trunk_hatch, Vector3(0, -0.571, 0.045), Vector3(1.38, 0.045, 0.026), trim)
 	Art.box(trunk_hatch, Vector3(0, -0.661, -0.053), Vector3(0.19, 0.035, 0.025), steel)
-	Art.box(trunk_hatch, Vector3(0, -0.363, 0), Vector3(1.51, 0.452, 0.021), glass)
+	var rear_glass := glass.duplicate() as ShaderMaterial
+	rear_glass.set_shader_parameter(&"swept", true)
+	_pane(trunk_hatch, Vector3(-0.755, -0.589, 0), Vector3(0.755, -0.589, 0),
+		Vector3(0.755, -0.137, 0), Vector3(-0.755, -0.137, 0), rear_glass)
 	for side: float in [-1.0, 1.0]:
 		Art.box(trunk_hatch, Vector3(side * 0.769, -0.353, 0), Vector3(0.075, 0.632, 0.076), paint)
 		var start := Vector3(side * 0.772, 1.28, 0.22)
@@ -242,8 +252,11 @@ func _finish(tint: String, grain := 0.0) -> ShaderMaterial:
 	material.shader = Finish
 	material.set_shader_parameter(&"paint", Color(tint))
 	material.set_shader_parameter(&"grain", grain)
+	Art.surface_maps(material, "weathered")
 	if wood_texture != null:
 		material.set_shader_parameter(&"wood_albedo", wood_texture)
+		material.set_shader_parameter(&"wood_normal", Art.texture("res://assets/textures/wood_normal.jpg"))
+		material.set_shader_parameter(&"wood_roughness", Art.texture("res://assets/textures/wood_roughness.jpg"))
 	return material
 
 
@@ -258,9 +271,13 @@ func _lens(tint: String, energy: float) -> StandardMaterial3D:
 func _pane(parent: Node3D, a: Vector3, b: Vector3, c: Vector3, d: Vector3, material: Material) -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for point: Vector3 in [a, b, c, a, c, d]:
-		surface.add_vertex(point)
+	var corners := [a, b, c, d]
+	var uvs := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+	for i: int in [0, 1, 2, 0, 2, 3]:
+		surface.set_uv(uvs[i])
+		surface.add_vertex(corners[i])
 	surface.generate_normals()
+	surface.generate_tangents()
 	Art.mesh(parent, Vector3.ZERO, surface.commit(), material)
 
 
