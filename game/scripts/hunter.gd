@@ -1,0 +1,351 @@
+extends CharacterBody3D
+
+signal weapon_fired(slot: int)
+
+const SPEED := 4.1
+const SPRINT_SPEED := 6.15
+const FLASHLIGHT_ENERGY := 4.5
+const FLASHLIGHT_FOG_ENERGY := 2.1
+const FLASHLIGHT_BEAM_OPACITY := 0.105
+const EYE_HEIGHT := 1.65
+const WEAPON_OFFSET := Vector3(0, 1.35, 0)
+const Audio := preload("res://scripts/case_audio.gd")
+const EquipmentView := preload("res://scripts/equipment_view.gd")
+const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
+const PlanarReflection := preload("res://scripts/planar_reflection.gd")
+const HeroModel := preload("res://scripts/hero_model.gd")
+const CharacterAnimator := preload("res://scripts/character_animator.gd")
+const GrassBody := preload("res://addons/open_grass/open_grass_body_3d.gd")
+
+var is_local := false
+var avatar_asset := ""
+var downed := false
+var reviving := false
+var camera: Camera3D
+var lamp: SpotLight3D
+var lamp_beam: ShaderMaterial
+var avatar: Node3D
+var equipment_view: EquipmentView
+var head: Node3D
+var footstep: AudioStreamPlayer3D
+var attack_sound: AudioStreamPlayer3D
+var iron_sound: AudioStreamPlayer3D
+var local_attack_sound: AudioStreamPlayer
+var local_iron_sound: AudioStreamPlayer
+var steps: Array[AudioStreamOggVorbis] = []
+var shot: AudioStreamOggVorbis
+var iron: AudioStreamOggVorbis
+var last_step_position := Vector3.ZERO
+var stride := 0.0
+var step := 0
+var animator := CharacterAnimator.new()
+var _visual_at := Vector3.ZERO
+var _visual_yaw := 0.0
+var _visual_pitch := 0.0
+var _lamp_rest: Transform3D
+var _attack_flash: MeshInstance3D
+var _attack_light: OmniLight3D
+var _flash_time := 0.0
+var _flash_slot := 0
+
+
+func _ready() -> void:
+	collision_layer = 2
+	collision_mask = 1
+	var collider := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.34
+	capsule.height = 1.75
+	collider.shape = capsule
+	collider.position.y = 0.88
+	add_child(collider)
+	var grass_body := GrassBody.new()
+	grass_body.radius = 0.65
+	add_child(grass_body)
+
+	head = Node3D.new()
+	head.position.y = EYE_HEIGHT
+	add_child(head)
+	camera = Camera3D.new()
+	camera.current = is_local
+	head.add_child(camera)
+	lamp = SpotLight3D.new()
+	lamp.light_color = Color("#ffd6a2")
+	lamp.light_energy = FLASHLIGHT_ENERGY
+	lamp.light_cull_mask = 1 | PlanarReflection.PUDDLE_LAYER
+	lamp.light_volumetric_fog_energy = FLASHLIGHT_FOG_ENERGY
+	lamp.spot_range = 27
+	lamp.spot_angle = 23
+	lamp.shadow_enabled = true
+	lamp.light_size = 0.08
+	lamp.shadow_blur = 1.6
+	lamp.position = Vector3(-0.18, -0.16, 0)
+	lamp.hide()
+	head.add_child(lamp)
+	_lamp_rest = lamp.transform
+	lamp_beam = Atmosphere.add_beam(lamp, 10.0, FLASHLIGHT_BEAM_OPACITY)
+	if is_local:
+		_add_dust()
+		equipment_view = EquipmentView.new()
+		equipment_view.avatar_asset = avatar_asset
+		camera.add_child(equipment_view)
+
+	_build_avatar()
+	for i in range(1, 4):
+		var clip := Audio.clip("res://assets/audio/step_%d.ogg" % i)
+		if clip != null:
+			steps.append(clip)
+	shot = Audio.clip("res://assets/audio/shotgun.ogg")
+	iron = Audio.clip("res://assets/audio/iron.ogg")
+	footstep = Audio.spatial(self, null, -14.0, 11.0, Vector3(0, 0.15, 0))
+	if is_local:
+		local_attack_sound = _local_weapon(shot, -3.0)
+		local_iron_sound = _local_weapon(iron, -6.0)
+	else:
+		attack_sound = _spatial_weapon(shot, -7.0)
+		iron_sound = _spatial_weapon(iron, -14.0)
+		_build_attack_flash()
+	_visual_at = position
+	_visual_yaw = rotation.y
+	last_step_position = global_position
+
+
+func _build_avatar() -> void:
+	avatar = Node3D.new()
+	avatar.name = "Avatar"
+	avatar.position.y = 0.88
+	avatar.visible = not is_local
+	add_child(avatar)
+	var model := HeroModel.load_model(avatar_asset) if not avatar_asset.is_empty() else null
+	if model != null:
+		if HeroModel.fit(model, PI / 2.0, Vector3.AXIS_Y, 1.82, Vector3.DOWN * 0.88):
+			model.name = avatar_asset.get_file()
+			avatar.add_child(model)
+			animator.bind(model)
+			animator.update_hunter(1.0, 0.0, 0.0, false, false)
+			return
+		model.free()
+	var fallback := MeshInstance3D.new()
+	var body := CapsuleMesh.new()
+	body.radius = 0.34
+	body.height = 1.75
+	fallback.mesh = body
+	var coat := StandardMaterial3D.new()
+	coat.albedo_color = Color("#516573")
+	fallback.material_override = coat
+	avatar.add_child(fallback)
+
+
+func _local_weapon(stream: AudioStream, volume: float) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	player.stream = stream
+	player.volume_db = volume
+	player.bus = &"SFX"
+	player.max_polyphony = 3
+	add_child(player)
+	return player
+
+
+func _spatial_weapon(stream: AudioStream, volume: float) -> AudioStreamPlayer3D:
+	var player := Audio.spatial(self, stream, volume, 30.0, WEAPON_OFFSET)
+	player.max_polyphony = 3
+	return player
+
+
+func _physics_process(delta: float) -> void:
+	if not is_local:
+		return
+	var movement := Vector2.ZERO
+	if not downed and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		movement = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var direction := transform.basis * Vector3(movement.x, 0, movement.y)
+	var speed := SPRINT_SPEED if Input.is_action_pressed("sprint") else SPEED
+	velocity.x = direction.x * speed
+	velocity.z = direction.z * speed
+	if not is_on_floor():
+		velocity.y -= 17.0 * delta
+	move_and_slide()
+	equipment_view.feed_motion(Vector2(velocity.x, velocity.z).length() / SPEED if is_on_floor() else 0.0)
+	_update_steps()
+
+
+func _process(delta: float) -> void:
+	if is_local:
+		equipment_view.set_reviving(reviving and not downed)
+		animator.update_hunter(delta, Vector2(velocity.x, velocity.z).length() / SPEED, head.rotation.x, downed, reviving)
+		return
+	var weight := 1.0 - exp(-18.0 * delta)
+	var previous := _visual_at
+	if _visual_at.distance_to(position) > 2.5:
+		_visual_at = position
+		_visual_yaw = rotation.y
+		_visual_pitch = head.rotation.x
+		previous = position
+	else:
+		_visual_at = _visual_at.lerp(position, weight)
+		_visual_yaw = lerp_angle(_visual_yaw, rotation.y, weight)
+		_visual_pitch = lerpf(_visual_pitch, head.rotation.x, weight)
+	var pose := Transform3D(Basis(Vector3.UP, _visual_yaw), _visual_at)
+	var delta_pose := transform.affine_inverse() * pose
+	avatar.position = delta_pose * (Vector3.UP * _avatar_height())
+	avatar.rotation.y = angle_difference(rotation.y, _visual_yaw)
+	var visual_head := Transform3D(Basis(Vector3.RIGHT, _visual_pitch), head.position)
+	lamp.transform = head.transform.affine_inverse() * delta_pose * visual_head * _lamp_rest
+	var motion := _visual_at - previous
+	var speed := Vector2(motion.x, motion.z).length() / maxf(delta, 0.0001)
+	animator.update_hunter(delta, clampf(speed / SPEED, 0.0, SPRINT_SPEED / SPEED), _visual_pitch, downed, reviving)
+	_update_steps()
+	_update_attack_flash(delta)
+
+
+func _update_steps() -> void:
+	if steps.is_empty():
+		return
+	var feet := global_position if is_local else avatar.global_position
+	var offset := feet - last_step_position
+	last_step_position = feet
+	var gap := Vector2(offset.x, offset.z).length()
+	if downed or gap > 0.8 or (is_local and not is_on_floor()):
+		stride = 0.0
+		return
+	stride += gap
+	if stride >= 1.65:
+		stride -= 1.65
+		footstep.stream = steps[step]
+		step = (step + 1) % steps.size()
+		footstep.play()
+
+
+func play_attack(slot: int) -> void:
+	if equipment_view != null:
+		equipment_view.attack(slot)
+	if is_local:
+		var player := local_attack_sound if slot == 2 else local_iron_sound
+		if player.stream != null:
+			player.play()
+	else:
+		var player := attack_sound if slot == 2 else iron_sound
+		if player.stream != null:
+			player.play()
+		if slot in [2, 3]:
+			animator.attack(slot)
+			_flash_slot = slot
+			_flash_time = 0.08 if slot == 2 else 0.24
+			_update_attack_flash(0.0)
+	weapon_fired.emit(slot)
+
+
+func _build_attack_flash() -> void:
+	var glow := Gradient.new()
+	glow.set_color(0, Color.WHITE)
+	glow.set_color(1, Color(1, 1, 1, 0))
+	var texture := GradientTexture2D.new()
+	texture.gradient = glow
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1, 0.5)
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = texture
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	_attack_flash = MeshInstance3D.new()
+	_attack_flash.mesh = quad
+	_attack_flash.material_override = material
+	_attack_flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	avatar.add_child(_attack_flash)
+	_attack_flash.hide()
+	_attack_light = OmniLight3D.new()
+	_attack_light.light_color = Color("#ffd09b")
+	_attack_light.omni_range = 3.2
+	_attack_flash.add_child(_attack_light)
+
+
+func _update_attack_flash(delta: float) -> void:
+	_flash_time = maxf(0.0, _flash_time - delta)
+	_attack_flash.visible = _flash_time > 0.0
+	if not _attack_flash.visible:
+		return
+	var shotgun := _flash_slot == 2
+	var progress := 1.0 - _flash_time / (0.08 if shotgun else 0.24)
+	var material := _attack_flash.material_override as StandardMaterial3D
+	var tint := Color("#ffe1ad") if shotgun else Color("#c9e4f4")
+	tint.a = 1.0 - progress if shotgun else 0.6 * sin(progress * PI)
+	material.albedo_color = tint
+	_attack_flash.position = Vector3(0.21, 0.51, -0.89) if shotgun else Vector3(lerpf(0.62, -0.42, progress), 0.33, -0.65 - 0.24 * sin(progress * PI))
+	_attack_flash.scale = Vector3(0.36, 0.36, 1.0) if shotgun else Vector3(0.28, 0.085, 1.0)
+	_attack_light.light_energy = 2.0 * tint.a if shotgun else 0.0
+
+
+func _add_dust() -> void:
+	var material := StandardMaterial3D.new()
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 1.0
+	var falloff := Gradient.new()
+	falloff.set_color(0, Color.WHITE)
+	falloff.set_color(1, Color(1, 1, 1, 0))
+	var speck := GradientTexture2D.new()
+	speck.gradient = falloff
+	speck.width = 16
+	speck.height = 16
+	speck.fill = GradientTexture2D.FILL_RADIAL
+	speck.fill_from = Vector2(0.5, 0.5)
+	speck.fill_to = Vector2(1.0, 0.5)
+	material.albedo_texture = speck
+	var mote := QuadMesh.new()
+	mote.size = Vector2(0.014, 0.014)
+	mote.material = material
+
+	var dust := CPUParticles3D.new()
+	dust.position.z = -3.1
+	dust.local_coords = true
+	dust.amount = 50
+	dust.lifetime = 3.5
+	dust.preprocess = 3.5
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	dust.emission_box_extents = Vector3(0.68, 0.55, 1.65)
+	dust.direction = Vector3(0.65, 0.48, -0.1)
+	dust.spread = 45.0
+	dust.gravity = Vector3(0, 0.012, 0)
+	dust.initial_velocity_min = 0.035
+	dust.initial_velocity_max = 0.16
+	dust.scale_amount_min = 0.35
+	dust.scale_amount_max = 1.15
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.25, 0.71, 1.0])
+	fade.colors = PackedColorArray([
+		Color(0.84, 0.76, 0.63, 0.0), Color(0.84, 0.76, 0.63, 0.22),
+		Color(0.84, 0.76, 0.63, 0.18), Color(0.84, 0.76, 0.63, 0.0),
+	])
+	dust.color_ramp = fade
+	dust.mesh = mote
+	Atmosphere._add_drifting_particles(lamp, dust, 0.05)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_local or downed or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
+	if event is InputEventMouseMotion:
+		equipment_view.feed_motion(equipment_view.pace, event.screen_relative)
+		rotate_y(-event.relative.x * 0.0025)
+		head.rotation.x = clampf(head.rotation.x - event.relative.y * 0.0025, -1.42, 1.42)
+
+
+func set_downed(value: bool) -> void:
+	downed = value
+	if downed:
+		reviving = false
+	if equipment_view != null:
+		equipment_view.visible = not value
+	head.position.y = 0.48 if value else EYE_HEIGHT
+	avatar.position.y = _avatar_height()
+	avatar.rotation.z = PI / 2.0 if value and not animator.is_bound() else 0.0
+
+
+func _avatar_height() -> float:
+	return 0.36 if downed and not animator.is_bound() else 0.88

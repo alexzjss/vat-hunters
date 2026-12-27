@@ -1,0 +1,114 @@
+# Créditos de assets
+
+Os assets de terceiros indicados como CC0 nesta página foram publicados sob [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). O cenário combina esses assets com geometria, materiais e iluminação montados no Godot. Os modelos gerados pelo Tripo Studio têm a atribuição e os termos indicados abaixo.
+
+## Modelos gerados pelo Tripo Studio
+
+Gerados e exportados para o VAT Hunters pelo [Tripo Studio](https://studio.tripo3d.ai/), sob os [termos do Tripo](https://www.tripo3d.ai/terms) aplicáveis à conta que os gerou. Não são atribuídos como CC0. A geometria foi descomprimida e desquantizada para importação no Godot 4.5.1; os materiais PBR e os rigs dos personagens foram preservados. O pingente do Maverick foi montado no Godot.
+
+| Arquivo em `models/` | ID do modelo no Tripo | ID do modelo com rig |
+| --- | --- | --- |
+| `characters/hunter_1.glb` | `01a2b923-e862-73a9-96a3-2592b974dab6` | `01a2b924-70b3-7397-bfc0-5ac4ca07f198` |
+| `characters/hunter_2.glb` | `01a2b926-4011-759f-a3dd-09b78accaa88` | `01a2b926-90db-7dae-a266-07c91c2a5d30` |
+| `characters/vengeful_ghost.glb` | `01a2b929-0455-7dfd-b285-f61835f6b216` | `01a2b929-5b9d-7e38-8359-4e35991c7bca` |
+| `vehicles/maverick_v8_gt.glb` | `01a2b92b-81c6-7a77-8dad-5fe89eb597af` | — |
+| `equipment/winchester_1200.glb` | `01a2b935-bbe5-797a-8b70-57de4170ad1e` | — |
+
+## Texturas PBR
+
+Mapas 1K `Diffuse` (albedo), `nor_gl` (normal OpenGL) e `Rough` (rugosidade), baixados da [API do Poly Haven](https://polyhaven.com/our-api) ([licença](https://polyhaven.com/license)):
+
+| Arquivos | Asset original | Autoria |
+| --- | --- | --- |
+| `textures/wood_*.jpg` | [Wood Planks Grey](https://polyhaven.com/a/wood_planks_grey) | Rob Tuytel |
+| `textures/ground_*.jpg` | [Forest Ground 04](https://polyhaven.com/a/forest_ground_04) | Rob Tuytel, Rico Cilliers |
+| `textures/stone_*.jpg` | [Rock Wall 13](https://polyhaven.com/a/rock_wall_13) | Amal Kumar |
+| `textures/metal_*.jpg` | [Rusty Metal 04](https://polyhaven.com/a/rusty_metal_04) | Amal Kumar |
+| `textures/roof_*.jpg` | [Roof Tiles 14](https://polyhaven.com/a/roof_tiles_14) | Rob Tuytel |
+| `textures/bark_*.jpg` | [Bark Brown 02](https://polyhaven.com/a/bark_brown_02) | Rob Tuytel |
+| `textures/brick_*.jpg` | [Brick Wall 04](https://polyhaven.com/a/brick_wall_04) | Dario Barresi, Dimitrios Savva, Rico Cilliers |
+| `textures/granite_*.jpg` | [Dark Rock](https://polyhaven.com/a/dark_rock) | Amal Kumar |
+| `textures/gravel_{albedo,normal}.jpg` | [Gravelly Sand](https://polyhaven.com/a/gravelly_sand) | Dario Barresi |
+| `textures/mud_road_*.jpg` | [Brown Mud Rocks 01](https://polyhaven.com/a/brown_mud_rocks_01) | Rob Tuytel |
+| `textures/forest_floor_*.jpg` | [Forest Ground 05](https://polyhaven.com/a/forest_ground_05) | Charlotte Baglioni |
+| `textures/plaster_*.jpg` | [Decrepit Wallpaper](https://polyhaven.com/a/decrepit_wallpaper) | Rob Tuytel |
+| `textures/wood_floor_*.jpg` | [Dark Wooden Planks](https://polyhaven.com/a/dark_wooden_planks) | Amal Kumar |
+
+### Equipamentos e mãos em primeira pessoa
+
+Os mapas externos de 1024 × 1024 são [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/), conforme as páginas de licença do [Poly Haven](https://polyhaven.com/license) e do [ambientCG](https://docs.ambientcg.com/license/). Os arquivos em `textures/equipment/` usam normais OpenGL.
+
+| Arquivos | Asset original e autoria | Download |
+| --- | --- | --- |
+| `equipment/fabric_*.jpg` | [Denim Fabric 06](https://polyhaven.com/a/denim_fabric_06) — Greg Zaal, Rico Cilliers | [Albedo](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric_06/denim_fabric_06_diff_1k.jpg), [normal OpenGL](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric_06/denim_fabric_06_nor_gl_1k.jpg), [rugosidade](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric_06/denim_fabric_06_rough_1k.jpg) |
+| `equipment/leather_*.jpg` | [Brown Leather](https://polyhaven.com/a/brown_leather) — Rob Tuytel | [Albedo](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_albedo_1k.jpg), [normal OpenGL](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_nor_gl_1k.jpg), [rugosidade](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_rough_1k.jpg) |
+| `equipment/walnut_*.jpg` | [Smoked Walnut Veneer](https://polyhaven.com/a/smoked_walnut_veneer) — Jenelle van Heerden | [Albedo](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/smoked_walnut_veneer/smoked_walnut_veneer_diff_1k.jpg), [normal OpenGL](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/smoked_walnut_veneer/smoked_walnut_veneer_nor_gl_1k.jpg), [rugosidade](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/smoked_walnut_veneer/smoked_walnut_veneer_rough_1k.jpg) |
+| `equipment/gunmetal_*.jpg` | [Metal 063](https://ambientcg.com/a/Metal063) — ambientCG | [Pacote 1K JPG](https://ambientcg.com/get?file=Metal063_1K-JPG.zip): `Color`, `NormalGL`, `Roughness` |
+| `equipment/brass_*.jpg` | [Metal 048 B](https://ambientcg.com/a/Metal048B) — ambientCG | [Pacote 1K JPG](https://ambientcg.com/get?file=Metal048B_1K-JPG.zip): `Color`, `NormalGL`, `Roughness` |
+| `equipment/painted_metal_*.jpg` | [Painted Metal 004](https://ambientcg.com/a/PaintedMetal004) — ambientCG | [Pacote 1K JPG](https://ambientcg.com/get?file=PaintedMetal004_1K-JPG.zip): `Color`, `NormalGL`, `Roughness` |
+
+`equipment/skin_albedo.png`, `equipment/skin_normal.png` e `equipment/skin_roughness.png`: mapas originais de 1024 × 1024, gerados proceduralmente em Python com Pillow e NumPy, sem fontes externas.
+
+`models/equipment/fp_arm_right.glb` e `fp_arm_left.glb`: malha anatômica “Hand - Realistic”, de Dan Ulrich, do [Blender Studio Human Base Meshes v1.4.1](https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip), sob [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Adaptada para a escala, o esqueleto, as luvas, as mangas e os materiais do jogo.
+
+## Céu panorâmico
+
+`textures/sky_overcast.hdr`: [Overcast Soil (Pure Sky)](https://polyhaven.com/a/overcast_soil_puresky), versão HDR equiretangular em 2K, de Sergej Majboroda (original) e Jarod Guest (edição do céu), via Poly Haven.
+
+## Modelos 3D
+
+GlTF com mapas 1K do [Poly Haven](https://polyhaven.com/license), reempacotados em GLB para manter malhas e texturas juntas.
+
+| Arquivo em `models/` | Asset original | Autoria |
+| --- | --- | --- |
+| `pine_sapling_small.glb` | [Pine Sapling Small](https://polyhaven.com/a/pine_sapling_small) | Rob Tuytel, Rico Cilliers |
+| `fern_02.glb` | [Fern 02](https://polyhaven.com/a/fern_02) | Rob Tuytel, Rico Cilliers |
+| `dry_branches_medium_01.glb` | [Dry Branches Medium 01](https://polyhaven.com/a/dry_branches_medium_01) | Rico Cilliers |
+| `rock_09.glb` | [Rock 09](https://polyhaven.com/a/rock_09) | Jenelle van Heerden |
+| `wooden_crate_02.glb` | [Wooden Crate 02](https://polyhaven.com/a/wooden_crate_02) | James Ray Cock, Jurita Burger |
+| `painted_wooden_chair_01.glb` | [Painted Wooden Chair 01](https://polyhaven.com/a/painted_wooden_chair_01) | Kuutti Siitonen |
+| `wooden_table_02.glb` | [Wooden Table 02](https://polyhaven.com/a/wooden_table_02) | Serhii Khromov |
+| `wine_barrel_01.glb` | [Wine Barrel 01](https://polyhaven.com/a/wine_barrel_01) | James Ray Cock |
+| `wooden_lantern_01.glb` | [Wooden Lantern 01](https://polyhaven.com/a/wooden_lantern_01) | James Ray Cock |
+| `rock_moss_set_01.glb` | [Rock Moss Set 01](https://polyhaven.com/a/rock_moss_set_01) | Kless Gyzen |
+| `tree_stump_01.glb` | [Tree Stump 01](https://polyhaven.com/a/tree_stump_01) | Rob Tuytel |
+| `shrub_04.glb` | [Shrub 04](https://polyhaven.com/a/shrub_04) | Rico Cilliers |
+| `wooden_bookshelf_worn.glb` | [Wooden Bookshelf Worn](https://polyhaven.com/a/wooden_bookshelf_worn) | Ulan Cabanilla |
+| `rockingchair_01.glb` | [Rockingchair 01](https://polyhaven.com/a/Rockingchair_01) | Jorge Camacho |
+| `fancy_picture_frame_01.glb` | [Fancy Picture Frame 01](https://polyhaven.com/a/fancy_picture_frame_01) | Rob Tuytel, Rico Cilliers |
+| `jug_01.glb` | [Jug 01](https://polyhaven.com/a/jug_01) | Kuutti Siitonen |
+| `wooden_bucket_01.glb` | [Wooden Bucket 01](https://polyhaven.com/a/wooden_bucket_01) | James Ray Cock |
+| `grass_medium_01.glb` | [Grass Medium 01](https://polyhaven.com/a/grass_medium_01) | Rob Tuytel, Rico Cilliers |
+| `grass_bermuda_01.glb` | [Grass Bermuda 01](https://polyhaven.com/a/grass_bermuda_01) | Rico Cilliers |
+| `weed_plant_02.glb` | [Weed Plant 02](https://polyhaven.com/a/weed_plant_02) | Rob Tuytel, Rico Cilliers |
+| `fir_sapling.glb` | [Fir Sapling](https://polyhaven.com/a/fir_sapling) | Rob Tuytel, Rico Cilliers |
+| `moss_01.glb` | [Moss 01](https://polyhaven.com/a/moss_01) | Rob Tuytel |
+| `rock_moss_set_02.glb` | [Rock Moss Set 02](https://polyhaven.com/a/rock_moss_set_02) | Kless Gyzen |
+| `dead_tree_trunk_02.glb` | [Dead Tree Trunk 02](https://polyhaven.com/a/dead_tree_trunk_02) | Jenelle van Heerden, Rico Cilliers |
+
+Variantes selecionadas e centralizadas; malhas do abeto, da erva, da rocha e do tronco simplificadas para tempo real. Mapas PBR 1K originais, com as máscaras de opacidade incorporadas à cor base.
+
+## Efeitos sonoros
+
+Os arquivos Ogg Vorbis de [Estrada Sem Sinal](audio/MANIFEST.json) são distribuídos sob CC0 1.0. O manifesto lista autoria, fonte, data e SHA-256 de cada arquivo. A trilha e os efeitos originais foram sintetizados para o VAT Hunters; os efeitos abaixo do OpenGameArt foram preservados ou remasterizados.
+
+| Arquivo | Asset e arquivo original | Autoria |
+| --- | --- | --- |
+| `audio/music_exploration.ogg`, `music_chase.ogg`, `music_banish.ogg`, `radio_am.ogg` | Trilha de guitarra e gravação de rádio AM originais; percussão na perseguição e no banimento | VAT Hunters |
+| `audio/power_hum.ogg`, `owl.ogg`, `car_tick.ogg` | Zumbido da rede elétrica, coruja e estalos do sedã sintetizados | VAT Hunters |
+| `audio/shotgun.ogg`, `iron.ogg`, `emf.ogg`, `emf_whistle.ogg` | Efeitos originais de espingarda de sal, barra de ferro e leitor EMF | VAT Hunters |
+| `audio/wind.ogg` | [wind whoosh loop](https://opengameart.org/content/wind-whoosh-loop), `wind woosh loop.ogg`, remasterizado em estéreo | SketchMan3 |
+| `audio/creak.ogg` | [Various Sound Effects](https://opengameart.org/content/various-sound-effects), `floor_creak2.wav`, remasterizado | laleksic |
+| `audio/step_1.ogg` a `step_3.ogg` | [Footsteps](https://opengameart.org/content/footsteps-0), `01-footstep.ogg` a `03-footstep.ogg`, normalizados | GboxMikeFozzy |
+| `audio/ghost.ogg` | [Ghost Breath](https://opengameart.org/content/ghost-breath), `ghostbreath.flac`, remasterizado | qubodup |
+| `audio/fire.ogg` | [Fire Crackling](https://opengameart.org/content/fire-crackling), `fire-1_0.ogg` | AntumDeluge |
+| `audio/rain.ogg` | [Amb. Rain Loop 1](https://opengameart.org/content/amb-rain-loop-1), `amb_rain_loop_1.ogg` | Kresiek The Furry |
+
+O áudio de chuva está incluído, mas não é carregado nem reproduzido no caso piloto, que usa neblina sem chuva.
+O drone grave é sintetizado pelo jogo; não é um asset de terceiros.
+
+## Add-ons
+
+[OpenGrass](https://github.com/javimosch/opengrass/tree/b68e4cc9bc8465e8f5e96a14c892b2fa7aeeb094), de javimosch, sob MIT (licença incluída em `game/addons/open_grass/LICENSE`). A versão local usa referências explícitas aos scripts para clones sem cache e oculta grama fora dos limites da máscara fornecida pela fazenda.
+
+[godot-4-FPS-arms](https://github.com/gdquest-demos/godot-4-FPS-arms/tree/c76bc362b488e71c375837226eebdb15f5e4e5b2), de GDQuest: inércia angular amortecida de `arms_view.gd` adaptada sob MIT (aviso em `game/assets/GDQUEST-FPS-ARMS-LICENSE.txt`). Nenhum arquivo artístico CC BY-NC-SA da demonstração foi importado. Os equipamentos reutilizam as texturas CC0 de madeira e metal já creditadas acima.
