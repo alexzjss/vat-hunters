@@ -13,6 +13,7 @@ A fazenda combina modelos do Godot com modelos e materiais PBR CC0, neblina pesa
 | Controle | Ação |
 | --- | --- |
 | WASD + mouse | Mover/olhar |
+| Segurar Shift | Correr |
 | F | Lanterna |
 | 1 | Leitor: EMF 1–5 (pistas) e temperatura (ameaça), independentes |
 | 2 / 3 + clique esquerdo | Dispersar temporariamente com a espingarda de sal / barra de ferro |

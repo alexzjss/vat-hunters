@@ -3,6 +3,7 @@ extends CharacterBody3D
 signal weapon_fired(slot: int)
 
 const SPEED := 4.1
+const SPRINT_SPEED := 6.15
 const FLASHLIGHT_ENERGY := 4.5
 const FLASHLIGHT_FOG_ENERGY := 2.1
 const FLASHLIGHT_BEAM_OPACITY := 0.105
@@ -13,11 +14,13 @@ const EquipmentView := preload("res://scripts/equipment_view.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 const PlanarReflection := preload("res://scripts/planar_reflection.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
+const CharacterAnimator := preload("res://scripts/character_animator.gd")
 const GrassBody := preload("res://addons/open_grass/open_grass_body_3d.gd")
 
 var is_local := false
 var avatar_asset := ""
 var downed := false
+var reviving := false
 var camera: Camera3D
 var lamp: SpotLight3D
 var lamp_beam: ShaderMaterial
@@ -35,6 +38,15 @@ var iron: AudioStreamOggVorbis
 var last_step_position := Vector3.ZERO
 var stride := 0.0
 var step := 0
+var animator := CharacterAnimator.new()
+var _visual_at := Vector3.ZERO
+var _visual_yaw := 0.0
+var _visual_pitch := 0.0
+var _lamp_rest: Transform3D
+var _attack_flash: MeshInstance3D
+var _attack_light: OmniLight3D
+var _flash_time := 0.0
+var _flash_slot := 0
 
 
 func _ready() -> void:
@@ -69,10 +81,12 @@ func _ready() -> void:
 	lamp.shadow_blur = 1.6
 	lamp.position = Vector3(0.18, -0.16, 0)
 	head.add_child(lamp)
+	_lamp_rest = lamp.transform
 	lamp_beam = Atmosphere.add_beam(lamp, 10.0, FLASHLIGHT_BEAM_OPACITY)
 	if is_local:
 		_add_dust()
 		equipment_view = EquipmentView.new()
+		equipment_view.avatar_asset = avatar_asset
 		camera.add_child(equipment_view)
 
 	_build_avatar()
@@ -89,6 +103,9 @@ func _ready() -> void:
 	else:
 		attack_sound = _spatial_weapon(shot, -7.0)
 		iron_sound = _spatial_weapon(iron, -14.0)
+		_build_attack_flash()
+	_visual_at = position
+	_visual_yaw = rotation.y
 	last_step_position = global_position
 
 
@@ -103,6 +120,8 @@ func _build_avatar() -> void:
 		if HeroModel.fit(model, PI / 2.0, Vector3.AXIS_Y, 1.82, Vector3.DOWN * 0.88):
 			model.name = avatar_asset.get_file()
 			avatar.add_child(model)
+			animator.bind(model)
+			animator.update_hunter(1.0, 0.0, 0.0, false, false)
 			return
 		model.free()
 	var fallback := MeshInstance3D.new()
@@ -134,14 +153,14 @@ func _spatial_weapon(stream: AudioStream, volume: float) -> AudioStreamPlayer3D:
 
 func _physics_process(delta: float) -> void:
 	if not is_local:
-		_update_steps()
 		return
 	var movement := Vector2.ZERO
 	if not downed and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		movement = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := transform.basis * Vector3(movement.x, 0, movement.y)
-	velocity.x = direction.x * SPEED
-	velocity.z = direction.z * SPEED
+	var speed := SPRINT_SPEED if Input.is_action_pressed("sprint") else SPEED
+	velocity.x = direction.x * speed
+	velocity.z = direction.z * speed
 	if not is_on_floor():
 		velocity.y -= 17.0 * delta
 	move_and_slide()
@@ -149,11 +168,41 @@ func _physics_process(delta: float) -> void:
 	_update_steps()
 
 
+func _process(delta: float) -> void:
+	if is_local:
+		equipment_view.set_reviving(reviving and not downed)
+		animator.update_hunter(delta, Vector2(velocity.x, velocity.z).length() / SPEED, head.rotation.x, downed, reviving)
+		return
+	var weight := 1.0 - exp(-18.0 * delta)
+	var previous := _visual_at
+	if _visual_at.distance_to(position) > 2.5:
+		_visual_at = position
+		_visual_yaw = rotation.y
+		_visual_pitch = head.rotation.x
+		previous = position
+	else:
+		_visual_at = _visual_at.lerp(position, weight)
+		_visual_yaw = lerp_angle(_visual_yaw, rotation.y, weight)
+		_visual_pitch = lerpf(_visual_pitch, head.rotation.x, weight)
+	var pose := Transform3D(Basis(Vector3.UP, _visual_yaw), _visual_at)
+	var delta_pose := transform.affine_inverse() * pose
+	avatar.position = delta_pose * (Vector3.UP * _avatar_height())
+	avatar.rotation.y = angle_difference(rotation.y, _visual_yaw)
+	var visual_head := Transform3D(Basis(Vector3.RIGHT, _visual_pitch), head.position)
+	lamp.transform = head.transform.affine_inverse() * delta_pose * visual_head * _lamp_rest
+	var motion := _visual_at - previous
+	var speed := Vector2(motion.x, motion.z).length() / maxf(delta, 0.0001)
+	animator.update_hunter(delta, clampf(speed / SPEED, 0.0, SPRINT_SPEED / SPEED), _visual_pitch, downed, reviving)
+	_update_steps()
+	_update_attack_flash(delta)
+
+
 func _update_steps() -> void:
 	if steps.is_empty():
 		return
-	var offset := global_position - last_step_position
-	last_step_position = global_position
+	var feet := global_position if is_local else avatar.global_position
+	var offset := feet - last_step_position
+	last_step_position = feet
 	var gap := Vector2(offset.x, offset.z).length()
 	if downed or gap > 0.8 or (is_local and not is_on_floor()):
 		stride = 0.0
@@ -177,7 +226,57 @@ func play_attack(slot: int) -> void:
 		var player := attack_sound if slot == 2 else iron_sound
 		if player.stream != null:
 			player.play()
+		if slot in [2, 3]:
+			animator.attack(slot)
+			_flash_slot = slot
+			_flash_time = 0.08 if slot == 2 else 0.24
+			_update_attack_flash(0.0)
 	weapon_fired.emit(slot)
+
+
+func _build_attack_flash() -> void:
+	var glow := Gradient.new()
+	glow.set_color(0, Color.WHITE)
+	glow.set_color(1, Color(1, 1, 1, 0))
+	var texture := GradientTexture2D.new()
+	texture.gradient = glow
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1, 0.5)
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = texture
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	_attack_flash = MeshInstance3D.new()
+	_attack_flash.mesh = quad
+	_attack_flash.material_override = material
+	_attack_flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	avatar.add_child(_attack_flash)
+	_attack_flash.hide()
+	_attack_light = OmniLight3D.new()
+	_attack_light.light_color = Color("#ffd09b")
+	_attack_light.omni_range = 3.2
+	_attack_flash.add_child(_attack_light)
+
+
+func _update_attack_flash(delta: float) -> void:
+	_flash_time = maxf(0.0, _flash_time - delta)
+	_attack_flash.visible = _flash_time > 0.0
+	if not _attack_flash.visible:
+		return
+	var shotgun := _flash_slot == 2
+	var progress := 1.0 - _flash_time / (0.08 if shotgun else 0.24)
+	var material := _attack_flash.material_override as StandardMaterial3D
+	var tint := Color("#ffe1ad") if shotgun else Color("#c9e4f4")
+	tint.a = 1.0 - progress if shotgun else 0.6 * sin(progress * PI)
+	material.albedo_color = tint
+	_attack_flash.position = Vector3(0.21, 0.51, -0.89) if shotgun else Vector3(lerpf(0.62, -0.42, progress), 0.33, -0.65 - 0.24 * sin(progress * PI))
+	_attack_flash.scale = Vector3(0.36, 0.36, 1.0) if shotgun else Vector3(0.28, 0.085, 1.0)
+	_attack_light.light_energy = 2.0 * tint.a if shotgun else 0.0
 
 
 func _add_dust() -> void:
@@ -238,8 +337,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func set_downed(value: bool) -> void:
 	downed = value
+	if downed:
+		reviving = false
 	if equipment_view != null:
 		equipment_view.visible = not value
 	head.position.y = 0.48 if value else EYE_HEIGHT
-	avatar.position.y = 0.36 if value else 0.88
-	avatar.rotation.z = PI / 2.0 if value else 0.0
+	avatar.position.y = _avatar_height()
+	avatar.rotation.z = PI / 2.0 if value and not animator.is_bound() else 0.0
+
+
+func _avatar_height() -> float:
+	return 0.36 if downed and not animator.is_bound() else 0.88
