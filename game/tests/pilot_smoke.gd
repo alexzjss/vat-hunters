@@ -67,6 +67,8 @@ func _run() -> void:
 		return
 	if not _verify_art_pass(pilot):
 		return
+	if not _verify_audio_mix(pilot):
+		return
 	if hosting:
 		await _host_scenario(pilot)
 	elif route == "win":
@@ -76,6 +78,10 @@ func _run() -> void:
 	var expected := 1 if route == "win" else -1
 	if pilot.outcome != expected or not pilot.finish.visible or (expected == 1 and (pilot.grave_stage != 3 or not pilot._grave_found())):
 		_fail("O resultado do caso ou o diário não foi sincronizado.")
+		return
+	pilot._update_music(0.6)
+	if pilot.music_banish.playing != (expected == 1) or pilot.music_exploration.volume_db > -80.0 or pilot.music_chase.volume_db > -80.0:
+		_fail("A trilha não encerrou com o resultado correto.")
 		return
 	verified_outcome = true
 	print("PILOT PASS: ", "host" if hosting else "guest", " / ", route, " / ", "WebRTC" if online else "ENet")
@@ -359,6 +365,65 @@ func _verify_art_pass(pilot: Pilot) -> bool:
 		_fail("A oscilação não acompanha a manifestação ou alterou o comando da lanterna.")
 		return false
 	print("ART PASS: GLB interiors, wet overlays, spatial creaks and ghost-driven lighting")
+	return true
+
+
+func _verify_audio_mix(pilot: Pilot) -> bool:
+	for i in range(Pilot.Audio.BUSES.size()):
+		if AudioServer.get_bus_index(Pilot.Audio.BUSES[i]) != i:
+			_fail("Os buses de áudio do caso não foram carregados.")
+			return false
+	var controls := pilot.finish.get_child(2) as GridContainer
+	if not pilot.finish.get_child(1) is Button or controls == null or controls.get_child_count() != 14:
+		_fail("Os controles de volume não preservam o botão do lobby.")
+		return false
+	var music_slider := controls.get_child(3) as HSlider
+	var radio := pilot.farm.radio_sound
+	var ghost_sound := pilot.ghost_sound
+	var hunter := pilot.local_hunter
+	if radio.bus != &"Ambience" or not radio.playing or radio.position != Pilot.Farm.grounded(Vector3(-3.0, 1.15, 15.6)) or ghost_sound.bus != &"Ghost" or ghost_sound.max_db != 0.0:
+		_fail("O rádio ou o fantasma não usa a origem e o bus esperados.")
+		return false
+	var partner_id := pilot.peer_ids[1] if hunter == pilot.hunters[1] else 1
+	var partner: Pilot.Hunter = pilot.hunters[partner_id]
+	if hunter.local_attack_sound.bus != &"SFX" or hunter.attack_sound != null or partner.local_attack_sound != null or partner.attack_sound.max_db != 0.0:
+		_fail("O áudio de armas local e espacial não está separado.")
+		return false
+	music_slider.value = 0.5
+	hunter.play_attack(2)
+	if not is_equal_approx(Pilot.Audio.get_bus_linear(&"Music"), 0.5 * db_to_linear(-10.0)):
+		_fail("O disparo não reduz o volume da trilha.")
+		return false
+	pilot._update_music(1.0)
+	partner.play_attack(3)
+	if not is_equal_approx(Pilot.Audio.get_bus_linear(&"Music"), 0.5 * db_to_linear(-5.0)):
+		_fail("O golpe de ferro não reduz o volume da trilha.")
+		return false
+	music_slider.value = 0.0
+	pilot._update_music(1.0)
+	if Pilot.Audio.get_bus_linear(&"Music") != 0.0 or Pilot.Audio.get_bus_linear(&"Missing") != 0.0:
+		_fail("Um bus silenciado ou ausente não deve produzir volume.")
+		return false
+	music_slider.value = 1.0
+	var original_at := pilot.ghost.position
+	pilot.ghost.position = hunter.position + Vector3(0, 1.2, -3.0)
+	pilot._update_music(0.8)
+	pilot.ghost.position = original_at
+	if pilot.music_chase.stream == null or not is_equal_approx(pilot.music_chase.volume_db, -10.0):
+		_fail("A trilha de perseguição não acompanhou a aproximação do fantasma.")
+		return false
+	pilot._update_music(0.8)
+	pilot.emf_level = 3
+	pilot._update_emf_whistle(0.25)
+	if not pilot.emf_whistle.playing or not is_equal_approx(pilot.emf_whistle.pitch_scale, 1.23):
+		_fail("O assobio do EMF não acompanhou o nível do sinal.")
+		return false
+	pilot.emf_level = 1
+	pilot._update_emf_whistle(0.25)
+	if pilot.emf_whistle.playing:
+		_fail("O assobio do EMF não parou sem sinal.")
+		return false
+	print("AUDIO PASS: buses, volume and mute, radio, local and remote weapons, chase, EMF")
 	return true
 
 

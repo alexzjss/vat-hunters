@@ -16,6 +16,9 @@ const CLUES := [
 ]
 const REVIVE_SECONDS := 2.5
 const REVIVE_DISTANCE := 2.3
+const SILENT_DB := -80.0
+const EARLY_STALKING_RANGE := 7.0
+const LATE_STALKING_RANGE := 18.0
 
 var peer_ids: PackedInt32Array
 var hunters: Dictionary = {}
@@ -39,7 +42,18 @@ var holding_revive := false
 var notice := ""
 var notice_time := 0.0
 var emf_sound: AudioStreamPlayer
+var emf_whistle: AudioStreamPlayer
 var ghost_sound: AudioStreamPlayer3D
+var music_exploration: AudioStreamPlayer
+var music_chase: AudioStreamPlayer
+var music_banish: AudioStreamPlayer
+var emf_level := 1
+var _music_level := 1.0
+var _duck_db := 0.0
+var _duck_recovery := 0.0
+var _chase_mix := 0.0
+var _score_mix := 1.0
+var _played_banish := false
 var emf_cooldown := 0.0
 var whisper_cooldown := 0.0
 var atmosphere_post: AtmospherePost
@@ -54,6 +68,8 @@ var finish_message: Label
 
 
 func _ready() -> void:
+	Audio.ensure_buses()
+	_music_level = Audio.get_bus_linear(&"Music")
 	farm = Farm.new()
 	add_child(farm)
 	ghost_spawn = Farm.grounded(ghost_spawn)
@@ -70,10 +86,16 @@ func _ready() -> void:
 	ghost.mesh = body
 	ghost.position = ghost_spawn
 	add_child(ghost)
-	ghost_sound = Audio.spatial(ghost, Audio.clip("res://assets/audio/ghost.ogg"), -12.0, 16.0)
-	emf_sound = AudioStreamPlayer.new()
-	emf_sound.stream = Audio.clip("res://assets/audio/emf.ogg")
-	add_child(emf_sound)
+	ghost_sound = Audio.spatial(ghost, Audio.clip("res://assets/audio/ghost.ogg"), -4.0, 22.0,
+		Vector3.ZERO, &"Ghost", 0.0, 5.5)
+	emf_sound = _audio_player("emf", &"SFX", SILENT_DB)
+	emf_whistle = _audio_player("emf_whistle", &"SFX", SILENT_DB, true)
+	music_exploration = _audio_player("music_exploration", &"Music", -16.0, true)
+	music_chase = _audio_player("music_chase", &"Music", SILENT_DB, true)
+	music_banish = _audio_player("music_banish", &"Music", -6.0)
+	for track: AudioStreamPlayer in [music_exploration, music_chase]:
+		if track.stream != null:
+			track.play()
 	for i in range(peer_ids.size()):
 		var id := peer_ids[i]
 		var hunter := Hunter.new()
@@ -85,6 +107,7 @@ func _ready() -> void:
 		supplies[id] = [6, 1, 1]
 		cooldown[id] = 0.0
 		add_child(hunter)
+		hunter.weapon_fired.connect(_duck_music)
 		if hunter.is_local:
 			local_hunter = hunter
 	_build_hud()
@@ -92,6 +115,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_update_music(delta)
+	_update_emf_whistle(delta)
 	var manifested := outcome == 0 and ghost.visible
 	atmosphere_post.advance(local_hunter.camera.global_position.distance_to(ghost.global_position), manifested and not local_hunter.downed, delta)
 	flicker_phase += delta
@@ -103,6 +128,70 @@ func _process(delta: float) -> void:
 		hunter.lamp_beam.set_shader_parameter(&"strength", Hunter.FLASHLIGHT_BEAM_OPACITY * power)
 		if hunter.is_local:
 			hunter.equipment_view.flashlight_lens.emission_energy_multiplier = power
+
+
+func _exit_tree() -> void:
+	if music_exploration != null:
+		Audio.set_bus_linear(&"Music", _music_level)
+
+
+func _audio_player(clip_name: String, bus: StringName, volume: float, looped := false) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	player.name = clip_name
+	var stream := Audio.clip("res://assets/audio/%s.ogg" % clip_name)
+	player.stream = Audio.loop(stream) if looped else stream
+	player.bus = bus
+	player.volume_db = volume
+	add_child(player)
+	return player
+
+
+func _stalking_range() -> float:
+	return LATE_STALKING_RANGE if _grave_found() else EARLY_STALKING_RANGE
+
+
+func _update_music(delta: float) -> void:
+	var chasing := outcome == 0 and ghost.visible and not local_hunter.downed \
+		and local_hunter.position.distance_to(ghost.position - Vector3.UP * 1.2) < _stalking_range()
+	_chase_mix = move_toward(_chase_mix, 1.0 if chasing else 0.0, delta / 0.8)
+	_score_mix = move_toward(_score_mix, 1.0 if outcome == 0 else 0.0, delta / 0.6)
+	music_exploration.volume_db = -16.0 + linear_to_db(maxf(0.0001, (1.0 - _chase_mix) * _score_mix))
+	music_chase.volume_db = -10.0 + linear_to_db(maxf(0.0001, _chase_mix * _score_mix))
+	if outcome == 1 and not _played_banish:
+		_played_banish = true
+		if music_banish.stream != null:
+			music_banish.play()
+	if _duck_db < 0.0:
+		_duck_db = move_toward(_duck_db, 0.0, _duck_recovery * delta)
+		_apply_music_level()
+
+
+func _duck_music(slot: int) -> void:
+	_duck_db = minf(_duck_db, -10.0 if slot == 2 else -5.0)
+	_duck_recovery = -_duck_db
+	_apply_music_level()
+
+
+func _apply_music_level() -> void:
+	Audio.set_bus_linear(&"Music", _music_level * db_to_linear(_duck_db))
+
+
+func _update_emf_whistle(delta: float) -> void:
+	if emf_whistle.stream == null:
+		return
+	var active := outcome == 0 and kit == 1 and not local_hunter.downed and emf_level > 1
+	if active:
+		if not emf_whistle.playing:
+			emf_whistle.pitch_scale = 0.75 + emf_level * 0.16
+			emf_whistle.play()
+		emf_whistle.pitch_scale = move_toward(emf_whistle.pitch_scale, 0.75 + emf_level * 0.16, 2.5 * delta)
+	var target_db := -28.0 + emf_level * 3.0 if active else SILENT_DB
+	var target_level := db_to_linear(target_db)
+	var level := db_to_linear(emf_whistle.volume_db)
+	level = move_toward(level, target_level, 1.4 * delta)
+	emf_whistle.volume_db = linear_to_db(level)
+	if not active and emf_whistle.playing and level == target_level:
+		emf_whistle.stop()
 
 
 func _physics_process(delta: float) -> void:
@@ -292,7 +381,7 @@ func _update_ghost(delta: float) -> void:
 	if nearest == 0:
 		return
 	var target: Hunter = hunters[nearest]
-	var stalking_range := 18.0 if _grave_found() else 7.0
+	var stalking_range := _stalking_range()
 	if gap < stalking_range and gap > 0.9:
 		ghost.position = ghost.position.move_toward(target.position + Vector3.UP * 1.2, (3.0 if _grave_found() else 2.3) * delta)
 		ghost.position.y = Farm.terrain_height(ghost.position.x, ghost.position.z) + 1.2
@@ -475,7 +564,31 @@ func _build_hud() -> void:
 	back.text = "Voltar ao lobby"
 	back.pressed.connect(func() -> void: leave_requested.emit())
 	finish.add_child(back)
+	var volume_grid := GridContainer.new()
+	volume_grid.columns = 4
+	finish.add_child(volume_grid)
+	for bus: StringName in Audio.BUSES:
+		var label := Label.new()
+		label.text = String(bus)
+		volume_grid.add_child(label)
+		var slider := HSlider.new()
+		slider.max_value = 1.0
+		slider.step = 0.01
+		slider.value = Audio.get_bus_linear(bus)
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.custom_minimum_size.x = 126
+		slider.tooltip_text = String(bus)
+		slider.value_changed.connect(_set_mix_volume.bind(bus))
+		volume_grid.add_child(slider)
 	finish.hide()
+
+
+func _set_mix_volume(linear: float, bus: StringName) -> void:
+	if bus == &"Music":
+		_music_level = linear
+		_apply_music_level()
+	else:
+		Audio.set_bus_linear(bus, linear)
 
 
 func _update_hud() -> void:
@@ -493,6 +606,7 @@ func _update_hud() -> void:
 		if _grave_found():
 			signal_distance = minf(signal_distance, local_hunter.position.distance_to(Farm.GRAVE))
 		var emf := 1 if is_inf(signal_distance) else clampi(5 - int(signal_distance / 1.9), 1, 5)
+		emf_level = emf
 		local_hunter.equipment_view.set_emf(emf)
 		meters.text = "EMF: %d/5  |  %.1f °C" % [emf, 13.0 - (emf - 1) * 3.5]
 		if outcome == 0 and emf_sound.stream != null and not local_hunter.downed and emf > 1 and emf_cooldown == 0.0:
@@ -501,6 +615,7 @@ func _update_hud() -> void:
 			emf_sound.play()
 			emf_cooldown = 1.56 - emf * 0.24
 	else:
+		emf_level = 1
 		meters.text = ""
 	var prompt := ""
 	if local_hunter.downed:

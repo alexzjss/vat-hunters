@@ -40,17 +40,17 @@ GlTF com mapas 1K do [Poly Haven](https://polyhaven.com/license), reempacotados 
 
 ## Efeitos sonoros
 
-Fontes do OpenGameArt; os trechos foram convertidos para Ogg Vorbis mono e alguns foram encurtados para reduzir o tamanho.
+Os arquivos Ogg Vorbis de [Estrada Sem Sinal](audio/MANIFEST.json) são distribuídos sob CC0 1.0. O manifesto lista autoria, fonte, data e SHA-256 de cada arquivo. A trilha e os efeitos originais foram sintetizados para o VAT Hunters; os efeitos abaixo do OpenGameArt foram preservados ou remasterizados.
 
 | Arquivo | Asset e arquivo original | Autoria |
 | --- | --- | --- |
-| `audio/wind.ogg` | [wind whoosh loop](https://opengameart.org/content/wind-whoosh-loop), `wind woosh loop.ogg` | SketchMan3 |
-| `audio/creak.ogg` | [Various Sound Effects](https://opengameart.org/content/various-sound-effects), `floor_creak2.wav` | laleksic |
-| `audio/step_1.ogg` a `step_3.ogg` | [Footsteps](https://opengameart.org/content/footsteps-0), `01-footstep.ogg` a `03-footstep.ogg` | GboxMikeFozzy |
-| `audio/emf.ogg` | [Selection Beep](https://opengameart.org/content/selection-beep), `hit_0.wav` | cosmac |
-| `audio/shotgun.ogg` | [random gunfire sfx](https://opengameart.org/content/random-gunfire-sfx), trecho de `gunfire_sfx.wav` | iamoneabe |
-| `audio/iron.ogg` | [100 CC0 Metal and Wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx), `metal_hit_02.ogg` | rubberduck |
-| `audio/ghost.ogg` | [Ghost Breath](https://opengameart.org/content/ghost-breath), `ghostbreath.flac` | qubodup |
+| `audio/music_exploration.ogg`, `music_chase.ogg`, `music_banish.ogg`, `radio_am.ogg` | Trilha de guitarra e gravação de rádio AM originais; percussão na perseguição e no banimento | VAT Hunters |
+| `audio/power_hum.ogg`, `owl.ogg`, `car_tick.ogg` | Zumbido da rede elétrica, coruja e estalos do sedã sintetizados | VAT Hunters |
+| `audio/shotgun.ogg`, `iron.ogg`, `emf.ogg`, `emf_whistle.ogg` | Efeitos originais de espingarda de sal, barra de ferro e leitor EMF | VAT Hunters |
+| `audio/wind.ogg` | [wind whoosh loop](https://opengameart.org/content/wind-whoosh-loop), `wind woosh loop.ogg`, remasterizado em estéreo | SketchMan3 |
+| `audio/creak.ogg` | [Various Sound Effects](https://opengameart.org/content/various-sound-effects), `floor_creak2.wav`, remasterizado | laleksic |
+| `audio/step_1.ogg` a `step_3.ogg` | [Footsteps](https://opengameart.org/content/footsteps-0), `01-footstep.ogg` a `03-footstep.ogg`, normalizados | GboxMikeFozzy |
+| `audio/ghost.ogg` | [Ghost Breath](https://opengameart.org/content/ghost-breath), `ghostbreath.flac`, remasterizado | qubodup |
 | `audio/fire.ogg` | [Fire Crackling](https://opengameart.org/content/fire-crackling), `fire-1_0.ogg` | AntumDeluge |
 | `audio/rain.ogg` | [Amb. Rain Loop 1](https://opengameart.org/content/amb-rain-loop-1), `amb_rain_loop_1.ogg` | Kresiek The Furry |
 
