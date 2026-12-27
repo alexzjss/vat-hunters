@@ -1,12 +1,21 @@
 extends Node3D
 
 const Terrain := preload("res://scripts/farm_terrain.gd")
+const Vegetation := preload("res://scripts/farm_vegetation.gd")
 const PineNeedles := preload("res://shaders/pine_needles.gdshader")
 const TREE_COUNT := 840
+const DETAIL_RANGE := 35.0
+const CANOPY_SITES: Array[Vector2] = [
+	Vector2(-23.9, -16.1), Vector2(-26, -18.4), Vector2(-22.6, -19.2), Vector2(-27.8, -22.0),
+	Vector2(-20.4, -19.5), Vector2(-26.2, -25.4), Vector2(-31.2, -24.2), Vector2(-34, -22),
+	Vector2(-18.7, 7), Vector2(-20, 10), Vector2(-21, -3), Vector2(20.8, -22.5),
+	Vector2(16.9, -25.9), Vector2(7.3, -25.5), Vector2(10.3, -29.4),
+]
 var rng := RandomNumberGenerator.new()
 var perimeter_perches: Array[Vector3] = []
 var _batches: Array[Array] = [[], [], [], [], [], []]
 var _instances: Array[MultiMesh] = []
+var _detail_positions: Dictionary = {}
 var _last_eye := Vector2(INF, INF)
 var _last_forward := Vector2.ZERO
 var _last_cone := 0.0
@@ -63,7 +72,43 @@ func populate(bark: StandardMaterial3D) -> void:
 		var trees := MultiMeshInstance3D.new()
 		trees.multimesh = instances
 		add_child(trees)
+	_add_detail_canopy()
 	set_process(DisplayServer.get_name() != "headless")
+
+
+func _add_detail_canopy() -> void:
+	var prototype := Vegetation.load_model("fir_sapling")
+	if prototype == null:
+		return
+	var bounds := Vegetation.mesh_bounds(prototype, Transform3D.IDENTITY)
+	if bounds.size.y <= 0.001:
+		prototype.free()
+		return
+	Vegetation.filter_foliage(prototype)
+	var stand := Node3D.new()
+	stand.name = "DetailCanopy"
+	add_child(stand)
+	for site in CANOPY_SITES:
+		var nearest := Transform3D.IDENTITY
+		var distance := INF
+		for kind in range(_batches.size() - 1):
+			for tree: Transform3D in _batches[kind]:
+				if _detail_positions.has(tree.origin):
+					continue
+				var squared := site.distance_squared_to(Vector2(tree.origin.x, tree.origin.z))
+				if squared < distance:
+					nearest = tree
+					distance = squared
+		if is_inf(distance):
+			continue
+		var fir := prototype.duplicate() as Node3D
+		stand.add_child(fir)
+		var pose := nearest.scaled_local(Vector3(0.68, 1.0, 0.68) / bounds.size.y)
+		pose.origin -= pose.basis * Vector3.UP * bounds.position.y
+		fir.transform = pose
+		fir.hide()
+		_detail_positions[nearest.origin] = fir
+	prototype.free()
 
 
 func _process(_delta: float) -> void:
@@ -84,6 +129,9 @@ func _process(_delta: float) -> void:
 	_last_eye = eye
 	_last_forward = forward
 	_last_cone = cone
+	for at: Vector3 in _detail_positions:
+		var fir: Node3D = _detail_positions[at]
+		fir.visible = eye.distance_squared_to(Vector2(at.x, at.z)) < DETAIL_RANGE * DETAIL_RANGE
 	for kind in range(_batches.size()):
 		var count := 0
 		var instances := _instances[kind]
@@ -91,6 +139,8 @@ func _process(_delta: float) -> void:
 			var relative := Vector2(tree.origin.x, tree.origin.z) - eye
 			var distance_sq := relative.length_squared()
 			if distance_sq > 95.0 * 95.0:
+				continue
+			if _detail_positions.has(tree.origin) and distance_sq < DETAIL_RANGE * DETAIL_RANGE:
 				continue
 			if distance_sq > 21.0 * 21.0 and relative.dot(forward) < sqrt(distance_sq) * cone - 12.0:
 				continue

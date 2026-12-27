@@ -1324,8 +1324,7 @@ func _wet_road() -> void:
 func _fallen_timber() -> void:
 	for pair: Vector4 in [Vector4(5.4, 8.6, 8.2, 6.9), Vector4(-15.2, 8.3, -17.6, 6.5),
 			Vector4(10.9, -17.5, 7.8, -16.6), Vector4(17.4, -24.2, 19.5, -22.3),
-			Vector4(-26.5, -18.8, -29.1, -22.0), Vector4(-30.8, -23.6, -33.5, -22.0),
-			Vector4(15.1, 29.7, 18.1, 32.1), Vector4(-19.1, -49.7, -21.7, -53.1)]:
+			Vector4(-19.1, -49.7, -21.7, -53.1)]:
 		var root := grounded(Vector3(pair.x, 0.23, pair.y))
 		var end := grounded(Vector3(pair.z, 0.12, pair.w))
 		var axis := root.direction_to(end)

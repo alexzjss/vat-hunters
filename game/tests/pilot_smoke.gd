@@ -272,14 +272,14 @@ func _verify_assets(pilot: Pilot) -> bool:
 		if child.has_meta("asset") and child.get_child_count() > 0:
 			assets[child.get_meta("asset")] = true
 	for asset in ["pine_sapling_small", "wooden_crate_02", "rock_09", "dry_branches_medium_01", "fern_02",
-			"rock_moss_set_01", "tree_stump_01", "shrub_04"]:
+			"rock_moss_set_01", "tree_stump_01", "shrub_04", "dead_tree_trunk_02", "moss_01", "rock_moss_set_02"]:
 		if not assets.has(asset):
 			_fail("Modelo GLB do exterior ausente: " + asset)
 			return false
-	if assets.size() != 8:
+	if assets.size() != 11:
 		_fail("Os modelos GLB da fazenda não foram carregados.")
 		return false
-	print("TERRAIN PASS: instanced grass and eight GLB assets")
+	print("TERRAIN PASS: instanced grass and eleven GLB assets")
 	return true
 
 
@@ -364,10 +364,23 @@ func _verify_scenery_volume(pilot: Pilot) -> bool:
 	var farm := pilot.farm
 	var detail := farm.get_node("TerrainDetail") as Pilot.Farm.Detail
 	var tufts := 0
+	var grass_variants := {}
 	for child in detail.get_children():
 		var cluster := child as MultiMeshInstance3D
 		if cluster != null and cluster.name.begins_with("Tufts_"):
 			tufts += cluster.multimesh.instance_count
+			var mesh := cluster.multimesh.mesh as ArrayMesh
+			grass_variants[mesh] = true
+	for mesh: ArrayMesh in grass_variants:
+		var material := mesh.surface_get_material(0) as ShaderMaterial
+		for map in ["albedo_map", "normal_map", "arm_map"]:
+			if material == null or material.get_shader_parameter(map) == null:
+				_fail("A vegetação importada perdeu seus mapas PBR.")
+				return false
+	var canopy := farm.get_node_or_null("Forest/DetailCanopy")
+	if grass_variants.size() < 6 or canopy == null or canopy.get_child_count() < 12:
+		_fail("As variantes CC0 de grama ou a copa detalhada não foram carregadas.")
+		return false
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7142
 	var samples := 0

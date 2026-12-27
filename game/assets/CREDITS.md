@@ -78,6 +78,15 @@ GlTF com mapas 1K do [Poly Haven](https://polyhaven.com/license), reempacotados 
 | `fancy_picture_frame_01.glb` | [Fancy Picture Frame 01](https://polyhaven.com/a/fancy_picture_frame_01) | Rob Tuytel, Rico Cilliers |
 | `jug_01.glb` | [Jug 01](https://polyhaven.com/a/jug_01) | Kuutti Siitonen |
 | `wooden_bucket_01.glb` | [Wooden Bucket 01](https://polyhaven.com/a/wooden_bucket_01) | James Ray Cock |
+| `grass_medium_01.glb` | [Grass Medium 01](https://polyhaven.com/a/grass_medium_01) | Rob Tuytel, Rico Cilliers |
+| `grass_bermuda_01.glb` | [Grass Bermuda 01](https://polyhaven.com/a/grass_bermuda_01) | Rico Cilliers |
+| `weed_plant_02.glb` | [Weed Plant 02](https://polyhaven.com/a/weed_plant_02) | Rob Tuytel, Rico Cilliers |
+| `fir_sapling.glb` | [Fir Sapling](https://polyhaven.com/a/fir_sapling) | Rob Tuytel, Rico Cilliers |
+| `moss_01.glb` | [Moss 01](https://polyhaven.com/a/moss_01) | Rob Tuytel |
+| `rock_moss_set_02.glb` | [Rock Moss Set 02](https://polyhaven.com/a/rock_moss_set_02) | Kless Gyzen |
+| `dead_tree_trunk_02.glb` | [Dead Tree Trunk 02](https://polyhaven.com/a/dead_tree_trunk_02) | Jenelle van Heerden, Rico Cilliers |
+
+Variantes selecionadas e centralizadas; malhas do abeto, da erva, da rocha e do tronco simplificadas para tempo real. Mapas PBR 1K originais, com as máscaras de opacidade incorporadas à cor base.
 
 ## Efeitos sonoros
 
