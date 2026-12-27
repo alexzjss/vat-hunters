@@ -7,6 +7,7 @@ const FLASHLIGHT_ENERGY := 4.5
 const FLASHLIGHT_FOG_ENERGY := 2.1
 const FLASHLIGHT_BEAM_OPACITY := 0.105
 const EYE_HEIGHT := 1.65
+const WEAPON_OFFSET := Vector3(0, 1.35, 0)
 const Audio := preload("res://scripts/case_audio.gd")
 const EquipmentView := preload("res://scripts/equipment_view.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
@@ -22,7 +23,9 @@ var equipment_view: EquipmentView
 var head: Node3D
 var footstep: AudioStreamPlayer3D
 var attack_sound: AudioStreamPlayer3D
+var iron_sound: AudioStreamPlayer3D
 var local_attack_sound: AudioStreamPlayer
+var local_iron_sound: AudioStreamPlayer
 var steps: Array[AudioStreamOggVorbis] = []
 var shot: AudioStreamOggVorbis
 var iron: AudioStreamOggVorbis
@@ -86,12 +89,28 @@ func _ready() -> void:
 	iron = Audio.clip("res://assets/audio/iron.ogg")
 	footstep = Audio.spatial(self, null, -14.0, 11.0, Vector3(0, 0.15, 0))
 	if is_local:
-		local_attack_sound = AudioStreamPlayer.new()
-		local_attack_sound.bus = &"SFX"
-		add_child(local_attack_sound)
+		local_attack_sound = _local_weapon(shot, -3.0)
+		local_iron_sound = _local_weapon(iron, -6.0)
 	else:
-		attack_sound = Audio.spatial(self, null, -7.0, 30.0, Vector3(0, 1.35, 0))
+		attack_sound = _spatial_weapon(shot, -7.0)
+		iron_sound = _spatial_weapon(iron, -14.0)
 	last_step_position = global_position
+
+
+func _local_weapon(stream: AudioStream, volume: float) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	player.stream = stream
+	player.volume_db = volume
+	player.bus = &"SFX"
+	player.max_polyphony = 3
+	add_child(player)
+	return player
+
+
+func _spatial_weapon(stream: AudioStream, volume: float) -> AudioStreamPlayer3D:
+	var player := Audio.spatial(self, stream, volume, 30.0, WEAPON_OFFSET)
+	player.max_polyphony = 3
+	return player
 
 
 func _physics_process(delta: float) -> void:
@@ -131,16 +150,14 @@ func _update_steps() -> void:
 func play_attack(slot: int) -> void:
 	if equipment_view != null:
 		equipment_view.attack(slot)
-	var clip := shot if slot == 2 else iron
-	if clip != null:
-		if is_local:
-			local_attack_sound.stream = clip
-			local_attack_sound.volume_db = -3.0 if slot == 2 else -6.0
-			local_attack_sound.play()
-		else:
-			attack_sound.stream = clip
-			attack_sound.volume_db = -7.0 if slot == 2 else -14.0
-			attack_sound.play()
+	if is_local:
+		var player := local_attack_sound if slot == 2 else local_iron_sound
+		if player.stream != null:
+			player.play()
+	else:
+		var player := attack_sound if slot == 2 else iron_sound
+		if player.stream != null:
+			player.play()
 	weapon_fired.emit(slot)
 
 
