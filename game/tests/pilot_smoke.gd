@@ -639,6 +639,21 @@ func _verify_audio_mix(pilot: Pilot) -> bool:
 	if not is_equal_approx(Pilot.Audio.get_bus_linear(&"Music"), 0.5 * db_to_linear(-5.0)):
 		_fail("O golpe de ferro não reduz o volume da trilha.")
 		return false
+	pilot._update_music(1.0)
+	var sfx_index := AudioServer.get_bus_index(&"SFX")
+	var sfx_level := Pilot.Audio.get_bus_linear(&"SFX")
+	AudioServer.set_bus_mute(sfx_index, true)
+	hunter.play_attack(2)
+	var muted_mix := Pilot.Audio.get_bus_linear(&"Music")
+	pilot._update_music(1.0)
+	pilot._set_mix_volume(0.0, &"SFX")
+	hunter.play_attack(3)
+	var zero_mix := Pilot.Audio.get_bus_linear(&"Music")
+	pilot._set_mix_volume(sfx_level, &"SFX")
+	if not is_equal_approx(muted_mix, 0.5) or not is_equal_approx(zero_mix, 0.5):
+		_fail("Ataques silenciosos não devem reduzir o volume da trilha.")
+		return false
+	print("SFX DUCKING PASS: muted and zero-volume attacks leave music unchanged")
 	music_slider.value = 0.0
 	pilot._update_music(1.0)
 	if Pilot.Audio.get_bus_linear(&"Music") != 0.0 or Pilot.Audio.get_bus_linear(&"Missing") != 0.0:

@@ -182,6 +182,8 @@ func _update_music(delta: float) -> void:
 
 
 func _duck_music(slot: int, hunter: Hunter) -> void:
+	if Audio.get_bus_linear(&"SFX") <= 0.0:
+		return
 	if not hunter.is_local:
 		var source := hunter.attack_sound
 		if local_hunter.camera.global_position.distance_to(source.global_position) > source.max_distance:
