@@ -6,6 +6,7 @@ const Pilot := preload("res://scripts/pilot_case.gd")
 const EquipmentView := preload("res://scripts/equipment_view.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const OpenGrass := preload("res://addons/open_grass/open_grass_3d.gd")
+const SMOKE_TIMEOUT_SECONDS := 55.0
 
 class LobbyProbe extends Node:
 	var guest_saw_outcome := false
@@ -32,11 +33,13 @@ func _initialize() -> void:
 	hosting = "--host" in args
 	route = "loss" if "--loss" in args else "win"
 	online = "--online" in args
-	create_timer(55.0).timeout.connect(func() -> void: _fail("O teste excedeu o tempo limite."))
+	create_timer(SMOKE_TIMEOUT_SECONDS).timeout.connect(func() -> void: _fail("O teste excedeu o tempo limite."))
 	_run.call_deferred()
 
 
 func _run() -> void:
+	if not online:
+		root.multiplayer.peer_connected.connect(_set_lan_smoke_timeout)
 	game = MainScene.instantiate() as Main
 	root.add_child(game)
 	lobby_probe = LobbyProbe.new()
@@ -129,6 +132,14 @@ func _run() -> void:
 	print("LOBBY PASS: ", "host" if hosting else "guest", " / ", route)
 	await create_timer(0.25).timeout
 	quit()
+
+
+func _set_lan_smoke_timeout(id: int) -> void:
+	var peer := root.multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if peer != null:
+		# Case startup builds the farm synchronously before polling ENet again.
+		var timeout_ms := int(SMOKE_TIMEOUT_SECONDS * 1000.0)
+		peer.get_peer(id).set_timeout(32, timeout_ms, timeout_ms)
 
 
 func _verify_opening(pilot: Pilot) -> bool:
@@ -690,7 +701,7 @@ func _verify_equipment(pilot: Pilot) -> bool:
 		_fail("O equipamento em primeira pessoa deve existir só na câmera local.")
 		return false
 	var expected_outfit := "characters/hunter_1" if hosting else "characters/hunter_2"
-	if local_view.arms_asset != expected_outfit or local_view.grips.size() != 8 or local_view.revive_grip == null:
+	if local_view.arms_asset != expected_outfit or local_view.grips.size() != 7 or local_view.revive_grip == null:
 		_fail("A câmera não está usando o rig Tripo do caçador local.")
 		return false
 	for slot in range(1, 6):
@@ -703,11 +714,22 @@ func _verify_equipment(pilot: Pilot) -> bool:
 				return false
 		local_view._pose_grips(true)
 		var hands := 0
+		var left_hands := 0
 		for grip in local_view.grips:
 			if not grip.arm.is_visible_in_tree():
 				continue
 			hands += 1
+			left_hands += int(grip.side == "Left")
 			var mount := grip.arm.get_parent() as Node3D
+			var wrist_at := grip.arm.get_bone_global_pose(grip.wrist).origin
+			var index_at := grip.arm.get_bone_global_pose(grip.fingers[1][0]).origin
+			var middle_at := grip.arm.get_bone_global_pose(grip.fingers[2][0]).origin
+			var pinky_at := grip.arm.get_bone_global_pose(grip.fingers[4][0]).origin
+			var palm_normal := (middle_at - wrist_at).cross(index_at - pinky_at).normalized()
+			var facing := (mount.global_basis.inverse() * grip.arm.global_basis * palm_normal).normalized()
+			if facing.dot(grip.inward) * (-1.0 if grip.side == "Right" else 1.0) < 0.9:
+				_fail("A mão do caçador está invertida: %s." % mount.name)
+				return false
 			var bounds := AABB()
 			for child in mount.get_children():
 				if child is Skeleton3D or child == local_view.forend or child == local_view.muzzle_flash or child == local_view.fuel_flame:
@@ -734,8 +756,9 @@ func _verify_equipment(pilot: Pilot) -> bool:
 			if close_tips < 3 or mesh == null or mesh.layers != 2 or mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 				_fail("Os dedos ou a malha do caçador não acompanham o equipamento: %s." % mount.name)
 				return false
-		if hands != 2:
-			_fail("Cada slot deve mostrar duas mãos do caçador.")
+		var two_handed := slot in [2, 5]
+		if hands != (2 if two_handed else 1) or left_hands != int(two_handed) or local_view.flashlight.visible:
+			_fail("Cada slot deve mostrar só as mãos do equipamento selecionado, sem lanterna auxiliar.")
 			return false
 	local_view.select_slot(0)
 	if local_view.selected != 5 or not local_view.items[4].visible:
@@ -801,6 +824,10 @@ func _verify_equipment(pilot: Pilot) -> bool:
 		_fail("A lente da lanterna não apagou.")
 		return false
 	local_view.set_flashlight(true)
+	if not local_view.flashlight_lens.emission_enabled or local_view.flashlight.visible:
+		_fail("A luz da lanterna não deve mostrar a lanterna auxiliar.")
+		return false
+	print("FP HANDS PASS: correct palm chirality, single-item grips, and no off-hand flashlight")
 	print("EQUIPMENT PASS: slots, EMF, flashlight and both attack animations")
 	print("FP RIG PASS: ", local_view.arms_asset, " / all grips, recoil, pump, breathing, revive and missing-asset fallback")
 	return true

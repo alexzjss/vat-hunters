@@ -37,10 +37,6 @@ const GAS_GRIP := [
 	Vector3(0.02359, 0.10626, -0.02682), Vector3(0.3111, -0.6412, 0.3746),
 	[Vector3(14.3, 5.7, 20.1), Vector3(4.6, -27.2, -0.7), Vector3(18.8, -80.2, -20.1), Vector3(20.0, -36.6, -20.1), Vector3(20.1, 5.7, -19.3)],
 ]
-const FLASHLIGHT_GRIP := [
-	Vector3(-0.02465, -0.03968, 0.00916), Vector3(-0.2736, 1.4687, 0.1509),
-	[Vector3(-13.5, 5.5, 2.3), Vector3(10.4, -15.3, -9.8), Vector3(4.1, -37.3, 6.3), Vector3(-13.7, -17, 14.4), Vector3(-35.5, -60.3, -15.6)],
-]
 const SHOTGUN_SUPPORT_GRIP := [
 	Vector3(0.03173, -0.05268, -0.20885), Vector3(-1.5176, -2.6872, 1.353),
 	[Vector3(20.1, 5.7, -5.3), Vector3(-34.8, 5.7, -7), Vector3(-27.2, 5.7, 4.6), Vector3(6, 5, 9.5), Vector3(20.1, 5.7, 20.1)],
@@ -125,12 +121,11 @@ func _ready() -> void:
 	if has_character:
 		grips.append(runner.mount(emf, "Right", Vector3(0.054, -0.026, -0.006), Vector3.LEFT, Vector3.UP, 0.026, Vector3(37, 51, 32)))
 		grips.append(runner.mount(shotgun, "Right", Vector3(0, -0.045, 0.071), Vector3.LEFT, Vector3(0, 0.94, -0.34), 0.038, Vector3(43, 62, 43), 0.34))
-		grips.append(runner.mount(forend, "Left", Vector3(-0.030, 0.001, -0.209), Vector3.UP, Vector3.FORWARD, 0.065, Vector3(45, 58, 34)))
+		grips.append(runner.mount(forend, "Left", Vector3(-0.030, 0.001, -0.209), Vector3.UP, Vector3(-0.45, 0, -1), 0.065, Vector3(45, 58, 34)))
 		grips.append(runner.mount(iron, "Right", Vector3(-0.013, -0.094, 0.061), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.036, Vector3(49, 67, 48)))
 		grips.append(runner.mount(salt, "Right", Vector3(0, -0.014, 0), Vector3.LEFT, Vector3.UP, 0.072, Vector3(20, 35, 32)))
 		grips.append(runner.mount(can_grip, "Right", Vector3(0.015, 0.111, -0.049), Vector3.DOWN, Vector3.LEFT, 0.023, Vector3(55, 70, 43)))
 		grips.append(runner.mount(lighter_grip, "Left", Vector3(0, -0.043, 0.033), Vector3.RIGHT, Vector3.UP, 0.046, Vector3(58, 66, 42)))
-		grips.append(runner.mount(flashlight, "Left", Vector3(0, 0, 0.067), Vector3.RIGHT, Vector3.FORWARD, 0.054, Vector3(36, 54, 40)))
 		revive_grip = runner.mount(revive_hand, "Right", Vector3(0.01, -0.20, -0.52), Vector3.DOWN, Vector3.LEFT, 0.014, Vector3(12, 19, 12))
 	else:
 		for i in range(4):
@@ -138,7 +133,6 @@ func _ready() -> void:
 		_mount_fallback_arm(can_grip, right_arm, &"RightArm", GAS_GRIP)
 		_mount_fallback_arm(forend, left_arm, &"LeftArm", SHOTGUN_SUPPORT_GRIP)
 		_mount_fallback_arm(lighter_grip, left_arm, &"LeftArm", LIGHTER_GRIP)
-		_mount_fallback_arm(flashlight, left_arm, &"LeftArm", FLASHLIGHT_GRIP)
 		_mount_fallback_arm(revive_hand, right_arm, &"RightArm", SALT_GRIP)
 		right_arm.free()
 		left_arm.free()
@@ -196,7 +190,6 @@ func _show_slot(slot: int) -> void:
 		item.rotation = Vector3(0, 0.26 if i == 1 else 0.0, 0)
 		item.visible = i == slot - 1
 	shown = slot
-	flashlight.visible = not slot in [2, 5]
 
 
 func feed_motion(speed_ratio: float, mouse_motion := Vector2.ZERO) -> void:
@@ -262,7 +255,6 @@ func _update_revive(delta: float) -> void:
 	var reach := smoothstep(0.34, 1.0, _revive_weight)
 	var hide_gear := _revive_weight > 0.34
 	items[shown - 1].visible = not hide_gear
-	flashlight.visible = not hide_gear and not shown in [2, 5]
 	revive_hand.visible = hide_gear
 	revive_hand.position = Vector3(0.17 * (1.0 - reach), -0.29 * (1.0 - reach) - 0.016 * sin(breath * 5.0) * reach, -0.04 - 0.12 * reach)
 	revive_hand.rotation.x = lerpf(0.25, -0.12, reach)
@@ -376,6 +368,7 @@ func _build_flashlight() -> void:
 	flashlight.name = "Lanterna"
 	flashlight.position = Vector3(-0.22, -0.17, -0.49)
 	flashlight.rotation.y = -0.18
+	flashlight.hide()
 	add_child(flashlight)
 	var model := _mount_model(flashlight, "flashlight")
 	flashlight_lens = _emissive_material(model, &"Lens", Color("#ffd194"))

@@ -53,6 +53,7 @@ class Grip extends RefCounted:
 		palm_to_wrist = rest_basis.inverse() * wrist_rest.basis
 		var palm_inward := rest_basis.z * (-1.0 if side == "Right" else 1.0)
 		for digit: String in DIGITS:
+			var flex_toward := (palm_inward - palm_across * 0.65).normalized() if digit == "Thumb" else palm_inward
 			var joints := PackedInt32Array()
 			var axes := PackedVector3Array()
 			for segment in range(1, 4):
@@ -61,7 +62,7 @@ class Grip extends RefCounted:
 				var rest := arm.get_bone_global_rest(joint)
 				var direction := arm.get_bone_global_rest(tip).origin - rest.origin
 				joints.append(joint)
-				axes.append((rest.basis.inverse() * direction.cross(palm_inward)).normalized())
+				axes.append((rest.basis.inverse() * direction.cross(flex_toward)).normalized())
 			fingers.append(joints)
 			curl_axes.append(axes)
 
