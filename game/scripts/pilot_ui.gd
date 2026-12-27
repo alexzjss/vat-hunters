@@ -298,6 +298,8 @@ func set_pause_open(open: bool) -> void:
 	_arrange()
 	if open:
 		_resume.grab_focus()
+	elif journal_panel.visible:
+		_tabs.get_tab_bar().grab_focus()
 
 
 func show_result(won: bool, message: String) -> void:

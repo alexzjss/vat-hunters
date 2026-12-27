@@ -731,11 +731,20 @@ func _verify_audio_mix(pilot: Pilot) -> bool:
 	var journal_was_visible := pilot.journal_panel.visible
 	root.push_input(tab, true)
 	var journal_toggled := pilot.journal_panel.visible != journal_was_visible
-	root.push_input(tab, true)
 	_press_key(KEY_ESCAPE)
 	if not journal_toggled:
 		_fail("Tab deve alternar o diário depois de ajustar o volume.")
 		return false
+	var journal_tabs := pilot.hud._tabs
+	if root.gui_get_focus_owner() != journal_tabs.get_tab_bar():
+		_fail("Fechar o menu de áudio deve devolver o foco ao diário aberto.")
+		return false
+	_press_key(KEY_RIGHT)
+	if journal_tabs.current_tab != 1:
+		_fail("As setas devem continuar alternando as abas do diário.")
+		return false
+	journal_tabs.current_tab = 0
+	root.push_input(tab, true)
 	if pilot.journal_panel.visible or pilot.pause_menu.visible:
 		_fail("Fechar o diário deve ocultar o painel inteiro.")
 		return false
