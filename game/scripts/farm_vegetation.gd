@@ -1,5 +1,7 @@
 extends RefCounted
 
+const GLTF_IMPORT_GENERATE_TANGENT_ARRAYS := 8
+
 
 static func load_model(asset_name: String) -> Node3D:
 	var path := "res://assets/models/" + asset_name + ".glb"
@@ -11,7 +13,7 @@ static func load_model(asset_name: String) -> Node3D:
 	if has_source:
 		var document := GLTFDocument.new()
 		var state := GLTFState.new()
-		if document.append_from_file(path, state) == OK:
+		if document.append_from_file(path, state, GLTF_IMPORT_GENERATE_TANGENT_ARRAYS) == OK:
 			return document.generate_scene(state) as Node3D
 	return null
 

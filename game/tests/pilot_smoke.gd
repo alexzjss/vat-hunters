@@ -401,9 +401,25 @@ func _verify_scenery_volume(pilot: Pilot) -> bool:
 			if material == null or material.get_shader_parameter(map) == null:
 				_fail("A vegetação importada perdeu seus mapas PBR.")
 				return false
+		var arrays := mesh.surface_get_arrays(0)
+		var tangents: Variant = arrays[Mesh.ARRAY_TANGENT]
+		if not tangents is PackedFloat32Array or tangents.size() != mesh.surface_get_array_len(0) * 4:
+			_fail("A grama importada não tem tangentes para o mapa de normais.")
+			return false
 	var canopy := farm.get_node_or_null("Forest/DetailCanopy")
 	if grass_variants.size() < 6 or canopy == null or canopy.get_child_count() < 12:
 		_fail("As variantes CC0 de grama ou a copa detalhada não foram carregadas.")
+		return false
+	var foliage_materials := _scenery_materials(canopy)
+	for child in detail.get_children():
+		if child.get_meta("asset", "") == "moss_01":
+			foliage_materials.merge(_scenery_materials(child))
+	for material_name in ["fir_sapling_twigs", "moss_01"]:
+		if foliage_materials.get(material_name) != BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+			_fail("A folhagem importada perdeu o recorte alfa: " + material_name)
+			return false
+	if foliage_materials.get("fir_sapling_branches") != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		_fail("A madeira do abeto deixou de ser opaca.")
 		return false
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7142
@@ -425,7 +441,19 @@ func _verify_scenery_volume(pilot: Pilot) -> bool:
 		_fail("A fazenda não montou as camadas de tufos ou as telhas em relevo.")
 		return false
 	print("SCENERY PASS: terrain-aligned tufts outside paths and raised roof shingles")
+	print("FOLIAGE PASS: meadow tangents, fir and moss cutouts, and opaque fir bark")
 	return true
+
+
+func _scenery_materials(root_node: Node) -> Dictionary:
+	var modes := {}
+	for child in root_node.find_children("*", "MeshInstance3D", true, false):
+		var instance := child as MeshInstance3D
+		for surface in range(instance.mesh.get_surface_count()):
+			var material := instance.get_active_material(surface) as StandardMaterial3D
+			if material != null:
+				modes[material.resource_name] = material.transparency
+	return modes
 
 
 func _verify_landmark_entries(pilot: Pilot) -> bool:
