@@ -5,7 +5,7 @@ const Models := preload("res://scripts/hero_model.gd")
 const VIEW_SIZE := Vector2i(168, 100)
 const ITEM_ROTATIONS := [
 	Vector3(-12, -24, 9), Vector3(-10, 73, 5), Vector3(-15, 70, 13),
-	Vector3(-11, -24, -5), Vector3(-9, -18, 0),
+	Vector3(-11, -24, -5), Vector3(-9, -18, 0), Vector3(-14, 65, -16),
 ]
 
 

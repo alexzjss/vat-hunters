@@ -17,7 +17,6 @@ signal leave_requested
 signal volume_changed(level: float, bus: StringName)
 
 var layout: Control
-var meters: Label
 var action: Label
 var journal: Label
 var journal_panel: PanelContainer
@@ -32,13 +31,8 @@ var _scrim: ColorRect
 var _base: Control
 var _status: Label
 var _partner: Label
-var _flashlight_label: Label
 var _crosshair: Label
-var _meters_panel: PanelContainer
-var _pips: Array[ColorRect] = []
 var _action_panel: PanelContainer
-var _partner_health: Label
-var _partner_bar: ProgressBar
 var _slots: Array[PanelContainer] = []
 var _slot_keys: Array[Label] = []
 var _tabs: TabContainer
@@ -51,7 +45,6 @@ var _revive: Ring
 var _bearing: Bearing
 var _clue_until := 0
 var _selected := -1
-var _partner_critical := false
 
 
 func build(case_title: String, case_location: String) -> void:
@@ -92,31 +85,6 @@ func build(case_title: String, case_location: String) -> void:
 
 
 func _build_hud() -> void:
-	var left := UI.stack(_base, 8)
-	left.position = Vector2(24, 22)
-	var panel := _hud_panel(left)
-	var vitals := UI.stack(panel, 5)
-	UI.label(vitals, "RÁDIO DE CAMPO  /  DUPLA", 12, UI.LIGHT_AMBER)
-	_partner_health = UI.label(vitals, "Parceiro", 14)
-	_partner_bar = ProgressBar.new()
-	_partner_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_partner_bar.show_percentage = false
-	_partner_bar.custom_minimum_size = Vector2(186, 5)
-	_partner_bar.add_theme_stylebox_override("fill", UI.track(UI.MUTED, 5))
-	vitals.add_child(_partner_bar)
-	_meters_panel = _hud_panel(left)
-	var reader := UI.stack(_meters_panel, 4)
-	UI.label(reader, "LEITOR   /   EMF + TEMPERATURA", 11, UI.LIGHT_AMBER)
-	meters = UI.label(reader, "", 13)
-	var pips := HBoxContainer.new()
-	pips.add_theme_constant_override("separation", 3)
-	reader.add_child(pips)
-	for i in range(5):
-		var pip := ColorRect.new()
-		pip.custom_minimum_size = Vector2(14, 3)
-		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pips.add_child(pip)
-		_pips.append(pip)
 	_crosshair = UI.label(_base, "+", 17, Color("#D8D2C5B0"))
 	_crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_crosshair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -127,8 +95,8 @@ func _build_hud() -> void:
 	_crosshair.offset_bottom = 12
 	var bottom := UI.stack(_base, 7)
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	bottom.offset_left = -270
-	bottom.offset_right = 270
+	bottom.offset_left = -290
+	bottom.offset_right = 290
 	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	bottom.offset_bottom = -18
 	var center := CenterContainer.new()
@@ -171,10 +139,10 @@ func _build_hud() -> void:
 		var number := UI.label(slot_ui, str(i + 1), 13, UI.PAPER)
 		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_slot_keys.append(number)
-	_flashlight_label = UI.label(bottom, "", 12, UI.PAPER)
-	_flashlight_label.add_theme_color_override("font_shadow_color", UI.SLATE)
-	_flashlight_label.add_theme_constant_override("shadow_offset_y", 2)
-	_flashlight_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var hints := UI.label(bottom, "[Tab / J] Diário   ·   [Esc] Menu", 12, UI.PAPER)
+	hints.add_theme_color_override("font_shadow_color", UI.SLATE)
+	hints.add_theme_constant_override("shadow_offset_y", 2)
+	hints.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
 func _build_journal(case_title: String, case_location: String) -> void:
@@ -345,22 +313,14 @@ func flag_clue() -> void:
 	_clue_until = Time.get_ticks_msec() + 6500
 
 
-func update_health(hp: int, partner_hp: int) -> void:
-	_partner_health.text = "Parceiro   %d / 100" % partner_hp
-	_partner_bar.value = partner_hp
-	var critical := partner_hp <= 35
-	if _partner_critical != critical:
-		_partner_critical = critical
-		_partner_bar.add_theme_stylebox_override("fill", UI.track(UI.CRIMSON if critical else UI.MUTED, 5))
+func update_health(hp: int) -> void:
 	var severity := clampf(1.0 - hp / 100.0, 0.0, 1.0)
 	_damage.visible = hp > 0 and severity > 0.0 and not finish.visible
 	if _damage.visible:
 		_damage_material.set_shader_parameter(&"severity", severity)
 
 
-func update_equipment(slot: int, light_on: bool) -> void:
-	_flashlight_label.text = "[Tab / J] Diário   ·   [F] Lanterna %s   ·   [Esc] Menu" % (
-		"ligada" if light_on else "desligada")
+func update_equipment(slot: int) -> void:
 	if _selected != slot:
 		_selected = slot
 		for i in range(_slots.size()):
@@ -368,12 +328,6 @@ func update_equipment(slot: int, light_on: bool) -> void:
 			var rim := Color("#C89B54B8") if active else Color("#A8B6C344")
 			_slots[i].add_theme_stylebox_override("panel", UI.box(Color("#0D131A35"), rim, 4, 2))
 			_slot_keys[i].add_theme_color_override("font_color", UI.LIGHT_AMBER if active else UI.PAPER)
-	_meters_panel.visible = slot == 1
-
-
-func update_signal(strength: int) -> void:
-	for i in range(_pips.size()):
-		_pips[i].color = UI.AMBER if i < strength else UI.BORDER
 
 
 func update_field(downed: bool, partner_distance: float, angle: float, revive_progress: float, prompt: String, notice: String) -> void:

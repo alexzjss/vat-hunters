@@ -2,11 +2,13 @@ extends Node3D
 
 const MODEL_DIR := "res://assets/models/equipment/"
 const HeroModel := preload("res://scripts/hero_model.gd")
-const ITEM_ASSETS := ["emf_reader", "winchester_1200", "iron_bar", "ritual_salt", "gas_can"]
+const FLASHLIGHT_SLOT := 6
+const ITEM_ASSETS := ["emf_reader", "winchester_1200", "iron_bar", "ritual_salt", "gas_can", "flashlight"]
 const SHOTGUN_FALLBACK := "salt_shotgun"
 const LIGHTER_ASSET := "lighter"
 const LIGHTER_AT := Vector3(-0.064, -0.069, 0.068)
 const ITEM_AT := Vector3(0.21, -0.17, -0.46)
+const FLASHLIGHT_AT := Vector3(-0.22, -0.17, -0.49)
 const LED_ON := Color("#8ffa80")
 const LED_OFF := Color("#263b28")
 const COLD_ON := Color("#7fc8ff")
@@ -64,7 +66,6 @@ var motion: Tween
 var transition: Tween
 var muzzle_flash: Node3D
 var fuel_flame: Node3D
-var flashlight: Node3D
 var shown := 0
 var pace := 0.0
 var phase := 0.0
@@ -76,7 +77,6 @@ var look_delta := Vector2.ZERO
 func _ready() -> void:
 	var right_arm := _load_model("fp_arm_right")
 	var left_arm := _load_model("fp_arm_left")
-	_build_flashlight(left_arm)
 	_build_emf(_item("LeitorEMF"))
 	var shotgun := _item("EspingardaDeSal")
 	_mount_shotgun(shotgun)
@@ -91,8 +91,9 @@ func _ready() -> void:
 	_mount_model(fuel, LIGHTER_ASSET, LIGHTER_AT)
 	_mount_arm(fuel, left_arm, &"LeftArm", LIGHTER_GRIP)
 	fuel_flame = _flame(fuel, LIGHTER_AT + Vector3(0.003, 0.054, 0), 0.044)
-	for i in range(items.size()):
+	for i in range(RIGHT_GRIPS.size()):
 		_mount_arm(items[i], right_arm, &"RightArm", RIGHT_GRIPS[i])
+	_build_flashlight(_item("Lanterna"), left_arm)
 	right_arm.free()
 	left_arm.free()
 	var fill := OmniLight3D.new()
@@ -105,7 +106,7 @@ func _ready() -> void:
 	_show_slot(1)
 	set_emf(1)
 	set_cold(1)
-	set_flashlight(true)
+	set_flashlight(false)
 
 
 func select_slot(slot: int) -> void:
@@ -115,10 +116,10 @@ func select_slot(slot: int) -> void:
 	_cancel_motion()
 	transition = create_tween().set_trans(Tween.TRANS_QUAD)
 	var old := items[shown - 1]
-	transition.tween_property(old, "position", ITEM_AT + LOWERED, 0.085)
+	transition.tween_property(old, "position", _slot_position(shown) + LOWERED, 0.085)
 	transition.parallel().tween_property(old, "rotation:x", -0.30, 0.085)
 	transition.tween_callback(_raise_slot.bind(slot))
-	transition.tween_property(items[slot - 1], "position", ITEM_AT, 0.145).set_ease(Tween.EASE_OUT)
+	transition.tween_property(items[slot - 1], "position", _slot_position(slot), 0.145).set_ease(Tween.EASE_OUT)
 	transition.parallel().tween_property(items[slot - 1], "rotation:x", 0.0, 0.145)
 
 
@@ -139,11 +140,14 @@ func _raise_slot(slot: int) -> void:
 func _show_slot(slot: int) -> void:
 	for i in range(items.size()):
 		var item := items[i]
-		item.position = ITEM_AT
+		item.position = _slot_position(i + 1)
 		item.rotation = Vector3(0, 0.26 if i == 1 else 0.0, 0)
 		item.visible = i == slot - 1
 	shown = slot
-	flashlight.visible = not slot in [2, 5]
+
+
+func _slot_position(slot: int) -> Vector3:
+	return FLASHLIGHT_AT if slot == FLASHLIGHT_SLOT else ITEM_AT
 
 
 func feed_motion(speed_ratio: float, mouse_motion := Vector2.ZERO) -> void:
@@ -212,13 +216,8 @@ func attack(slot: int) -> void:
 		motion.tween_property(item, "rotation", Vector3.ZERO, 0.22).set_trans(Tween.TRANS_QUAD)
 
 
-func _build_flashlight(left_arm: Node3D) -> void:
-	flashlight = Node3D.new()
-	flashlight.name = "Lanterna"
-	flashlight.position = Vector3(-0.22, -0.17, -0.49)
-	flashlight.rotation.y = -0.18
-	add_child(flashlight)
-	var model := _mount_model(flashlight, "flashlight")
+func _build_flashlight(flashlight: Node3D, left_arm: Node3D) -> void:
+	var model := _mount_model(flashlight, ITEM_ASSETS[FLASHLIGHT_SLOT - 1])
 	flashlight_lens = _emissive_material(model, &"Lens", Color("#ffd194"))
 	_mount_arm(flashlight, left_arm, &"LeftArm", FLASHLIGHT_GRIP)
 

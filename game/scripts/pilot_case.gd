@@ -7,6 +7,7 @@ signal leave_requested
 
 const Farm := preload("res://scripts/farm.gd")
 const Hunter := preload("res://scripts/hunter.gd")
+const Equipment := preload("res://scripts/equipment_view.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const PilotUI := preload("res://scripts/pilot_ui.gd")
@@ -77,7 +78,6 @@ var flicker_phase := 0.0
 var hud: PilotUI
 var _recorded_clues := [false, false]
 
-var meters: Label
 var action: Label
 var journal: Label
 var journal_panel: PanelContainer
@@ -304,13 +304,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
-	for i in range(1, 6):
+	for i in range(1, Equipment.ITEM_ASSETS.size() + 1):
 		if event.is_action_pressed("slot_%d" % i):
-			kit = i
-			local_hunter.equipment_view.select_slot(kit)
+			_select_kit(i)
 	if event.is_action_pressed("flashlight"):
-		local_hunter.lamp.visible = not local_hunter.lamp.visible
-		local_hunter.equipment_view.set_flashlight(local_hunter.lamp.visible)
+		if kit == Equipment.FLASHLIGHT_SLOT:
+			_set_flashlight(not local_hunter.lamp.visible)
+		else:
+			_select_kit(Equipment.FLASHLIGHT_SLOT)
 	if event.is_action_pressed("defend") and kit in [2, 3]:
 		_send_action(1)
 	if event.is_action_pressed("interact"):
@@ -320,6 +321,19 @@ func _unhandled_input(event: InputEvent) -> void:
 			_send_action(2)
 		else:
 			_send_action(0)
+
+
+func _select_kit(slot: int) -> void:
+	if slot == kit:
+		return
+	kit = slot
+	local_hunter.equipment_view.select_slot(kit)
+	_set_flashlight(kit == Equipment.FLASHLIGHT_SLOT)
+
+
+func _set_flashlight(on: bool) -> void:
+	local_hunter.lamp.visible = on
+	local_hunter.equipment_view.set_flashlight(on)
 
 
 func _send_action(kind: int) -> void:
@@ -589,7 +603,6 @@ func _build_hud() -> void:
 	hud.resume_requested.connect(_set_pause_open.bind(false))
 	hud.leave_requested.connect(func() -> void: leave_requested.emit())
 	hud.volume_changed.connect(_save_mix_volume)
-	meters = hud.meters
 	action = hud.action
 	journal = hud.journal
 	journal_panel = hud.journal_panel
@@ -632,18 +645,14 @@ func _reading(distance: float) -> int:
 func _update_hud() -> void:
 	var id := multiplayer.get_unique_id()
 	var partner := peer_ids[1] if id == peer_ids[0] else peer_ids[0]
-	hud.update_health(health[id], health[partner])
-	hud.update_equipment(kit, local_hunter.lamp.visible)
+	hud.update_health(health[id])
+	hud.update_equipment(kit)
 	if kit == 1:
 		var emf := _emf_level(local_hunter.position)
 		var cold := _cold_level(local_hunter.position)
 		emf_level = emf
-		hud.update_signal(emf)
 		local_hunter.equipment_view.set_emf(emf)
 		local_hunter.equipment_view.set_cold(cold)
-		meters.text = "PISTA · EMF: %d/5 — %s\nAMEAÇA · %.1f °C — %s" % [
-			emf, "vestígio próximo" if emf > 1 else "sem vestígios",
-			13.0 - (cold - 1) * 3.5, "frio: aparição próxima" if cold > 1 else "estável"]
 		if outcome == 0 and emf_sound.stream != null and not local_hunter.downed and emf > 1 and emf_cooldown == 0.0:
 			emf_sound.volume_db = -24.0 + emf * 1.5
 			emf_sound.pitch_scale = 0.8 + emf * 0.08
@@ -651,7 +660,6 @@ func _update_hud() -> void:
 			emf_cooldown = 1.56 - emf * 0.24
 	else:
 		emf_level = 1
-		meters.text = ""
 	var prompt := ""
 	var revive_progress := -1.0
 	var partner_distance := -1.0

@@ -159,8 +159,8 @@ func _verify_opening(pilot: Pilot) -> bool:
 
 func _verify_field_hud(pilot: Pilot) -> bool:
 	var hud := pilot.hud
-	if hud._damage.visible or hud._slots.size() != 5 or hud._partner_bar.value != 100.0:
-		_fail("O HUD deve iniciar sem dano e mostrar cinco itens e a vida do parceiro.")
+	if hud._damage.visible or hud._slots.size() != 6:
+		_fail("O HUD deve iniciar sem dano e mostrar seis itens.")
 		return false
 	for i in range(hud._slots.size()):
 		var contents := hud._slots[i].get_child(0) as VBoxContainer
@@ -173,13 +173,13 @@ func _verify_field_hud(pilot: Pilot) -> bool:
 			return false
 	var last_severity := 0.0
 	for hp: int in [75, 50, 25]:
-		hud.update_health(hp, 100)
+		hud.update_health(hp)
 		var severity: float = hud._damage_material.get_shader_parameter(&"severity")
 		if not hud._damage.visible or severity <= last_severity:
 			_fail("A vinheta deve aumentar à medida que o caçador perde vida.")
 			return false
 		last_severity = severity
-	hud.update_health(0, 100)
+	hud.update_health(0)
 	hud.update_field(true, -1.0, 0.0, -1.0, "", "")
 	if hud._damage.visible or not hud._vignette.visible:
 		_fail("O caçador derrubado deve manter somente a vinheta fria.")
@@ -188,7 +188,7 @@ func _verify_field_hud(pilot: Pilot) -> bool:
 	if hud._damage.visible or hud._vignette.visible:
 		_fail("A vida restaurada deve limpar a vinheta.")
 		return false
-	print("FIELD HUD PASS: five model previews, progressive damage and cold downed vignette")
+	print("FIELD HUD PASS: six model previews, progressive damage and cold downed vignette")
 	return true
 
 
@@ -583,27 +583,44 @@ func _verify_rigged_model(model: Node3D, height: float, floor_y: float) -> bool:
 func _verify_equipment(pilot: Pilot) -> bool:
 	var local_view := pilot.local_hunter.equipment_view
 	var remote: Pilot.Hunter = pilot.hunters[pilot.peer_ids[0] if not hosting else pilot.peer_ids[1]]
-	if local_view == null or remote.equipment_view != null or local_view.items.size() != 5:
+	if local_view == null or remote.equipment_view != null or local_view.items.size() != 6:
 		_fail("O equipamento em primeira pessoa deve existir só na câmera local.")
 		return false
-	for slot in range(1, 6):
-		local_view.select_slot(slot)
+	var flashlight_slot := Pilot.Equipment.FLASHLIGHT_SLOT
+	for slot in range(1, local_view.items.size() + 1):
+		pilot._select_kit(slot)
 		if local_view.transition != null and local_view.transition.is_running():
 			local_view.transition.custom_step(0.25)
 		for i in range(local_view.items.size()):
 			if local_view.items[i].visible != (i == slot - 1):
 				_fail("O equipamento visível não acompanha o slot.")
 				return false
-		var arm := local_view.items[slot - 1].get_node_or_null("RightArm") as Skeleton3D
+		var arm_name := "LeftArm" if slot == flashlight_slot else "RightArm"
+		var arm := local_view.items[slot - 1].get_node_or_null(arm_name) as Skeleton3D
 		if arm == null or arm.find_bone("hand") < 0:
 			_fail("O equipamento não está acompanhado pelo rig da mão.")
 			return false
+		if pilot.local_hunter.lamp.visible != (slot == flashlight_slot):
+			_fail("O feixe deve aparecer somente com a lanterna equipada.")
+			return false
 	local_view.select_slot(0)
-	if local_view.selected != 5 or not local_view.items[4].visible:
+	if local_view.selected != flashlight_slot or not local_view.items[flashlight_slot - 1].visible:
 		_fail("Um slot inválido alterou o equipamento.")
 		return false
+	pilot._update_hud()
+	if pilot.hud._slot_keys[flashlight_slot - 1].get_theme_color("font_color") != Pilot.PilotUI.UI.LIGHT_AMBER:
+		_fail("O slot da lanterna selecionada deve ficar destacado.")
+		return false
+	pilot._set_flashlight(false)
+	if pilot.local_hunter.lamp.visible or local_view.flashlight_lens.emission_enabled:
+		_fail("O feixe e a lente da lanterna devem apagar juntos.")
+		return false
+	pilot._set_flashlight(true)
+	if not pilot.local_hunter.lamp.visible or not local_view.flashlight_lens.emission_enabled:
+		_fail("O feixe e a lente da lanterna devem acender juntos.")
+		return false
 	for slot in [2, 3]:
-		local_view.select_slot(slot)
+		pilot._select_kit(slot)
 		pilot.local_hunter.play_attack(slot)
 		if local_view.motion == null or not local_view.motion.is_running():
 			_fail("O equipamento não iniciou a animação de ataque.")
@@ -611,18 +628,16 @@ func _verify_equipment(pilot: Pilot) -> bool:
 		if local_view.muzzle_flash.visible != (slot == 2):
 			_fail("O clarão não acompanha o disparo de sal.")
 			return false
-	local_view.select_slot(1)
+	pilot._select_kit(1)
 	local_view.transition.custom_step(0.25)
+	if pilot.local_hunter.lamp.visible or local_view.flashlight_lens.emission_enabled:
+		_fail("Guardar a lanterna deve apagar o feixe e a lente.")
+		return false
 	local_view.set_emf(3)
 	for i in range(5):
 		if local_view.leds[i].emission_enabled != (i < 3):
 			_fail("Os LEDs não representam a leitura de EMF.")
 			return false
-	local_view.set_flashlight(false)
-	if local_view.flashlight_lens.emission_enabled:
-		_fail("A lente da lanterna não apagou.")
-		return false
-	local_view.set_flashlight(true)
 	print("EQUIPMENT PASS: slots, EMF, flashlight and both attack animations")
 	return true
 
@@ -1034,7 +1049,7 @@ func _verify_reader(pilot: Pilot) -> bool:
 	pilot.ghost.position = away + Vector3.UP * 1.2
 	pilot.ghost.show()
 	pilot._update_hud()
-	if not _reads(pilot, 1, 5, "PISTA · EMF: 1/5 — sem vestígios\nAMEAÇA · -1.0 °C — frio: aparição próxima"):
+	if not _reads(pilot, 1, 5):
 		_fail("A aparição deve baixar a temperatura sem alterar o EMF.")
 		return false
 
@@ -1044,14 +1059,14 @@ func _verify_reader(pilot: Pilot) -> bool:
 		pilot.ghost.position = hunter.position + Vector3.UP * 1.2
 		pilot.ghost.hide()
 		pilot._update_hud()
-		if pilot._emf_level(hunter.position) < 4 or not _reads(pilot, pilot._emf_level(hunter.position), 1, "AMEAÇA · 13.0 °C — estável"):
+		if pilot._emf_level(hunter.position) < 4 or not _reads(pilot, pilot._emf_level(hunter.position), 1):
 			_fail("Um vestígio deve subir o EMF sem esfriar o ambiente.")
 			return false
 
 	# Pista e ameaça juntas.
 	pilot.ghost.show()
 	pilot._update_hud()
-	if not _reads(pilot, pilot._emf_level(hunter.position), 5, "vestígio próximo") or pilot._emf_level(hunter.position) < 4:
+	if not _reads(pilot, pilot._emf_level(hunter.position), 5) or pilot._emf_level(hunter.position) < 4:
 		_fail("EMF e frio devem ser lidos ao mesmo tempo.")
 		return false
 
@@ -1075,14 +1090,14 @@ func _verify_reader(pilot: Pilot) -> bool:
 	return true
 
 
-func _reads(pilot: Pilot, emf: int, cold: int, text: String) -> bool:
+func _reads(pilot: Pilot, emf: int, cold: int) -> bool:
 	if pilot.emf_level != emf:
 		return false
 	var view := pilot.local_hunter.equipment_view
 	for i in range(5):
 		if view.leds[i].emission_enabled != (i < emf) or view.cold_leds[i].emission_enabled != (i < cold):
 			return false
-	return pilot.meters.text.contains(text)
+	return true
 
 
 func _host_scenario(pilot: Pilot) -> void:
