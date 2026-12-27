@@ -897,33 +897,35 @@ func _gable(at: Vector3, half_width: float, depth: float, eave: float, rise: flo
 func _generator_shed(atmosphere: Atmosphere) -> void:
 	var center := Terrain.GENERATOR_CENTER
 	var at := grounded(Vector3(center.x, 0, center.y))
-	_box(at + Vector3(0, 0.04, 0), Vector3(4.7, 0.16, 3.9), STONE.darkened(0.30), true, "granite").name = "GeneratorShedFloor"
+	var floor_size := Vector3(4.7, 0.16, 3.9)
+	_box(at + Vector3.UP * (FLOOR_TOP - floor_size.y * 0.5), floor_size,
+		STONE.darkened(0.30), true, "granite").name = "GeneratorShedFloor"
 	for x: float in [-2.22, 2.22]:
-		_box(at + Vector3(x, 1.24, 0), Vector3(0.18, 2.31, 3.80), TRIM, true, "wood")
+		_box(at + Vector3(x, 1.20, 0), Vector3(0.18, 2.39, 3.80), TRIM, true, "wood")
 		for i in range(22):
-			_box(at + Vector3(x + signf(x) * 0.10, 1.17, (i - 10.5) * 0.17), Vector3(0.052, 2.18, 0.13),
+			_box(at + Vector3(x + signf(x) * 0.10, 1.135, (i - 10.5) * 0.17), Vector3(0.052, 2.25, 0.13),
 				ROOF.lightened(0.025 * (i % 5)), false, "metal")
 		for z: float in [-1.83, 1.83]:
-			_box(at + Vector3(x, 1.30, z), Vector3(0.23, 2.55, 0.23), WOOD, false, "wood")
-	_box(at + Vector3(0, 1.24, -1.83), Vector3(4.4, 2.28, 0.16), TRIM, true, "wood")
+			_box(at + Vector3(x, 1.29, z), Vector3(0.23, 2.57, 0.23), WOOD, false, "wood")
+	_box(at + Vector3(0, 1.195, -1.83), Vector3(4.4, 2.37, 0.16), TRIM, true, "wood")
 	_box(at + Vector3(0, 2.18, 1.83), Vector3(4.42, 0.45, 0.18), WOOD, true, "wood")
 	for i in range(22):
 		var x := (i - 10.5) * 0.197
 		if absf(x) < 0.99:
 			continue
-		_box(at + Vector3(x, 1.05, 1.84), Vector3(0.188, 1.93, 0.16),
+		_box(at + Vector3(x, 1.01, 1.84), Vector3(0.188, 2.01, 0.16),
 			WOOD.darkened(0.08 * (i % 4)), true, "wood")
 	for row in range(6):
 		for z: float in [-1.83, 1.83]:
 			_box(at + Vector3(0, 2.41 + row * 0.14, z), Vector3(3.97 - row * 0.65, 0.14, 0.14), TRIM, false, "wood")
 	_gable(at, 2.55, 4.46, 2.40, 0.90, Color("#626265"))
-	var door := _box(at + Vector3(1.37, 1.03, 2.02), Vector3(1.23, 1.83, 0.12), Color("#746956"), true, "wood")
+	var door := _box(at + Vector3(1.37, 0.985, 2.02), Vector3(1.23, 1.92, 0.12), Color("#746956"), true, "wood")
 	for y: float in [-0.65, 0.64]:
 		_box(door.position + Vector3(0, y, 0.075), Vector3(1.16, 0.13, 0.064), TRIM, false, "wood").reparent(door)
 	var handle := _box(door.position + Vector3(-0.44, 0, 0.12), Vector3(0.06, 0.16, 0.07), METAL, false, "metal")
 	handle.reparent(door)
 	door.rotation.y = -0.23
-	var unit := at + Vector3(-0.54, 0.12, -0.66)
+	var unit := at + Vector3(-0.54, FLOOR_TOP, -0.66)
 	_box(unit + Vector3(0, 0.10, 0), Vector3(2.03, 0.20, 0.99), TRIM, true, "wood")
 	_box(unit + Vector3(0, 0.53, 0), Vector3(1.64, 0.70, 0.86), Color("#687267"), true, "metal")
 	_box(unit + Vector3(-0.28, 0.94, 0), Vector3(0.92, 0.16, 0.69), METAL, false, "metal")
@@ -936,7 +938,7 @@ func _generator_shed(atmosphere: Atmosphere) -> void:
 	var pipe := unit + Vector3(0.61, 0.86, -0.26)
 	_timber(pipe, pipe + Vector3(0, 0.75, 0), 0.061, 1.0, METAL, "metal")
 	_timber(pipe + Vector3(0, 0.75, 0), pipe + Vector3(0, 0.75, -0.36), 0.061, 1.0, METAL, "metal")
-	var drum := _cylinder(at + Vector3(1.35, 0.51, -0.76), 0.31, 0.31, 0.82, Color("#795141"), 20, "metal")
+	var drum := _cylinder(at + Vector3(1.35, FLOOR_TOP + 0.41, -0.76), 0.31, 0.31, 0.82, Color("#795141"), 20, "metal")
 	_collision(drum, Vector3.ZERO, Vector3(0.58, 0.82, 0.58))
 	for y: float in [-0.27, 0.26]:
 		_cylinder(drum.position + Vector3.UP * y, 0.327, 0.327, 0.055, METAL, 20, "metal")
@@ -958,13 +960,15 @@ func _stable_and_silo() -> void:
 	var center := Terrain.STABLE_CENTER
 	var at := grounded(Vector3(center.x, 0, center.y))
 	var stable := at + Vector3(-2.38, 0, 0)
-	_box(stable + Vector3(0, 0.03, 0), Vector3(8.12, 0.15, 6.65), TRIM, true, "wood_floor").name = "StableFloor"
+	var floor_size := Vector3(8.12, 0.15, 6.65)
+	_box(stable + Vector3.UP * (FLOOR_TOP - floor_size.y * 0.5), floor_size,
+		TRIM, true, "wood_floor").name = "StableFloor"
 	for x: float in [-3.97, 3.97]:
-		_box(stable + Vector3(x, 1.35, 0), Vector3(0.20, 2.63, 6.42), TRIM, true, "wood")
+		_box(stable + Vector3(x, 1.335, 0), Vector3(0.20, 2.66, 6.42), TRIM, true, "wood")
 		for board in range(22):
-			_box(stable + Vector3(x + signf(x) * 0.12, 1.30, (board - 10.5) * 0.29),
-				Vector3(0.052, 2.51, 0.27), WOOD.darkened(0.075 * (board % 5)), false, "wood")
-	_box(stable + Vector3(0, 1.37, -3.20), Vector3(8.02, 2.58, 0.17), WOOD, true, "wood")
+			_box(stable + Vector3(x + signf(x) * 0.12, 1.28, (board - 10.5) * 0.29),
+				Vector3(0.052, 2.55, 0.27), WOOD.darkened(0.075 * (board % 5)), false, "wood")
+	_box(stable + Vector3(0, 1.335, -3.20), Vector3(8.02, 2.65, 0.17), WOOD, true, "wood")
 	for x: float in [-3.90, -1.32, 1.32, 3.90]:
 		_box(stable + Vector3(x, 1.40, 3.15), Vector3(0.27, 2.81, 0.27), TRIM, true, "wood")
 	_box(stable + Vector3(0, 2.64, 3.16), Vector3(8.22, 0.27, 0.30), TRIM, true, "wood")
@@ -976,10 +980,10 @@ func _stable_and_silo() -> void:
 		for y: float in [0.37, 0.70, 1.04]:
 			_box(stable + Vector3(x, y, -0.56), Vector3(0.13, 0.23, 5.23), WOOD, true, "wood")
 		for z: float in [-2.2, 2.09]:
-			_box(stable + Vector3(x, 0.72, z), Vector3(0.22, 1.28, 0.22), TRIM, true, "wood")
+			_box(stable + Vector3(x, 0.685, z), Vector3(0.22, 1.35, 0.22), TRIM, true, "wood")
 	_gable(stable, 4.35, 7.16, 2.74, 1.23, Color("#595456"))
-	for offset: Vector3 in [Vector3(-2.80, 0.38, -2.35), Vector3(-2.77, 1.0, -2.31), Vector3(-2.80, 0.38, -1.3)]:
-		var bale := stable + offset
+	for offset: Vector3 in [Vector3(-2.80, 0.315, -2.35), Vector3(-2.77, 0.945, -2.31), Vector3(-2.80, 0.315, -1.3)]:
+		var bale := stable + offset + Vector3.UP * FLOOR_TOP
 		_box(bale, Vector3(1.12, 0.63, 0.91), Color("#9c854e"), true, "ground")
 		for x: float in [-0.34, 0.34]:
 			_box(bale + Vector3(x, 0, 0), Vector3(0.023, 0.642, 0.921), Color("#544739"))
@@ -989,7 +993,7 @@ func _stable_and_silo() -> void:
 	for prop: Vector3 in [stable + Vector3(2.82, 0, -2.37), stable + Vector3(2.83, 0, 1.36)]:
 		var barrel := prop.z > stable.z
 		props._place("wine_barrel_01" if barrel else "wooden_crate_02",
-			Vector3(prop.x, 0.105, prop.z), 0.89, 1 if barrel else 0, 0.28)
+			Vector3(prop.x, FLOOR_TOP, prop.z), 0.89, 1 if barrel else 0, 0.28)
 	props.release_models()
 	var silo := at + Vector3(4.73, 0, -0.77)
 	_cylinder(silo + Vector3.UP * 0.16, 2.31, 2.38, 0.38, STONE, 24, "stone")

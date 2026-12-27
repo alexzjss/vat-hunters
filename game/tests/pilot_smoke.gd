@@ -68,6 +68,8 @@ func _run() -> void:
 		return
 	if not _verify_valley(pilot):
 		return
+	if not await _verify_landmark_entries(pilot):
+		return
 	if not _verify_prop_collisions(pilot):
 		return
 	if not _verify_table_collision(pilot):
@@ -298,6 +300,32 @@ func _verify_valley(pilot: Pilot) -> bool:
 		_fail("O portão aberto do cemitério está bloqueado.")
 		return false
 	print("VALLEY PASS: bridge, creek, terrain mask, fence, six tree batches and landmark collisions")
+	return true
+
+
+func _verify_landmark_entries(pilot: Pilot) -> bool:
+	var walker := CharacterBody3D.new()
+	walker.collision_layer = 0
+	walker.collision_mask = pilot.local_hunter.collision_mask
+	var shape := pilot.local_hunter.find_children("*", "CollisionShape3D", false, false)[0]
+	walker.add_child(shape.duplicate())
+	pilot.add_child(walker)
+	var step := 1.0 / Engine.physics_ticks_per_second
+	for start: Vector3 in [Vector3(23.8, 0.01, 16.7), Vector3(25.62, 0.01, -10.0)]:
+		walker.position = Pilot.Farm.grounded(start)
+		walker.velocity = Vector3.ZERO
+		for frame in range(45):
+			await physics_frame
+			walker.velocity.z = -2.5
+			if not walker.is_on_floor():
+				walker.velocity.y -= 17.0 * step
+			walker.move_and_slide()
+		if walker.position.z > start.z - 1.5 or not walker.is_on_floor():
+			walker.queue_free()
+			_fail("A soleira do gerador ou do estábulo impede a entrada do caçador.")
+			return false
+	walker.queue_free()
+	print("THRESHOLD PASS: hunter capsule walks into the generator shed and the stable")
 	return true
 
 
