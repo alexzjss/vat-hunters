@@ -9,6 +9,7 @@ const Signaling := preload("res://scripts/network/signaling_client.gd")
 const PORT := 24680
 const GUEST_ID := 2
 const HOST_ID := 1
+const RTC_UNRELIABLE_LIFETIME_MS := 100
 const WAIT_SECONDS := 140.0
 const ROOM_RETRY_DELAYS := [1.0, 3.0, 8.0, 18.0, 33.0]
 
@@ -93,7 +94,8 @@ func _create_rtc(hosting: bool) -> String:
 	connection.ice_candidate_created.connect(_candidate_created)
 	var peer := WebRTCMultiplayerPeer.new()
 	var error := peer.create_server() if hosting else peer.create_client(GUEST_ID)
-	if error != OK or peer.add_peer(connection, GUEST_ID if hosting else HOST_ID) != OK:
+	var remote_id := GUEST_ID if hosting else HOST_ID
+	if error != OK or peer.add_peer(connection, remote_id, RTC_UNRELIABLE_LIFETIME_MS) != OK:
 		return "Não foi possível preparar o transporte WebRTC."
 	host = hosting
 	occupied = true
@@ -128,8 +130,16 @@ func _apply_signal(payload: Dictionary, kind: String) -> bool:
 	if connection.set_remote_description(kind, payload.sdp) != OK:
 		return false
 	for candidate in payload.candidates:
-		if connection.add_ice_candidate(candidate.media, int(candidate.index), candidate.candidate) != OK:
-			return false
+		if not candidate is Dictionary or not candidate.get("media") is String or not candidate.get("candidate") is String:
+			push_warning("Ignorando candidato ICE inválido.")
+			continue
+		var index: Variant = candidate.get("index")
+		if not (index is int or index is float) or not is_finite(float(index)) or index < 0 or index > 16 or index != int(index):
+			push_warning("Ignorando candidato ICE com índice inválido.")
+			continue
+		var error := connection.add_ice_candidate(candidate.media, int(index), candidate.candidate)
+		if error != OK:
+			push_warning("Não foi possível adicionar um candidato ICE (erro %d)." % error)
 	return true
 
 
@@ -244,6 +254,11 @@ func stop() -> void:
 func _peer_connected(id: int) -> void:
 	if not occupied:
 		return
+	var lan_peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if lan_peer != null:
+		var packet_peer := lan_peer.get_peer(id if host else HOST_ID)
+		if packet_peer != null:
+			packet_peer.set_timeout(32, 15000, 45000)
 	pair_timer.stop()
 	connected_pair = true
 	if host:

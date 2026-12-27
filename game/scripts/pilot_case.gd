@@ -158,7 +158,19 @@ func _ready() -> void:
 			local_hunter = hunter
 	_build_hud()
 	_show_notice("Vale Frio. Outra noite de geada. Confiram o porta-malas.")
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_sync_cursor()
+
+
+func _notification(what: int) -> void:
+	if not is_node_ready():
+		return
+	match what:
+		NOTIFICATION_WM_WINDOW_FOCUS_IN, NOTIFICATION_APPLICATION_FOCUS_IN:
+			if not _has_overlay():
+				_sync_cursor.call_deferred()
+		NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			_stop_revive()
 
 
 func _build_ghost_visual() -> void:
@@ -327,10 +339,14 @@ func _set_pause_open(open: bool) -> void:
 	_sync_cursor()
 
 
+func _has_overlay() -> bool:
+	return journal_panel.visible or pause_menu.visible or finish.visible
+
+
 func _sync_cursor() -> void:
-	var has_overlay := journal_panel.visible or pause_menu.visible or finish.visible
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if has_overlay else Input.MOUSE_MODE_CAPTURED
-	if has_overlay:
+	var can_capture := not _has_overlay() and (DisplayServer.get_name() == "headless" or get_window().has_focus())
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if can_capture else Input.MOUSE_MODE_VISIBLE
+	if not can_capture:
 		_stop_revive()
 
 
@@ -346,9 +362,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_released("interact"):
 		_stop_revive()
-	if local_hunter.downed:
-		return
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		if event is InputEventMouseButton and event.pressed and not _has_overlay():
+			_sync_cursor()
+			get_viewport().set_input_as_handled()
+		return
+	if local_hunter.downed:
 		return
 	for i in range(1, Equipment.ITEM_ASSETS.size() + 1):
 		if event.is_action_pressed("slot_%d" % i):
