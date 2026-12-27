@@ -4,7 +4,15 @@ const MainScene := preload("res://scenes/main.tscn")
 const Main := preload("res://scripts/main.gd")
 const Pilot := preload("res://scripts/pilot_case.gd")
 
+class LobbyProbe extends Node:
+	var guest_saw_outcome := false
+
+	@rpc("any_peer", "call_remote", "reliable")
+	func confirm_outcome() -> void:
+		guest_saw_outcome = true
+
 var game: Main
+var lobby_probe: LobbyProbe
 var hosting := false
 var route := "win"
 var online := false
@@ -23,6 +31,9 @@ func _initialize() -> void:
 func _run() -> void:
 	game = MainScene.instantiate() as Main
 	root.add_child(game)
+	lobby_probe = LobbyProbe.new()
+	lobby_probe.name = "LobbyProbe"
+	game.add_child(lobby_probe)
 	if online:
 		var args := OS.get_cmdline_user_args()
 		var url := args[args.find("--online") + 1]
@@ -48,13 +59,27 @@ func _run() -> void:
 	while pilot.outcome == 0:
 		await process_frame
 	var expected := 1 if route == "win" else -1
-	if pilot.outcome != expected or (expected == 1 and (pilot.grave_stage != 3 or not pilot._grave_found())):
+	if pilot.outcome != expected or not pilot.finish.visible or (expected == 1 and (pilot.grave_stage != 3 or not pilot._grave_found())):
 		_fail("O resultado do caso ou o diário não foi sincronizado.")
 		return
 	verified_outcome = true
 	print("PILOT PASS: ", "host" if hosting else "guest", " / ", route, " / ", "WebRTC" if online else "ENet")
 	if hosting:
-		await create_timer(0.6).timeout
+		while not lobby_probe.guest_saw_outcome:
+			await process_frame
+		var back := pilot.finish.get_child(1) as Button
+		back.pressed.emit()
+	else:
+		lobby_probe.confirm_outcome.rpc_id(1)
+	while game.pilot != null:
+		await process_frame
+	await process_frame
+	var peer := root.multiplayer.multiplayer_peer
+	if not game.lobby.visible or game.network.occupied or (peer != null and not peer is OfflineMultiplayerPeer):
+		_fail("O lobby não foi restaurado após o encerramento da sessão.")
+		return
+	print("LOBBY PASS: ", "host" if hosting else "guest", " / ", route)
+	await create_timer(0.25).timeout
 	quit()
 
 

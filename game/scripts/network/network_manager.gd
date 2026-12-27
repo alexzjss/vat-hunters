@@ -231,8 +231,8 @@ func stop() -> void:
 	connected_pair = false
 	var peer := multiplayer.multiplayer_peer
 	if peer != null and not peer is OfflineMultiplayerPeer:
-		peer.close()
 		multiplayer.multiplayer_peer = null
+		peer.close()
 	if connection != null:
 		connection.close()
 	connection = null
@@ -262,6 +262,11 @@ func _server_disconnected() -> void:
 
 func _connection_failed(message := "Não foi possível conectar ao host.") -> void:
 	if occupied:
+		_finish_disconnect.call_deferred(generation, message)
+
+
+func _finish_disconnect(attempt: int, message: String) -> void:
+	if attempt == generation and occupied:
 		_fail(message)
 
 

@@ -2,6 +2,14 @@ extends CharacterBody3D
 
 const SPEED := 4.1
 const EYE_HEIGHT := 1.65
+const Audio := preload("res://scripts/case_audio.gd")
+const STEPS := [
+	preload("res://assets/audio/step_1.ogg"),
+	preload("res://assets/audio/step_2.ogg"),
+	preload("res://assets/audio/step_3.ogg"),
+]
+const SHOT := preload("res://assets/audio/shotgun.ogg")
+const IRON := preload("res://assets/audio/iron.ogg")
 
 var is_local := false
 var downed := false
@@ -9,6 +17,11 @@ var camera: Camera3D
 var lamp: SpotLight3D
 var avatar: MeshInstance3D
 var head: Node3D
+var footstep: AudioStreamPlayer3D
+var attack_sound: AudioStreamPlayer3D
+var last_step_position := Vector3.ZERO
+var stride := 0.0
+var step := 0
 
 
 func _ready() -> void:
@@ -35,6 +48,8 @@ func _ready() -> void:
 	lamp.spot_angle = 23
 	lamp.shadow_enabled = true
 	head.add_child(lamp)
+	if is_local:
+		_add_dust()
 
 	avatar = MeshInstance3D.new()
 	var body := CapsuleMesh.new()
@@ -47,10 +62,14 @@ func _ready() -> void:
 	avatar.position.y = 0.88
 	avatar.visible = not is_local
 	add_child(avatar)
+	footstep = Audio.spatial(self, STEPS[0], -15.0, 11.0, Vector3(0, 0.15, 0))
+	attack_sound = Audio.spatial(self, SHOT, -7.0, 30.0, Vector3(0, 1.35, 0))
+	last_step_position = global_position
 
 
 func _physics_process(delta: float) -> void:
 	if not is_local:
+		_update_steps()
 		return
 	var movement := Vector2.ZERO
 	if not downed and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -61,6 +80,76 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= 17.0 * delta
 	move_and_slide()
+	_update_steps()
+
+
+func _update_steps() -> void:
+	var offset := global_position - last_step_position
+	last_step_position = global_position
+	var gap := Vector2(offset.x, offset.z).length()
+	if downed or gap > 0.8 or (is_local and not is_on_floor()):
+		stride = 0.0
+		return
+	stride += gap
+	if stride >= 1.65:
+		stride -= 1.65
+		footstep.stream = STEPS[step]
+		step = (step + 1) % STEPS.size()
+		footstep.play()
+
+
+func play_attack(slot: int) -> void:
+	attack_sound.stream = SHOT if slot == 2 else IRON
+	attack_sound.volume_db = -7.0 if slot == 2 else -14.0
+	attack_sound.play()
+
+
+func _add_dust() -> void:
+	var material := StandardMaterial3D.new()
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 1.0
+	var falloff := Gradient.new()
+	falloff.set_color(0, Color.WHITE)
+	falloff.set_color(1, Color(1, 1, 1, 0))
+	var speck := GradientTexture2D.new()
+	speck.gradient = falloff
+	speck.width = 16
+	speck.height = 16
+	speck.fill = GradientTexture2D.FILL_RADIAL
+	speck.fill_from = Vector2(0.5, 0.5)
+	speck.fill_to = Vector2(1.0, 0.5)
+	material.albedo_texture = speck
+	var mote := QuadMesh.new()
+	mote.size = Vector2(0.014, 0.014)
+	mote.material = material
+
+	var dust := CPUParticles3D.new()
+	dust.position.z = -3.1
+	dust.local_coords = true
+	dust.amount = 50
+	dust.lifetime = 3.5
+	dust.preprocess = 3.5
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	dust.emission_box_extents = Vector3(0.68, 0.55, 1.65)
+	dust.direction = Vector3(0.65, 0.48, -0.1)
+	dust.spread = 45.0
+	dust.gravity = Vector3(0, 0.012, 0)
+	dust.initial_velocity_min = 0.035
+	dust.initial_velocity_max = 0.16
+	dust.scale_amount_min = 0.35
+	dust.scale_amount_max = 1.15
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.25, 0.71, 1.0])
+	fade.colors = PackedColorArray([
+		Color(0.84, 0.76, 0.63, 0.0), Color(0.84, 0.76, 0.63, 0.22),
+		Color(0.84, 0.76, 0.63, 0.18), Color(0.84, 0.76, 0.63, 0.0),
+	])
+	dust.color_ramp = fade
+	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dust.mesh = mote
+	lamp.add_child(dust)
 
 
 func _unhandled_input(event: InputEvent) -> void:

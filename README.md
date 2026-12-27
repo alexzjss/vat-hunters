@@ -2,7 +2,7 @@
 
 Protótipo cooperativo para **dois caçadores**, em primeira pessoa, feito em Godot 4.5 (Windows/Linux, renderizador Forward+). No caso piloto **Fantasma Vingativo**, vocês exploram uma fazenda isolada: investiguem o casarão e o celeiro, anotem as pistas no diário e procurem o túmulo no bosque. Exponham os ossos, usem o sal e concluam o ritual. Se um caçador cair, o parceiro ainda pode reanimá-lo; o caso só é perdido quando ambos caem.
 
-A fazenda usa geometria de protótipo, neblina, luz ambiente fria e lanternas quentes. Não há download de assets para jogar em LAN.
+A fazenda usa modelos construídos no Godot, materiais PBR, neblina pesada sem chuva, áudio espacial, luz ambiente fria e lanternas quentes. Os assets CC0 ficam no repositório; veja [os créditos](game/assets/CREDITS.md). Não há download adicional de assets para jogar em LAN.
 
 ## Rodar e testar em duas janelas
 

@@ -112,12 +112,14 @@ func _start_case(pair: PackedInt32Array) -> void:
 		return
 	pilot = PilotScene.instantiate() as Pilot
 	pilot.peer_ids = pair
-	pilot.leave_requested.connect(_leave_case)
+	pilot.leave_requested.connect(_leave_case, CONNECT_DEFERRED)
 	add_child(pilot)
 	lobby.hide()
 
 
 func _leave_case() -> void:
+	if pilot == null:
+		return
 	network.stop()
 	_return_to_lobby("Vocês saíram do caso.")
 
