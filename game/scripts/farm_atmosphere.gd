@@ -21,9 +21,10 @@ func build(panorama: Texture2D) -> void:
 	if panorama != null:
 		material.set_shader_parameter(&"panorama", panorama)
 		material.set_shader_parameter(&"has_panorama", true)
-	material.set_shader_parameter(&"cloud_steps", 24 if forward else 8)
+	material.set_shader_parameter(&"cloud_steps", 6 if forward else 8)
 	atmosphere.sky = Sky.new()
-	atmosphere.sky.process_mode = Sky.PROCESS_MODE_REALTIME
+	atmosphere.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	atmosphere.sky.radiance_size = Sky.RADIANCE_SIZE_128
 	atmosphere.sky.sky_material = material
 	atmosphere.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	atmosphere.ambient_light_color = Color("#5f7c9e")
@@ -44,6 +45,7 @@ func build(panorama: Texture2D) -> void:
 	atmosphere.fog_height_density = 0.08
 	atmosphere.fog_sky_affect = 0.72
 	if forward:
+		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 		get_viewport().use_taa = true
 		atmosphere.volumetric_fog_enabled = true
 		atmosphere.volumetric_fog_density = 0.018
@@ -51,26 +53,14 @@ func build(panorama: Texture2D) -> void:
 		atmosphere.volumetric_fog_emission = Color("#0c131d")
 		atmosphere.volumetric_fog_emission_energy = 0.35
 		atmosphere.volumetric_fog_anisotropy = 0.62
-		atmosphere.volumetric_fog_length = 68.0
-		atmosphere.volumetric_fog_detail_spread = 1.6
-		atmosphere.ssao_enabled = true
-		atmosphere.ssao_radius = 1.45
-		atmosphere.ssao_intensity = 2.0
-		atmosphere.ssao_power = 1.9
-		atmosphere.ssao_light_affect = 0.22
-		atmosphere.ssil_enabled = true
-		atmosphere.ssil_radius = 3.2
-		atmosphere.ssil_intensity = 0.78
-		atmosphere.ssr_enabled = true
-		atmosphere.ssr_max_steps = 48
-		atmosphere.ssr_fade_in = 0.15
-		atmosphere.ssr_fade_out = 1.6
-		atmosphere.ssr_depth_tolerance = 0.25
+		atmosphere.volumetric_fog_length = 45.0
+		atmosphere.volumetric_fog_detail_spread = 2.0
+		atmosphere.volumetric_fog_gi_inject = 0.0
 		atmosphere.glow_enabled = true
 		atmosphere.glow_normalized = true
-		atmosphere.glow_intensity = 0.45
-		atmosphere.glow_strength = 0.85
-		atmosphere.glow_bloom = 0.14
+		atmosphere.glow_intensity = 0.35
+		atmosphere.glow_strength = 0.7
+		atmosphere.glow_bloom = 0.08
 		atmosphere.glow_hdr_threshold = 0.95
 	add_child(world)
 	var moon := DirectionalLight3D.new()
@@ -80,14 +70,11 @@ func build(panorama: Texture2D) -> void:
 	moon.shadow_enabled = true
 	moon.light_angular_distance = 1.8
 	moon.shadow_blur = 2.0
-	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	moon.directional_shadow_blend_splits = true
-	moon.directional_shadow_max_distance = 75
-	if forward:
-		moon.directional_shadow_split_1 = 0.075
-		moon.directional_shadow_split_2 = 0.22
-		moon.shadow_bias = 0.045
-		moon.shadow_normal_bias = 0.8
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	moon.directional_shadow_max_distance = 45.0
+	moon.directional_shadow_split_1 = 0.27
+	moon.shadow_bias = 0.045
+	moon.shadow_normal_bias = 0.8
 	add_child(moon)
 	_mist(Vector3(13, 0.49, -21), Vector3(5.8, 0.24, 4.1), 28, Vector2(5.3, 1.12))
 	_mist(Vector3(-22, 0.57, -11), Vector3(5.0, 0.23, 5.6), 18, Vector2(6.5, 1.2))
@@ -194,6 +181,7 @@ static func _add_drifting_particles(parent: Node3D, source: CPUParticles3D, turb
 		return
 	var gpu := GPUParticles3D.new()
 	gpu.convert_from_particles(source)
+	gpu.fixed_fps = 15
 	gpu.position = source.position
 	gpu.cast_shadow = source.cast_shadow
 	var bounds := source.emission_box_extents + Vector3.ONE * (1.0 + source.initial_velocity_max * source.lifetime)
@@ -216,13 +204,18 @@ func add_shaft(from: Vector3, target: Vector3, color: Color, energy: float, angl
 	shaft.light_volumetric_fog_energy = 1.2
 	shaft.spot_angle = angle
 	shaft.spot_range = length
-	shaft.shadow_enabled = true
-	shaft.light_size = 0.12
-	shaft.shadow_blur = 1.6
+	fade_light(shaft, length + 8.0)
 	add_child(shaft)
 	shaft.look_at(to_global(target))
 	add_beam(shaft, length, opacity)
 	return shaft
+
+
+static func fade_light(light: Light3D, begin: float) -> void:
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = begin
+	light.distance_fade_shadow = begin * 0.7
+	light.distance_fade_length = 8.0
 
 
 static func add_beam(light: SpotLight3D, length: float, opacity: float) -> ShaderMaterial:

@@ -2,7 +2,6 @@ extends CanvasLayer
 
 const HorrorPost := preload("res://shaders/horror_post.gdshader")
 const HorrorGrade := preload("res://shaders/horror_grade.gdshader")
-const PlanarReflection := preload("res://scripts/planar_reflection.gd")
 
 var intensity := 0.0
 var grade: ShaderMaterial
@@ -28,7 +27,7 @@ func bind_camera(camera: Camera3D) -> void:
 	surface.position.z = -0.2
 	surface.custom_aabb = AABB(Vector3.ONE * -1000.0, Vector3.ONE * 2000.0)
 	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	surface.layers = PlanarReflection.FIRST_PERSON_LAYER
+	surface.layers = 1 << 1
 	atmosphere = ShaderMaterial.new()
 	atmosphere.shader = HorrorGrade
 	atmosphere.render_priority = -120

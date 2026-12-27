@@ -80,7 +80,7 @@ void sky() {
 	const float cloud_cover = 0.62;
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	if (AT_HALF_RES_PASS) {
-		vec4 layer = AT_CUBEMAP_PASS ? vec4(0.0) : clouds(EYEDIR, moon, TIME);
+		vec4 layer = AT_CUBEMAP_PASS ? vec4(0.0) : clouds(EYEDIR, moon, 0.0);
 		COLOR = layer.rgb;
 		ALPHA = layer.a;
 	} else {
@@ -89,7 +89,7 @@ void sky() {
 		vec3 base = has_panorama ? texture(panorama, panorama_uv).rgb : vec3(0.075, 0.10, 0.15);
 		vec3 sky_color = base + scatter(EYEDIR, moon);
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-		vec4 layer = AT_CUBEMAP_PASS ? vec4(0.0) : clouds(EYEDIR, moon, TIME);
+		vec4 layer = AT_CUBEMAP_PASS ? vec4(0.0) : clouds(EYEDIR, moon, 0.0);
 #else
 		vec4 layer = AT_CUBEMAP_PASS ? vec4(0.0) : HALF_RES_COLOR;
 #endif

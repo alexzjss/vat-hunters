@@ -51,6 +51,8 @@ Os mapas externos de 1024 × 1024 são [CC0 1.0 Universal](https://creativecommo
 
 `models/equipment/fp_arm_right.glb` e `fp_arm_left.glb`: malha anatômica “Hand - Realistic”, de Dan Ulrich, do [Blender Studio Human Base Meshes v1.4.1](https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip), sob [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Adaptada para a escala, o esqueleto, as luvas, as mangas e os materiais do jogo.
 
+`models/equipment/iron_bar.glb`, os ossos, os livros e as copas das serras são originais do VAT Hunters: geometria e materiais procedurais sem fontes externas.
+
 ## Céu panorâmico
 
 `textures/sky_overcast.hdr`: [Overcast Soil (Pure Sky)](https://polyhaven.com/a/overcast_soil_puresky), versão HDR equiretangular em 2K, de Sergej Majboroda (original) e Jarod Guest (edição do céu), via Poly Haven.

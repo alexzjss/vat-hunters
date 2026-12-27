@@ -69,23 +69,47 @@ func _treelines(layer: int) -> ArrayMesh:
 	rng.seed = 38191 + layer
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for row in range(3):
-		for i in range(520):
-			var theta := (i + rng.randf()) * TAU / 520.0
-			if sin(theta * 10.0 + row + layer) + rng.randf() < -0.29:
+	var index := 0
+	for row in range(4):
+		var samples := 480 + layer * 72 + row * 22
+		for i in range(samples):
+			var theta := (i + rng.randf()) * TAU / samples
+			var stand := sin(theta * 19.0 + layer) * 0.46 + cos(theta * 41.0 - row) * 0.22
+			if stand + rng.randf() < -0.20:
 				continue
-			var t := CREST - row * 0.11 + rng.randf_range(-0.036, 0.041)
-			var base := _slope(layer, theta, t) - Vector3.UP * 0.08
-			var height := rng.randf_range(1.12, 3.35) * (1.0 + layer * 0.10)
-			var width := height * rng.randf_range(0.15, 0.24)
-			var tint := Color(0.25 + rng.randf() * 0.55, 0, layer / 2.0)
-			var yaw := rng.randf_range(0, TAU)
-			for axis in [Vector3(cos(yaw), 0, sin(yaw)), Vector3(-sin(yaw), 0, cos(yaw))]:
-				for bough in range(4):
-					var y := height * (0.12 + bough * 0.18)
-					var span := width * (1.0 - bough * 0.21)
-					for p: Vector3 in [base + Vector3.UP * y - axis * span, base + Vector3.UP * (y + height * 0.35), base + Vector3.UP * (y + height * 0.045) + axis * span]:
-						surface.set_color(tint)
-						surface.add_vertex(p)
-	surface.generate_normals()
+			var t := CREST - row * 0.075 + rng.randf_range(-0.037, 0.038)
+			var base := _slope(layer, theta, t) - Vector3.UP * 0.18
+			var height := rng.randf_range(1.5, 4.55) * (1.0 + layer * 0.10 + stand * 0.24)
+			var width := height * rng.randf_range(0.13, 0.23)
+			var tint := Color(rng.randf_range(0.24, 0.67) + row * 0.05, 0, layer / 2.0)
+			var yaw := theta + rng.randf_range(-0.34, 0.34)
+			var axis := Vector3(-sin(yaw), 0, cos(yaw))
+			index = _conifer(surface, index, base, axis, height, width, tint, rng)
 	return surface.commit()
+
+
+func _conifer(surface: SurfaceTool, index: int, base: Vector3, axis: Vector3, height: float, width: float, tint: Color, rng: RandomNumberGenerator) -> int:
+	surface.set_color(tint)
+	surface.set_normal(Vector3.UP.cross(axis))
+	surface.add_vertex(base - axis * width * 0.10)
+	surface.add_vertex(base + axis * width * 0.10)
+	var tiers := rng.randi_range(4, 6)
+	var lean := rng.randf_range(-0.33, 0.33) * width
+	for row in range(tiers * 2):
+		var fraction := 0.12 + float(row) * 0.79 / (tiers * 2 - 1)
+		var span := width * pow(1.0 - fraction, 0.88) * (1.12 if row % 2 == 0 else 0.47)
+		var center := base + Vector3.UP * height * fraction + axis * lean * fraction
+		var left := center - axis * span * rng.randf_range(0.73, 1.20)
+		var right := center + axis * span * rng.randf_range(0.76, 1.24)
+		left.y += height * rng.randf_range(-0.018, 0.018)
+		right.y += height * rng.randf_range(-0.018, 0.018)
+		surface.add_vertex(left)
+		surface.add_vertex(right)
+		for vertex in [index, index + 2, index + 3, index, index + 3, index + 1]:
+			surface.add_index(vertex)
+		index += 2
+	surface.add_vertex(base + Vector3.UP * height + axis * lean)
+	surface.add_index(index)
+	surface.add_index(index + 2)
+	surface.add_index(index + 1)
+	return index + 3

@@ -12,7 +12,7 @@ const WEAPON_OFFSET := Vector3(0, 1.35, 0)
 const Audio := preload("res://scripts/case_audio.gd")
 const EquipmentView := preload("res://scripts/equipment_view.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
-const PlanarReflection := preload("res://scripts/planar_reflection.gd")
+const Wear := preload("res://scripts/farm_wear.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const CharacterAnimator := preload("res://scripts/character_animator.gd")
 const GrassBody := preload("res://addons/open_grass/open_grass_body_3d.gd")
@@ -72,13 +72,14 @@ func _ready() -> void:
 	lamp = SpotLight3D.new()
 	lamp.light_color = Color("#ffd6a2")
 	lamp.light_energy = FLASHLIGHT_ENERGY
-	lamp.light_cull_mask = 1 | PlanarReflection.PUDDLE_LAYER
+	lamp.light_cull_mask = 1 | Wear.PUDDLE_LAYER
 	lamp.light_volumetric_fog_energy = FLASHLIGHT_FOG_ENERGY
 	lamp.spot_range = 27
 	lamp.spot_angle = 23
 	lamp.shadow_enabled = true
 	lamp.light_size = 0.08
 	lamp.shadow_blur = 1.6
+	Atmosphere.fade_light(lamp, 36.0)
 	lamp.position = Vector3(-0.18, -0.16, 0)
 	lamp.hide()
 	head.add_child(lamp)

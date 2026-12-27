@@ -29,15 +29,9 @@ static func filter_foliage(node: Node3D) -> void:
 			if material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 				material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 				material.alpha_scissor_threshold = 0.42
-				if RenderingServer.get_current_rendering_method() == "forward_plus":
-					material.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
-					material.alpha_antialiasing_edge = 0.50
 			if material.resource_name.begins_with("fir_sapling_twigs"):
 				material.backlight_enabled = true
 				material.backlight = Color(0.06, 0.09, 0.03)
-				if RenderingServer.get_current_rendering_method() == "forward_plus":
-					material.subsurf_scatter_enabled = true
-					material.subsurf_scatter_strength = 0.22
 			node.set_surface_override_material(i, material)
 	for child in node.get_children():
 		if child is Node3D:

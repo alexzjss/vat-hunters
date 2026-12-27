@@ -126,6 +126,7 @@ func _build_hud() -> void:
 	var slots := HBoxContainer.new()
 	slots.add_theme_constant_override("separation", 7)
 	hotbar.add_child(slots)
+	var previews: Array[ItemPreview] = []
 	for i in range(ItemPreview.Equipment.ITEM_ASSETS.size()):
 		var slot := PanelContainer.new()
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -134,8 +135,9 @@ func _build_hud() -> void:
 		_slots.append(slot)
 		var slot_ui := UI.stack(slot, 0)
 		var preview := ItemPreview.new()
+		preview.custom_minimum_size = Vector2(ItemPreview.VIEW_SIZE) * 0.5
 		slot_ui.add_child(preview)
-		preview.build(i)
+		previews.append(preview)
 		var number := UI.label(slot_ui, str(i + 1), 13, UI.PAPER)
 		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_slot_keys.append(number)
@@ -143,6 +145,16 @@ func _build_hud() -> void:
 	hints.add_theme_color_override("font_shadow_color", UI.SLATE)
 	hints.add_theme_constant_override("shadow_offset_y", 2)
 	hints.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_build_item_previews(previews)
+
+
+func _build_item_previews(previews: Array[ItemPreview]) -> void:
+	var graphical := DisplayServer.get_name() != "headless"
+	for i in range(previews.size()):
+		if graphical:
+			await RenderingServer.frame_post_draw
+			await get_tree().process_frame
+		previews[i].build(i)
 
 
 func _build_journal(case_title: String, case_location: String) -> void:
