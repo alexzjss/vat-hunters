@@ -1,4 +1,5 @@
 game/.godot/
 game/addons/webrtc_native/
+/dist/
 signaling/node_modules/
 signaling/.wrangler/

@@ -54,6 +54,8 @@ func _run() -> void:
 		return
 	if not _verify_assets(pilot):
 		return
+	if not _verify_equipment(pilot):
+		return
 	if hosting:
 		await _host_scenario(pilot)
 	elif route == "win":
@@ -98,6 +100,52 @@ func _verify_assets(pilot: Pilot) -> bool:
 		_fail("Assets ausentes não devem produzir recursos.")
 		return false
 	print("ASSETS PASS: audio and textures loaded; missing assets safely skipped")
+	var detail := pilot.farm.get_node_or_null("TerrainDetail")
+	var grass := pilot.farm.get_node_or_null("TerrainDetail/FieldGrass") as MultiMeshInstance3D
+	if detail == null or grass == null or grass.multimesh.instance_count < 1000:
+		_fail("A fazenda não gerou a grama instanciada.")
+		return false
+	var assets := {}
+	for child in detail.get_children():
+		if child.has_meta("asset") and child.get_child_count() > 0:
+			assets[child.get_meta("asset")] = true
+	if assets.size() != 5:
+		_fail("Os modelos GLB da fazenda não foram carregados.")
+		return false
+	print("TERRAIN PASS: instanced grass and five GLB assets")
+	return true
+
+
+func _verify_equipment(pilot: Pilot) -> bool:
+	var local_view := pilot.local_hunter.equipment_view
+	var remote: Pilot.Hunter = pilot.hunters[pilot.peer_ids[0] if not hosting else pilot.peer_ids[1]]
+	if local_view == null or remote.equipment_view != null or local_view.items.size() != 5:
+		_fail("O equipamento em primeira pessoa deve existir só na câmera local.")
+		return false
+	for slot in range(1, 6):
+		local_view.select_slot(slot)
+		for i in range(local_view.items.size()):
+			if local_view.items[i].visible != (i == slot - 1):
+				_fail("O equipamento visível não acompanha o slot.")
+				return false
+	for slot in [2, 3]:
+		local_view.select_slot(slot)
+		pilot.local_hunter.play_attack(slot)
+		if local_view.motion == null or not local_view.motion.is_running():
+			_fail("O equipamento não iniciou a animação de ataque.")
+			return false
+	local_view.select_slot(1)
+	local_view.set_emf(3)
+	for i in range(5):
+		if local_view.leds[i].emission_enabled != (i < 3):
+			_fail("Os LEDs não representam a leitura de EMF.")
+			return false
+	local_view.set_flashlight(false)
+	if local_view.flashlight_lens.emission_enabled:
+		_fail("A lente da lanterna não apagou.")
+		return false
+	local_view.set_flashlight(true)
+	print("EQUIPMENT PASS: slots, EMF, flashlight and both attack animations")
 	return true
 
 

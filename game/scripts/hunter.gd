@@ -3,12 +3,14 @@ extends CharacterBody3D
 const SPEED := 4.1
 const EYE_HEIGHT := 1.65
 const Audio := preload("res://scripts/case_audio.gd")
+const EquipmentView := preload("res://scripts/equipment_view.gd")
 
 var is_local := false
 var downed := false
 var camera: Camera3D
 var lamp: SpotLight3D
 var avatar: MeshInstance3D
+var equipment_view: EquipmentView
 var head: Node3D
 var footstep: AudioStreamPlayer3D
 var attack_sound: AudioStreamPlayer3D
@@ -39,13 +41,16 @@ func _ready() -> void:
 	head.add_child(camera)
 	lamp = SpotLight3D.new()
 	lamp.light_color = Color("#ffd6a2")
-	lamp.light_energy = 3.8
+	lamp.light_energy = 4.5
+	lamp.light_volumetric_fog_energy = 2.1
 	lamp.spot_range = 27
 	lamp.spot_angle = 23
 	lamp.shadow_enabled = true
 	head.add_child(lamp)
 	if is_local:
 		_add_dust()
+		equipment_view = EquipmentView.new()
+		camera.add_child(equipment_view)
 
 	avatar = MeshInstance3D.new()
 	var body := CapsuleMesh.new()
@@ -103,6 +108,8 @@ func _update_steps() -> void:
 
 
 func play_attack(slot: int) -> void:
+	if equipment_view != null:
+		equipment_view.attack(slot)
 	var clip := shot if slot == 2 else iron
 	if clip == null:
 		return
@@ -169,6 +176,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func set_downed(value: bool) -> void:
 	downed = value
+	if equipment_view != null:
+		equipment_view.visible = not value
 	head.position.y = 0.48 if value else EYE_HEIGHT
 	avatar.position.y = 0.36 if value else 0.88
 	avatar.rotation.z = PI / 2.0 if value else 0.0

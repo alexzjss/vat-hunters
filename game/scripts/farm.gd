@@ -5,17 +5,18 @@ const BARN_CLUE := Vector3(10, 1.25, -9)
 const GRAVE := Vector3(13, 0.4, -21)
 const TRUNK := Vector3(-3, 1, 14.3)
 
-const SOIL := Color("#9b9d91")
-const WOOD := Color("#9e9184")
+const SOIL := Color("#81766a")
+const WOOD := Color("#82746a")
 const ROOF := Color("#464952")
-const PATH := Color("#a9947d")
-const METAL := Color("#3e4855")
-const FOLIAGE := Color("#25372e")
+const PATH := Color("#94816f")
+const METAL := Color("#282b2f")
+const FOLIAGE := Color("#23352d")
 const CLUE := Color("#a79e81")
 const TRIM := Color("#534943")
 const STONE := Color("#8a8580")
 const BARN_WOOD := Color("#a26558")
 const Audio := preload("res://scripts/case_audio.gd")
+const Detail := preload("res://scripts/farm_detail.gd")
 
 var grave_cover: MeshInstance3D
 var bones: Node3D
@@ -31,16 +32,19 @@ func _ready() -> void:
 	world.environment = Environment.new()
 	var atmosphere := world.environment
 	atmosphere.background_mode = Environment.BG_COLOR
-	atmosphere.background_color = Color("#263244")
+	atmosphere.background_color = Color("#29343c")
 	atmosphere.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	atmosphere.ambient_light_color = Color("#a1b4d0")
-	atmosphere.ambient_light_energy = 0.29
+	atmosphere.ambient_light_color = Color("#a2b4bd")
+	atmosphere.ambient_light_energy = 0.31
 	atmosphere.fog_enabled = true
-	atmosphere.fog_light_color = Color("#354357")
-	atmosphere.fog_density = 0.051
+	atmosphere.fog_light_color = Color("#5e707a")
+	atmosphere.fog_density = 0.045
 	atmosphere.fog_height = 1.4
 	atmosphere.fog_height_density = 0.11
-	atmosphere.fog_sky_affect = 0.25
+	atmosphere.fog_sky_affect = 0.42
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
+		atmosphere.volumetric_fog_enabled = true
+		atmosphere.volumetric_fog_density = 0.018
 	add_child(world)
 	var moon := DirectionalLight3D.new()
 	moon.rotation_degrees = Vector3(-38, -32, 0)
@@ -68,9 +72,11 @@ func _ready() -> void:
 			_box(offset + Vector3(x, 0.01, 0.48), Vector3(0.025, 0.63, 0.02), TRIM)
 
 	_car()
+	_power_line()
 	_box(GRAVE + Vector3(0, -0.29, -1.25), Vector3(0.92, 0.22, 0.55), STONE, true, "stone")
 	var headstone := _box(GRAVE + Vector3(0, 0.12, -1.25), Vector3(0.63, 0.83, 0.24), STONE, true, "stone")
 	headstone.rotation_degrees.z = -7
+	_grave_markers()
 	_box(GRAVE + Vector3(0, 0.24, -1.11), Vector3(0.31, 0.17, 0.02), Color("#4b4d50"), false, "stone")
 	grave_cover = _mesh(SphereMesh.new(), GRAVE + Vector3(0, -0.32, 0), PATH, "ground")
 	grave_cover.scale = Vector3(1.32, 0.32, 2.15)
@@ -112,7 +118,13 @@ func _ready() -> void:
 			continue
 		if Vector2(x, z).distance_to(Vector2(GRAVE.x, GRAVE.z)) < 2.5:
 			continue
-		_tree(Vector3(x, 0, z), rng.randf_range(3.4, 8.1), rng.randf_range(0.75, 1.3))
+		var height := rng.randf_range(4.6, 9.3)
+		var width := rng.randf_range(0.7, 1.14)
+		var at := Vector3(x, 0, z)
+		if i % 6 == 0:
+			_bare_tree(at, height, x + z)
+		else:
+			_tree(at, height, width)
 	for x in [-30.0, 30.0]:
 		_collision(self, Vector3(x, 0.65, -4), Vector3(0.24, 1.3, 60))
 		for y in [0.42, 0.94]:
@@ -126,6 +138,10 @@ func _ready() -> void:
 		for x in range(-28, 29, 4):
 			_box(Vector3(x, 0.72, z), Vector3(0.27, 1.44, 0.27), TRIM, false, "wood")
 	_add_ambience()
+	var detail := Detail.new()
+	detail.name = "TerrainDetail"
+	add_child(detail)
+	detail.populate()
 
 
 func show_grave(stage: int) -> void:
@@ -183,7 +199,7 @@ func _building(center: Vector3, size: Vector2, height: float, barn: bool) -> voi
 		_box(center + Vector3(x, height / 2, facade + 0.06), Vector3(0.23, height, 0.34), TRIM, false, "wood")
 		_box(center + Vector3(side * (door / 2 + 0.08), door_height / 2, facade + 0.11), Vector3(0.16, door_height, 0.28), TRIM, false, "wood")
 		var slope_length := Vector2(roof_span, rise).length()
-		var panel := _box(center + Vector3(side * roof_span / 2, height + rise / 2, 0), Vector3(slope_length, 0.18, size.y + 0.9), ROOF, false, "metal")
+		var panel := _box(center + Vector3(side * roof_span / 2, height + rise / 2, 0), Vector3(slope_length, 0.18, size.y + 0.9), ROOF, false, "metal" if barn else "roof")
 		panel.rotation.z = -side * tilt
 		for z in [-facade - 0.45, facade + 0.45]:
 			var fascia := _box(center + Vector3(side * roof_span / 2, height + rise / 2, z), Vector3(slope_length, 0.22, 0.12), TRIM, false, "wood")
@@ -219,6 +235,15 @@ func _building(center: Vector3, size: Vector2, height: float, barn: bool) -> voi
 		_box(center + Vector3(0, 0.034, porch_z), Vector3(7.8, 0.067, 1.66), TRIM, false, "wood")
 		var porch_roof := _box(center + Vector3(0, 2.59, porch_z), Vector3(8.0, 0.17, 1.85), ROOF, false, "metal")
 		porch_roof.rotation_degrees.x = 7
+		var lantern_at := center + Vector3(1.32, 2.02, size.y / 2 + 0.26)
+		_box(lantern_at + Vector3.UP * 0.12, Vector3(0.17, 0.05, 0.18), METAL)
+		_glow(_box(lantern_at, Vector3(0.12, 0.18, 0.12), Color("#e9b074")), Color("#fbad62"), 1.1)
+		var porch_light := OmniLight3D.new()
+		porch_light.position = lantern_at + Vector3(0, -0.12, 0.2)
+		porch_light.light_color = Color("#edac69")
+		porch_light.light_energy = 1.1
+		porch_light.omni_range = 5.0
+		add_child(porch_light)
 		_box(center + Vector3(-2.9, height + 0.81, -1.8), Vector3(0.65, 1.85, 0.67), STONE, false, "stone")
 
 
@@ -265,6 +290,7 @@ func _car() -> void:
 		_box(Vector3(-3, 0.46, 16.5 + side * 2.17), Vector3(1.95, 0.12, 0.19), chrome)
 		var x := -3.0 + side * 0.97
 		_box(Vector3(x, 0.77, 16.5), Vector3(0.045, 0.048, 3.92), chrome)
+		_box(Vector3(x, 0.52, 16.5), Vector3(0.044, 0.03, 3.88), chrome)
 		_box(Vector3(x * 0.84 - 0.48, 1.32, 16.39), Vector3(0.055, 0.43, 0.09), METAL, false, "metal")
 		_box(Vector3(x + side * 0.10, 1.06, 17.0), Vector3(0.28, 0.10, 0.13), METAL)
 		for z in [15.25, 17.65]:
@@ -274,15 +300,16 @@ func _car() -> void:
 		for shift in [-0.11, 0.11]:
 			var lamp := _cylinder(Vector3(axle_x + shift, 0.75, 18.65), 0.087, 0.087, 0.095, CLUE, 12)
 			lamp.rotation.x = PI / 2.0
-			_glow(lamp, Color("#ffc88e"), 1.0)
+			_glow(lamp, Color("#ffd8a5"), 2.1)
 		_glow(_box(Vector3(axle_x, 0.75, 14.345), Vector3(0.35, 0.13, 0.07), Color("#571d22")), Color("#a42826"), 0.8)
 		var beam := SpotLight3D.new()
 		beam.position = Vector3(axle_x, 0.75, 18.78)
 		beam.rotation_degrees = Vector3(-6, 180, 0)
-		beam.light_color = Color("#ffd7a7")
-		beam.light_energy = 2.5
-		beam.spot_range = 15
-		beam.spot_angle = 25
+		beam.light_color = Color("#ffe2bc")
+		beam.light_energy = 4.1
+		beam.light_volumetric_fog_energy = 2.2
+		beam.spot_range = 19
+		beam.spot_angle = 20
 		add_child(beam)
 	_box(Vector3(-3, 0.73, 18.68), Vector3(0.83, 0.17, 0.1), glass)
 	for i in range(6):
@@ -383,3 +410,50 @@ func _tree(at: Vector3, height: float, width: float) -> void:
 			height * (0.25 - 0.05 * i) * width, height * (0.44 - 0.06 * i),
 			FOLIAGE.lightened(0.025 * i), 7)
 		layer.rotation.y = width * 3.0 + i
+
+
+func _timber(from: Vector3, to: Vector3, radius: float, taper: float, color: Color, texture := "") -> void:
+	var beam := _cylinder((from + to) / 2.0, radius * taper, radius, from.distance_to(to), color, 7, texture)
+	beam.quaternion = Quaternion(Vector3.UP, from.direction_to(to))
+
+
+func _bare_tree(at: Vector3, height: float, yaw: float) -> void:
+	var fork := at + Vector3(0.23, height * 0.62, -0.14)
+	_timber(at, fork, height * 0.036, 0.42, TRIM, "wood")
+	_timber(fork, at + Vector3(-0.16, height, 0.3), height * 0.016, 0.12, TRIM, "wood")
+	_collision(self, at + Vector3.UP * 1.2, Vector3(height * 0.055, 2.4, height * 0.055))
+	for i in range(4):
+		var direction := Vector3(cos(yaw + i * 2.35), 0, sin(yaw + i * 2.35))
+		var start := at.lerp(fork, 0.55 + i * 0.13)
+		var bend := start + direction * height * 0.14 + Vector3.UP * height * 0.17
+		_timber(start, bend, height * 0.011, 0.51, TRIM, "wood")
+		_timber(bend, bend + direction * height * 0.06 + Vector3.UP * height * 0.13, height * 0.006, 0.12, TRIM, "wood")
+
+
+func _power_line() -> void:
+	var near := Vector3(3.3, 0, 10.9)
+	var far := Vector3(16.8, 0, -0.9)
+	for at: Vector3 in [near, far]:
+		_timber(at, at + Vector3.UP * 6.8, 0.17, 0.68, TRIM, "wood")
+		_box(at + Vector3.UP * 6.56, Vector3(1.34, 0.15, 0.15), WOOD, false, "wood")
+		for x in [-0.49, 0.49]:
+			_cylinder(at + Vector3(x, 6.7, 0), 0.052, 0.07, 0.15, STONE, 8)
+	for x in [-0.49, 0.49]:
+		var last := near + Vector3(x, 6.77, 0)
+		for i in range(1, 13):
+			var t := i / 12.0
+			var point := near.lerp(far, t) + Vector3(x, 6.77 - 1.05 * sin(t * PI), 0)
+			_timber(last, point, 0.015, 1.0, METAL)
+			last = point
+
+
+func _grave_markers() -> void:
+	var at := GRAVE + Vector3(-2.2, -0.4, -2.1)
+	var upright := _box(at + Vector3.UP * 0.34, Vector3(0.16, 0.68, 0.17), STONE, false, "stone")
+	upright.rotation_degrees.z = -9
+	var arm := _box(at + Vector3(-0.035, 0.48, 0), Vector3(0.51, 0.13, 0.14), STONE, false, "stone")
+	arm.rotation_degrees.z = -9
+	for x in [-1.6, -0.57, 0.46, 1.5]:
+		_box(GRAVE + Vector3(x, -0.05, -2.45), Vector3(0.095, 0.69, 0.095), TRIM, false, "wood")
+	for y in [-0.17, 0.08]:
+		_box(GRAVE + Vector3(0, y, -2.45), Vector3(3.2, 0.08, 0.09), TRIM, false, "wood")

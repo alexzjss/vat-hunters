@@ -128,8 +128,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	for i in range(1, 6):
 		if event.is_action_pressed("slot_%d" % i):
 			kit = i
+			local_hunter.equipment_view.select_slot(kit)
 	if event.is_action_pressed("flashlight"):
 		local_hunter.lamp.visible = not local_hunter.lamp.visible
+		local_hunter.equipment_view.set_flashlight(local_hunter.lamp.visible)
 	if event.is_action_pressed("defend") and kit in [2, 3]:
 		_send_action(1)
 	if event.is_action_pressed("interact"):
@@ -467,6 +469,7 @@ func _update_hud() -> void:
 		if _grave_found():
 			signal_distance = minf(signal_distance, local_hunter.position.distance_to(Farm.GRAVE))
 		var emf := 1 if is_inf(signal_distance) else clampi(5 - int(signal_distance / 1.9), 1, 5)
+		local_hunter.equipment_view.set_emf(emf)
 		meters.text = "EMF: %d/5  |  %.1f °C" % [emf, 13.0 - (emf - 1) * 3.5]
 		if outcome == 0 and emf_sound.stream != null and not local_hunter.downed and emf > 1 and emf_cooldown == 0.0:
 			emf_sound.volume_db = -24.0 + emf * 1.5

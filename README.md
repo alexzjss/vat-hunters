@@ -2,7 +2,7 @@
 
 Protótipo cooperativo para **dois caçadores**, em primeira pessoa, feito em Godot 4.5 (Windows/Linux, renderizador Forward+). No caso piloto **Fantasma Vingativo**, vocês exploram uma fazenda isolada: investiguem o casarão e o celeiro, anotem as pistas no diário e procurem o túmulo no bosque. Exponham os ossos, usem o sal e concluam o ritual. Se um caçador cair, o parceiro ainda pode reanimá-lo; o caso só é perdido quando ambos caem.
 
-A fazenda usa modelos construídos no Godot, materiais PBR, neblina pesada sem chuva, áudio espacial, luz ambiente fria e lanternas quentes. Os assets CC0 ficam no repositório; veja [os créditos](game/assets/CREDITS.md). Não há download adicional de assets para jogar em LAN.
+A fazenda combina modelos do Godot com modelos e materiais PBR CC0, neblina pesada sem chuva, áudio espacial, luz ambiente fria e lanternas quentes. Veja [os créditos](game/assets/CREDITS.md) e o [guia de jogo e roteiro](docs/GAME_OVERVIEW.md). Não há download adicional de assets para jogar em LAN.
 
 ## Rodar e testar em duas janelas
 
@@ -46,3 +46,7 @@ Os dois caçadores informam a mesma URL no lobby. Um clica em **Criar sala onlin
   godot --headless --path game --script res://tests/pilot_smoke.gd
   ```
   Passe `--loss` para os dois processos depois do `--` para verificar a derrota.
+
+## Builds para Windows e Linux
+
+O workflow **Desktop builds** gera ZIPs x86-64 com jogo, pacote de recursos e extensão WebRTC. Baixe o artefato do sistema desejado no GitHub Actions e extraia todos os arquivos juntos antes de abrir o executável. Tags `v*` também anexam os ZIPs à release. O endereço do Worker continua sendo informado no lobby.

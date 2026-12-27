@@ -1,6 +1,6 @@
 # Créditos de assets
 
-Todos os arquivos binários nesta pasta foram publicados sob [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). A geometria, os materiais montados e a iluminação foram construídos no Godot.
+Todos os assets de terceiros nesta pasta foram publicados sob [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). O cenário combina esses assets com geometria, materiais e iluminação montados no Godot. Os modelos de itens em primeira pessoa são originais do projeto.
 
 ## Texturas PBR
 
@@ -12,6 +12,19 @@ Mapas 1K `Diffuse` (albedo), `nor_gl` (normal OpenGL) e `Rough` (rugosidade), ba
 | `textures/ground_*.jpg` | [Forest Ground 04](https://polyhaven.com/a/forest_ground_04) | Rob Tuytel, Rico Cilliers |
 | `textures/stone_*.jpg` | [Rock Wall 13](https://polyhaven.com/a/rock_wall_13) | Amal Kumar |
 | `textures/metal_*.jpg` | [Rusty Metal 04](https://polyhaven.com/a/rusty_metal_04) | Amal Kumar |
+| `textures/roof_*.jpg` | [Roof Tiles 14](https://polyhaven.com/a/roof_tiles_14) | Rob Tuytel |
+
+## Modelos 3D
+
+GlTF com mapas 1K do [Poly Haven](https://polyhaven.com/license), reempacotados em GLB para manter malhas e texturas juntas.
+
+| Arquivo em `models/` | Asset original | Autoria |
+| --- | --- | --- |
+| `pine_sapling_small.glb` | [Pine Sapling Small](https://polyhaven.com/a/pine_sapling_small) | Rob Tuytel, Rico Cilliers |
+| `fern_02.glb` | [Fern 02](https://polyhaven.com/a/fern_02) | Rob Tuytel, Rico Cilliers |
+| `dry_branches_medium_01.glb` | [Dry Branches Medium 01](https://polyhaven.com/a/dry_branches_medium_01) | Rico Cilliers |
+| `rock_09.glb` | [Rock 09](https://polyhaven.com/a/rock_09) | Jenelle van Heerden |
+| `wooden_crate_02.glb` | [Wooden Crate 02](https://polyhaven.com/a/wooden_crate_02) | James Ray Cock, Jurita Burger |
 
 ## Efeitos sonoros
 
