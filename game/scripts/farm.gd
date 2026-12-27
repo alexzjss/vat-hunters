@@ -11,6 +11,8 @@ const HOUSE_CLUE := Vector3(-7, 1.25 + Terrain.HOUSE_PAD, -1.4)
 const BARN_CLUE := Vector3(10, 1.25 + Terrain.BARN_PAD, -9)
 const GRAVE := Vector3(13, 0.4 + Terrain.GRAVE_FLOOR, -21)
 const TRUNK := Vector3(-3, 1, 14.3)
+const DRAG_FROM := Vector2(10.6, -11.6)
+const DRAG_TO := Vector2(12.3, -18.2)
 
 const WOOD := Color("#786b61")
 const ROOF := Color("#464952")
@@ -50,6 +52,7 @@ var drone: AudioStreamPlayer
 var radio_sound: AudioStreamPlayer3D
 var creak_clock: Timer
 var creak_sources: Array[AudioStreamPlayer3D] = []
+var micro_points: Dictionary = {}
 
 
 func _ready() -> void:
@@ -89,9 +92,13 @@ func _ready() -> void:
 	if furnishings._place("wooden_table_02", table_at, 1.19, 1, 0.0) == null:
 		_table(grounded(table_at))
 	add_child(Evidence.ledger(HOUSE_CLUE, false))
+	var receipt_at := Vector3(HOUSE_CLUE.x + 0.46, HOUSE_CLUE.y + 0.001, HOUSE_CLUE.z + 0.22)
+	add_child(Evidence.torn_receipt(receipt_at))
+	micro_points[&"receipt"] = receipt_at
 	_house_furniture(grounded(Vector3(-11.1, 0, 1.6)), furnishings)
 	_table(grounded(Vector3(10, 0, -9.6)))
 	add_child(Evidence.ledger(BARN_CLUE, true))
+	_place_micro_clues()
 	_dress_interiors(furnishings)
 	furnishings.release_models()
 	_creek_bridge()
@@ -186,6 +193,16 @@ func _grave_mound() -> MeshInstance3D:
 	mound.material_override = _material(Color("#766250"), "ground")
 	add_child(mound)
 	return mound
+
+
+func _place_micro_clues() -> void:
+	var drag_from := grounded(Vector3(DRAG_FROM.x, 0, DRAG_FROM.y))
+	var drag_to := grounded(Vector3(DRAG_TO.x, 0, DRAG_TO.y))
+	Evidence.drag_marks(self, drag_from, drag_to)
+	micro_points[&"drag"] = drag_from.lerp(drag_to, 0.35) + Vector3.UP * 0.1
+	var watch_at := grounded(Vector3(12.55, 0, -18.9)) + Vector3.UP * 0.01
+	add_child(Evidence.stopped_watch(watch_at))
+	micro_points[&"watch"] = watch_at + Vector3.UP * 0.06
 
 
 static func terrain_height(x: float, z: float) -> float:

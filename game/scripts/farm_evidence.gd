@@ -138,3 +138,117 @@ static func _slab(parent: Node3D, material: Material, at: Vector3, size: Vector3
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	return _attach(parent, mesh, material, at)
+
+
+## Recibo fraudado rasgado: fragmento de papel com linhas de tinta e borda irregular.
+static func torn_receipt(at: Vector3) -> Node3D:
+	var receipt := Node3D.new()
+	receipt.name = "TornReceipt"
+	receipt.position = at
+	receipt.rotation.y = 0.62
+	var paper := _finish(2, Color("#c9b184"))
+	var ink := _finish(3, Color("#b39a6d"))
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var outline := PackedVector2Array([
+		Vector2(-0.052, -0.070), Vector2(0.048, -0.066), Vector2(0.054, 0.012),
+		Vector2(0.031, 0.026), Vector2(0.044, 0.041), Vector2(0.018, 0.052),
+		Vector2(0.027, 0.069), Vector2(-0.049, 0.062),
+	])
+	for i in range(outline.size()):
+		var a: Vector2 = outline[i]
+		var b: Vector2 = outline[(i + 1) % outline.size()]
+		surface.add_vertex(Vector3(0, 0.001, 0))
+		surface.add_vertex(Vector3(a.x, 0.0, a.y))
+		surface.add_vertex(Vector3(b.x, 0.0, b.y))
+	var mesh := surface.commit()
+	_attach(receipt, mesh, paper, Vector3.ZERO)
+	for row in range(4):
+		var width := 0.068 - row * 0.011
+		_slab(receipt, ink, Vector3(-0.004, 0.0018, -0.043 + row * 0.021), Vector3(width, 0.0008, 0.0042))
+	var stamp := CylinderMesh.new()
+	stamp.top_radius = 0.012
+	stamp.bottom_radius = 0.012
+	stamp.height = 0.0008
+	stamp.radial_segments = 12
+	_attach(receipt, stamp, _finish(4, Color("#7e2f24")), Vector3(0.024, 0.0016, 0.038))
+	return receipt
+
+
+## Relógio de bolso parado na hora da morte: caixa de latão, mostrador e ponteiros congelados às 3h07.
+static func stopped_watch(at: Vector3) -> Node3D:
+	var watch := Node3D.new()
+	watch.name = "StoppedWatch"
+	watch.position = at
+	watch.rotation.y = -0.4
+	var brass := _finish(4, Color("#8a6c42"))
+	var face_paper := _finish(2, Color("#d8c9a2"))
+	var ink := _finish(3, Color("#584a33"))
+	var case_mesh := CylinderMesh.new()
+	case_mesh.top_radius = 0.031
+	case_mesh.bottom_radius = 0.031
+	case_mesh.height = 0.012
+	case_mesh.radial_segments = 20
+	case_mesh.rings = 1
+	_attach(watch, case_mesh, brass, Vector3.UP * 0.006)
+	var face := CylinderMesh.new()
+	face.top_radius = 0.026
+	face.bottom_radius = 0.026
+	face.height = 0.002
+	face.radial_segments = 20
+	_attach(watch, face, face_paper, Vector3.UP * 0.0125)
+	for tick in range(12):
+		var angle := TAU * tick / 12.0
+		var dash := _slab(watch, ink, Vector3(sin(angle) * 0.021, 0.0138, -cos(angle) * 0.021), Vector3(0.0018, 0.0006, 0.005))
+		dash.rotation.y = angle
+	# Ponteiros parados às 3h07: hora curta apontando depois das 3, minutos no 7.
+	var hour_angle := TAU * (3.0 + 7.0 / 60.0) / 12.0
+	var minute_angle := TAU * 7.0 / 60.0
+	var hour_hand := _slab(watch, ink, Vector3(sin(hour_angle) * 0.005, 0.0146, -cos(hour_angle) * 0.005), Vector3(0.0022, 0.0006, 0.012))
+	hour_hand.rotation.y = hour_angle + PI
+	var minute_hand := _slab(watch, ink, Vector3(sin(minute_angle) * 0.009, 0.0152, -cos(minute_angle) * 0.009), Vector3(0.0015, 0.0006, 0.019))
+	minute_hand.rotation.y = minute_angle + PI
+	var crown := CylinderMesh.new()
+	crown.top_radius = 0.005
+	crown.bottom_radius = 0.005
+	crown.height = 0.006
+	crown.radial_segments = 10
+	_attach(watch, crown, brass, Vector3(0, 0.008, -0.035)).rotation.x = PI / 2.0
+	# Corrente curta caída ao lado.
+	for link in range(5):
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.0035
+		ring.outer_radius = 0.0055
+		var chain := _attach(watch, ring, brass, Vector3(0.012 * link + 0.014, 0.004, -0.026 + link * 0.006))
+		chain.rotation.x = PI / 2.0
+		chain.rotation.z = link * 0.7
+	return watch
+
+
+## Marcas de arrasto na lama: sulcos paralelos escuros e irregularidades que somem na trilha do bosque.
+static func drag_marks(parent: Node3D, from: Vector3, to: Vector3) -> void:
+	var mud := _finish(2, Color("#3a3128"))
+	var scuff := _finish(1, Color("#54493b"))
+	var direction := (to - from).normalized()
+	var side := Vector3.UP.cross(direction).normalized()
+	var length := from.distance_to(to)
+	for lane in [-0.19, 0.0, 0.21]:
+		var segments := 9
+		for i in range(segments):
+			var t := (i + 0.5) / segments
+			var center: Vector3 = from.lerp(to, t) + side * lane
+			var depth := 1.0 - t * 0.55
+			var mesh := BoxMesh.new()
+			mesh.size = Vector3(0.09 if lane == 0.0 else 0.13, 0.012, length / segments * 0.78)
+			var mark := _attach(parent, mesh, mud, center + Vector3.UP * 0.004)
+			mark.rotation.y = atan2(direction.x, direction.z) + sin(i * 2.1 + lane * 9.0) * 0.05
+			mark.scale.y = depth
+	# Pegadas arrastadas interrompidas, de lado.
+	for i in range(6):
+		var t := 0.08 + i * 0.13
+		var step_at: Vector3 = from.lerp(to, t) + side * (0.34 if i % 2 == 0 else -0.36)
+		step_at.y += 0.006
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.11, 0.010, 0.27)
+		var print_mark := _attach(parent, mesh, scuff, step_at)
+		print_mark.rotation.y = atan2(direction.x, direction.z) + (0.35 if i % 2 == 0 else -0.3)

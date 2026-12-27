@@ -56,6 +56,7 @@ func _build_lobby() -> void:
 	UI.label(menu, "Caso piloto: %s • %s" % [Pilot.CASE_TITLE, Pilot.CASE_LOCATION], 17)
 	var briefing := UI.label(menu, "Outra fazenda isolada. Outra noite de geada. Confiram o porta-malas antes da neblina; comecem pelo casarão ou pelo celeiro.", 15, UI.MUTED)
 	briefing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_build_case_board(menu)
 	menu.add_child(HSeparator.new())
 	var tabs := TabContainer.new()
 	menu.add_child(tabs)
@@ -116,6 +117,37 @@ func _build_lobby() -> void:
 	UI.button(footer, "Cancelar conexão", func() -> void:
 		network.stop()
 		_return_to_lobby("Conexão cancelada."))
+
+
+func _build_case_board(menu: VBoxContainer) -> void:
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 10)
+	menu.add_child(header)
+	UI.label(header, "QUADRO DE CASOS   /   CAMPANHA VF-17", 13, UI.LIGHT_AMBER)
+	var board := GridContainer.new()
+	board.columns = 4
+	board.add_theme_constant_override("h_separation", 8)
+	menu.add_child(board)
+	var episodes := [
+		{"tag": "EP. 01", "title": "Fazenda Vale Frio", "detail": "O Peão Sem Nome — fantasma vingativo", "status": "DISPONÍVEL", "open": true},
+		{"tag": "EP. 02", "title": "Vale a investigar", "detail": "Registros VF-17 apontam um segundo vale", "status": "EM ELABORAÇÃO", "open": false},
+		{"tag": "EP. 03", "title": "Vale a investigar", "detail": "Registros VF-17 apontam um terceiro vale", "status": "EM ELABORAÇÃO", "open": false},
+		{"tag": "EP. 04", "title": "Vale a investigar", "detail": "Registros VF-17 apontam um quarto vale", "status": "EM ELABORAÇÃO", "open": false},
+	]
+	for episode: Dictionary in episodes:
+		var slot := PanelContainer.new()
+		slot.custom_minimum_size = Vector2(148, 118)
+		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var rim := Color("#C89B54B8") if episode["open"] else Color("#A8B6C32E")
+		slot.add_theme_stylebox_override("panel", UI.box(Color("#1B2837DD") if episode["open"] else Color("#0E151D99"), rim, 9, 8))
+		board.add_child(slot)
+		var body := UI.stack(slot, 3)
+		UI.label(body, episode["tag"] as String, 12, UI.LIGHT_AMBER if episode["open"] else UI.MUTED)
+		var title := UI.label(body, episode["title"] as String, 15, UI.PAPER if episode["open"] else UI.MUTED, episode["open"] as bool)
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var detail := UI.label(body, episode["detail"] as String, 11, UI.MUTED)
+		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		UI.label(body, episode["status"] as String, 11, Color("#8FD6A0") if episode["open"] else Color("#7E8B99"))
 
 
 func _on_pair_ready(other: int) -> void:

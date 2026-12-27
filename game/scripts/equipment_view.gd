@@ -222,6 +222,15 @@ func _mount_fitted(runner: HunterRig, item: Node3D, side: String) -> void:
 	grips.append(grip)
 
 
+func show_none() -> void:
+	if selected == 0:
+		return
+	selected = 0
+	_cancel_motion()
+	for item in items:
+		item.hide()
+
+
 func select_slot(slot: int) -> void:
 	if slot < 1 or slot > items.size() or slot == selected:
 		return

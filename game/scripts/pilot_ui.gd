@@ -15,6 +15,7 @@ const BUS_LABELS := {
 signal resume_requested
 signal leave_requested
 signal volume_changed(level: float, bus: StringName)
+signal loadout_confirmed(slots: Array)
 
 var layout: Control
 var action: Label
@@ -45,6 +46,12 @@ var _revive: Ring
 var _bearing: Bearing
 var _clue_until := 0
 var _selected := -1
+var loadout_panel: PanelContainer
+var _loadout_rows: Array[PanelContainer] = []
+var _loadout_labels: Array[Label] = []
+var _loadout_count: Label
+var _loadout_pick: Array = []
+var _loadout_names: Array = []
 
 
 func build(case_title: String, case_location: String) -> void:
@@ -82,6 +89,11 @@ func build(case_title: String, case_location: String) -> void:
 	_build_finish(case_title)
 	_build_journal(case_title, case_location)
 	_arrange()
+
+
+func set_loadout_names(names: Array) -> void:
+	_loadout_names = names
+	_build_loadout()
 
 
 func _build_hud() -> void:
@@ -332,14 +344,85 @@ func update_health(hp: int) -> void:
 		_damage_material.set_shader_parameter(&"severity", severity)
 
 
-func update_equipment(slot: int) -> void:
-	if _selected != slot:
-		_selected = slot
-		for i in range(_slots.size()):
-			var active := i == slot - 1
-			var rim := Color("#C89B54B8") if active else Color("#A8B6C344")
-			_slots[i].add_theme_stylebox_override("panel", UI.box(Color("#0D131A35"), rim, 4, 2))
-			_slot_keys[i].add_theme_color_override("font_color", UI.LIGHT_AMBER if active else UI.PAPER)
+func update_equipment(slot: int, loadout: Array = []) -> void:
+	for i in range(_slots.size()):
+		var active := i == slot - 1
+		var carried := i + 1 in loadout
+		var rim := Color("#C89B54B8") if active else Color("#A8B6C344") if carried else Color("#A8B6C318")
+		_slots[i].add_theme_stylebox_override("panel", UI.box(Color("#0D131A35") if carried else Color("#0D131A14"), rim, 4, 2))
+		_slot_keys[i].add_theme_color_override("font_color", UI.LIGHT_AMBER if active else UI.PAPER if carried else UI.MUTED)
+	_selected = slot
+
+
+func _build_loadout() -> void:
+	if loadout_panel != null:
+		loadout_panel.queue_free()
+	_loadout_rows.clear()
+	_loadout_labels.clear()
+	loadout_panel = PanelContainer.new()
+	loadout_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var surface := UI.box(Color("#101A24B8"), Color("#43566BBA"), 12, 10)
+	surface.shadow_color = Color(0, 0, 0, 0.4)
+	surface.shadow_size = 5
+	loadout_panel.add_theme_stylebox_override("panel", surface)
+	layout.add_child(loadout_panel)
+	var body := UI.stack(loadout_panel, 6)
+	UI.label(body, "PORTA-MALAS   /   CARGA DE CAMPO — ATÉ %d ITENS" % 3, 12, UI.LIGHT_AMBER)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	body.add_child(grid)
+	for i in range(_loadout_names.size()):
+		var row := PanelContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_STOP
+		row.custom_minimum_size = Vector2(168, 34)
+		grid.add_child(row)
+		row.gui_input.connect(_on_loadout_row_input.bind(i))
+		var label := UI.label(row, "%d · %s" % [i + 1, _loadout_names[i]], 13)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_loadout_rows.append(row)
+		_loadout_labels.append(label)
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation", 10)
+	body.add_child(footer)
+	_loadout_count = UI.label(footer, "", 13, UI.LIGHT_AMBER)
+	_loadout_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UI.button(footer, "Confirmar carga", func() -> void: loadout_confirmed.emit(_loadout_pick.duplicate()), &"PrimaryButton")
+	UI.label(body, "Clique para escolher   ·   [E] Fechar sem confirmar", 11, UI.MUTED)
+	loadout_panel.hide()
+	_refresh_loadout_rows()
+	_arrange()
+
+
+func _on_loadout_row_input(event: InputEvent, index: int) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var slot := index + 1
+		if slot in _loadout_pick:
+			_loadout_pick.erase(slot)
+		elif _loadout_pick.size() < 3:
+			_loadout_pick.append(slot)
+		_refresh_loadout_rows()
+
+
+func _refresh_loadout_rows() -> void:
+	for i in range(_loadout_rows.size()):
+		var picked := i + 1 in _loadout_pick
+		var rim := Color("#C89B54B8") if picked else Color("#A8B6C344")
+		_loadout_rows[i].add_theme_stylebox_override("panel", UI.box(Color("#22303DB8") if picked else Color("#0D131A66"), rim, 7, 5))
+		_loadout_labels[i].add_theme_color_override("font_color", UI.LIGHT_AMBER if picked else UI.PAPER)
+	if _loadout_count != null:
+		_loadout_count.text = "%d / %d escolhidos" % [_loadout_pick.size(), 3]
+
+
+func set_loadout_open(open: bool, current: Array = []) -> void:
+	if open:
+		_loadout_pick = current.duplicate()
+		_refresh_loadout_rows()
+	loadout_panel.visible = open
+	_arrange()
 
 
 func update_field(downed: bool, partner_distance: float, angle: float, revive_progress: float, prompt: String, notice: String) -> void:
@@ -369,6 +452,9 @@ func _arrange() -> void:
 	var center_x := (width - paper_width - 24.0) * 0.5 if both else width * 0.5
 	journal_panel.position = Vector2(width - paper_width - 24, 22)
 	journal_panel.size = Vector2(paper_width, clampf(height - 154.0, 300, 490))
+	if loadout_panel != null:
+		loadout_panel.size = Vector2(minf(560.0, width - 60.0), 0)
+		loadout_panel.position = Vector2((width - loadout_panel.size.x) * 0.5, height - loadout_panel.size.y - 150.0)
 	for card: PanelContainer in [pause_menu, finish]:
 		var card_width := minf(500.0, center_x * 2.0 - 36.0)
 		card.size = Vector2(card_width, 0)

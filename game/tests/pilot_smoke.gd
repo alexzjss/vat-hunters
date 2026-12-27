@@ -70,6 +70,7 @@ func _run() -> void:
 		return
 	if not _verify_opening(pilot):
 		return
+	_grant_loadouts(pilot)
 	if not await _verify_cursor(pilot):
 		return
 	var detail := pilot.farm.get_node("TerrainDetail") as Pilot.Farm.Detail
@@ -202,11 +203,11 @@ func _verify_opening(pilot: Pilot) -> bool:
 	for label: Label in lobby_copy:
 		if label.text == "Caso piloto: O Peão Sem Nome • Fazenda Vale Frio":
 			has_briefing = true
-	if Pilot.CASE_ID != "case_01_peao_sem_nome" or not has_briefing or not pilot.notice.contains("Confiram o porta-malas."):
+	if Pilot.CASE_ID != "case_01_peao_sem_nome" or not has_briefing or not pilot.notice.contains("Abram o porta-malas"):
 		_fail("A abertura não apresenta o caso e o aviso de chegada esperados.")
 		return false
 	pilot._update_hud()
-	var opening := "DIÁRIO DE CAMPO\nO Peão Sem Nome • Fazenda Vale Frio\n\nGeada, de novo. Confiram o porta-malas. Investiguem o casarão e o celeiro."
+	var opening := "DIÁRIO DE CAMPO\nO Peão Sem Nome • Fazenda Vale Frio\n\nGeada, de novo. Abram o porta-malas e montem a carga. Investiguem o casarão e o celeiro."
 	if pilot.journal.text != opening:
 		_fail("O diário inicial não deve revelar pistas nem desfecho.")
 		return false
@@ -556,7 +557,7 @@ func _verify_valley_pose(pilot: Pilot) -> bool:
 		var spawn := hunter.position
 		hunter.set_physics_process(false)
 		hunter.position = explore
-		pilot._select_kit(1)
+		_unlock_kits(pilot); pilot._select_kit(1)
 		while not lobby_probe.valley_pose_seen and Time.get_ticks_msec() < limit:
 			await process_frame
 		if not lobby_probe.valley_pose_seen:
@@ -565,7 +566,7 @@ func _verify_valley_pose(pilot: Pilot) -> bool:
 		hunter.position = Pilot.Farm.grounded(Vector3(81, 0.04, 77))
 		await create_timer(0.35).timeout
 		hunter.position = spawn
-		pilot._select_kit(Pilot.Equipment.FLASHLIGHT_SLOT)
+		_unlock_kits(pilot); pilot._select_kit(Pilot.Equipment.FLASHLIGHT_SLOT)
 		hunter.set_physics_process(true)
 	print("VALLEY POSE PASS: ", "host" if hosting else "guest")
 	return true
@@ -890,12 +891,12 @@ func _verify_finger_curl(rig: Skeleton3D) -> bool:
 func _verify_grip_clearance(pilot: Pilot) -> bool:
 	var view := pilot.local_hunter.equipment_view
 	for slot: int in [1, 2, 4]:
-		pilot._select_kit(slot)
+		_unlock_kits(pilot); pilot._select_kit(slot)
 		view._cancel_motion()
 		view._show_slot(slot)
 		if not _hands_clear_of_item(view, slot):
 			return false
-	pilot._select_kit(2)
+	_unlock_kits(pilot); pilot._select_kit(2)
 	view._cancel_motion()
 	view._show_slot(2)
 	view.attack(2)
@@ -904,7 +905,7 @@ func _verify_grip_clearance(pilot: Pilot) -> bool:
 		view.motion.custom_step(step)
 		if not _hands_clear_of_item(view, 2):
 			return false
-	pilot._select_kit(4)
+	_unlock_kits(pilot); pilot._select_kit(4)
 	view._cancel_motion()
 	view._show_slot(4)
 	view.play_ritual(4)
@@ -913,7 +914,7 @@ func _verify_grip_clearance(pilot: Pilot) -> bool:
 		view.motion.custom_step(step)
 		if not _hands_clear_of_item(view, 4):
 			return false
-	pilot._select_kit(Pilot.Equipment.FLASHLIGHT_SLOT)
+	_unlock_kits(pilot); pilot._select_kit(Pilot.Equipment.FLASHLIGHT_SLOT)
 	view._cancel_motion()
 	view._show_slot(Pilot.Equipment.FLASHLIGHT_SLOT)
 	return true
@@ -988,7 +989,7 @@ func _verify_equipment(pilot: Pilot) -> bool:
 		return false
 	var flashlight_slot := Pilot.Equipment.FLASHLIGHT_SLOT
 	for slot in range(1, local_view.items.size() + 1):
-		pilot._select_kit(slot)
+		_unlock_kits(pilot); pilot._select_kit(slot)
 		if local_view.transition != null and local_view.transition.is_running():
 			local_view.transition.custom_step(0.25)
 		for i in range(local_view.items.size()):
@@ -1075,7 +1076,7 @@ func _verify_equipment(pilot: Pilot) -> bool:
 		_fail("A lanterna não voltou à posição de repouso.")
 		return false
 	for slot in [2, 3]:
-		pilot._select_kit(slot)
+		_unlock_kits(pilot); pilot._select_kit(slot)
 		pilot.local_hunter.play_attack(slot)
 		if local_view.motion == null or not local_view.motion.is_running():
 			_fail("O equipamento não iniciou a animação de ataque.")
@@ -1092,7 +1093,7 @@ func _verify_equipment(pilot: Pilot) -> bool:
 		if not local_view.forend.position.is_zero_approx() or local_view.muzzle_flash.visible:
 			_fail("O ataque não retornou à posição de repouso.")
 			return false
-	pilot._select_kit(1)
+	_unlock_kits(pilot); pilot._select_kit(1)
 	local_view.transition.custom_step(0.25)
 	local_view.set_threat(0.0)
 	var phase_before := local_view._breathing_phase
@@ -1123,8 +1124,8 @@ func _verify_equipment(pilot: Pilot) -> bool:
 	if not has_fallback:
 		_fail("O equipamento não tem fallback para um personagem indisponível.")
 		return false
-	pilot._select_kit(5)
-	pilot._select_kit(1)
+	_unlock_kits(pilot); pilot._select_kit(5)
+	_unlock_kits(pilot); pilot._select_kit(1)
 	local_view.transition.custom_step(0.25)
 	if pilot.local_hunter.lamp.visible or local_view.flashlight_lens.emission_enabled:
 		_fail("Guardar a lanterna deve apagar o feixe e a lente.")
@@ -1289,7 +1290,7 @@ func _verify_ghost_stage(pilot: Pilot) -> bool:
 		return false
 	var clues := pilot.targets_checked
 	var phases := []
-	for found: Array in [[true, false], [false, true], [true, true]]:
+	for found: Array in [[true, false, false, false, false, false, false], [false, true, false, false, false, false, false], [true, true, false, false, false, false, false]]:
 		pilot.targets_checked = found
 		phases.append(pilot._ghost_phase())
 	pilot.targets_checked = clues
@@ -1751,7 +1752,7 @@ func _verify_audio_mix(pilot: Pilot) -> bool:
 		_fail("A trilha de perseguição não acompanhou a aproximação do fantasma.")
 		return false
 	pilot._update_music(0.8)
-	pilot._select_kit(1)
+	_unlock_kits(pilot); pilot._select_kit(1)
 	pilot.emf_level = 3
 	pilot._update_emf_whistle(0.25)
 	if not pilot.emf_whistle.playing or not is_equal_approx(pilot.emf_whistle.pitch_scale, 1.23):
@@ -1800,7 +1801,7 @@ func _verify_reader(pilot: Pilot) -> bool:
 	var view := hunter.equipment_view
 	var temperature := view.temperature_display
 
-	pilot._select_kit(1)
+	_unlock_kits(pilot); pilot._select_kit(1)
 
 	# Ameaça sem pista: só a temperatura reage à aparição.
 	hunter.position = away
@@ -1847,23 +1848,23 @@ func _verify_reader(pilot: Pilot) -> bool:
 	# O túmulo só emite EMF e a dedução só aparece com as duas pistas, em qualquer ordem.
 	pilot.ghost.hide()
 	hunter.position = Pilot.Farm.grounded(Vector3(13, 0.04, -20.5))
-	for found: Array in [[false, false], [true, false], [false, true], [true, true]]:
+	for found: Array in [[false, false, false, false, false, false, false], [true, false, false, false, false, false, false], [false, true, false, false, false, false, false], [true, true, false, false, false, false, false]]:
 		pilot.targets_checked = found
 		pilot._update_hud()
 		var both: bool = found[0] and found[1]
-		if (pilot._emf_level(hunter.position) > 1) != both or pilot.journal.text.contains(Pilot.DEDUCTION) != both or pilot._cold_level(hunter.position) != 1:
+		if (pilot._emf_level(hunter.position) > 1) != both or pilot.journal.text.contains("IDENTIDADE CONFIRMADA") != both or pilot._cold_level(hunter.position) != 1:
 			_fail("O diário ou o EMF do túmulo não respeitam as duas pistas.")
 			return false
 
 	if temperature.text != "13 °C":
 		_fail("O visor deve voltar a 13 °C sem a aparição.")
 		return false
-	pilot._select_kit(2)
+	_unlock_kits(pilot); pilot._select_kit(2)
 	view.transition.custom_step(0.25)
 	if temperature.is_visible_in_tree():
 		_fail("O visor do termômetro deve sumir quando o leitor é guardado.")
 		return false
-	pilot._select_kit(1)
+	_unlock_kits(pilot); pilot._select_kit(1)
 	view.transition.custom_step(0.25)
 	print("TEMPERATURE PASS: 13 °C ambient, 6 °C intermediate, -1 °C near the ghost, hidden when stowed")
 	hunter.position = original_at
@@ -1872,7 +1873,7 @@ func _verify_reader(pilot: Pilot) -> bool:
 	pilot.targets_checked = original_clues
 	pilot.ghost_dispersed = original_dispersed
 	pilot._update_hud()
-	pilot._select_kit(Pilot.Equipment.FLASHLIGHT_SLOT)
+	_unlock_kits(pilot); pilot._select_kit(Pilot.Equipment.FLASHLIGHT_SLOT)
 	print("READER PASS: independent EMF clues and cold threat, journal deduction in either order")
 	return true
 
@@ -1930,6 +1931,20 @@ func _verify_guest_shot_history(pilot: Pilot) -> bool:
 	pilot._send_state()
 	print("GUEST SHOT PASS: interpolated ghost hit across the range boundary; stale and off-aim samples rejected")
 	return true
+
+
+func _unlock_kits(pilot: Pilot) -> void:
+	pilot.loadouts[root.multiplayer.get_unique_id()] = [1, 2, 3, 4, 5, 6]
+
+
+func _grant_loadouts(pilot: Pilot) -> void:
+	if hosting:
+		# Caçadores ainda perto do carro: a carga canônica passa na validação do porta-malas.
+		pilot._handle_loadout(1, [2, 4, 5])
+		pilot._handle_loadout(pilot.peer_ids[1], [2, 4, 5])
+	await process_frame
+	# Verificações locais cobrem os seis itens; o cadeado de carga é reexercido em cada cenário.
+	_unlock_kits(pilot)
 
 
 func _host_scenario(pilot: Pilot) -> void:

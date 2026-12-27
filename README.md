@@ -2,6 +2,8 @@
 
 Protótipo cooperativo para **dois caçadores**, em primeira pessoa, feito em Godot 4.5 (Windows/Linux, renderizador Forward+). No caso piloto **Fantasma Vingativo**, vocês exploram uma fazenda isolada: investiguem o casarão e o celeiro, anotem as pistas no diário e procurem o túmulo no bosque. Exponham os ossos, usem o sal e concluam o ritual. Se um caçador cair, o parceiro ainda pode reanimá-lo; o caso só é perdido quando ambos caem.
 
+Os caçadores chegam sem equipamento: abram o porta-malas do carro e montem a carga — **até três itens por caçador** entre leitor EMF, espingarda de sal, barra de ferro, sal ritual, gasolina com isqueiro e lanterna. Repartam os itens do ritual entre os dois. Além do diário do casarão e do registro do celeiro, a cena esconde micro-pistas (recibo rasgado, marcas de arrasto, relógio parado) que alimentam a seção de **cruzamento de provas** do diário de campo, confirmando a identidade e a fraqueza do fantasma.
+
 A fazenda combina modelos do Godot com modelos e materiais PBR CC0, neblina pesada sem chuva, áudio espacial, luz ambiente fria e lanternas quentes. Veja [os créditos](game/assets/CREDITS.md) e o [guia de jogo e roteiro](docs/GAME_OVERVIEW.md). Não há download adicional de assets para jogar em LAN.
 
 ## Rodar e testar em duas janelas
@@ -18,7 +20,7 @@ A fazenda combina modelos do Godot com modelos e materiais PBR CC0, neblina pesa
 | 1 | Leitor: EMF 1–5 (pistas) e temperatura (ameaça), independentes |
 | 2 / 3 + clique esquerdo | Dispersar temporariamente com a espingarda de sal / barra de ferro |
 | 4 / 5 + E | Salgar os ossos / concluir o ritual com gasolina e isqueiro |
-| E | Investigar, usar o porta-malas ou expor os ossos |
+| E | Investigar, abrir o porta-malas (montar carga) ou expor os ossos |
 | Segurar E perto do parceiro caído | Reanimar |
 | Tab / J | Diário das pistas compartilhadas |
 | Esc | Menu para liberar o cursor ou voltar ao lobby |

@@ -19,6 +19,19 @@ const CASE_LOCATION := "Fazenda Vale Frio"
 const SIGHT_ANGLE := 30.0
 const LURKING_COLD := 3
 const TARGETS := [Farm.HOUSE_CLUE, Farm.BARN_CLUE, Farm.GRAVE, Farm.TRUNK]
+const ITEM_NAMES := ["Leitor EMF", "Espingarda de sal", "Barra de ferro", "Sal ritual", "Gasolina e isqueiro", "Lanterna"]
+const MICRO_CLUES := [
+	"Recibo rasgado — metade de um recibo de venda de safra com valores adulterados, rasgado às pressas. O peão guardou a prova da fraude; alguém tentou destruí-la.",
+	"Marcas de arrasto — sulcos na lama saem da porta do celeiro e somem na trilha do bosque. Arrastaram um corpo na noite da geada.",
+	"Relógio de bolso — parado às 3h07, geada por dentro do vidro. A hora da morte. É quando o frio aperta."
+]
+const MICRO_NOTICES := [
+	"Recibo fraudado registrado. Alguém rasgou a prova.",
+	"Marcas de arrasto registradas. Do celeiro ao bosque.",
+	"Relógio parado às 3h07. A hora da morte."
+]
+const LOADOUT_SIZE := 3
+const TRUNK_RANGE := 5.5
 const CLUES := [
 	"Casarão — diário: “O peão achou as contas verdadeiras. Os donos o mataram no celeiro, na geada. Toda geada ele volta.” Procure a cova sem nome no bosque atrás do celeiro.",
 	"Celeiro — registro: “Safra e seguro: lançamentos trocados. Enterrado sem nome no bosque atrás do celeiro. Selo do comprador: VF-17.” Procure a lápide sem inscrição."
@@ -54,12 +67,14 @@ class GhostPositionSample:
 		timestamp_ms = time_ms
 
 var peer_ids: PackedInt32Array
+var targets: Array = []
+var loadouts: Dictionary = {}
 var hunters: Dictionary = {}
 var health: Dictionary = {}
 var supplies: Dictionary = {}
 var revive_time: Dictionary = {}
 var cooldown: Dictionary = {}
-var targets_checked := [false, false]
+var targets_checked := [false, false, false, false, false, false, false]
 var grave_stage := 0
 var outcome := 0
 var banished_for := 0.0
@@ -68,7 +83,7 @@ var ghost: Node3D
 var ghost_spawn := Vector3(0, 1.2, -13)
 var farm: Farm
 var local_hunter: Hunter
-var kit := 1
+var kit := 0
 var ghost_ai := GhostAI.new()
 var pose_timer := 0.0
 var ghost_timer := 0.0
@@ -107,7 +122,7 @@ var whisper_cooldown := 0.0
 var atmosphere_post: AtmospherePost
 var flicker_phase := 0.0
 var hud: PilotUI
-var _recorded_clues := [false, false]
+var _recorded_clues: Array = []
 
 var action: Label
 var journal: Label
@@ -122,6 +137,8 @@ func _ready() -> void:
 	_music_level = Audio.get_bus_linear(&"Music")
 	farm = Farm.new()
 	add_child(farm)
+	targets = [Farm.HOUSE_CLUE, Farm.BARN_CLUE, Farm.GRAVE, Farm.TRUNK,
+		farm.micro_points[&"receipt"], farm.micro_points[&"drag"], farm.micro_points[&"watch"]]
 	ghost_spawn = Farm.grounded(ghost_spawn)
 	ghost = Node3D.new()
 	ghost.name = "Ghost"
@@ -150,14 +167,15 @@ func _ready() -> void:
 		hunter.position = Farm.grounded(Vector3(i * 1.4, 0.05, 13.4))
 		hunters[id] = hunter
 		health[id] = 100
-		supplies[id] = [6, 1, 1]
+		supplies[id] = [0, 0, 0]
+		loadouts[id] = []
 		cooldown[id] = 0.0
 		add_child(hunter)
 		hunter.weapon_fired.connect(_duck_music.bind(hunter))
 		if hunter.is_local:
 			local_hunter = hunter
 	_build_hud()
-	_show_notice("Vale Frio. Outra noite de geada. Confiram o porta-malas.")
+	_show_notice("Vale Frio. Outra noite de geada. Abram o porta-malas e montem a carga.")
 	_sync_cursor()
 
 
@@ -321,6 +339,10 @@ func _physics_process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if hud != null and hud.loadout_panel.visible and event.is_action_pressed("interact"):
+		_set_loadout_open(false)
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("journal"):
 		_set_journal_open(not journal_panel.visible)
 		get_viewport().set_input_as_handled()
@@ -340,7 +362,7 @@ func _set_pause_open(open: bool) -> void:
 
 
 func _has_overlay() -> bool:
-	return journal_panel.visible or pause_menu.visible or finish.visible
+	return journal_panel.visible or pause_menu.visible or finish.visible or hud.loadout_panel.visible
 
 
 func _sync_cursor() -> void:
@@ -348,6 +370,19 @@ func _sync_cursor() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if can_capture else Input.MOUSE_MODE_VISIBLE
 	if not can_capture:
 		_stop_revive()
+
+
+func _set_loadout_open(open: bool) -> void:
+	hud.set_loadout_open(open, loadouts.get(multiplayer.get_unique_id(), []))
+	_sync_cursor()
+
+
+func _confirm_loadout(slots: Array) -> void:
+	_set_loadout_open(false)
+	if multiplayer.is_server():
+		_handle_loadout(1, slots)
+	else:
+		_request_loadout.rpc_id(1, slots)
 
 
 func _stop_revive() -> void:
@@ -391,6 +426,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _select_kit(slot: int) -> void:
 	if slot == kit:
 		return
+	if not slot in loadouts.get(multiplayer.get_unique_id(), []):
+		_show_notice("Você não carrega este item. Montem a carga no porta-malas.")
+		return
 	kit = slot
 	local_hunter.equipment_view.select_slot(kit)
 	_set_flashlight(kit == Equipment.FLASHLIGHT_SLOT)
@@ -403,6 +441,9 @@ func _set_flashlight(on: bool) -> void:
 
 func _send_action(kind: int) -> void:
 	var aim := -local_hunter.head.global_basis.z
+	if kind == 0 and _target_at(local_hunter.head.global_position, aim) == 3:
+		_set_loadout_open(true)
+		return
 	if kind == 0 and ((kit == 4 and grave_stage == 1) or (kit == 5 and grave_stage == 2)):
 		var id := multiplayer.get_unique_id()
 		if _target_at(local_hunter.head.global_position, aim) == 2:
@@ -509,11 +550,49 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 			else:
 				_notify(id, "A ordem importa: sal, depois fogo. Se faltar material, voltem ao carro.")
 				return
-		3:
-			supplies[id] = [6, 1, 1]
-			_notify(id, "Suprimentos conferidos. O porta-malas não fornece agasalho.")
+		4, 5, 6:
+			var micro := _target_at(origin, aim) - 4
+			if _checked(4 + micro):
+				_notify(id, "Pista já registrada no dossiê.")
+				return
+			targets_checked[4 + micro] = true
+			_notify(id, MICRO_NOTICES[micro])
 		_:
 			return
+	_send_state()
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_loadout(slots: Array) -> void:
+	if multiplayer.is_server():
+		_handle_loadout(multiplayer.get_remote_sender_id(), slots)
+
+
+func _handle_loadout(id: int, slots: Array) -> void:
+	if not hunters.has(id) or outcome != 0 or slots.size() > LOADOUT_SIZE:
+		return
+	var bag: Array = []
+	for entry in slots:
+		if not entry is int or entry < 1 or entry > Equipment.ITEM_ASSETS.size() or entry in bag:
+			return
+		bag.append(entry)
+	var hunter: Hunter = hunters[id]
+	if hunter.position.distance_to(Farm.TRUNK) > TRUNK_RANGE:
+		_notify(id, "A carga só pode ser montada no porta-malas.")
+		return
+	loadouts[id] = bag
+	var items := [0, 0, 0]
+	if 2 in bag:
+		items[0] = 6
+	if 4 in bag:
+		items[1] = 1
+	if 5 in bag:
+		items[2] = 1
+	supplies[id] = items
+	var names := PackedStringArray()
+	for slot in bag:
+		names.append(ITEM_NAMES[slot - 1])
+	_notify(id, "Carga montada: " + ", ".join(names) + "." if not bag.is_empty() else "Carga esvaziada no porta-malas.")
 	_send_state()
 
 
@@ -620,7 +699,7 @@ func _update_ghost(delta: float) -> void:
 func _ghost_phase() -> GhostAI.Phase:
 	if _grave_found() or grave_stage > 0:
 		return GhostAI.Phase.LATE
-	return GhostAI.Phase.MID if targets_checked[0] or targets_checked[1] else GhostAI.Phase.EARLY
+	return GhostAI.Phase.MID if _checked(0) or _checked(1) else GhostAI.Phase.EARLY
 
 
 func _sightline(feet: Vector3, spot: Vector3) -> bool:
@@ -814,29 +893,31 @@ func _aims_at(origin: Vector3, aim: Vector3, at: Vector3, max_range: float, radi
 
 
 func _target_at(origin: Vector3, aim: Vector3) -> int:
-	for i in range(TARGETS.size()):
-		if _aims_at(origin, aim, TARGETS[i], 3.0, 0.72):
+	for i in range(targets.size()):
+		if _aims_at(origin, aim, targets[i], 3.0, 0.72):
 			return i
 	return -1
 
 
 func _grave_found() -> bool:
-	return targets_checked[0] and targets_checked[1]
+	return _checked(0) and _checked(1)
 
 
 func _send_state() -> void:
-	_apply_state.rpc(targets_checked, grave_stage, outcome, health, supplies)
-	_apply_state(targets_checked, grave_stage, outcome, health, supplies)
+	_apply_state.rpc(targets_checked, grave_stage, outcome, health, supplies, loadouts)
+	_apply_state(targets_checked, grave_stage, outcome, health, supplies, loadouts)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: Dictionary) -> void:
+func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: Dictionary, bags: Dictionary) -> void:
 	if _ritual_animation_slot != 0 and stage >= _ritual_animation_slot - 2:
 		var slot := _ritual_animation_slot
 		var id := multiplayer.get_unique_id()
 		if stage == slot - 2 and stock[id][slot - 3] < _ritual_animation_stock:
 			local_hunter.equipment_view.play_ritual(slot)
 		_ritual_animation_slot = 0
+	while _recorded_clues.size() < clues.size():
+		_recorded_clues.append(false)
 	for i in range(clues.size()):
 		if clues[i] and not _recorded_clues[i]:
 			hud.flag_clue()
@@ -846,6 +927,18 @@ func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: 
 	outcome = result
 	health = hp
 	supplies = stock
+	loadouts = bags
+	var local_id := multiplayer.get_unique_id()
+	var bag: Array = loadouts.get(local_id, [])
+	if bag.is_empty():
+		if kit != 0:
+			kit = 0
+			local_hunter.equipment_view.show_none()
+			_set_flashlight(false)
+	elif not kit in bag:
+		kit = bag[0]
+		local_hunter.equipment_view.select_slot(kit)
+		_set_flashlight(kit == Equipment.FLASHLIGHT_SLOT)
 	farm.show_grave(stage)
 	for id in peer_ids:
 		var hunter: Hunter = hunters[id]
@@ -878,9 +971,12 @@ func _build_hud() -> void:
 	hud = PilotUI.new()
 	add_child(hud)
 	hud.build(CASE_TITLE, CASE_LOCATION)
+	hud.set_loadout_names(ITEM_NAMES)
+	local_hunter.equipment_view.show_none()
 	hud.resume_requested.connect(_set_pause_open.bind(false))
 	hud.leave_requested.connect(func() -> void: leave_requested.emit())
 	hud.volume_changed.connect(_save_mix_volume)
+	hud.loadout_confirmed.connect(_confirm_loadout)
 	action = hud.action
 	journal = hud.journal
 	journal_panel = hud.journal_panel
@@ -922,11 +1018,45 @@ func _reading(distance: float) -> int:
 	return 1 if is_inf(distance) else clampi(5 - int(distance / 1.9), 1, 5)
 
 
+func _checked(index: int) -> bool:
+	return index < targets_checked.size() and targets_checked[index]
+
+
+func _crosscheck_line(done: bool, text: String) -> String:
+	return ("☑ " if done else "☐ ") + text
+
+
+func _deduction_crosscheck() -> String:
+	var lines := PackedStringArray()
+	lines.append("CRUZAMENTO DE PROVAS — FANTASMA VINGATIVO")
+	lines.append("")
+	lines.append("Identidade — quem assombra a fazenda:")
+	lines.append(_crosscheck_line(_checked(0), "Diário do casarão: o peão achou as contas verdadeiras e foi morto na geada."))
+	lines.append(_crosscheck_line(_checked(1), "Registro do celeiro: lançamentos trocados, corpo enterrado sem nome, selo VF-17."))
+	lines.append(_crosscheck_line(_checked(4), "Recibo fraudado rasgado: a prova da fraude que custou a vida dele."))
+	lines.append(_crosscheck_line(_checked(5), "Marcas de arrasto: levaram o corpo do celeiro até o bosque."))
+	lines.append(_crosscheck_line(_checked(6), "Relógio parado às 3h07: a hora da morte, quando a geada aperta."))
+	lines.append("")
+	if _grave_found():
+		lines.append("IDENTIDADE CONFIRMADA — o peão sem nome, trabalhador rural morto pelos donos na noite de geada. Fantasma vingativo: volta toda geada, no horário em que morreu.")
+	else:
+		lines.append("IDENTIDADE PENDENTE — cruzem as provas do casarão e do celeiro para confirmar quem assombra a fazenda.")
+	lines.append("")
+	lines.append("Fraqueza — como banir:")
+	lines.append(_crosscheck_line(_checked(0), "Vinculado aos restos enterrados sem nome no bosque atrás do celeiro."))
+	lines.append(_crosscheck_line(_checked(1), "O registro aponta a lápide sem inscrição: o corpo é a âncora."))
+	if _grave_found():
+		lines.append("FRAQUEZA CONFIRMADA — sal e fogo sobre os ossos, na cova sem nome. Expor, salgar [4] e queimar [5], nesta ordem.")
+	else:
+		lines.append("FRAQUEZA PENDENTE — confirmem a identidade para localizar a âncora do espírito.")
+	return "\n".join(lines)
+
+
 func _update_hud() -> void:
 	var id := multiplayer.get_unique_id()
 	var partner := peer_ids[1] if id == peer_ids[0] else peer_ids[0]
 	hud.update_health(health[id])
-	hud.update_equipment(kit)
+	hud.update_equipment(kit, loadouts.get(id, []))
 	if kit == 1:
 		var emf := _emf_level(local_hunter.position)
 		var cold := _cold_level(local_hunter.position)
@@ -963,17 +1093,23 @@ func _update_hud() -> void:
 					prompt = GRAVE_LOCKED
 				elif grave_stage < 3:
 					prompt = RITUAL_PROMPTS[grave_stage]
-			3: prompt = "[E] Reabastecer no porta-malas"
+			4: prompt = "[E] Registrar recibo rasgado"
+			5: prompt = "[E] Registrar marcas de arrasto"
+			6: prompt = "[E] Registrar relógio parado"
+			3: prompt = "[E] Abrir o porta-malas — montar carga"
 	hud.update_field(local_hunter.downed, partner_distance, bearing, revive_progress, prompt, notice if notice_time > 0.0 else "")
 	var clues := PackedStringArray()
 	if outcome == 0 and not _grave_found():
-		clues.append("Geada, de novo. Confiram o porta-malas. Investiguem o casarão e o celeiro.")
+		clues.append("Geada, de novo. Abram o porta-malas e montem a carga. Investiguem o casarão e o celeiro.")
 	for i in range(CLUES.size()):
-		if targets_checked[i]:
+		if _checked(i):
 			clues.append(CLUES[i])
+	for i in range(MICRO_CLUES.size()):
+		if _checked(i + 4):
+			clues.append(MICRO_CLUES[i])
 	var entries := PackedStringArray(["DIÁRIO DE CAMPO\n%s • %s" % [CASE_TITLE, CASE_LOCATION]])
 	entries.append_array(clues)
-	var deduction := DEDUCTION if _grave_found() else "Dedução pendente. Cruzem as pistas do casarão e do celeiro."
+	var deduction := _deduction_crosscheck()
 	var ritual := "Local do ritual ainda não confirmado."
 	if outcome == 1:
 		ritual = VICTORY + " " + VICTORY_HOOK
