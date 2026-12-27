@@ -822,7 +822,30 @@ func _verify_audio_mix(pilot: Pilot) -> bool:
 	if pilot.emf_whistle.playing:
 		_fail("O assobio do EMF não parou sem sinal.")
 		return false
+	if not _verify_audio_config_recovery():
+		return false
 	print("AUDIO PASS: buses, volume and mute, radio, local and remote weapons, chase, EMF")
+	return true
+
+
+func _verify_audio_config_recovery() -> bool:
+	var file := FileAccess.open(Pilot.Audio.settings_path, FileAccess.WRITE)
+	if file == null:
+		_fail("Não foi possível preparar as configurações de áudio inválidas.")
+		return false
+	file.store_string("[volume]\nVoice=0.33\n[broken")
+	file.close()
+	var print_errors := Engine.print_error_messages
+	Engine.print_error_messages = false
+	var result := Pilot.Audio.save_settings(&"UI", 0.25)
+	Engine.print_error_messages = print_errors
+	var config := ConfigFile.new()
+	if result != OK or config.load(Pilot.Audio.settings_path) != OK \
+			or not is_equal_approx(config.get_value("volume", &"UI", 1.0), 0.25) \
+			or config.has_section_key("volume", &"Voice"):
+		_fail("Salvar um volume deve recuperar as configurações de áudio inválidas.")
+		return false
+	print("AUDIO CONFIG PASS: a volume change recovers a malformed settings file")
 	return true
 
 

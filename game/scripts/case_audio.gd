@@ -42,10 +42,8 @@ static func load_settings() -> void:
 
 static func save_settings(bus: StringName, level: float) -> Error:
 	var config := ConfigFile.new()
-	if FileAccess.file_exists(settings_path):
-		var loaded := config.load(settings_path)
-		if loaded != OK:
-			return loaded
+	if FileAccess.file_exists(settings_path) and config.load(settings_path) != OK:
+		config = ConfigFile.new()
 	config.set_value("volume", bus, level)
 	return config.save(settings_path)
 
