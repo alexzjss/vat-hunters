@@ -16,9 +16,6 @@ const TRIM := Color("#534943")
 const STONE := Color("#8a8580")
 const BARN_WOOD := Color("#a26558")
 const Audio := preload("res://scripts/case_audio.gd")
-const WIND := preload("res://assets/audio/wind.ogg")
-const CREAK := preload("res://assets/audio/creak.ogg")
-const FIRE := preload("res://assets/audio/fire.ogg")
 
 var grave_cover: MeshInstance3D
 var bones: Node3D
@@ -26,6 +23,7 @@ var flame: OmniLight3D
 var ember: MeshInstance3D
 var fire_sound: AudioStreamPlayer3D
 var _materials: Dictionary = {}
+var _textures: Dictionary = {}
 
 
 func _ready() -> void:
@@ -135,19 +133,23 @@ func show_grave(stage: int) -> void:
 	bones.visible = stage == 1 or stage == 2
 	ember.visible = stage == 3
 	flame.visible = stage == 3
-	if stage == 3 and not fire_sound.playing:
+	if stage == 3 and fire_sound.stream != null and not fire_sound.playing:
 		fire_sound.play()
 
 
 func _add_ambience() -> void:
 	var wind := AudioStreamPlayer.new()
-	wind.stream = Audio.loop(WIND)
+	wind.stream = Audio.loop(Audio.clip("res://assets/audio/wind.ogg"))
 	wind.volume_db = -22.0
 	add_child(wind)
-	wind.play()
-	fire_sound = Audio.spatial(self, Audio.loop(FIRE), -10.0, 13.0, GRAVE)
-	var house := Audio.spatial(self, CREAK, -14.0, 12.0, Vector3(-8.5, 1.4, 4.0))
-	var barn := Audio.spatial(self, CREAK, -14.0, 11.0, Vector3(10.0, 2.6, -5.3))
+	if wind.stream != null:
+		wind.play()
+	fire_sound = Audio.spatial(self, Audio.loop(Audio.clip("res://assets/audio/fire.ogg")), -10.0, 13.0, GRAVE)
+	var creak := Audio.clip("res://assets/audio/creak.ogg")
+	if creak == null:
+		return
+	var house := Audio.spatial(self, creak, -14.0, 12.0, Vector3(-8.5, 1.4, 4.0))
+	var barn := Audio.spatial(self, creak, -14.0, 11.0, Vector3(10.0, 2.6, -5.3))
 	barn.pitch_scale = 0.86
 	var clock := Timer.new()
 	clock.wait_time = 13.0
@@ -296,17 +298,33 @@ func _material(color: Color, texture := "") -> StandardMaterial3D:
 		material.roughness = 0.88
 		if not texture.is_empty():
 			var path := "res://assets/textures/" + texture
-			material.albedo_texture = load(path + "_albedo.jpg") as Texture2D
-			material.normal_texture = load(path + "_normal.jpg") as Texture2D
-			material.roughness_texture = load(path + "_roughness.jpg") as Texture2D
-			material.normal_enabled = true
+			material.albedo_texture = _texture(path + "_albedo.jpg")
+			material.normal_texture = _texture(path + "_normal.jpg")
+			material.roughness_texture = _texture(path + "_roughness.jpg")
+			material.normal_enabled = material.normal_texture != null
 			material.normal_scale = 0.68
-			material.roughness = 1.0
+			if material.roughness_texture != null:
+				material.roughness = 1.0
 			material.uv1_triplanar = true
 			material.uv1_world_triplanar = true
 			material.uv1_scale = Vector3.ONE * (0.52 if texture == "ground" else 0.78)
 		_materials[key] = material
 	return _materials[key]
+
+
+func _texture(path: String) -> Texture2D:
+	if not _textures.has(path):
+		var texture: Texture2D
+		var has_source := FileAccess.file_exists(path)
+		if ResourceLoader.exists(path) and (not has_source or DirAccess.dir_exists_absolute("res://.godot/imported")):
+			texture = ResourceLoader.load(path) as Texture2D
+		if texture == null and has_source:
+			var image := Image.new()
+			if image.load_jpg_from_buffer(FileAccess.get_file_as_bytes(path)) == OK:
+				image.generate_mipmaps(path.ends_with("_normal.jpg"))
+				texture = ImageTexture.create_from_image(image)
+		_textures[path] = texture
+	return _textures[path]
 
 
 func _glow(mesh: MeshInstance3D, color: Color, energy: float) -> void:

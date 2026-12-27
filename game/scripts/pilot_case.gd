@@ -5,8 +5,6 @@ signal leave_requested
 const Farm := preload("res://scripts/farm.gd")
 const Hunter := preload("res://scripts/hunter.gd")
 const Audio := preload("res://scripts/case_audio.gd")
-const EMF := preload("res://assets/audio/emf.ogg")
-const WHISPER := preload("res://assets/audio/ghost.ogg")
 const KITS := ["Leitor EMF + termômetro", "Espingarda de sal", "Barra de ferro", "Sal", "Gasolina + isqueiro"]
 const TARGETS := [Farm.HOUSE_CLUE, Farm.BARN_CLUE, Farm.GRAVE, Farm.TRUNK]
 const CLUES := [
@@ -66,9 +64,9 @@ func _ready() -> void:
 	ghost.mesh = body
 	ghost.position = ghost_spawn
 	add_child(ghost)
-	ghost_sound = Audio.spatial(ghost, WHISPER, -12.0, 16.0)
+	ghost_sound = Audio.spatial(ghost, Audio.clip("res://assets/audio/ghost.ogg"), -12.0, 16.0)
 	emf_sound = AudioStreamPlayer.new()
-	emf_sound.stream = EMF
+	emf_sound.stream = Audio.clip("res://assets/audio/emf.ogg")
 	add_child(emf_sound)
 	for i in range(peer_ids.size()):
 		var id := peer_ids[i]
@@ -102,7 +100,7 @@ func _physics_process(delta: float) -> void:
 	notice_time = maxf(0, notice_time - delta)
 	emf_cooldown = maxf(0, emf_cooldown - delta)
 	whisper_cooldown = maxf(0, whisper_cooldown - delta)
-	if outcome == 0 and ghost.visible and whisper_cooldown == 0.0 and local_hunter.position.distance_to(ghost.position) < 11.0:
+	if outcome == 0 and ghost_sound.stream != null and ghost.visible and whisper_cooldown == 0.0 and local_hunter.position.distance_to(ghost.position) < 11.0:
 		ghost_sound.pitch_scale = 1.0
 		ghost_sound.play()
 		whisper_cooldown = 9.0
@@ -298,7 +296,7 @@ func _update_ghost_position(at: Vector3) -> void:
 func _set_ghost_visibility(at: Vector3, seen: bool) -> void:
 	ghost.position = at
 	ghost.visible = seen and outcome == 0
-	if outcome == 0:
+	if outcome == 0 and ghost_sound.stream != null:
 		ghost_sound.pitch_scale = 0.82 if seen else 1.20
 		ghost_sound.play()
 		whisper_cooldown = 9.0
@@ -470,7 +468,7 @@ func _update_hud() -> void:
 			signal_distance = minf(signal_distance, local_hunter.position.distance_to(Farm.GRAVE))
 		var emf := 1 if is_inf(signal_distance) else clampi(5 - int(signal_distance / 1.9), 1, 5)
 		meters.text = "EMF: %d/5  |  %.1f °C" % [emf, 13.0 - (emf - 1) * 3.5]
-		if outcome == 0 and not local_hunter.downed and emf > 1 and emf_cooldown == 0.0:
+		if outcome == 0 and emf_sound.stream != null and not local_hunter.downed and emf > 1 and emf_cooldown == 0.0:
 			emf_sound.volume_db = -24.0 + emf * 1.5
 			emf_sound.pitch_scale = 0.8 + emf * 0.08
 			emf_sound.play()

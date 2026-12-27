@@ -3,13 +3,6 @@ extends CharacterBody3D
 const SPEED := 4.1
 const EYE_HEIGHT := 1.65
 const Audio := preload("res://scripts/case_audio.gd")
-const STEPS := [
-	preload("res://assets/audio/step_1.ogg"),
-	preload("res://assets/audio/step_2.ogg"),
-	preload("res://assets/audio/step_3.ogg"),
-]
-const SHOT := preload("res://assets/audio/shotgun.ogg")
-const IRON := preload("res://assets/audio/iron.ogg")
 
 var is_local := false
 var downed := false
@@ -19,6 +12,9 @@ var avatar: MeshInstance3D
 var head: Node3D
 var footstep: AudioStreamPlayer3D
 var attack_sound: AudioStreamPlayer3D
+var steps: Array[AudioStreamOggVorbis] = []
+var shot: AudioStreamOggVorbis
+var iron: AudioStreamOggVorbis
 var last_step_position := Vector3.ZERO
 var stride := 0.0
 var step := 0
@@ -62,8 +58,14 @@ func _ready() -> void:
 	avatar.position.y = 0.88
 	avatar.visible = not is_local
 	add_child(avatar)
-	footstep = Audio.spatial(self, STEPS[0], -15.0, 11.0, Vector3(0, 0.15, 0))
-	attack_sound = Audio.spatial(self, SHOT, -7.0, 30.0, Vector3(0, 1.35, 0))
+	for i in range(1, 4):
+		var clip := Audio.clip("res://assets/audio/step_%d.ogg" % i)
+		if clip != null:
+			steps.append(clip)
+	shot = Audio.clip("res://assets/audio/shotgun.ogg")
+	iron = Audio.clip("res://assets/audio/iron.ogg")
+	footstep = Audio.spatial(self, null, -15.0, 11.0, Vector3(0, 0.15, 0))
+	attack_sound = Audio.spatial(self, null, -7.0, 30.0, Vector3(0, 1.35, 0))
 	last_step_position = global_position
 
 
@@ -84,6 +86,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_steps() -> void:
+	if steps.is_empty():
+		return
 	var offset := global_position - last_step_position
 	last_step_position = global_position
 	var gap := Vector2(offset.x, offset.z).length()
@@ -93,13 +97,16 @@ func _update_steps() -> void:
 	stride += gap
 	if stride >= 1.65:
 		stride -= 1.65
-		footstep.stream = STEPS[step]
-		step = (step + 1) % STEPS.size()
+		footstep.stream = steps[step]
+		step = (step + 1) % steps.size()
 		footstep.play()
 
 
 func play_attack(slot: int) -> void:
-	attack_sound.stream = SHOT if slot == 2 else IRON
+	var clip := shot if slot == 2 else iron
+	if clip == null:
+		return
+	attack_sound.stream = clip
 	attack_sound.volume_db = -7.0 if slot == 2 else -14.0
 	attack_sound.play()
 

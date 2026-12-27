@@ -52,6 +52,8 @@ func _run() -> void:
 	if pilot.peer_ids.size() != 2 or pilot.local_hunter == null or not pilot.local_hunter.camera.current:
 		_fail("O caso não iniciou com dois caçadores e uma câmera local.")
 		return
+	if not _verify_assets(pilot):
+		return
 	if hosting:
 		await _host_scenario(pilot)
 	elif route == "win":
@@ -81,6 +83,22 @@ func _run() -> void:
 	print("LOBBY PASS: ", "host" if hosting else "guest", " / ", route)
 	await create_timer(0.25).timeout
 	quit()
+
+
+func _verify_assets(pilot: Pilot) -> bool:
+	var material := pilot.farm._material(Color.WHITE, "wood")
+	if material.albedo_texture == null or not material.normal_enabled or material.roughness_texture == null:
+		_fail("As texturas da fazenda não foram carregadas.")
+		return false
+	if pilot.farm.fire_sound.stream == null or pilot.emf_sound.stream == null or pilot.ghost_sound.stream == null or pilot.local_hunter.steps.size() != 3 or pilot.local_hunter.shot == null or pilot.local_hunter.iron == null:
+		_fail("Os sons do caso não foram carregados.")
+		return false
+	var missing_clip := Pilot.Audio.clip("res://assets/audio/does_not_exist.ogg")
+	if missing_clip != null or Pilot.Audio.loop(missing_clip) != null or pilot.farm._texture("res://assets/textures/does_not_exist.jpg") != null:
+		_fail("Assets ausentes não devem produzir recursos.")
+		return false
+	print("ASSETS PASS: audio and textures loaded; missing assets safely skipped")
+	return true
 
 
 func _host_scenario(pilot: Pilot) -> void:
