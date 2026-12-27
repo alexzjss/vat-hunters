@@ -1,6 +1,7 @@
 extends Node3D
 
 const MODEL_DIR := "res://assets/models/equipment/"
+const HeroModel := preload("res://scripts/hero_model.gd")
 const LIGHTER_AT := Vector3(-0.064, -0.069, 0.068)
 const ITEM_AT := Vector3(0.21, -0.17, -0.46)
 const LED_ON := Color("#8ffa80")
@@ -8,6 +9,7 @@ const LED_OFF := Color("#263b28")
 const COLD_ON := Color("#7fc8ff")
 const COLD_OFF := Color("#233241")
 const LOWERED := Vector3(0.015, -0.27, 0.065)
+const SHOTGUN_MUZZLE := Vector3(0, 0.027, -0.465)
 const FINGER_BONES := [
 	&"thumb_1", &"thumb_2", &"index_1", &"index_2", &"middle_1", &"middle_2",
 	&"ring_1", &"ring_2", &"pinky_1", &"pinky_2",
@@ -74,9 +76,9 @@ func _ready() -> void:
 	_build_flashlight(left_arm)
 	_build_emf(_item("LeitorEMF"))
 	var shotgun := _item("EspingardaDeSal")
-	_mount_model(shotgun, "salt_shotgun")
+	_mount_shotgun(shotgun)
 	_mount_arm(shotgun, left_arm, &"LeftArm", SHOTGUN_SUPPORT_GRIP)
-	muzzle_flash = _flame(shotgun, Vector3(0, 0.027, -0.465), 0.090)
+	muzzle_flash = _flame(shotgun, SHOTGUN_MUZZLE, 0.090)
 	muzzle_flash.rotation.x = -PI / 2.0
 	muzzle_flash.hide()
 	_mount_model(_item("BarraDeFerro"), "iron_bar")
@@ -308,6 +310,19 @@ func _mount_model(parent: Node3D, asset: String, at := Vector3.ZERO) -> Node3D:
 	parent.add_child(model)
 	_configure_meshes(model)
 	return model
+
+
+func _mount_shotgun(parent: Node3D) -> void:
+	var model := HeroModel.load_model("equipment/winchester_1200")
+	if model == null:
+		_mount_model(parent, "salt_shotgun")
+		return
+	var fit_basis := Basis(Vector3.UP, PI).scaled(Vector3.ONE * 0.70)
+	var source_muzzle := Vector3(0, 0.244, 0.50)
+	model.transform = Transform3D(fit_basis, SHOTGUN_MUZZLE - fit_basis * source_muzzle) * model.transform
+	model.name = "winchester_1200"
+	parent.add_child(model)
+	_configure_meshes(model)
 
 
 func _mount_arm(parent: Node3D, prototype: Node3D, arm_name: StringName, grip: Array) -> void:

@@ -28,6 +28,8 @@ const WAINSCOT := Color("#65554a")
 const PLASTER := Color("#a79d89")
 const Audio := preload("res://scripts/case_audio.gd")
 const Detail := preload("res://scripts/farm_detail.gd")
+const HeroModel := preload("res://scripts/hero_model.gd")
+const CAR_ORIGIN := Vector3(-3, 0, 16.5)
 
 var grave_cover: MeshInstance3D
 var bones: Node3D
@@ -570,6 +572,74 @@ func _table(at: Vector3) -> void:
 
 
 func _car() -> void:
+	_collision(self, Vector3(-3, 0.65, 16.5), Vector3(1.94, 0.63, 4.26))
+	_collision(self, Vector3(-3, 1.25, 16.38), Vector3(1.49, 0.59, 1.23))
+	for side: float in [-1.0, 1.0]:
+		var beam := SpotLight3D.new()
+		beam.position = Vector3(-3 + side * 0.68, 0.75, 18.78)
+		beam.rotation_degrees = Vector3(-6, 180, 0)
+		beam.light_color = Color("#ffe2bc")
+		beam.light_energy = 6.2
+		beam.light_volumetric_fog_energy = 2.2
+		beam.spot_range = 19
+		beam.spot_angle = 16
+		add_child(beam)
+		Atmosphere.add_beam(beam, 11.8, 0.08)
+
+	var model := HeroModel.load_model("vehicles/maverick_v8_gt")
+	if model != null:
+		if HeroModel.fit(model, -PI / 2.0, Vector3.AXIS_Z, 4.6, CAR_ORIGIN):
+			model.name = "maverick_v8_gt"
+			add_child(model)
+			_add_pentagram(model)
+			return
+		model.free()
+	_sedan_fallback()
+
+
+func _add_pentagram(model: Node3D) -> void:
+	var pendant := Node3D.new()
+	pendant.name = "RearviewPentagram"
+	pendant.position = Vector3(0.087, 0.266, 0)
+	pendant.rotation.y = PI / 2.0
+	model.add_child(pendant)
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color("#ad9a78")
+	metal.metallic = 0.67
+	metal.roughness = 0.32
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.0091
+	ring.outer_radius = 0.010
+	ring.rings = 24
+	ring.ring_segments = 8
+	var rim := MeshInstance3D.new()
+	rim.mesh = ring
+	rim.material_override = metal
+	rim.rotation.x = PI / 2.0
+	pendant.add_child(rim)
+	for i in 5:
+		var start := Vector3.UP.rotated(Vector3.BACK, TAU * i / 5.0) * ring.inner_radius
+		var end := Vector3.UP.rotated(Vector3.BACK, TAU * (i + 2) / 5.0) * ring.inner_radius
+		_pentagram_link(pendant, start, end, 0.00057, metal)
+	_pentagram_link(pendant, Vector3.UP * ring.outer_radius, Vector3.UP * 0.028, 0.00039, metal)
+
+
+func _pentagram_link(pendant: Node3D, start: Vector3, end: Vector3, radius: float, metal: StandardMaterial3D) -> void:
+	var wire := CylinderMesh.new()
+	wire.height = start.distance_to(end)
+	wire.bottom_radius = radius
+	wire.top_radius = radius
+	wire.radial_segments = 8
+	wire.rings = 0
+	var link := MeshInstance3D.new()
+	link.mesh = wire
+	link.material_override = metal
+	link.position = (start + end) / 2.0
+	link.quaternion = Quaternion(Vector3.UP, start.direction_to(end))
+	pendant.add_child(link)
+
+
+func _sedan_fallback() -> void:
 	var chrome := Color("#938f8d")
 	var glass := Color("#32424e")
 	var paint := _material(Color("#25262b")).duplicate() as StandardMaterial3D
@@ -595,8 +665,6 @@ func _car() -> void:
 		Vector4(15.73, 0.67, 1.54, 1.49), Vector4(15.88, 0.72, 1.63, 1.52),
 		Vector4(16.83, 0.72, 1.61, 1.50), Vector4(17.01, 0.67, 1.53, 1.49)
 	], paint)
-	_collision(self, Vector3(-3, 0.65, 16.5), Vector3(1.94, 0.63, 4.26))
-	_collision(self, Vector3(-3, 1.25, 16.38), Vector3(1.49, 0.59, 1.23))
 	for side: float in [-1.0, 1.0]:
 		_box(Vector3(-3, 0.46, 16.5 + side * 2.17), Vector3(1.95, 0.12, 0.19), chrome)
 		var x := -3.0 + side * 0.97
@@ -619,16 +687,6 @@ func _car() -> void:
 			lamp.rotation.x = PI / 2.0
 			_glow(lamp, Color("#ffd8a5"), 2.1)
 		_glow(_box(Vector3(axle_x, 0.75, 14.345), Vector3(0.35, 0.13, 0.07), Color("#571d22")), Color("#a42826"), 0.8)
-		var beam := SpotLight3D.new()
-		beam.position = Vector3(axle_x, 0.75, 18.78)
-		beam.rotation_degrees = Vector3(-6, 180, 0)
-		beam.light_color = Color("#ffe2bc")
-		beam.light_energy = 6.2
-		beam.light_volumetric_fog_energy = 2.2
-		beam.spot_range = 19
-		beam.spot_angle = 16
-		add_child(beam)
-		Atmosphere.add_beam(beam, 11.8, 0.08)
 	_box(Vector3(-3, 0.73, 18.68), Vector3(0.83, 0.17, 0.1), glass)
 	for i in range(6):
 		_box(Vector3(-3.35 + i * 0.14, 0.73, 18.74), Vector3(0.023, 0.16, 0.035), chrome)

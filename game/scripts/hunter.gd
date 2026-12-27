@@ -12,14 +12,16 @@ const Audio := preload("res://scripts/case_audio.gd")
 const EquipmentView := preload("res://scripts/equipment_view.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 const PlanarReflection := preload("res://scripts/planar_reflection.gd")
+const HeroModel := preload("res://scripts/hero_model.gd")
 const GrassBody := preload("res://addons/open_grass/open_grass_body_3d.gd")
 
 var is_local := false
+var avatar_asset := ""
 var downed := false
 var camera: Camera3D
 var lamp: SpotLight3D
 var lamp_beam: ShaderMaterial
-var avatar: MeshInstance3D
+var avatar: Node3D
 var equipment_view: EquipmentView
 var head: Node3D
 var footstep: AudioStreamPlayer3D
@@ -73,17 +75,7 @@ func _ready() -> void:
 		equipment_view = EquipmentView.new()
 		camera.add_child(equipment_view)
 
-	avatar = MeshInstance3D.new()
-	var body := CapsuleMesh.new()
-	body.radius = 0.34
-	body.height = 1.75
-	avatar.mesh = body
-	var coat := StandardMaterial3D.new()
-	coat.albedo_color = Color("#516573")
-	avatar.material_override = coat
-	avatar.position.y = 0.88
-	avatar.visible = not is_local
-	add_child(avatar)
+	_build_avatar()
 	for i in range(1, 4):
 		var clip := Audio.clip("res://assets/audio/step_%d.ogg" % i)
 		if clip != null:
@@ -98,6 +90,30 @@ func _ready() -> void:
 		attack_sound = _spatial_weapon(shot, -7.0)
 		iron_sound = _spatial_weapon(iron, -14.0)
 	last_step_position = global_position
+
+
+func _build_avatar() -> void:
+	avatar = Node3D.new()
+	avatar.name = "Avatar"
+	avatar.position.y = 0.88
+	avatar.visible = not is_local
+	add_child(avatar)
+	var model := HeroModel.load_model(avatar_asset) if not avatar_asset.is_empty() else null
+	if model != null:
+		if HeroModel.fit(model, PI / 2.0, Vector3.AXIS_Y, 1.82, Vector3.DOWN * 0.88):
+			model.name = avatar_asset.get_file()
+			avatar.add_child(model)
+			return
+		model.free()
+	var fallback := MeshInstance3D.new()
+	var body := CapsuleMesh.new()
+	body.radius = 0.34
+	body.height = 1.75
+	fallback.mesh = body
+	var coat := StandardMaterial3D.new()
+	coat.albedo_color = Color("#516573")
+	fallback.material_override = coat
+	avatar.add_child(fallback)
 
 
 func _local_weapon(stream: AudioStream, volume: float) -> AudioStreamPlayer:
