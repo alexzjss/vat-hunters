@@ -38,6 +38,7 @@ func populate() -> void:
 	_place("wooden_crate_02", Vector3(-10.9, 0, 6.0), 0.72, 0)
 	_place("wooden_crate_02", Vector3(13.5, 0, -10), 0.88, 0)
 	_place("rock_09", Vector3(14.4, 0, -22.6), 0.86, 0)
+	_scatter_undergrowth()
 	release_models()
 
 
@@ -62,6 +63,31 @@ func _can_place(at: Vector3) -> bool:
 	return true
 
 
+func _scatter_undergrowth() -> void:
+	var patches: Array[Vector2] = [Vector2(4.7, 23), Vector2(6.2, 14.1), Vector2(-5.7, 11.2),
+		Vector2(-14.1, 5.6), Vector2(5.7, 1.0), Vector2(-17.5, -9.3), Vector2(19.8, -12.3),
+		Vector2(-8.2, -15.9), Vector2(-22.2, -22.4), Vector2(21.3, -26.1)]
+	var species: Array[String] = ["rock_moss_set_01", "tree_stump_01", "shrub_04", "shrub_04", "fern_02"]
+	var occupied: Array[Vector2] = []
+	for center in patches:
+		for i in range(10):
+			var kind := i % species.size()
+			var point := center + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.35, 2.45)
+			var clearance := 1.32 if kind == 0 else 0.78
+			if Terrain.road_distance(point.x, point.y) < 1.82 + clearance:
+				continue
+			if CLEAR_AREAS.any(func(area: Rect2) -> bool: return area.grow(clearance).has_point(point)):
+				continue
+			if occupied.any(func(at: Vector2) -> bool: return at.distance_to(point) < clearance + 0.32):
+				continue
+			var size := rng.randf_range(1.45, 2.15) if kind == 0 else rng.randf_range(0.55, 0.92)
+			if kind >= 2:
+				size = rng.randf_range(0.44, 0.82)
+			var offset := -0.07 if kind < 2 else -0.011
+			if _place(species[kind], Vector3(point.x, offset, point.y), size, 0) != null:
+				occupied.append(point)
+
+
 func _grass() -> void:
 	var heights := Image.create_empty(GRASS_SAMPLES, GRASS_SAMPLES, false, Image.FORMAT_RF)
 	var mask := Image.create_empty(GRASS_SAMPLES, GRASS_SAMPLES, false, Image.FORMAT_R8)
@@ -72,7 +98,8 @@ func _grass() -> void:
 			heights.set_pixel(x, z, Color(y, 0, 0))
 			if not _can_place(Vector3(point.x, y, point.y)):
 				continue
-			var clumps := 0.73 + 0.19 * sin(point.x * 0.82) * cos(point.y * 0.74)
+			var pattern := sin(point.x * 0.82 + cos(point.y * 0.46)) * cos(point.y * 0.74)
+			var clumps := lerpf(0.28, 0.99, smoothstep(-0.75, 0.76, pattern))
 			var shoulder := smoothstep(1.82, 2.65, Terrain.road_distance(point.x, point.y))
 			mask.set_pixel(x, z, Color(clumps * shoulder, 0, 0))
 
@@ -81,12 +108,14 @@ func _grass() -> void:
 	grass.apply_preset("meadow")
 	grass.apply_quality("low")
 	grass.radius = 36.0
-	grass.density = 155.0
-	grass.blade_height = 0.45
-	grass.root_color = Color("#323b2f")
-	grass.tip_color = Color("#7c8660")
-	grass.dry_color = Color("#8c7956")
-	grass.seed_heads = 0.09
+	grass.density = 222.0
+	grass.blade_height = 0.48
+	grass.root_color = Color("#30372b")
+	grass.tip_color = Color("#767d56")
+	grass.dry_color = Color("#8c7552")
+	grass.dryness = 0.54
+	grass.clumping = 0.68
+	grass.seed_heads = 0.16
 	grass.wind_strength = 0.36
 	grass.trail_recovery = 12.0
 	grass.horizon_culling = false
@@ -119,6 +148,7 @@ func _place(asset_name: String, at: Vector3, size: float, height_axis: int, yaw 
 	model_base.y = bounds.position.y
 	instance.position -= model_base
 	var visual := Node3D.new()
+	visual.name = "Visual"
 	visual.scale = Vector3.ONE * model_scale
 	pivot.add_child(visual)
 	visual.add_child(instance)
@@ -137,6 +167,18 @@ func _place(asset_name: String, at: Vector3, size: float, height_axis: int, yaw 
 			top.size = Vector3(bounds.size.x, TABLETOP_THICKNESS, bounds.size.z) * model_scale
 			_add_collider(pivot, top, bounds.size.y * model_scale - top.size.y * 0.5)
 	return pivot
+
+
+func seat_crate_stack(lower: Node3D, upper: Node3D, floor_offset: float) -> void:
+	if lower == null:
+		return
+	var lower_visual := lower.get_node("Visual") as Node3D
+	lower_visual.position.y = floor_offset
+	if upper == null:
+		return
+	var upper_visual := upper.get_node("Visual") as Node3D
+	var lower_bounds := _mesh_bounds(lower_visual, Transform3D.IDENTITY)
+	upper_visual.position.y = lower.position.y + lower_bounds.end.y - upper.position.y
 
 
 func _add_collider(parent: Node3D, shape: Shape3D, center_y: float) -> void:
@@ -165,7 +207,23 @@ func _load_model(asset_name: String) -> Array:
 		return []
 	if asset_name in ["painted_wooden_chair_01", "wooden_table_02"]:
 		_calibrate_wood(prototype)
+	elif asset_name == "fancy_picture_frame_01":
+		_tint_canvas(prototype)
 	return [prototype, _mesh_bounds(prototype, Transform3D.IDENTITY)]
+
+
+func _tint_canvas(node: Node3D) -> void:
+	if node is MeshInstance3D and node.mesh != null:
+		for index in range(node.mesh.get_surface_count()):
+			var original := node.get_active_material(index) as StandardMaterial3D
+			if original != null and original.resource_name.ends_with("_canvas"):
+				var canvas := original.duplicate() as StandardMaterial3D
+				canvas.albedo_color = Color("#706963")
+				canvas.roughness = 0.89
+				node.set_surface_override_material(index, canvas)
+	for child in node.get_children():
+		if child is Node3D:
+			_tint_canvas(child)
 
 
 func _calibrate_wood(node: Node3D) -> void:

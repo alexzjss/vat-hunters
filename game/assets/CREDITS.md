@@ -17,6 +17,10 @@ Mapas 1K `Diffuse` (albedo), `nor_gl` (normal OpenGL) e `Rough` (rugosidade), ba
 | `textures/brick_*.jpg` | [Brick Wall 04](https://polyhaven.com/a/brick_wall_04) | Dario Barresi, Dimitrios Savva, Rico Cilliers |
 | `textures/granite_*.jpg` | [Dark Rock](https://polyhaven.com/a/dark_rock) | Amal Kumar |
 | `textures/gravel_{albedo,normal}.jpg` | [Gravelly Sand](https://polyhaven.com/a/gravelly_sand) | Dario Barresi |
+| `textures/mud_road_*.jpg` | [Brown Mud Rocks 01](https://polyhaven.com/a/brown_mud_rocks_01) | Rob Tuytel |
+| `textures/forest_floor_*.jpg` | [Forest Ground 05](https://polyhaven.com/a/forest_ground_05) | Charlotte Baglioni |
+| `textures/plaster_*.jpg` | [Decrepit Wallpaper](https://polyhaven.com/a/decrepit_wallpaper) | Rob Tuytel |
+| `textures/wood_floor_*.jpg` | [Dark Wooden Planks](https://polyhaven.com/a/dark_wooden_planks) | Amal Kumar |
 
 ## Céu panorâmico
 
@@ -37,6 +41,14 @@ GlTF com mapas 1K do [Poly Haven](https://polyhaven.com/license), reempacotados 
 | `wooden_table_02.glb` | [Wooden Table 02](https://polyhaven.com/a/wooden_table_02) | Serhii Khromov |
 | `wine_barrel_01.glb` | [Wine Barrel 01](https://polyhaven.com/a/wine_barrel_01) | James Ray Cock |
 | `wooden_lantern_01.glb` | [Wooden Lantern 01](https://polyhaven.com/a/wooden_lantern_01) | James Ray Cock |
+| `rock_moss_set_01.glb` | [Rock Moss Set 01](https://polyhaven.com/a/rock_moss_set_01) | Kless Gyzen |
+| `tree_stump_01.glb` | [Tree Stump 01](https://polyhaven.com/a/tree_stump_01) | Rob Tuytel |
+| `shrub_04.glb` | [Shrub 04](https://polyhaven.com/a/shrub_04) | Rico Cilliers |
+| `wooden_bookshelf_worn.glb` | [Wooden Bookshelf Worn](https://polyhaven.com/a/wooden_bookshelf_worn) | Ulan Cabanilla |
+| `rockingchair_01.glb` | [Rockingchair 01](https://polyhaven.com/a/Rockingchair_01) | Jorge Camacho |
+| `fancy_picture_frame_01.glb` | [Fancy Picture Frame 01](https://polyhaven.com/a/fancy_picture_frame_01) | Rob Tuytel, Rico Cilliers |
+| `jug_01.glb` | [Jug 01](https://polyhaven.com/a/jug_01) | Kuutti Siitonen |
+| `wooden_bucket_01.glb` | [Wooden Bucket 01](https://polyhaven.com/a/wooden_bucket_01) | James Ray Cock |
 
 ## Efeitos sonoros
 

@@ -9,9 +9,9 @@ func populate(bark: StandardMaterial3D) -> void:
 	var needles := StandardMaterial3D.new()
 	needles.vertex_color_use_as_albedo = true
 	needles.cull_mode = BaseMaterial3D.CULL_DISABLED
-	needles.roughness = 0.99
+	needles.roughness = 0.89
 	needles.backlight_enabled = true
-	needles.backlight = Color("#172b24")
+	needles.backlight = Color("#192822")
 	var batches: Array[Array] = [[], [], [], [], [], []]
 	for i in range(245):
 		var x := rng.randf_range(-37, 37)
@@ -37,7 +37,7 @@ func populate(bark: StandardMaterial3D) -> void:
 			collision.shape = trunk
 			body.add_child(collision)
 	for kind in range(batches.size()):
-		var mesh := _tree(bark, needles, kind >= 4, kind)
+		var mesh := _tree(bark, needles, kind)
 		var instances := MultiMesh.new()
 		instances.transform_format = MultiMesh.TRANSFORM_3D
 		instances.mesh = mesh
@@ -49,32 +49,37 @@ func populate(bark: StandardMaterial3D) -> void:
 		add_child(trees)
 
 
-func _tree(bark: StandardMaterial3D, needles: StandardMaterial3D, bare: bool, kind: int) -> ArrayMesh:
+func _tree(bark: StandardMaterial3D, needles: StandardMaterial3D, kind: int) -> ArrayMesh:
 	var wood := SurfaceTool.new()
 	var leaves := SurfaceTool.new()
 	wood.begin(Mesh.PRIMITIVE_TRIANGLES)
 	wood.set_material(bark)
 	leaves.begin(Mesh.PRIMITIVE_TRIANGLES)
 	leaves.set_material(needles)
-	var lean := Vector3(rng.randf_range(-0.047, 0.047), 0, rng.randf_range(-0.044, 0.044))
+	var bare := kind == 5
+	var lean := Vector3(rng.randf_range(-0.065, 0.065), 0, rng.randf_range(-0.058, 0.058))
 	for i in range(5):
 		var t := i / 5.0
 		var next := (i + 1) / 5.0
-		var root := 0.025 if bare else 0.021
+		var root := 0.025 if kind >= 4 else 0.021
 		_tube(wood, Vector3.UP * t + lean * t * t, Vector3.UP * next + lean * next * next,
 			lerpf(root, 0.002, t), lerpf(root, 0.002, next), 9)
-	for i in range(34 if bare else 68):
-		var t := i / (34.0 if bare else 68.0)
-		var up := lerpf(0.32 if bare else 0.18, 0.98, t)
-		var angle := i * 2.39996 + rng.randf_range(-0.38, 0.38)
+	var branches := 34 if bare else 88
+	for i in range(branches):
+		var t := float(i) / branches
+		var tier := floorf(float(i) / 5.0)
+		var up := lerpf(0.30 if bare else 0.22 + float(kind % 3) * 0.035, 0.98, t)
+		if not bare:
+			up = clampf(up + cos(TAU * t * 17.6) * 0.013, 0.20, 0.98)
+		var angle := i * 2.39996 + tier * 0.45 + rng.randf_range(-0.38, 0.38)
 		var outward := Vector3(cos(angle), 0, sin(angle))
 		var lateral := outward.cross(Vector3.UP)
 		var start := Vector3.UP * up + lean * up * up
-		var length := pow(1.0 - t, 0.83) * rng.randf_range(0.13, 0.24) + 0.012
+		var length := pow(1.0 - t, 0.78) * rng.randf_range(0.17, 0.29) + 0.012
 		if kind % 2 == 1:
-			length *= 0.82
-		var elbow := start + outward * length * 0.62 + Vector3.UP * length * (-0.14 if not bare else 0.35)
-		var tip := start + outward * length + Vector3.UP * length * (0.03 if not bare else 0.73)
+			length *= 0.79
+		var elbow := start + outward * length * 0.62 + Vector3.UP * length * (0.35 if bare else lerpf(-0.24, 0.14, t))
+		var tip := start + outward * length + Vector3.UP * length * (0.73 if bare else lerpf(-0.16, 0.37, t))
 		_tube(wood, start, elbow, length * 0.053, length * 0.027, 5)
 		_tube(wood, elbow, tip, length * 0.027, 0.001, 5)
 		for twig in range(9 if not bare else 4):
@@ -82,7 +87,7 @@ func _tree(bark: StandardMaterial3D, needles: StandardMaterial3D, bare: bool, ki
 			var base := start.lerp(elbow, progress / 0.62) if progress < 0.62 else elbow.lerp(tip, (progress - 0.62) / 0.38)
 			var side := -1.0 if twig % 2 else 1.0
 			var spread := (1.0 - progress * 0.75) * length * rng.randf_range(0.24, 0.46)
-			var end := base + outward * spread * 0.63 + lateral * spread * side + Vector3.UP * spread * (0.68 if bare else 0.20)
+			var end := base + outward * spread * 0.63 + lateral * spread * side + Vector3.UP * spread * (0.68 if bare else lerpf(-0.24, 0.38, t))
 			if bare:
 				_tube(wood, base, end, 0.0034 * (1.0 - t), 0.0004, 4)
 				_tube(wood, base.lerp(end, 0.57), end + Vector3.UP * spread * 0.5, 0.0014, 0.00025, 4)
@@ -125,18 +130,18 @@ func _vertex(surface: SurfaceTool, at: Vector3, uv: Vector2) -> void:
 func _spray(surface: SurfaceTool, a: Vector3, b: Vector3, span: float, kind: int) -> void:
 	var direction := a.direction_to(b)
 	var cross := direction.cross(Vector3.UP).normalized()
-	var base := Color("#1c3528") if kind < 2 else Color("#203a33")
-	var tip := base.lightened(rng.randf_range(0.035, 0.11))
+	var base := Color("#1a3028") if kind < 2 else Color("#233a34")
+	var tip := base.lightened(rng.randf_range(0.018, 0.075))
 	for side: float in [-1.0, 1.0]:
-		var fold := a.lerp(b, 0.44) + cross * side * span * 0.21
-		var fringe := a.lerp(b, 0.70) + cross * side * span * 0.29 - Vector3.UP * span * 0.10
+		var fold := a.lerp(b, 0.36) + cross * side * span * 0.38 - Vector3.UP * span * 0.11
+		var fringe := a.lerp(b, 0.68) + cross * side * span * 0.55 - Vector3.UP * span * 0.20
 		for point: Vector3 in [a, fold, fringe, a, fringe, b]:
 			surface.set_color(base.darkened(0.15))
 			surface.add_vertex(point)
 	for i in range(8):
 		var t := i / 8.0
 		var root := a.lerp(b, t)
-		var w := span * (0.68 * sin(t * PI) + 0.22)
+		var w := span * (0.75 * sin(t * PI) + 0.26)
 		for side: float in [-1.0, 1.0]:
 			var aim := cross * side * w + direction * w * rng.randf_range(0.27, 0.67) + Vector3.UP * w * rng.randf_range(-0.42, 0.46)
 			surface.set_color(base)
