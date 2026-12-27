@@ -1,5 +1,7 @@
 extends Node3D
 
+const AtmospherePost := preload("res://scripts/atmosphere_post.gd")
+
 signal leave_requested
 
 const Farm := preload("res://scripts/farm.gd")
@@ -39,6 +41,7 @@ var emf_sound: AudioStreamPlayer
 var ghost_sound: AudioStreamPlayer3D
 var emf_cooldown := 0.0
 var whisper_cooldown := 0.0
+var atmosphere_post: AtmospherePost
 
 var equipment: Label
 var meters: Label
@@ -84,6 +87,11 @@ func _ready() -> void:
 			local_hunter = hunter
 	_build_hud()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _process(delta: float) -> void:
+	var manifested := outcome == 0 and ghost.visible and not local_hunter.downed
+	atmosphere_post.advance(local_hunter.camera.global_position.distance_to(ghost.global_position), manifested, delta)
 
 
 func _physics_process(delta: float) -> void:
@@ -398,15 +406,11 @@ func _show_notice(message: String) -> void:
 
 
 func _build_hud() -> void:
+	atmosphere_post = AtmospherePost.new()
+	add_child(atmosphere_post)
+	atmosphere_post.bind_camera(local_hunter.camera)
 	var hud := CanvasLayer.new()
 	add_child(hud)
-	var vignette := ColorRect.new()
-	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var vignette_material := ShaderMaterial.new()
-	vignette_material.shader = preload("res://shaders/vignette.gdshader")
-	vignette.material = vignette_material
-	hud.add_child(vignette)
 	var layout := Control.new()
 	layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layout.mouse_filter = Control.MOUSE_FILTER_IGNORE

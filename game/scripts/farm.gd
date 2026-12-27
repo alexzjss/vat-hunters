@@ -33,6 +33,8 @@ func _ready() -> void:
 	var atmosphere := Atmosphere.new()
 	add_child(atmosphere)
 	atmosphere.build(_texture("res://assets/textures/sky_overcast.hdr"))
+	var porch_light := grounded(Vector3(-6.59, 2.02, 5.55))
+	atmosphere.add_shaft(porch_light, Vector3(-5.0, 0.06, 9.25), Color("#ffc58d"), 1.9, 23.0, 5.5, 0.25)
 
 	var terrain := Terrain.new()
 	terrain.name = "SculptedGround"

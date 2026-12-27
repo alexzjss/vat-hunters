@@ -19,17 +19,22 @@ func build(panorama: Texture2D) -> void:
 		atmosphere.sky_rotation.y = 0.72
 	atmosphere.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	atmosphere.ambient_light_color = Color("#a7bed7")
-	atmosphere.ambient_light_energy = 0.28
+	atmosphere.ambient_light_energy = 0.24
 	atmosphere.tonemap_mode = Environment.TONE_MAPPER_ACES
 	atmosphere.adjustment_enabled = true
-	atmosphere.adjustment_saturation = 0.73
+	atmosphere.adjustment_saturation = 0.90
 	atmosphere.fog_enabled = true
-	atmosphere.fog_light_color = Color("#505e66")
-	atmosphere.fog_density = 0.0105
-	atmosphere.fog_aerial_perspective = 0.48
-	atmosphere.fog_height = 0.8
-	atmosphere.fog_height_density = 0.13
-	atmosphere.fog_sky_affect = 0.73
+	atmosphere.fog_mode = Environment.FOG_MODE_DEPTH
+	atmosphere.fog_light_color = Color("#596771")
+	atmosphere.fog_light_energy = 0.76
+	atmosphere.fog_density = 0.94
+	atmosphere.fog_depth_begin = 8.0
+	atmosphere.fog_depth_end = 66.0
+	atmosphere.fog_depth_curve = 1.30
+	atmosphere.fog_aerial_perspective = 0.38
+	atmosphere.fog_height = 1.32
+	atmosphere.fog_height_density = 0.16
+	atmosphere.fog_sky_affect = 0.76
 	if RenderingServer.get_current_rendering_method() == "forward_plus":
 		atmosphere.volumetric_fog_enabled = true
 		atmosphere.volumetric_fog_density = 0.011
@@ -45,12 +50,16 @@ func build(panorama: Texture2D) -> void:
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 75
 	add_child(moon)
-	_mist(Vector3(13, 0.45, -21), Vector3(4.1, 0.16, 2.9), 28)
-	_mist(Vector3(-22, 0.57, -11), Vector3(4.1, 0.19, 4.6), 18)
-	_mist(Vector3(15, 0.55, 9), Vector3(3.8, 0.16, 4.1), 16)
+	_mist(Vector3(13, 0.49, -21), Vector3(5.8, 0.20, 4.1), 32, Vector2(5.3, 0.82))
+	_mist(Vector3(-22, 0.57, -11), Vector3(5.0, 0.19, 5.6), 18, Vector2(6.5, 1.0))
+	_mist(Vector3(3, 0.65, -8), Vector3(6.1, 0.24, 5.0), 22, Vector2(7.8, 1.3))
+	_mist(Vector3(17, 1.20, -18), Vector3(7.1, 0.39, 5.8), 20, Vector2(10.3, 2.2))
+	_mist(Vector3(11, 0.43, 9), Vector3(3.8, 0.16, 4.1), 16, Vector2(5.3, 0.94))
+	add_shaft(Vector3(23, 8.6, -26), Vector3(9.0, -0.2, -18), Color("#a2bccd"), 1.28, 9.0, 17.0, 0.29)
+	add_shaft(Vector3(20, 6.7, -28), Vector3(10.8, -0.4, -19), Color("#adbdc7"), 0.64, 6.7, 14.0, 0.20)
 
 
-func _mist(at: Vector3, extents: Vector3, count: int) -> void:
+func _mist(at: Vector3, extents: Vector3, count: int, size: Vector2) -> void:
 	var fog := CPUParticles3D.new()
 	fog.position = at + Vector3.UP * Terrain.height_at(at.x, at.z)
 	fog.amount = count
@@ -85,11 +94,25 @@ func _mist(at: Vector3, extents: Vector3, count: int) -> void:
 	wisps.albedo_color = Color("#8599a5")
 	wisps.albedo_texture = cloud
 	var card := QuadMesh.new()
-	card.size = Vector2(5.3, 0.94)
+	card.size = size
 	card.material = wisps
 	fog.mesh = card
 	fog.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(fog)
+
+
+func add_shaft(from: Vector3, target: Vector3, color: Color, energy: float, angle: float, length: float, opacity: float) -> void:
+	var shaft := SpotLight3D.new()
+	shaft.position = from
+	shaft.light_color = color
+	shaft.light_energy = energy
+	shaft.light_volumetric_fog_energy = 1.2
+	shaft.spot_angle = angle
+	shaft.spot_range = length
+	shaft.shadow_enabled = true
+	add_child(shaft)
+	shaft.look_at(to_global(target))
+	add_beam(shaft, length, opacity)
 
 
 static func add_beam(light: SpotLight3D, length: float, opacity: float) -> void:
@@ -104,6 +127,7 @@ static func add_beam(light: SpotLight3D, length: float, opacity: float) -> void:
 	material.shader = BeamShader
 	material.set_shader_parameter("light_color", light.light_color)
 	material.set_shader_parameter("strength", opacity)
+	material.set_shader_parameter("shaft_length", length)
 	var beam := MeshInstance3D.new()
 	beam.mesh = cone
 	beam.material_override = material

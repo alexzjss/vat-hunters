@@ -61,6 +61,8 @@ func _run() -> void:
 		return
 	if not _verify_equipment(pilot):
 		return
+	if not _verify_atmosphere(pilot):
+		return
 	if hosting:
 		await _host_scenario(pilot)
 	elif route == "win":
@@ -246,6 +248,34 @@ func _verify_equipment(pilot: Pilot) -> bool:
 		return false
 	local_view.set_flashlight(true)
 	print("EQUIPMENT PASS: slots, EMF, flashlight and both attack animations")
+	return true
+
+
+func _verify_atmosphere(pilot: Pilot) -> bool:
+	var effect := pilot.atmosphere_post
+	var original_position := pilot.ghost.global_position
+	var original_visibility := pilot.ghost.visible
+	var eye := pilot.local_hunter.camera.global_position
+	pilot.ghost.show()
+	pilot.ghost.global_position = eye + Vector3.FORWARD * 30.0
+	pilot._process(0.8)
+	var distant := effect.intensity
+	pilot.ghost.global_position = eye + Vector3.FORWARD * 2.0
+	pilot._process(0.25)
+	var near := effect.intensity
+	var overlay_amount: float = effect.grade.get_shader_parameter(&"supernatural")
+	var grade_amount: float = effect.atmosphere.get_shader_parameter(&"supernatural")
+	pilot.ghost.hide()
+	pilot._process(0.2)
+	var fading := effect.intensity
+	pilot._process(0.8)
+	var hidden := effect.intensity
+	pilot.ghost.global_position = original_position
+	pilot.ghost.visible = original_visibility
+	if distant != 0.0 or not (near > 0.0 and near < 1.0) or overlay_amount != near or grade_amount != near or not (fading < near and fading > 0.0) or hidden != 0.0:
+		_fail("O pós-processamento não acompanha a distância e a dispersão do fantasma local.")
+		return false
+	print("ATMOSPHERE PASS: local proximity, shader intensity and disappearance fade")
 	return true
 
 
