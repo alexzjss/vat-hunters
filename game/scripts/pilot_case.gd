@@ -339,7 +339,7 @@ func _receive_pose(at: Vector3, yaw: float, pitch: float, light: bool) -> void:
 		return
 	if not at.is_finite() or not is_finite(yaw) or not is_finite(pitch):
 		return
-	if absf(at.x) > 30 or at.z < -34 or at.z > 26 or absf(at.y - Farm.terrain_height(at.x, at.z)) > 3:
+	if absf(at.x) > 78 or at.z < -96 or at.z > 84 or absf(at.y - Farm.terrain_height(at.x, at.z)) > 3:
 		return
 	_apply_pose(id, at, yaw, pitch, light)
 
