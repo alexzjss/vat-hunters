@@ -589,6 +589,22 @@ func _verify_audio_mix(pilot: Pilot) -> bool:
 			return false
 		if Pilot.Audio.BUSES[i] == &"Music":
 			music_slider = slider
+	pilot.finish.show()
+	music_slider.grab_focus()
+	music_slider.value = 0.5
+	var tab := InputEventKey.new()
+	tab.physical_keycode = KEY_TAB
+	tab.keycode = KEY_TAB
+	tab.pressed = true
+	var journal_was_visible := pilot.journal.visible
+	root.push_input(tab, true)
+	var journal_toggled := pilot.journal.visible != journal_was_visible
+	pilot.journal.visible = journal_was_visible
+	pilot.finish.hide()
+	if not journal_toggled:
+		_fail("Tab deve alternar o diário depois de ajustar o volume.")
+		return false
+	print("JOURNAL INPUT PASS: Tab toggles the journal after a volume adjustment")
 	var radio := pilot.farm.radio_sound
 	var ghost_sound := pilot.ghost_sound
 	var hunter := pilot.local_hunter

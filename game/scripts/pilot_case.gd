@@ -606,6 +606,7 @@ func _build_hud() -> void:
 		label.custom_minimum_size.x = 110
 		row.add_child(label)
 		var slider := HSlider.new()
+		slider.focus_mode = Control.FOCUS_NONE
 		slider.max_value = 1.0
 		slider.step = 0.01
 		slider.value = Audio.get_bus_linear(bus)
