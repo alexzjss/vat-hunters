@@ -82,7 +82,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     needs: desktop
     runs-on: ubuntu-latest
     permissions:
@@ -98,8 +98,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" dist/vat-hunters-{windows,linux}.zip --clobber
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            tag="$GITHUB_REF_NAME"
+            files=(dist/vat-hunters-{windows,linux}.zip)
+            options=(--verify-tag)
           else
-            gh release create "$GITHUB_REF_NAME" dist/vat-hunters-{windows,linux}.zip --verify-tag --generate-notes
+            tag="build-$GITHUB_RUN_NUMBER"
+            files=(dist/vat-hunters-windows.zip)
+            options=(--target "$GITHUB_SHA" --title "Windows build $GITHUB_RUN_NUMBER")
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "${files[@]}" --clobber
+          else
+            gh release create "$tag" "${files[@]}" "${options[@]}" --generate-notes
           fi
