@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, alpha_to_coverage;
+render_mode cull_disabled;
 
 uniform sampler2D albedo_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_map : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -22,8 +22,6 @@ void fragment() {
 	vec3 pbr = texture(arm_map, UV).rgb;
 	ALPHA = diffuse.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.42;
-	ALPHA_ANTIALIASING_EDGE = 0.52;
-	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(albedo_map, 0));
 	ALBEDO = diffuse.rgb * mix(vec3(0.67, 0.77, 0.51), vec3(0.87, 0.86, 0.60), 0.5 + 0.5 * tint)
 		* mix(0.61, 1.0, smoothstep(0.0, 0.75, blade_height));
 	NORMAL_MAP = texture(normal_map, UV).rgb;

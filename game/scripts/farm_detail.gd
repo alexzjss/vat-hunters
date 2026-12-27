@@ -8,6 +8,7 @@ const TuftShader := preload("res://shaders/meadow_tuft.gdshader")
 const GRASS_FIELD := Terrain.VALLEY
 const GRASS_SAMPLES := Vector2i(313, 361)
 const TABLETOP_THICKNESS := 0.068
+const SCENERY_BUDGET_USEC := 2500
 const CLEAR_AREAS := [
 	Rect2(-13.1, -3.5, 10.2, 10.1),
 	Rect2(5.0, -12.1, 10.0, 8.8),
@@ -18,21 +19,12 @@ const CLEAR_AREAS := [
 var models: Dictionary = {}
 var rng := RandomNumberGenerator.new()
 var _clear_areas := CLEAR_AREAS + Terrain.LANDMARK_CLEARINGS
+var _scenery_deadline := 0
+var scenery_populated := false
 
 
 func populate() -> void:
 	rng.seed = 7142
-	_grass()
-	for i in range(445):
-		var at := _terrain_point()
-		if not _can_place(at):
-			continue
-		if i % 4 == 0:
-			_place("dry_branches_medium_01", at, rng.randf_range(0.5, 1.5), 0)
-		elif i % 4 == 1:
-			_place("rock_09", at, rng.randf_range(0.28, 0.85), 0)
-		else:
-			_place("fern_02", at, rng.randf_range(0.25, 0.68), 1)
 	for at: Vector3 in [
 		Vector3(-14, 0, -8), Vector3(-18, 0, 2), Vector3(7, 0, 2),
 		Vector3(20, 0, -11), Vector3(8, 0, -21), Vector3(17, 0, -23),
@@ -44,9 +36,40 @@ func populate() -> void:
 	_place("wooden_crate_02", Vector3(-10.9, 0, 6.0), 0.72, 0)
 	_place("wooden_crate_02", Vector3(13.5, 0, -10), 0.88, 0)
 	_place("rock_09", Vector3(14.4, 0, -22.6), 0.86, 0)
-	_scatter_undergrowth()
-	_mossy_deadwood()
-	_meadow_tufts()
+	_populate_scenery()
+
+
+func _populate_scenery() -> void:
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		await get_tree().process_frame
+		_scenery_deadline = Time.get_ticks_usec() + SCENERY_BUDGET_USEC
+	await _grass()
+	for i in range(445):
+		var at := _terrain_point()
+		if not _can_place(at):
+			continue
+		if i % 4 == 0:
+			_place("dry_branches_medium_01", at, rng.randf_range(0.5, 1.5), 0)
+		elif i % 4 == 1:
+			_place("rock_09", at, rng.randf_range(0.28, 0.85), 0)
+		else:
+			_place("fern_02", at, rng.randf_range(0.25, 0.68), 1)
+		await _scenery_budget()
+	await _scatter_undergrowth()
+	await _mossy_deadwood()
+	await _meadow_tufts()
+	release_models()
+	scenery_populated = true
+
+
+func _scenery_budget() -> void:
+	if _scenery_deadline > 0 and Time.get_ticks_usec() >= _scenery_deadline:
+		await get_tree().process_frame
+		_scenery_deadline = Time.get_ticks_usec() + SCENERY_BUDGET_USEC
+
+
+func _exit_tree() -> void:
 	release_models()
 
 
@@ -104,6 +127,7 @@ func _scatter_undergrowth() -> void:
 			var offset := -0.07 if kind < 2 else -0.011
 			if _place(species[kind], Vector3(point.x, offset, point.y), size, 0) != null:
 				occupied.append(point)
+			await _scenery_budget()
 
 
 func _mossy_deadwood() -> void:
@@ -115,9 +139,11 @@ func _mossy_deadwood() -> void:
 		for side in [-1.0, 1.0]:
 			_place("rock_moss_set_02", at + Vector3(side * 1.22, -0.07, side * 0.54), 0.72, 0)
 		_place("moss_01", at + Vector3(0, height * 0.66, 0), 0.87, 0)
+		await _scenery_budget()
 	for point: Vector2 in [Vector2(-6.9, 9.32), Vector2(-8.9, 10.08), Vector2(-12.1, 8.73), Vector2(-27.1, -21.0)]:
 		_place("rock_moss_set_02", Vector3(point.x, -0.08, point.y), 0.51, 0)
 		_place("moss_01", Vector3(point.x + 0.25, -0.013, point.y), 0.29, 0)
+		await _scenery_budget()
 
 
 func _grass() -> void:
@@ -137,13 +163,15 @@ func _grass() -> void:
 			var shoulder := smoothstep(1.82, 2.65, distance)
 			var yard := 1.0 - smoothstep(6.4, 13.8, point.distance_to(Vector2(-8, 10)))
 			mask.set_pixel(x, z, Color(clumps * shoulder * lerpf(1.0, 0.16, yard), 0, 0))
+		await _scenery_budget()
 
 	var grass := OpenGrass.new()
 	grass.name = "FieldGrass"
 	grass.apply_preset("meadow")
 	grass.apply_quality("low")
-	grass.radius = 36.0
-	grass.density = 230.0
+	grass.radius = 28.0
+	grass.density = 170.0
+	grass.full_density_distance = 5.0
 	grass.blade_height = 0.34
 	grass.blade_width = 0.018
 	grass.root_color = Color("#30372b")
@@ -172,6 +200,7 @@ func _meadow_tufts() -> void:
 			continue
 		_gather_grass_meshes(model, Transform3D.IDENTITY, variants)
 		model.free()
+		await _scenery_budget()
 	if variants.is_empty():
 		return
 	for z in range(-5, 5):
@@ -190,11 +219,12 @@ func _meadow_tufts() -> void:
 				var tuft := MultiMeshInstance3D.new()
 				tuft.name = "Tufts_%d_%d_%d" % [x, z, kind]
 				tuft.multimesh = instances
-				tuft.visibility_range_end = 23.0
+				tuft.visibility_range_end = 19.0
 				tuft.visibility_range_end_margin = 3.0
 				tuft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				tuft.extra_cull_margin = 0.32
 				add_child(tuft)
+			await _scenery_budget()
 
 
 func _tuft_batches(origin: Vector2, clusters: RandomNumberGenerator, count: int) -> Array[Array]:
@@ -283,6 +313,11 @@ func _place(asset_name: String, at: Vector3, size: float, height_axis: int, yaw 
 	visual.scale = Vector3.ONE * model_scale
 	pivot.add_child(visual)
 	visual.add_child(instance)
+	if asset_name in ["fern_02", "shrub_04", "dry_branches_medium_01", "moss_01"]:
+		for child in instance.find_children("*", "MeshInstance3D", true, false):
+			var mesh := child as MeshInstance3D
+			mesh.visibility_range_end = 25.0
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	match asset_name:
 		"pine_sapling_small":
 			var trunk := CylinderShape3D.new()

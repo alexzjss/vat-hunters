@@ -1,9 +1,5 @@
 shader_type spatial;
-#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
-render_mode cull_disabled, alpha_to_coverage;
-#else
 render_mode cull_disabled;
-#endif
 
 varying vec3 needle_position;
 
@@ -46,20 +42,10 @@ void fragment() {
 	float aa = max(fwidth(mask), 0.014);
 	ALPHA = smoothstep(-aa, aa, mask);
 	ALPHA_SCISSOR_THRESHOLD = 0.38;
-#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
-	ALPHA_ANTIALIASING_EDGE = 0.48;
-	ALPHA_TEXTURE_COORDINATE = UV;
-#endif
 	vec2 detail = needle_position.xz * 115.0 + needle_position.y * vec2(34.0, -77.0);
 	float grain = needle_noise(detail);
 	ALBEDO = COLOR.rgb * mix(0.60, 1.15, variation) * mix(0.76, 1.0, radial);
 	ROUGHNESS = mix(0.80, 0.95, grain);
 	AO = mix(0.80, 1.0, smoothstep(0.10, 0.78, grain));
 	BACKLIGHT = vec3(0.010, 0.021, 0.016);
-#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
-	SSS_STRENGTH = 0.38;
-	SSS_TRANSMITTANCE_COLOR = vec4(0.12, 0.23, 0.14, 0.72);
-	SSS_TRANSMITTANCE_DEPTH = 0.45;
-	SSS_TRANSMITTANCE_BOOST = 0.35;
-#endif
 }

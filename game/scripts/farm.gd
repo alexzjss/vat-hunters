@@ -6,6 +6,7 @@ const Landscape := preload("res://scripts/farm_landscape.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 const Wear := preload("res://scripts/farm_wear.gd")
 const Surface := preload("res://scripts/farm_surface.gd")
+const Evidence := preload("res://scripts/farm_evidence.gd")
 const HOUSE_CLUE := Vector3(-7, 1.25 + Terrain.HOUSE_PAD, -1.4)
 const BARN_CLUE := Vector3(10, 1.25 + Terrain.BARN_PAD, -9)
 const GRAVE := Vector3(13, 0.4 + Terrain.GRAVE_FLOOR, -21)
@@ -38,6 +39,8 @@ var ember: MeshInstance3D
 var fire_sound: AudioStreamPlayer3D
 var _materials: Dictionary = {}
 var _textures: Dictionary = {}
+var _box_meshes: Dictionary[Vector3, BoxMesh] = {}
+var _cylinder_meshes: Dictionary[Vector4, CylinderMesh] = {}
 var wear: Wear
 var porch_lamp: OmniLight3D
 var porch_shaft: SpotLight3D
@@ -71,7 +74,6 @@ func _ready() -> void:
 	wear.sky_reflection = sky
 	add_child(wear)
 	_wet_road()
-	wear.bind_planar_reflection()
 
 	var house := grounded(Vector3(-8, 0, 1))
 	var house_size := Vector2(9, 8)
@@ -86,10 +88,10 @@ func _ready() -> void:
 	var table_at := Vector3(-7, 0, -1.74)
 	if furnishings._place("wooden_table_02", table_at, 1.19, 1, 0.0) == null:
 		_table(grounded(table_at))
-	_box(HOUSE_CLUE, Vector3(0.55, 0.08, 0.35), CLUE)
+	add_child(Evidence.ledger(HOUSE_CLUE, false))
 	_house_furniture(grounded(Vector3(-11.1, 0, 1.6)), furnishings)
 	_table(grounded(Vector3(10, 0, -9.6)))
-	_box(BARN_CLUE, Vector3(0.42, 0.13, 0.34), CLUE)
+	add_child(Evidence.ledger(BARN_CLUE, true))
 	_dress_interiors(furnishings)
 	furnishings.release_models()
 	_creek_bridge()
@@ -113,15 +115,9 @@ func _ready() -> void:
 	grave_cover = _grave_mound()
 	_box(GRAVE + Vector3(0, -0.38, 0), Vector3(1.05, 0.04, 1.85), Color("#201a1a"))
 	bones = Node3D.new()
+	bones.name = "Bones"
 	add_child(bones)
-	for i in range(5):
-		var bone_shape := CapsuleMesh.new()
-		bone_shape.radius = 0.045
-		bone_shape.height = 0.35 + (i % 3) * 0.09
-		var bone := _mesh(bone_shape, Vector3.ZERO, CLUE)
-		bone.reparent(bones, false)
-		bone.position = GRAVE + Vector3((i - 2) * 0.15, -0.29, 0.11 * (i % 2))
-		bone.rotation = Vector3(PI / 2.0, 0.24 * i, 0)
+	Evidence.scatter_bones(bones, GRAVE + Vector3.DOWN * 0.32)
 	for side in [-1.0, 1.0]:
 		for i in range(4):
 			_mesh(SphereMesh.new(), GRAVE + Vector3(side * 0.63, -0.38, i * 0.55 - 0.8), STONE, "stone").scale = Vector3(0.28, 0.14, 0.36)
@@ -548,9 +544,7 @@ func _lantern(at: Vector3, energy: float, porch := false) -> OmniLight3D:
 	light.light_energy = energy
 	light.light_volumetric_fog_energy = 0.42 if porch else 0.08
 	light.omni_range = 5.8
-	light.shadow_enabled = porch
-	light.light_size = 0.12
-	light.shadow_blur = 1.6
+	Atmosphere.fade_light(light, 13.0)
 	add_child(light)
 	return light
 
@@ -574,6 +568,7 @@ func _window(at: Vector3) -> void:
 	light.light_energy = 0.43
 	light.light_volumetric_fog_energy = 0.22
 	light.omni_range = 3.2
+	Atmosphere.fade_light(light, 10.0)
 	add_child(light)
 
 
@@ -633,6 +628,7 @@ func _interior_light(at: Vector3, energy: float, reach: float) -> void:
 	light.shadow_enabled = true
 	light.light_size = 0.12
 	light.shadow_blur = 1.6
+	Atmosphere.fade_light(light, 13.0)
 	add_child(light)
 
 
@@ -668,6 +664,7 @@ func _car() -> void:
 		beam.light_volumetric_fog_energy = 2.2
 		beam.spot_range = 19
 		beam.spot_angle = 16
+		Atmosphere.fade_light(beam, 26.0)
 		add_child(beam)
 		Atmosphere.add_beam(beam, 11.8, 0.08)
 
@@ -881,8 +878,11 @@ func _mesh(shape: PrimitiveMesh, at: Vector3, color: Color, texture := "") -> Me
 
 
 func _box(at: Vector3, size: Vector3, color: Color, solid := false, texture := "") -> MeshInstance3D:
-	var shape := BoxMesh.new()
-	shape.size = size
+	if not _box_meshes.has(size):
+		var box := BoxMesh.new()
+		box.size = size
+		_box_meshes[size] = box
+	var shape := _box_meshes[size]
 	var mesh := _mesh(shape, at, color, texture)
 	if solid:
 		_collision(mesh, Vector3.ZERO, size)
@@ -906,13 +906,16 @@ func _shape_collision(parent: Node3D, at: Vector3, shape: Shape3D) -> StaticBody
 
 
 func _cylinder(at: Vector3, top: float, bottom: float, height: float, color: Color, sides: int, texture := "") -> MeshInstance3D:
-	var shape := CylinderMesh.new()
-	shape.top_radius = top
-	shape.bottom_radius = bottom
-	shape.height = height
-	shape.radial_segments = sides
-	shape.rings = 1
-	return _mesh(shape, at, color, texture)
+	var key := Vector4(top, bottom, height, float(sides))
+	if not _cylinder_meshes.has(key):
+		var cylinder := CylinderMesh.new()
+		cylinder.top_radius = top
+		cylinder.bottom_radius = bottom
+		cylinder.height = height
+		cylinder.radial_segments = sides
+		cylinder.rings = 1
+		_cylinder_meshes[key] = cylinder
+	return _mesh(_cylinder_meshes[key], at, color, texture)
 
 
 func _timber(from: Vector3, to: Vector3, radius: float, taper: float, color: Color, texture := "") -> void:
@@ -1032,6 +1035,7 @@ func _generator_shed(atmosphere: Atmosphere) -> void:
 	bounce.omni_range = 4.5
 	bounce.light_color = Color("#ffd397")
 	bounce.light_energy = 0.85
+	Atmosphere.fade_light(bounce, 12.0)
 	add_child(bounce)
 	_ambience_loop("power_hum", -14.0, 12.0, Vector3(center.x - 0.54, 0.72, center.y - 0.66), 1.6)
 
@@ -1150,6 +1154,7 @@ func _moon_bounce(at: Vector3, reach: float, energy: float) -> void:
 	moon.light_color = Color("#a7bddf")
 	moon.light_energy = energy
 	moon.light_volumetric_fog_energy = 0.05
+	Atmosphere.fade_light(moon, reach + 6.0)
 	add_child(moon)
 
 

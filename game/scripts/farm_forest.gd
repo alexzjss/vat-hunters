@@ -4,7 +4,8 @@ const Terrain := preload("res://scripts/farm_terrain.gd")
 const Vegetation := preload("res://scripts/farm_vegetation.gd")
 const PineNeedles := preload("res://shaders/pine_needles.gdshader")
 const TREE_COUNT := 840
-const DETAIL_RANGE := 35.0
+const DETAIL_RANGE := 23.0
+const BRANCH_DETAIL_RANGE := 32.0
 const CANOPY_SITES: Array[Vector2] = [
 	Vector2(-23.9, -16.1), Vector2(-26, -18.4), Vector2(-22.6, -19.2), Vector2(-27.8, -22.0),
 	Vector2(-20.4, -19.5), Vector2(-26.2, -25.4), Vector2(-31.2, -24.2), Vector2(-34, -22),
@@ -15,6 +16,7 @@ var rng := RandomNumberGenerator.new()
 var perimeter_perches: Array[Vector3] = []
 var _batches: Array[Array] = [[], [], [], [], [], []]
 var _instances: Array[MultiMesh] = []
+var _distant_instances: Array[MultiMesh] = []
 var _detail_positions: Dictionary = {}
 var _last_eye := Vector2(INF, INF)
 var _last_forward := Vector2.ZERO
@@ -62,18 +64,32 @@ func populate(bark: StandardMaterial3D) -> void:
 			body.add_child(collision)
 	for kind in range(_batches.size()):
 		var mesh := _tree(bark, needles, kind)
-		var instances := MultiMesh.new()
-		instances.transform_format = MultiMesh.TRANSFORM_3D
-		instances.mesh = mesh
-		instances.instance_count = _batches[kind].size()
-		for i in range(instances.instance_count):
-			instances.set_instance_transform(i, _batches[kind][i])
-		_instances.append(instances)
-		var trees := MultiMeshInstance3D.new()
-		trees.multimesh = instances
-		add_child(trees)
+		_instances.append(_add_tree_batch(mesh, _batches[kind].size(), true))
+		var rng_state := rng.state
+		var distant := _tree(bark, needles, kind, true)
+		rng.state = rng_state
+		_distant_instances.append(_add_tree_batch(distant, _batches[kind].size(), false))
+	var graphical := DisplayServer.get_name() != "headless"
+	set_process(graphical)
+	if graphical:
+		await RenderingServer.frame_post_draw
+		await get_tree().process_frame
 	_add_detail_canopy()
-	set_process(DisplayServer.get_name() != "headless")
+	_last_eye = Vector2(INF, INF)
+
+
+func _add_tree_batch(mesh: Mesh, count: int, shadows: bool) -> MultiMesh:
+	var instances := MultiMesh.new()
+	instances.transform_format = MultiMesh.TRANSFORM_3D
+	instances.mesh = mesh
+	instances.instance_count = count
+	instances.visible_instance_count = 0
+	var trees := MultiMeshInstance3D.new()
+	trees.multimesh = instances
+	if not shadows:
+		trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(trees)
+	return instances
 
 
 func _add_detail_canopy() -> void:
@@ -134,7 +150,9 @@ func _process(_delta: float) -> void:
 		fir.visible = eye.distance_squared_to(Vector2(at.x, at.z)) < DETAIL_RANGE * DETAIL_RANGE
 	for kind in range(_batches.size()):
 		var count := 0
+		var distant_count := 0
 		var instances := _instances[kind]
+		var distant := _distant_instances[kind]
 		for tree: Transform3D in _batches[kind]:
 			var relative := Vector2(tree.origin.x, tree.origin.z) - eye
 			var distance_sq := relative.length_squared()
@@ -144,12 +162,17 @@ func _process(_delta: float) -> void:
 				continue
 			if distance_sq > 21.0 * 21.0 and relative.dot(forward) < sqrt(distance_sq) * cone - 12.0:
 				continue
-			instances.set_instance_transform(count, tree)
-			count += 1
+			if distance_sq < BRANCH_DETAIL_RANGE * BRANCH_DETAIL_RANGE:
+				instances.set_instance_transform(count, tree)
+				count += 1
+			else:
+				distant.set_instance_transform(distant_count, tree)
+				distant_count += 1
 		instances.visible_instance_count = count
+		distant.visible_instance_count = distant_count
 
 
-func _tree(bark: StandardMaterial3D, needles: ShaderMaterial, kind: int) -> ArrayMesh:
+func _tree(bark: StandardMaterial3D, needles: ShaderMaterial, kind: int, distant := false) -> ArrayMesh:
 	var wood := SurfaceTool.new()
 	var leaves := SurfaceTool.new()
 	wood.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -172,6 +195,8 @@ func _tree(bark: StandardMaterial3D, needles: ShaderMaterial, kind: int) -> Arra
 		_tube(wood, Vector3.UP * 0.031, elbow, 0.014, 0.007, 6)
 		_tube(wood, elbow, outward * spread - Vector3.UP * 0.009, 0.007, 0.001, 5)
 	var branches := 28 if bare else 64
+	if distant:
+		branches = 14 if bare else 32
 	for i in range(branches):
 		var t := float(i) / branches
 		var tier := floorf(float(i) / 5.0)
@@ -189,7 +214,8 @@ func _tree(bark: StandardMaterial3D, needles: ShaderMaterial, kind: int) -> Arra
 		var tip := start + outward * length + Vector3.UP * length * (0.73 if bare else lerpf(-0.16, 0.37, t))
 		_tube(wood, start, elbow, length * 0.053, length * 0.027, 5)
 		_tube(wood, elbow, tip, length * 0.027, 0.001, 5)
-		for twig in range(5 if not bare else 3):
+		var twigs := 1 if distant else (3 if bare else 5)
+		for twig in range(twigs):
 			var progress := (twig + 1) / (6.0 if not bare else 4.0)
 			var base := start.lerp(elbow, progress / 0.62) if progress < 0.62 else elbow.lerp(tip, (progress - 0.62) / 0.38)
 			var side := -1.0 if twig % 2 else 1.0
@@ -200,7 +226,7 @@ func _tree(bark: StandardMaterial3D, needles: ShaderMaterial, kind: int) -> Arra
 				_tube(wood, base.lerp(end, 0.57), end + Vector3.UP * spread * 0.5, 0.0014, 0.00025, 4)
 			else:
 				_tube(wood, base, end, length * 0.013, 0.0007, 3)
-				_spray(leaves, base, end, spread * 1.40, kind)
+				_spray(leaves, base, end, spread * (2.1 if distant else 1.4), kind)
 		if not bare:
 			_spray(leaves, elbow.lerp(tip, 0.35), tip, length * 0.28, kind)
 	wood.generate_normals()

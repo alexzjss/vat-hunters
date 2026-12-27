@@ -72,6 +72,9 @@ func _run() -> void:
 		return
 	if not await _verify_cursor(pilot):
 		return
+	var detail := pilot.farm.get_node("TerrainDetail") as Pilot.Farm.Detail
+	while not detail.scenery_populated:
+		await process_frame
 	if not _verify_field_hud(pilot):
 		return
 	if not _verify_assets(pilot):
@@ -226,6 +229,8 @@ func _verify_field_hud(pilot: Pilot) -> bool:
 		if contents.get_child_count() != 2 or key.text != str(i + 1) or preview.texture == null \
 				or not viewport.own_world_3d or not viewport.transparent_bg or viewport.get_camera_3d() == null:
 			_fail("Cada atalho deve mostrar apenas a tecla e a prévia 3D do equipamento.")
+			return false
+		if i == 2 and not _verify_iron_meshes(viewport):
 			return false
 	var last_severity := 0.0
 	for hp: int in [75, 50, 25]:
@@ -389,15 +394,24 @@ func _verify_valley(pilot: Pilot) -> bool:
 			return false
 	var count := 0
 	var batches := 0
+	var distant_count := 0
+	var distant_batches := 0
 	var trunks := 0
 	for child in farm.get_node("Forest").get_children():
 		if child is MultiMeshInstance3D:
-			count += child.multimesh.instance_count
-			batches += 1
+			if child.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				distant_count += child.multimesh.instance_count
+				distant_batches += 1
+			else:
+				count += child.multimesh.instance_count
+				batches += 1
 		elif child is StaticBody3D:
 			trunks += 1
 	if batches != 6 or count < 750 or count > 900 or trunks < 650 or trunks >= count:
 		_fail("A floresta expandida perdeu as seis instâncias ou colisões dos troncos.")
+		return false
+	if distant_batches != batches or distant_count != count:
+		_fail("Os lotes distantes não cobrem a mesma floresta que os lotes próximos.")
 		return false
 	for floor_name: String in ["GeneratorShedFloor", "StableFloor", "TimberSilo"]:
 		var mesh := farm.get_node(floor_name) as MeshInstance3D
@@ -879,6 +893,8 @@ func _verify_equipment(pilot: Pilot) -> bool:
 	if local_view == null or remote.equipment_view != null or local_view.items.size() != 6:
 		_fail("O equipamento em primeira pessoa deve existir só na câmera local.")
 		return false
+	if not _verify_iron_meshes(local_view.items[2].get_node_or_null("iron_bar")):
+		return false
 	var expected_outfit := "characters/hunter_1" if hosting else "characters/hunter_2"
 	if local_view.arms_asset != expected_outfit or local_view.grips.size() != 8 or local_view.revive_grip == null:
 		_fail("A câmera não está usando o rig Tripo do caçador local.")
@@ -1263,11 +1279,11 @@ func _verify_renderer_setup(pilot: Pilot) -> bool:
 	var forward := RenderingServer.get_current_rendering_method() == "forward_plus" and DisplayServer.get_name() != "headless"
 	var environment := pilot.farm.get_world_3d().environment
 	var sky := environment.sky.sky_material as ShaderMaterial
-	if sky == null or not sky.get_shader_parameter(&"has_panorama") or sky.get_shader_parameter(&"cloud_steps") != (24 if forward else 8) \
-			or environment.ssr_enabled != forward or environment.volumetric_fog_enabled != forward:
+	if sky == null or not sky.get_shader_parameter(&"has_panorama") or sky.get_shader_parameter(&"cloud_steps") != (6 if forward else 8) \
+			or environment.ssr_enabled or environment.ssil_enabled or environment.volumetric_fog_enabled != forward:
 		_fail("Céu, reflexão de tela ou neblina não correspondem ao renderizador.")
 		return false
-	if root.use_taa != forward or root.msaa_3d != Viewport.MSAA_4X:
+	if root.use_taa != forward or root.msaa_3d != (Viewport.MSAA_DISABLED if forward else Viewport.MSAA_4X):
 		_fail("TAA ou MSAA não correspondem ao renderizador.")
 		return false
 	var dust := pilot.local_hunter.lamp.find_children("*", "GPUParticles3D" if forward else "CPUParticles3D", false, false)
@@ -1284,9 +1300,8 @@ func _verify_renderer_setup(pilot: Pilot) -> bool:
 		if not material.get_shader_parameter(&"wet"):
 			continue
 		puddle_count += 1
-		var reflection := material.get_shader_parameter(&"planar_reflection") as ViewportTexture
-		if puddle.layers != 8 or (material.get_shader_parameter(&"has_planar_reflection") == true) != forward \
-				or (reflection != null) != forward:
+		var reflection := material.get_shader_parameter(&"sky_reflection") as Texture2D
+		if puddle.layers != 8 or not material.get_shader_parameter(&"has_sky_reflection") or reflection == null:
 			_fail("Uma poça não usa a camada ou a textura de reflexão esperada.")
 			return false
 	var skin_count := 0
@@ -1316,23 +1331,30 @@ func _verify_renderer_setup(pilot: Pilot) -> bool:
 
 
 func _verify_puddle_planes(wear: Pilot.Farm.Wear) -> bool:
-	var reflection := Pilot.Farm.Wear.PlanarReflection.new()
-	reflection.plane_height = 0.25
-	var valid := is_equal_approx(reflection._plane_height_at(Vector3.ZERO), 0.25)
-	reflection.puddle_centers = wear._puddle_centers
 	for center in [Vector2(-7.15, 6.94), Vector2(-2.24, 20.75)]:
 		var height := Pilot.Farm.terrain_height(center.x, center.y) + 0.013
-		var source := Vector3(center.x + 0.2, height + 1.65, center.y)
-		valid = valid and is_equal_approx(reflection._plane_height_at(source), height)
+		if not _has_puddle_vertex(wear, Vector3(center.x, height, center.y)):
+			_fail("A poça não acompanha a altura do terreno.")
+			return false
 	var creek := Pilot.Farm.Terrain.BRIDGE_CENTER
 	var water := Pilot.Farm.Terrain.road_grade(creek.y) - 0.65
-	valid = valid and is_equal_approx(reflection._plane_height_at(Vector3(creek.x, water + 0.75, creek.y)), water)
-	reflection.free()
-	if not valid:
-		_fail("A altura do espelho não acompanha a poça mais próxima ou a altura de reserva.")
+	if not _has_puddle_vertex(wear, Vector3(creek.x, water, creek.y)):
+		_fail("A poça do riacho não acompanha o nível da água.")
 		return false
-	print("PLANAR PASS: porch and road puddle heights and empty fallback")
+	print("PUDDLE PASS: terrain-aligned porch and road, fixed creek water level")
 	return true
+
+
+func _has_puddle_vertex(wear: Pilot.Farm.Wear, point: Vector3) -> bool:
+	for child in wear.get_children():
+		var puddle := child as MeshInstance3D
+		if puddle == null or puddle.layers != Pilot.Farm.Wear.PUDDLE_LAYER:
+			continue
+		var positions: PackedVector3Array = puddle.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for vertex in positions:
+			if puddle.to_global(vertex).is_equal_approx(point):
+				return true
+	return false
 
 
 func _verify_furniture_collision(pilot: Pilot, interior: Pilot.Farm.Detail, prop: Node3D, asset: String) -> bool:
@@ -1359,6 +1381,8 @@ func _verify_furniture_collision(pilot: Pilot, interior: Pilot.Farm.Detail, prop
 
 
 func _verify_art_pass(pilot: Pilot) -> bool:
+	if not _verify_evidence(pilot.farm):
+		return false
 	var interior := pilot.farm.get_node("InteriorProps") as Pilot.Farm.Detail
 	var props := {}
 	var house_crates: Array[Node3D] = []
@@ -1450,6 +1474,46 @@ func _verify_art_pass(pilot: Pilot) -> bool:
 		_fail("A oscilação não acompanha a manifestação ou alterou o comando da lanterna.")
 		return false
 	print("ART PASS: GLB interiors, wet overlays, spatial creaks and ghost-driven lighting")
+	return true
+
+
+func _verify_evidence(farm: Pilot.Farm) -> bool:
+	var pieces := farm.bones.get_children()
+	if pieces.size() != 5:
+		_fail("A sepultura deve conter cinco fragmentos de ossos.")
+		return false
+	for child in pieces:
+		var piece := child as MeshInstance3D
+		if piece == null or not piece.mesh is ArrayMesh or not piece.material_override is ShaderMaterial:
+			_fail("O fragmento não usa uma malha anatômica com material de osso.")
+			return false
+	for stage in [0, 1, 2, 3]:
+		farm.show_grave(stage)
+		if farm.bones.visible != (stage == 1 or stage == 2) or farm.grave_cover.visible != (stage == 0):
+			_fail("Os ossos não acompanham as etapas do ritual.")
+			return false
+	farm.fire_sound.stop()
+	farm.show_grave(0)
+	for clue in [["FarmhouseDiary", Pilot.Farm.HOUSE_CLUE], ["BarnRegister", Pilot.Farm.BARN_CLUE]]:
+		var book := farm.get_node_or_null(clue[0]) as Node3D
+		if book == null or book.position != clue[1] or book.find_children("*", "MeshInstance3D", true, false).size() < 12:
+			_fail("O livro não foi montado no ponto de interação da pista.")
+			return false
+	print("EVIDENCE PASS: weathered bones follow ritual stages and layered books retain clue anchors")
+	return true
+
+
+func _verify_iron_meshes(root_node: Node) -> bool:
+	var meshes := [] if root_node == null else root_node.find_children("*", "MeshInstance3D", true, false)
+	if meshes.size() != 4:
+		_fail("A barra deve ter uma haste, duas pontas e uma empunhadura.")
+		return false
+	for child in meshes:
+		var mesh := (child as MeshInstance3D).mesh
+		var finish := mesh.surface_get_material(0) as StandardMaterial3D
+		if finish == null or finish.albedo_texture == null or finish.normal_texture == null or finish.roughness_texture == null:
+			_fail("A malha da barra não carregou os mapas PBR.")
+			return false
 	return true
 
 
