@@ -67,6 +67,8 @@ func _run() -> void:
 		return
 	if not _verify_art_pass(pilot):
 		return
+	if not _verify_reader(pilot):
+		return
 	if hosting:
 		await _host_scenario(pilot)
 	elif route == "win":
@@ -360,6 +362,68 @@ func _verify_art_pass(pilot: Pilot) -> bool:
 		return false
 	print("ART PASS: GLB interiors, wet overlays, spatial creaks and ghost-driven lighting")
 	return true
+
+
+func _verify_reader(pilot: Pilot) -> bool:
+	var hunter := pilot.local_hunter
+	var original_at := hunter.position
+	var original_ghost := pilot.ghost.position
+	var original_visibility := pilot.ghost.visible
+	var original_clues := pilot.targets_checked
+	var away := Pilot.Farm.grounded(Vector3(0, 0.05, 13.4))
+
+	# Ameaça sem pista: só a temperatura reage à aparição.
+	hunter.position = away
+	pilot.ghost.position = away + Vector3.UP * 1.2
+	pilot.ghost.show()
+	pilot._update_hud()
+	if not _reads(pilot, 1, 5, "PISTA · EMF: 1/5 — sem vestígios\nAMEAÇA · -1.0 °C — frio: aparição próxima"):
+		_fail("A aparição deve baixar a temperatura sem alterar o EMF.")
+		return false
+
+	# Pista sem ameaça: só o EMF reage ao vestígio, mesmo com a aparição dispersa em cima dele.
+	for clue: Vector3 in [Pilot.Farm.HOUSE_CLUE, Pilot.Farm.BARN_CLUE]:
+		hunter.position = clue - Vector3.UP * 1.25
+		pilot.ghost.position = hunter.position + Vector3.UP * 1.2
+		pilot.ghost.hide()
+		pilot._update_hud()
+		if pilot._emf_level(hunter.position) < 4 or not _reads(pilot, pilot._emf_level(hunter.position), 1, "AMEAÇA · 13.0 °C — estável"):
+			_fail("Um vestígio deve subir o EMF sem esfriar o ambiente.")
+			return false
+
+	# Pista e ameaça juntas.
+	pilot.ghost.show()
+	pilot._update_hud()
+	if not _reads(pilot, pilot._emf_level(hunter.position), 5, "vestígio próximo") or pilot._emf_level(hunter.position) < 4:
+		_fail("EMF e frio devem ser lidos ao mesmo tempo.")
+		return false
+
+	# O túmulo só emite EMF e a dedução só aparece com as duas pistas, em qualquer ordem.
+	pilot.ghost.hide()
+	hunter.position = Pilot.Farm.grounded(Vector3(13, 0.04, -20.5))
+	for found: Array in [[false, false], [true, false], [false, true], [true, true]]:
+		pilot.targets_checked = found
+		pilot._update_hud()
+		var both: bool = found[0] and found[1]
+		if (pilot._emf_level(hunter.position) > 1) != both or pilot.journal.text.contains(Pilot.DEDUCTION) != both or pilot._cold_level(hunter.position) != 1:
+			_fail("O diário ou o EMF do túmulo não respeitam as duas pistas.")
+			return false
+
+	hunter.position = original_at
+	pilot.ghost.position = original_ghost
+	pilot.ghost.visible = original_visibility
+	pilot.targets_checked = original_clues
+	pilot._update_hud()
+	print("READER PASS: independent EMF clues and cold threat, journal deduction in either order")
+	return true
+
+
+func _reads(pilot: Pilot, emf: int, cold: int, text: String) -> bool:
+	var view := pilot.local_hunter.equipment_view
+	for i in range(5):
+		if view.leds[i].emission_enabled != (i < emf) or view.cold_leds[i].emission_enabled != (i < cold):
+			return false
+	return pilot.meters.text.contains(text)
 
 
 func _host_scenario(pilot: Pilot) -> void:

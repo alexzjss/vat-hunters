@@ -14,7 +14,7 @@ A fazenda combina modelos do Godot com modelos e materiais PBR CC0, neblina pesa
 | --- | --- |
 | WASD + mouse | Mover/olhar |
 | F | Lanterna |
-| 1 | Leitor EMF (1–5) e temperatura |
+| 1 | Leitor: EMF 1–5 (pistas) e temperatura (ameaça), independentes |
 | 2 / 3 + clique esquerdo | Dispersar temporariamente com a espingarda de sal / barra de ferro |
 | 4 / 5 + E | Salgar os ossos / concluir o ritual com gasolina e isqueiro |
 | E | Investigar, usar o porta-malas ou expor os ossos |

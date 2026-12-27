@@ -3,15 +3,19 @@ extends Node3D
 const ITEM_AT := Vector3(0.21, -0.17, -0.46)
 const LED_ON := Color("#8ffa80")
 const LED_OFF := Color("#263b28")
+const COLD_ON := Color("#7fc8ff")
+const COLD_OFF := Color("#233241")
 const LOWERED := Vector3(0.015, -0.27, 0.065)
 
 var items: Array[Node3D] = []
 var leds: Array[StandardMaterial3D] = []
+var cold_leds: Array[StandardMaterial3D] = []
 var flashlight_lens: StandardMaterial3D
 var sleeve: StandardMaterial3D
 var glove: StandardMaterial3D
 var selected := 1
 var em_level := 0
+var cold_level := 0
 var motion: Tween
 var transition: Tween
 var muzzle_flash: Node3D
@@ -55,6 +59,7 @@ func _ready() -> void:
 	add_child(fill)
 	_show_slot(1)
 	set_emf(1)
+	set_cold(1)
 	set_flashlight(true)
 
 
@@ -128,6 +133,16 @@ func set_emf(level: int) -> void:
 		leds[i].emission_enabled = i < level
 
 
+func set_cold(level: int) -> void:
+	level = clampi(level, 0, 5)
+	if level == cold_level:
+		return
+	cold_level = level
+	for i in range(cold_leds.size()):
+		cold_leds[i].albedo_color = COLD_ON if i < level else COLD_OFF
+		cold_leds[i].emission_enabled = i < level
+
+
 func set_flashlight(on: bool) -> void:
 	flashlight_lens.emission_enabled = on
 
@@ -192,6 +207,12 @@ func _emf(rubber: StandardMaterial3D) -> void:
 		led.emission = LED_ON
 		leds.append(led)
 		_box(item, Vector3(-0.037 + 0.0185 * i, 0.05, 0.041), Vector3(0.013, 0.018, 0.007), led)
+	_label(item, "FRIO", Vector3(-0.031, 0.026, 0.0375), 0.00019, Color("#d5e8f5"))
+	for i in range(5):
+		var led := _mat("#233241")
+		led.emission = COLD_ON
+		cold_leds.append(led)
+		_box(item, Vector3(-0.009 + 0.0125 * i, 0.026, 0.041), Vector3(0.009, 0.011, 0.007), led)
 
 
 func _shotgun(metal: StandardMaterial3D, wood: StandardMaterial3D) -> void:
