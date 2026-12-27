@@ -3,6 +3,8 @@ extends Node3D
 const Terrain := preload("res://scripts/farm_terrain.gd")
 const WearShader := preload("res://shaders/farm_wear.gdshader")
 
+var sky_reflection: Texture2D
+
 
 func puddle(center: Vector2, half_size: Vector2, seed: float) -> void:
 	var surface := SurfaceTool.new()
@@ -20,7 +22,7 @@ func puddle(center: Vector2, half_size: Vector2, seed: float) -> void:
 			for index in [a, a + 1, a + GRID + 2, a, a + GRID + 2, a + GRID + 1]:
 				surface.add_index(index)
 	surface.generate_normals()
-	_apply(surface.commit(), Vector3.ZERO, Vector3.ZERO, Color("#3a3631"), true, seed)
+	_apply(surface.commit(), Vector3.ZERO, Vector3.ZERO, Color("#37352a"), true, seed)
 
 
 func stain(at: Vector3, size: Vector2, rotation_angle: Vector3, color: Color, seed: float) -> void:
@@ -35,6 +37,9 @@ func _apply(mesh: Mesh, at: Vector3, angles: Vector3, color: Color, wet: bool, s
 	material.set_shader_parameter(&"wet", wet)
 	material.set_shader_parameter(&"surface_color", color)
 	material.set_shader_parameter(&"seed", seed)
+	if wet and sky_reflection != null:
+		material.set_shader_parameter(&"sky_reflection", sky_reflection)
+		material.set_shader_parameter(&"has_sky_reflection", true)
 	var overlay := MeshInstance3D.new()
 	overlay.position = at
 	overlay.rotation = angles
