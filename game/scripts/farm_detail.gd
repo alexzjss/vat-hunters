@@ -1,11 +1,9 @@
 extends Node3D
 
+const Terrain := preload("res://scripts/farm_terrain.gd")
 const CLEAR_AREAS := [
 	Rect2(-13.1, -3.5, 10.2, 10.1),
 	Rect2(5.0, -12.1, 10.0, 8.8),
-	Rect2(-2.0, -15.9, 4.0, 36.2),
-	Rect2(-8.8, 4.0, 9.6, 3.0),
-	Rect2(-0.4, -5.9, 10.9, 2.8),
 	Rect2(-4.8, 12.5, 3.4, 7.4),
 	Rect2(11.4, -23.0, 3.2, 4.2),
 ]
@@ -17,7 +15,7 @@ var rng := RandomNumberGenerator.new()
 func populate() -> void:
 	rng.seed = 7142
 	_grass()
-	for i in range(120):
+	for i in range(180):
 		var at := _terrain_point()
 		if not _can_place(at):
 			continue
@@ -46,6 +44,8 @@ func _terrain_point() -> Vector3:
 
 
 func _can_place(at: Vector3) -> bool:
+	if Terrain.road_distance(at.x, at.z) < 1.82:
+		return false
 	var point := Vector2(at.x, at.z)
 	for area: Rect2 in CLEAR_AREAS:
 		if area.has_point(point):
@@ -64,12 +64,12 @@ func _grass() -> void:
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.vertex_color_use_as_albedo = true
 	surface.set_material(material)
-	for i in range(8):
+	for i in range(11):
 		var angle := blade_rng.randf_range(0, TAU)
 		var horizontal := Vector3(cos(angle), 0, sin(angle))
 		var width := horizontal.cross(Vector3.UP) * blade_rng.randf_range(0.012, 0.027)
 		var base := horizontal * blade_rng.randf_range(0.02, 0.16)
-		var height := blade_rng.randf_range(0.18, 0.4)
+		var height := blade_rng.randf_range(0.18, 0.59)
 		var middle := base + Vector3.UP * height * 0.56 + horizontal * 0.036
 		var tip := base + Vector3.UP * height + horizontal * blade_rng.randf_range(0.07, 0.22)
 		var dark := Color("#626452")
@@ -81,13 +81,14 @@ func _grass() -> void:
 	surface.generate_normals()
 	var tuft := surface.commit()
 	var patches: Array[Transform3D] = []
-	for i in range(7600):
+	for i in range(13800):
 		var at := _terrain_point()
 		if not _can_place(at):
 			continue
 		var density := sin(at.x * 0.82) * cos(at.z * 0.74)
 		if density < -0.16 and rng.randf() < 0.74:
 			continue
+		at.y += Terrain.height_at(at.x, at.z)
 		var size := rng.randf_range(0.55, 1.36)
 		patches.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), at))
 	var batch := MultiMesh.new()
@@ -125,7 +126,7 @@ func _place(asset_name: String, at: Vector3, size: float, height_axis: int) -> v
 		return
 	var pivot := Node3D.new()
 	pivot.set_meta("asset", asset_name)
-	pivot.position = at
+	pivot.position = at + Vector3.UP * Terrain.height_at(at.x, at.z)
 	pivot.rotation.y = rng.randf() * TAU
 	add_child(pivot)
 	var model_scale := size / dimension

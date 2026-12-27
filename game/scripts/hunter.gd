@@ -4,6 +4,7 @@ const SPEED := 4.1
 const EYE_HEIGHT := 1.65
 const Audio := preload("res://scripts/case_audio.gd")
 const EquipmentView := preload("res://scripts/equipment_view.gd")
+const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 
 var is_local := false
 var downed := false
@@ -46,7 +47,9 @@ func _ready() -> void:
 	lamp.spot_range = 27
 	lamp.spot_angle = 23
 	lamp.shadow_enabled = true
+	lamp.position = Vector3(0.18, -0.16, 0)
 	head.add_child(lamp)
+	Atmosphere.add_beam(lamp, 10.0, 0.105)
 	if is_local:
 		_add_dust()
 		equipment_view = EquipmentView.new()

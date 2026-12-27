@@ -54,6 +54,8 @@ func _run() -> void:
 		return
 	if not _verify_assets(pilot):
 		return
+	if not _verify_terrain(pilot):
+		return
 	if not _verify_prop_collisions(pilot):
 		return
 	if not _verify_equipment(pilot):
@@ -118,6 +120,26 @@ func _verify_assets(pilot: Pilot) -> bool:
 	return true
 
 
+func _verify_terrain(pilot: Pilot) -> bool:
+	var world := pilot.get_world_3d().direct_space_state
+	var high := -INF
+	var low := INF
+	for at: Vector3 in [Vector3(-15.25, 0, 8.1), Vector3(4.5, 0, -10.1), Vector3(13.1, 0, -19.2)]:
+		var query := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 2.0, at - Vector3.UP * 2.0)
+		var hit := world.intersect_ray(query)
+		var height := Pilot.Farm.terrain_height(at.x, at.z)
+		if hit.is_empty() or absf(hit.position.y - height) > 0.025:
+			_fail("A colisão do terreno não acompanha o relevo.")
+			return false
+		high = maxf(high, height)
+		low = minf(low, height)
+	if high - low < 0.25:
+		_fail("O terreno perdeu o relevo da fazenda.")
+		return false
+	print("HEIGHTFIELD PASS: sloped ground and collision agree")
+	return true
+
+
 func _verify_prop_collisions(pilot: Pilot) -> bool:
 	var world := pilot.get_world_3d().direct_space_state
 	var query := PhysicsPointQueryParameters3D.new()
@@ -150,7 +172,7 @@ func _verify_prop_collisions(pilot: Pilot) -> bool:
 		_fail("Nem todos os pinheiros e caixotes têm colisão.")
 		return false
 	for at: Vector3 in [Vector3(3.3, 1, 10.9), Vector3(16.8, 1, -0.9)]:
-		query.position = pilot.farm.to_global(at)
+		query.position = pilot.farm.to_global(Pilot.Farm.grounded(at))
 		if world.intersect_point(query).is_empty():
 			_fail("O poste de energia não tem colisão ativa.")
 			return false
@@ -209,7 +231,7 @@ func _host_scenario(pilot: Pilot) -> void:
 	pilot.health[guest_id] = 25
 	pilot.attack_timer = 0.0
 	# O fantasma procura o caçador mais próximo; afaste-se antes do golpe.
-	pilot.local_hunter.position = Vector3(-5, 0.04, 12)
+	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(-5, 0.04, 12))
 	while pilot.health[guest_id] > 0:
 		await physics_frame
 	if pilot.outcome != 0:
@@ -264,14 +286,14 @@ func _guest_scenario(pilot: Pilot) -> void:
 	while not pilot.ghost.visible:
 		await physics_frame
 	print("GHOST PASS: guest received banishment and return")
-	pilot.local_hunter.position = Vector3(10, 0.04, -7.3)
+	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(10, 0.04, -7.3))
 	await create_timer(0.22).timeout
 	var aim := pilot.local_hunter.head.global_position.direction_to(Pilot.Farm.BARN_CLUE)
 	pilot._request_action.rpc_id(1, 0, 1, aim)
 
 
 func _interact_at(pilot: Pilot, target: Vector3, at: Vector3, slot: int) -> void:
-	pilot.local_hunter.position = at
+	pilot.local_hunter.position = Pilot.Farm.grounded(at)
 	await physics_frame
 	var aim := pilot.local_hunter.head.global_position.direction_to(target)
 	pilot._handle_action(1, 0, slot, aim)

@@ -13,6 +13,14 @@ Mapas 1K `Diffuse` (albedo), `nor_gl` (normal OpenGL) e `Rough` (rugosidade), ba
 | `textures/stone_*.jpg` | [Rock Wall 13](https://polyhaven.com/a/rock_wall_13) | Amal Kumar |
 | `textures/metal_*.jpg` | [Rusty Metal 04](https://polyhaven.com/a/rusty_metal_04) | Amal Kumar |
 | `textures/roof_*.jpg` | [Roof Tiles 14](https://polyhaven.com/a/roof_tiles_14) | Rob Tuytel |
+| `textures/bark_*.jpg` | [Bark Brown 02](https://polyhaven.com/a/bark_brown_02) | Rob Tuytel |
+| `textures/brick_*.jpg` | [Brick Wall 04](https://polyhaven.com/a/brick_wall_04) | Dario Barresi, Dimitrios Savva, Rico Cilliers |
+| `textures/granite_*.jpg` | [Dark Rock](https://polyhaven.com/a/dark_rock) | Amal Kumar |
+| `textures/gravel_{albedo,normal}.jpg` | [Gravelly Sand](https://polyhaven.com/a/gravelly_sand) | Dario Barresi |
+
+## Céu panorâmico
+
+`textures/sky_overcast.hdr`: [Overcast Soil (Pure Sky)](https://polyhaven.com/a/overcast_soil_puresky), versão HDR equiretangular em 2K, de Sergej Majboroda (original) e Jarod Guest (edição do céu), via Poly Haven.
 
 ## Modelos 3D
 

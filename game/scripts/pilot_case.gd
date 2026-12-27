@@ -51,6 +51,7 @@ var finish_message: Label
 func _ready() -> void:
 	farm = Farm.new()
 	add_child(farm)
+	ghost_spawn = Farm.grounded(ghost_spawn)
 	ghost = MeshInstance3D.new()
 	var body := CapsuleMesh.new()
 	body.height = 2.1
@@ -73,7 +74,7 @@ func _ready() -> void:
 		var hunter := Hunter.new()
 		hunter.name = "Hunter_%d" % id
 		hunter.is_local = id == multiplayer.get_unique_id()
-		hunter.position = Vector3(i * 1.4, 0.12, 13.4)
+		hunter.position = Farm.grounded(Vector3(i * 1.4, 0.05, 13.4))
 		hunters[id] = hunter
 		health[id] = 100
 		supplies[id] = [6, 1, 1]
@@ -157,7 +158,7 @@ func _receive_pose(at: Vector3, yaw: float, pitch: float, light: bool) -> void:
 		return
 	if not at.is_finite() or not is_finite(yaw) or not is_finite(pitch):
 		return
-	if absf(at.x) > 30 or at.z < -34 or at.z > 26 or absf(at.y) > 3:
+	if absf(at.x) > 30 or at.z < -34 or at.z > 26 or absf(at.y - Farm.terrain_height(at.x, at.z)) > 3:
 		return
 	_apply_pose(id, at, yaw, pitch, light)
 
@@ -275,6 +276,7 @@ func _update_ghost(delta: float) -> void:
 	var stalking_range := 18.0 if _grave_found() else 7.0
 	if gap < stalking_range and gap > 0.9:
 		ghost.position = ghost.position.move_toward(target.position + Vector3.UP * 1.2, (3.0 if _grave_found() else 2.3) * delta)
+		ghost.position.y = Farm.terrain_height(ghost.position.x, ghost.position.z) + 1.2
 	if gap < 1.2 and attack_timer == 0.0:
 		attack_timer = 1.5
 		health[nearest] = maxi(0, health[nearest] - 25)
@@ -398,6 +400,13 @@ func _show_notice(message: String) -> void:
 func _build_hud() -> void:
 	var hud := CanvasLayer.new()
 	add_child(hud)
+	var vignette := ColorRect.new()
+	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vignette_material := ShaderMaterial.new()
+	vignette_material.shader = preload("res://shaders/vignette.gdshader")
+	vignette.material = vignette_material
+	hud.add_child(vignette)
 	var layout := Control.new()
 	layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layout.mouse_filter = Control.MOUSE_FILTER_IGNORE
