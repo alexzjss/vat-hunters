@@ -63,6 +63,8 @@ func _run() -> void:
 		return
 	if not _verify_atmosphere(pilot):
 		return
+	if not _verify_art_pass(pilot):
+		return
 	if hosting:
 		await _host_scenario(pilot)
 	elif route == "win":
@@ -276,6 +278,51 @@ func _verify_atmosphere(pilot: Pilot) -> bool:
 		_fail("O pós-processamento não acompanha a distância e a dispersão do fantasma local.")
 		return false
 	print("ATMOSPHERE PASS: local proximity, shader intensity and disappearance fade")
+	return true
+
+
+func _verify_art_pass(pilot: Pilot) -> bool:
+	var interior := pilot.farm.get_node("InteriorProps") as Pilot.Farm.Detail
+	var props := {}
+	for child in interior.get_children():
+		props[child.get_meta("asset")] = true
+	var missing := interior._place("does_not_exist", Vector3.ZERO, 1.0, 1)
+	if props.size() != 5 or missing != null or pilot.farm.wear.get_child_count() < 12:
+		_fail("Os modelos, poças ou marcas de desgaste da fazenda não foram montados.")
+		return false
+	var farm := pilot.farm
+	var drone_stream := farm.drone.stream as AudioStreamWAV
+	if drone_stream == null or drone_stream.loop_mode != AudioStreamWAV.LOOP_FORWARD or farm.creak_sources.size() != 4:
+		_fail("O drone em loop ou as origens espaciais dos rangidos estão ausentes.")
+		return false
+	farm._play_creak()
+	if farm.creak_clock.time_left < 8.0 or farm.creak_clock.time_left > 19.0:
+		_fail("O rangido não agendou o próximo intervalo.")
+		return false
+	var lamp := pilot.local_hunter.lamp
+	var original_at := pilot.ghost.global_position
+	var original_visibility := pilot.ghost.visible
+	var original_lamp := lamp.visible
+	pilot.ghost.show()
+	pilot.ghost.global_position = farm.porch_lamp.global_position
+	pilot._process(0.25)
+	var porch_dimmed := farm.porch_lamp.light_energy < Pilot.Farm.PORCH_ENERGY
+	pilot.ghost.global_position = lamp.global_position
+	lamp.hide()
+	pilot._process(0.25)
+	var flashlight_dimmed := lamp.light_energy < Pilot.Hunter.FLASHLIGHT_ENERGY
+	var flashlight_stayed_off := not lamp.visible
+	pilot.ghost.hide()
+	pilot._process(0.8)
+	var restored := is_equal_approx(lamp.light_energy, Pilot.Hunter.FLASHLIGHT_ENERGY)
+	restored = restored and is_equal_approx(farm.porch_lamp.light_energy, Pilot.Farm.PORCH_ENERGY)
+	pilot.ghost.global_position = original_at
+	pilot.ghost.visible = original_visibility
+	lamp.visible = original_lamp
+	if not porch_dimmed or not flashlight_dimmed or not flashlight_stayed_off or not restored:
+		_fail("A oscilação não acompanha a manifestação ou alterou o comando da lanterna.")
+		return false
+	print("ART PASS: GLB interiors, wet overlays, spatial creaks and ghost-driven lighting")
 	return true
 
 

@@ -1,6 +1,9 @@
 extends CharacterBody3D
 
 const SPEED := 4.1
+const FLASHLIGHT_ENERGY := 4.5
+const FLASHLIGHT_FOG_ENERGY := 2.1
+const FLASHLIGHT_BEAM_OPACITY := 0.105
 const EYE_HEIGHT := 1.65
 const Audio := preload("res://scripts/case_audio.gd")
 const EquipmentView := preload("res://scripts/equipment_view.gd")
@@ -11,6 +14,7 @@ var is_local := false
 var downed := false
 var camera: Camera3D
 var lamp: SpotLight3D
+var lamp_beam: ShaderMaterial
 var avatar: MeshInstance3D
 var equipment_view: EquipmentView
 var head: Node3D
@@ -46,15 +50,15 @@ func _ready() -> void:
 	head.add_child(camera)
 	lamp = SpotLight3D.new()
 	lamp.light_color = Color("#ffd6a2")
-	lamp.light_energy = 4.5
+	lamp.light_energy = FLASHLIGHT_ENERGY
 	lamp.light_cull_mask = 1
-	lamp.light_volumetric_fog_energy = 2.1
+	lamp.light_volumetric_fog_energy = FLASHLIGHT_FOG_ENERGY
 	lamp.spot_range = 27
 	lamp.spot_angle = 23
 	lamp.shadow_enabled = true
 	lamp.position = Vector3(0.18, -0.16, 0)
 	head.add_child(lamp)
-	Atmosphere.add_beam(lamp, 10.0, 0.105)
+	lamp_beam = Atmosphere.add_beam(lamp, 10.0, FLASHLIGHT_BEAM_OPACITY)
 	if is_local:
 		_add_dust()
 		equipment_view = EquipmentView.new()

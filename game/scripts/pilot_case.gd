@@ -1,6 +1,7 @@
 extends Node3D
 
 const AtmospherePost := preload("res://scripts/atmosphere_post.gd")
+const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 
 signal leave_requested
 
@@ -42,6 +43,7 @@ var ghost_sound: AudioStreamPlayer3D
 var emf_cooldown := 0.0
 var whisper_cooldown := 0.0
 var atmosphere_post: AtmospherePost
+var flicker_phase := 0.0
 
 var equipment: Label
 var meters: Label
@@ -90,8 +92,17 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var manifested := outcome == 0 and ghost.visible and not local_hunter.downed
-	atmosphere_post.advance(local_hunter.camera.global_position.distance_to(ghost.global_position), manifested, delta)
+	var manifested := outcome == 0 and ghost.visible
+	atmosphere_post.advance(local_hunter.camera.global_position.distance_to(ghost.global_position), manifested and not local_hunter.downed, delta)
+	flicker_phase += delta
+	farm.flicker_porch(flicker_phase, ghost.global_position, manifested)
+	for hunter: Hunter in hunters.values():
+		var power := Atmosphere.flicker(flicker_phase, hunter.head.global_position.distance_to(ghost.global_position), manifested and not hunter.downed)
+		hunter.lamp.light_energy = Hunter.FLASHLIGHT_ENERGY * power
+		hunter.lamp.light_volumetric_fog_energy = Hunter.FLASHLIGHT_FOG_ENERGY * power
+		hunter.lamp_beam.set_shader_parameter(&"strength", Hunter.FLASHLIGHT_BEAM_OPACITY * power)
+		if hunter.is_local:
+			hunter.equipment_view.flashlight_lens.emission_energy_multiplier = power
 
 
 func _physics_process(delta: float) -> void:

@@ -2,6 +2,7 @@ extends Node3D
 
 const Terrain := preload("res://scripts/farm_terrain.gd")
 const OpenGrass := preload("res://addons/open_grass/open_grass_3d.gd")
+const Surface := preload("res://scripts/farm_surface.gd")
 const GRASS_FIELD := Rect2(-30.0, -34.0, 60.0, 60.0)
 const GRASS_SAMPLES := 241
 const CLEAR_AREAS := [
@@ -36,6 +37,10 @@ func populate() -> void:
 	_place("wooden_crate_02", Vector3(-10.9, 0, 6.0), 0.72, 0)
 	_place("wooden_crate_02", Vector3(13.5, 0, -10), 0.88, 0)
 	_place("rock_09", Vector3(14.4, 0, -22.6), 0.86, 0)
+	release_models()
+
+
+func release_models() -> void:
 	for asset: Array in models.values():
 		if not asset.is_empty():
 			asset[0].free()
@@ -91,21 +96,21 @@ func _grass() -> void:
 	add_child(grass)
 
 
-func _place(asset_name: String, at: Vector3, size: float, height_axis: int) -> void:
+func _place(asset_name: String, at: Vector3, size: float, height_axis: int, yaw := INF) -> Node3D:
 	if not models.has(asset_name):
 		models[asset_name] = _load_model(asset_name)
 	var asset: Array = models[asset_name]
 	if asset.is_empty():
-		return
+		return null
 	var prototype: Node3D = asset[0]
 	var bounds: AABB = asset[1]
 	var dimension: float = bounds.size.y if height_axis == 1 else maxf(bounds.size.x, bounds.size.z)
 	if dimension <= 0.0:
-		return
+		return null
 	var pivot := Node3D.new()
 	pivot.set_meta("asset", asset_name)
 	pivot.position = at + Vector3.UP * Terrain.height_at(at.x, at.z)
-	pivot.rotation.y = rng.randf() * TAU
+	pivot.rotation.y = rng.randf() * TAU if is_inf(yaw) else yaw
 	add_child(pivot)
 	var model_scale := size / dimension
 	var instance := prototype.duplicate() as Node3D
@@ -122,10 +127,11 @@ func _place(asset_name: String, at: Vector3, size: float, height_axis: int) -> v
 			trunk.radius = size * 0.025
 			trunk.height = minf(size, 2.4)
 			_add_collider(pivot, trunk, trunk.height)
-		"wooden_crate_02":
+		"wooden_crate_02", "wine_barrel_01":
 			var crate := BoxShape3D.new()
 			crate.size = bounds.size * model_scale
 			_add_collider(pivot, crate, crate.size.y)
+	return pivot
 
 
 func _add_collider(parent: Node3D, shape: Shape3D, height: float) -> void:
@@ -152,7 +158,25 @@ func _load_model(asset_name: String) -> Array:
 			prototype = document.generate_scene(state) as Node3D
 	if prototype == null:
 		return []
+	if asset_name in ["painted_wooden_chair_01", "wooden_table_02"]:
+		_calibrate_wood(prototype)
 	return [prototype, _mesh_bounds(prototype, Transform3D.IDENTITY)]
+
+
+func _calibrate_wood(node: Node3D) -> void:
+	if node is MeshInstance3D and node.mesh != null:
+		for index in range(node.mesh.get_surface_count()):
+			var original := node.get_active_material(index) as StandardMaterial3D
+			if original == null:
+				continue
+			var material := original.duplicate() as StandardMaterial3D
+			material.metallic = 0.0
+			material.metallic_texture = null
+			Surface.set_roughness(material, material.roughness_texture, 0.82, 0.92)
+			node.set_surface_override_material(index, material)
+	for child in node.get_children():
+		if child is Node3D:
+			_calibrate_wood(child)
 
 
 func _mesh_bounds(node: Node3D, parent_transform: Transform3D) -> AABB:

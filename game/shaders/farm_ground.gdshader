@@ -12,6 +12,6 @@ void fragment() {
 	ALBEDO = mix(forest, track, road);
 	NORMAL_MAP = mix(texture(earth_normal, UV).rgb, texture(gravel_normal, UV * 1.4).rgb, road);
 	NORMAL_MAP_DEPTH = 0.87;
-	ROUGHNESS = mix(0.87, 0.61, road);
-	SPECULAR = mix(0.24, 0.35, road);
+	ROUGHNESS = mix(0.87, mix(0.28, 0.45, texture(gravel, UV * 1.4).r), road);
+	SPECULAR = mix(0.24, 0.54, road);
 }

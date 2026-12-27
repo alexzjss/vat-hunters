@@ -4,6 +4,8 @@ const Terrain := preload("res://scripts/farm_terrain.gd")
 const Forest := preload("res://scripts/farm_forest.gd")
 const Landscape := preload("res://scripts/farm_landscape.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
+const Wear := preload("res://scripts/farm_wear.gd")
+const Surface := preload("res://scripts/farm_surface.gd")
 const HOUSE_CLUE := Vector3(-7, 1.25 + Terrain.HOUSE_PAD, -1.4)
 const BARN_CLUE := Vector3(10, 1.25 + Terrain.BARN_PAD, -9)
 const GRAVE := Vector3(13, 0.4 + Terrain.GRAVE_FLOOR, -21)
@@ -17,6 +19,9 @@ const CLUE := Color("#a79e81")
 const TRIM := Color("#534943")
 const STONE := Color("#8a8580")
 const BARN_WOOD := Color("#996254")
+const PORCH_ENERGY := 4.1
+const PORCH_SHAFT_ENERGY := 1.9
+const PORCH_SHAFT_OPACITY := 0.25
 const Audio := preload("res://scripts/case_audio.gd")
 const Detail := preload("res://scripts/farm_detail.gd")
 
@@ -27,6 +32,14 @@ var ember: MeshInstance3D
 var fire_sound: AudioStreamPlayer3D
 var _materials: Dictionary = {}
 var _textures: Dictionary = {}
+var wear: Wear
+var porch_lamp: OmniLight3D
+var porch_shaft: SpotLight3D
+var porch_beam: ShaderMaterial
+var porch_glass: StandardMaterial3D
+var drone: AudioStreamPlayer
+var creak_clock: Timer
+var creak_sources: Array[AudioStreamPlayer3D] = []
 
 
 func _ready() -> void:
@@ -34,23 +47,35 @@ func _ready() -> void:
 	add_child(atmosphere)
 	atmosphere.build(_texture("res://assets/textures/sky_overcast.hdr"))
 	var porch_light := grounded(Vector3(-6.59, 2.02, 5.55))
-	atmosphere.add_shaft(porch_light, Vector3(-5.0, 0.06, 9.25), Color("#ffc58d"), 1.9, 23.0, 5.5, 0.25)
+	porch_shaft = atmosphere.add_shaft(porch_light, Vector3(-5.0, 0.06, 9.25), Color("#ffc58d"),
+		PORCH_SHAFT_ENERGY, 23.0, 5.5, PORCH_SHAFT_OPACITY)
+	porch_beam = (porch_shaft.get_child(0) as MeshInstance3D).material_override as ShaderMaterial
 
 	var terrain := Terrain.new()
 	terrain.name = "SculptedGround"
 	add_child(terrain)
 	terrain.build(_texture("res://assets/textures/ground_albedo.jpg"), _texture("res://assets/textures/ground_normal.jpg"),
 		_texture("res://assets/textures/gravel_albedo.jpg"), _texture("res://assets/textures/gravel_normal.jpg"))
+	wear = Wear.new()
+	add_child(wear)
+	_wet_road()
 
 	_building(grounded(Vector3(-8, 0, 1)), Vector2(9, 8), 3.4, false)
 	_building(grounded(Vector3(10, 0, -8)), Vector2(9, 7), 4.3, true)
-	_table(grounded(Vector3(-7, 0, -2)))
+	var furnishings := Detail.new()
+	furnishings.name = "InteriorProps"
+	add_child(furnishings)
+	var table_at := Vector3(-7, 0, -1.74)
+	if furnishings._place("wooden_table_02", table_at, 1.19, 1, 0.0) == null:
+		_table(grounded(table_at))
+	else:
+		_collision(self, grounded(table_at + Vector3.UP * 1.12), Vector3(1.30, 0.14, 0.71))
 	_box(HOUSE_CLUE, Vector3(0.55, 0.08, 0.35), CLUE)
 	_house_furniture(grounded(Vector3(-11.1, 0, 1.6)))
 	_table(grounded(Vector3(10, 0, -9.6)))
 	_box(BARN_CLUE, Vector3(0.42, 0.13, 0.34), CLUE)
-	_crate(grounded(Vector3(7, 0, -10)), Vector3(1.1, 0.84, 0.9))
-	_crate(grounded(Vector3(-10, 0, 0)), Vector3(1, 1, 1.2))
+	_dress_interiors(furnishings)
+	furnishings.release_models()
 	for at: Vector3 in [Vector3(12.75, 0.35, -10.25), Vector3(12.60, 0.35, -9.2), Vector3(12.70, 0.98, -9.55)]:
 		var offset := grounded(at)
 		_box(offset, Vector3(1.04, 0.63, 0.94), Color("#8c7947"), false, "ground")
@@ -185,20 +210,39 @@ func _add_ambience() -> void:
 	add_child(wind)
 	if wind.stream != null:
 		wind.play()
+	drone = AudioStreamPlayer.new()
+	drone.stream = Audio.drone()
+	drone.volume_db = -28.0
+	add_child(drone)
+	drone.play()
 	fire_sound = Audio.spatial(self, Audio.loop(Audio.clip("res://assets/audio/fire.ogg")), -10.0, 13.0, GRAVE)
 	var creak := Audio.clip("res://assets/audio/creak.ogg")
 	if creak == null:
 		return
-	var house := Audio.spatial(self, creak, -14.0, 12.0, Vector3(-8.5, 1.4, 4.0))
-	var barn := Audio.spatial(self, creak, -14.0, 11.0, Vector3(10.0, 2.6, -5.3))
-	barn.pitch_scale = 0.86
-	var clock := Timer.new()
-	clock.wait_time = 13.0
-	clock.timeout.connect(func() -> void:
-		house.play()
-		barn.play())
-	add_child(clock)
-	clock.start()
+	for at: Vector3 in [Vector3(-8.5, 1.4, 4.0), Vector3(-11.4, 2.6, -1.3),
+			Vector3(10.0, 2.6, -5.3), Vector3(13.7, 3.65, -9.9)]:
+		creak_sources.append(Audio.spatial(self, creak, -17.0, 12.0, at))
+	creak_clock = Timer.new()
+	creak_clock.one_shot = true
+	creak_clock.timeout.connect(_play_creak)
+	add_child(creak_clock)
+	creak_clock.start(randf_range(8.0, 19.0))
+
+
+func _play_creak() -> void:
+	var source: AudioStreamPlayer3D = creak_sources.pick_random()
+	source.pitch_scale = randf_range(0.84, 1.14)
+	source.play()
+	creak_clock.start(randf_range(8.0, 19.0))
+
+
+func flicker_porch(phase: float, ghost_at: Vector3, manifested: bool) -> void:
+	var power := Atmosphere.flicker(phase, porch_lamp.global_position.distance_to(ghost_at), manifested)
+	porch_lamp.light_energy = PORCH_ENERGY * power
+	porch_shaft.light_energy = PORCH_SHAFT_ENERGY * power
+	porch_shaft.light_volumetric_fog_energy = 1.2 * power
+	porch_beam.set_shader_parameter(&"strength", PORCH_SHAFT_OPACITY * power)
+	porch_glass.emission_energy_multiplier = 1.7 * power
 
 
 func _building(center: Vector3, size: Vector2, height: float, barn: bool) -> void:
@@ -221,7 +265,11 @@ func _building(center: Vector3, size: Vector2, height: float, barn: bool) -> voi
 		_box(center + Vector3(wing_x, height / 2, facade), Vector3(wing, height, wall), color, true, "wood")
 		_box(center + Vector3(x, 0.17, 0), Vector3(0.31, 0.34, size.y + 0.22), STONE, false, "stone")
 		_box(center + Vector3(wing_x, 0.17, facade), Vector3(wing, 0.34, 0.33), STONE, false, "stone")
+		wear.stain(center + Vector3(wing_x, 0.12, facade + 0.167), Vector2(wing * 0.93, 0.23),
+			Vector3.ZERO, Color("#465036"), side * 2.0)
 		if barn:
+			wear.stain(center + Vector3(wing_x, 0.88, facade + 0.127), Vector2(wing * 0.93, 1.52),
+				Vector3.ZERO, Color("#392c23"), side * 5.0)
 			for i in range(8):
 				var slat_x := side * (door / 2 + 0.25 + i * 0.33)
 				_box(center + Vector3(slat_x, height * 0.53, facade + 0.14), Vector3(0.047, height * 0.91, 0.055), TRIM, false, "wood")
@@ -295,9 +343,11 @@ func _building(center: Vector3, size: Vector2, height: float, barn: bool) -> voi
 			var edge := 5.68 + i * 0.24
 			var y := 0.05 - i * 0.048
 			_box(center + Vector3(0, y, edge), Vector3(2.35 + i * 0.15, 0.095, 0.30), WOOD, false, "wood")
+			wear.stain(center + Vector3(-0.26 + i * 0.57, y + 0.049, edge), Vector2(1.46, 0.28),
+				Vector3(-PI / 2, 0, 0), Color("#424a34"), i * 0.7)
 		var porch_roof := _box(center + Vector3(0, 2.59, porch_z), Vector3(8.0, 0.17, 1.85), ROOF, false, "metal")
 		porch_roof.rotation_degrees.x = 7
-		_lantern(center + Vector3(1.41, 2.02, size.y / 2 + 0.32), 4.1)
+		porch_lamp = _lantern(center + Vector3(1.41, 2.02, size.y / 2 + 0.32), PORCH_ENERGY, true)
 		_lantern(center + Vector3(-1.5, 2.14, size.y / 2 - 1.2), 1.8)
 		var chimney := center + Vector3(-2.7, height + 1.34, 0.9)
 		_box(chimney, Vector3(0.61, 2.5, 0.67), Color("#7e6056"), false, "brick")
@@ -305,19 +355,23 @@ func _building(center: Vector3, size: Vector2, height: float, barn: bool) -> voi
 		_box(chimney + Vector3.UP * 1.42, Vector3(0.51, 0.12, 0.57), Color("#443a37"), false, "brick")
 
 
-func _lantern(at: Vector3, energy: float) -> void:
+func _lantern(at: Vector3, energy: float, porch := false) -> OmniLight3D:
 	for y in [-0.13, 0.13]:
 		_box(at + Vector3.UP * y, Vector3(0.22, 0.06, 0.21), METAL, false, "metal")
 	for x in [-0.09, 0.09]:
 		for z in [-0.08, 0.08]:
 			_box(at + Vector3(x, 0, z), Vector3(0.025, 0.26, 0.024), METAL)
-	_glow(_box(at, Vector3(0.15, 0.23, 0.15), Color("#efa866")), Color("#ffae61"), 1.7)
+	var pane := _box(at, Vector3(0.15, 0.23, 0.15), Color("#efa866"))
+	_glow(pane, Color("#ffae61"), 1.7)
+	if porch:
+		porch_glass = pane.material_override as StandardMaterial3D
 	var light := OmniLight3D.new()
 	light.position = at + Vector3(0, -0.08, 0.19)
 	light.light_color = Color("#ffab65")
 	light.light_energy = energy
 	light.omni_range = 5.8
 	add_child(light)
+	return light
 
 
 func _window(at: Vector3) -> void:
@@ -345,20 +399,70 @@ func _house_furniture(at: Vector3) -> void:
 	for z in [-0.30, 0.30]:
 		_box(at + Vector3(0.23, 0.78, z), Vector3(0.05, 1.32, 0.54), TRIM, false, "wood")
 		_cylinder(at + Vector3(0.27, 0.83, z * 0.44), 0.026, 0.033, 0.06, METAL, 8).rotation.z = PI / 2.0
-	var chair := at + Vector3(1.45, 0, -0.52)
-	_box(chair + Vector3.UP * 0.49, Vector3(0.47, 0.08, 0.45), WOOD, false, "wood")
-	for x in [-0.17, 0.17]:
-		for z in [-0.16, 0.16]:
-			_box(chair + Vector3(x, 0.24, z), Vector3(0.07, 0.49, 0.07), TRIM, false, "wood")
-		_box(chair + Vector3(x, 0.76, -0.16), Vector3(0.07, 0.54, 0.07), TRIM, false, "wood")
-	_box(chair + Vector3(0, 0.96, -0.16), Vector3(0.45, 0.14, 0.07), WOOD, false, "wood")
 
 
-func _crate(at: Vector3, size: Vector3) -> void:
-	_box(at + Vector3.UP * size.y / 2, size, TRIM, true, "wood")
-	for side in [-1.0, 1.0]:
-		_box(at + Vector3(side * size.x * 0.37, size.y / 2, size.z / 2 + 0.02), Vector3(0.12, size.y, 0.09), WOOD, false, "wood")
-	_box(at + Vector3(0, size.y - 0.07, size.z / 2 + 0.035), Vector3(size.x, 0.12, 0.08), WOOD, false, "wood")
+func _dress_interiors(props: Detail) -> void:
+	props._place("painted_wooden_chair_01", Vector3(-8.15, 0.02, -1.38), 1.03, 1, 1.2)
+	props._place("painted_wooden_chair_01", Vector3(-5.9, 0.02, -1.64), 1.03, 1, -1.25)
+	props._place("wooden_crate_02", Vector3(-10.8, 0.02, -2.18), 0.85, 0, 0.25)
+	props._place("wooden_crate_02", Vector3(-10.87, 0.68, -2.19), 0.66, 0, -0.18)
+	props._place("wooden_lantern_01", Vector3(-7.32, 1.19, -1.95), 0.32, 1, 0.3)
+	_interior_light(grounded(Vector3(-7.30, 1.49, -1.84)), 3.1, 5.3)
+	for index in range(3):
+		var at := grounded(Vector3(-9.12 + index * 1.08, 1.8 + sin(index * 1.8) * 0.23, -2.855))
+		var portrait := Node3D.new()
+		add_child(portrait)
+		portrait.position = at
+		portrait.rotation.z = [0.11, -0.08, 0.04][index]
+		_box(Vector3.ZERO, Vector3(0.68, 0.84, 0.06), TRIM, false, "wood").reparent(portrait, false)
+		_box(Vector3(0, 0, 0.034), Vector3(0.54, 0.69, 0.011), Color("#6a6453")).reparent(portrait, false)
+		_box(Vector3(0, -0.09, 0.043), Vector3(0.37, 0.28, 0.01), Color("#3e4840"), false, "ground").reparent(portrait, false)
+	for level: float in [0.43, 0.92, 1.43]:
+		_box(grounded(Vector3(-11.98, level, -0.42)), Vector3(0.52, 0.085, 1.72), TRIM, false, "wood")
+		_box(grounded(Vector3(-11.9, level + 0.18, -0.72 + level * 0.4)), Vector3(0.30, 0.30, 0.38), WOOD, false, "wood")
+	_corner_web(grounded(Vector3(-12.29, 2.96, -2.81)), 1.0)
+	wear.stain(grounded(Vector3(-11.95, 0.54, -2.873)), Vector2(0.84, 0.94), Vector3.ZERO, Color("#342f27"), 7.0)
+
+	props._place("wooden_crate_02", Vector3(7.0, 0.02, -10.55), 1.08, 0, -0.19)
+	props._place("wooden_crate_02", Vector3(7.1, 0.86, -10.51), 0.68, 0, 0.37)
+	props._place("wine_barrel_01", Vector3(12.83, 0.02, -6.72), 1.06, 1, 0.3)
+	props._place("wine_barrel_01", Vector3(13.53, 0.02, -7.58), 0.89, 1, 1.6)
+	props._place("wooden_lantern_01", Vector3(9.18, 2.37, -8.42), 0.43, 1, -0.2)
+	_timber(grounded(Vector3(9.18, 2.77, -8.42)), grounded(Vector3(9.18, 4.31, -8.42)), 0.013, 1.0, METAL, "metal")
+	_interior_light(grounded(Vector3(9.18, 2.44, -8.36)), 3.6, 6.7)
+	for i in range(3):
+		var tool := grounded(Vector3(13.46 + i * 0.30, 0.02, -10.57))
+		var handle := tool + Vector3(0.12 - i * 0.1, 1.66 - i * 0.12, -0.58)
+		_timber(tool, handle, 0.031, 0.9, WOOD, "wood")
+		var blade := _box(handle + Vector3.UP * 0.14, Vector3(0.26, 0.31, 0.04), METAL, false, "metal")
+		blade.rotation.x = -0.28
+	_corner_web(grounded(Vector3(5.72, 3.72, -11.32)), 1.38)
+	wear.stain(grounded(Vector3(13.24, 0.85, -11.372)), Vector2(1.76, 1.49), Vector3.ZERO, Color("#3b3328"), 5.0)
+
+
+func _interior_light(at: Vector3, energy: float, reach: float) -> void:
+	var lamp := _cylinder(at, 0.055, 0.058, 0.10, Color("#e89b52"), 10)
+	_glow(lamp, Color("#ffbc64"), 1.9)
+	var light := OmniLight3D.new()
+	light.position = at + Vector3(0.08, 0.08, 0.16)
+	light.light_color = Color("#ffad65")
+	light.light_energy = energy
+	light.omni_range = reach
+	light.shadow_enabled = true
+	add_child(light)
+
+
+func _corner_web(at: Vector3, size: float) -> void:
+	var color := Color("#858479")
+	for i in range(5):
+		var angle := i * PI / 8.0
+		var ray := Vector3(cos(angle), -sin(angle), cos(angle) * 0.28) * size
+		_timber(at, at + ray, 0.0025, 0.88, color)
+		if i == 4:
+			break
+		var next := Vector3(cos(angle + PI / 8.0), -sin(angle + PI / 8.0), cos(angle + PI / 8.0) * 0.28) * size
+		for reach: float in [0.24, 0.47, 0.73]:
+			_timber(at + ray * reach, at + next * reach, 0.0022, 1.0, color)
 
 
 func _table(at: Vector3) -> void:
@@ -372,9 +476,10 @@ func _car() -> void:
 	var chrome := Color("#938f8d")
 	var glass := Color("#32424e")
 	var paint := _material(Color("#25262b")).duplicate() as StandardMaterial3D
-	paint.roughness = 0.29
-	paint.metallic = 0.32
+	paint.roughness = 0.28
+	paint.metallic = 0.20
 	paint.clearcoat_enabled = true
+	paint.clearcoat = 0.28
 	paint.clearcoat_roughness = 0.19
 	var glazing := _material(glass).duplicate() as StandardMaterial3D
 	glazing.roughness = 0.18
@@ -476,11 +581,21 @@ func _material(color: Color, texture := "") -> StandardMaterial3D:
 			var path := "res://assets/textures/" + texture
 			material.albedo_texture = _texture(path + "_albedo.jpg")
 			material.normal_texture = _texture(path + "_normal.jpg")
-			material.roughness_texture = _texture(path + "_roughness.jpg")
+			var roughness_map := _texture(path + "_roughness.jpg")
 			material.normal_enabled = material.normal_texture != null
 			material.normal_scale = 0.68
-			if material.roughness_texture != null:
-				material.roughness = 1.0
+			match texture:
+				"wood", "bark":
+					Surface.set_roughness(material, roughness_map, 0.82, 0.92)
+				"stone", "granite":
+					Surface.set_roughness(material, roughness_map, 0.78, 0.90)
+				"metal":
+					material.metallic = 0.82
+					Surface.set_roughness(material, roughness_map, 0.36, 0.48)
+				_:
+					if roughness_map != null:
+						material.roughness = 1.0
+						material.roughness_texture = roughness_map
 			material.uv1_triplanar = true
 			material.uv1_world_triplanar = true
 			material.uv1_scale = Vector3.ONE * (0.52 if texture == "ground" else 0.78)
@@ -616,12 +731,25 @@ func _grave_markers() -> void:
 		var base := grounded(Vector3(GRAVE.x + offset.x, 0.0, GRAVE.z + offset.y))
 		var stone := _box(base + Vector3.UP * 0.32, Vector3(0.51, 0.66, 0.20), STONE.darkened(0.13), false, "granite")
 		stone.rotation.z = offset.x * 0.051
+		wear.stain(stone.position + Vector3(0.0, -0.15, 0.103), Vector2(0.41, 0.32),
+			stone.rotation, Color("#596243"), offset.x)
 		var cap := _cylinder(base + Vector3(-offset.x * 0.016, 0.65, 0), 0.25, 0.25, 0.21, STONE.darkened(0.13), 14, "granite")
 		cap.rotation.x = PI / 2.0
 	var obelisk := grounded(Vector3(GRAVE.x + 1.93, 0, GRAVE.z - 1.66))
 	_box(obelisk + Vector3.UP * 0.15, Vector3(0.67, 0.28, 0.59), STONE, false, "stone")
 	_cylinder(obelisk + Vector3.UP * 0.85, 0.11, 0.25, 1.19, STONE.darkened(0.2), 4, "granite")
 	_cylinder(obelisk + Vector3.UP * 1.53, 0.008, 0.13, 0.17, STONE.darkened(0.2), 4, "granite")
+
+
+func _wet_road() -> void:
+	wear.puddle(Vector2(-2.24, 20.75), Vector2(1.38, 2.55), 1.0)
+	wear.puddle(Vector2(-3.25, 22.45), Vector2(0.74, 1.28), 4.5)
+	wear.puddle(Vector2(0.43, 22.85), Vector2(0.78, 1.62), 4.0)
+	wear.puddle(Vector2(0.47, 16.75), Vector2(0.68, 1.87), 3.0)
+	wear.puddle(Vector2(-0.86, 10.4), Vector2(0.68, 1.64), 6.0)
+	wear.puddle(Vector2(-7.15, 6.94), Vector2(0.78, 0.45), 8.0)
+	wear.puddle(Vector2(6.9, -3.93), Vector2(1.13, 0.57), 12.0)
+	wear.puddle(Vector2(1.44, -6.42), Vector2(0.56, 1.34), 14.0)
 
 
 func _fallen_timber() -> void:

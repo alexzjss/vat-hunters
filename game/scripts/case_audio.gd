@@ -29,3 +29,22 @@ static func loop(clip: AudioStreamOggVorbis) -> AudioStreamOggVorbis:
 	var stream := clip.duplicate() as AudioStreamOggVorbis
 	stream.loop = true
 	return stream
+
+
+static func drone() -> AudioStreamWAV:
+	const RATE := 11025
+	const LENGTH := RATE * 12
+	var pcm := PackedByteArray()
+	pcm.resize(LENGTH * 2)
+	for i in range(LENGTH):
+		var t := float(i) / RATE
+		var swell := 0.65 + 0.20 * sin(TAU * t / 12.0) + 0.15 * cos(TAU * t / 6.0)
+		var tone := 0.46 * sin(TAU * 49.0 * t) + 0.31 * sin(TAU * 55.25 * t) + 0.13 * sin(TAU * 98.0 * t)
+		pcm.encode_s16(i * 2, roundi(tone * swell * 22000.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = RATE
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_end = LENGTH
+	stream.data = pcm
+	return stream

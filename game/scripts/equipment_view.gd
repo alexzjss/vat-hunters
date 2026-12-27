@@ -27,9 +27,9 @@ var textures: Dictionary = {}
 
 
 func _ready() -> void:
-	var metal := _mat("#687279", 0.74, "metal")
+	var metal := _mat("#687279", 0.82, "metal")
 	var rubber := _mat("#242626")
-	var wood := _mat("#a77657", 0.12, "wood")
+	var wood := _mat("#a77657", 0.0, "wood")
 	sleeve = _mat("#333931")
 	glove = _mat("#34312d")
 	_flashlight(metal, rubber)
@@ -222,8 +222,8 @@ func _shotgun(metal: StandardMaterial3D, wood: StandardMaterial3D) -> void:
 
 func _iron() -> void:
 	var item := _item("BarraDeFerro")
-	var painted := _mat("#925342", 0.46, "metal")
-	var bare := _mat("#979692", 0.83, "metal")
+	var painted := _mat("#925342", 0.82, "metal")
+	var bare := _mat("#979692", 0.82, "metal")
 	var grip := _mat("#262727")
 	_rod(item, Vector3(0, -0.16, 0.091), Vector3(-0.07, 0.243, -0.104), 0.02, painted)
 	_rod(item, Vector3(0, -0.16, 0.091), Vector3(-0.023, -0.026, 0.026), 0.024, grip)
@@ -360,10 +360,10 @@ func _mat(hex: String, metalness := 0.0, surface := "") -> StandardMaterial3D:
 	if not surface.is_empty():
 		material.albedo_texture = _texture(surface + "_albedo")
 		material.normal_texture = _texture(surface + "_normal")
-		material.roughness_texture = _texture(surface + "_roughness")
+		var range_values := Vector2(0.82, 0.92) if surface == "wood" else Vector2(0.36, 0.48)
+		preload("res://scripts/farm_surface.gd").set_roughness(material, _texture(surface + "_roughness"), range_values.x, range_values.y)
 		material.normal_enabled = material.normal_texture != null
 		material.normal_scale = 0.46
-		material.roughness = 1.0
 		material.uv1_triplanar = true
 		material.uv1_scale = Vector3.ONE * 3.9
 	return material

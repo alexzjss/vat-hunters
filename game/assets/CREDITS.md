@@ -33,6 +33,10 @@ GlTF com mapas 1K do [Poly Haven](https://polyhaven.com/license), reempacotados 
 | `dry_branches_medium_01.glb` | [Dry Branches Medium 01](https://polyhaven.com/a/dry_branches_medium_01) | Rico Cilliers |
 | `rock_09.glb` | [Rock 09](https://polyhaven.com/a/rock_09) | Jenelle van Heerden |
 | `wooden_crate_02.glb` | [Wooden Crate 02](https://polyhaven.com/a/wooden_crate_02) | James Ray Cock, Jurita Burger |
+| `painted_wooden_chair_01.glb` | [Painted Wooden Chair 01](https://polyhaven.com/a/painted_wooden_chair_01) | Kuutti Siitonen |
+| `wooden_table_02.glb` | [Wooden Table 02](https://polyhaven.com/a/wooden_table_02) | Serhii Khromov |
+| `wine_barrel_01.glb` | [Wine Barrel 01](https://polyhaven.com/a/wine_barrel_01) | James Ray Cock |
+| `wooden_lantern_01.glb` | [Wooden Lantern 01](https://polyhaven.com/a/wooden_lantern_01) | James Ray Cock |
 
 ## Efeitos sonoros
 
@@ -51,6 +55,7 @@ Fontes do OpenGameArt; os trechos foram convertidos para Ogg Vorbis mono e algun
 | `audio/rain.ogg` | [Amb. Rain Loop 1](https://opengameart.org/content/amb-rain-loop-1), `amb_rain_loop_1.ogg` | Kresiek The Furry |
 
 O áudio de chuva está incluído, mas não é carregado nem reproduzido no caso piloto, que usa neblina sem chuva.
+O drone grave é sintetizado pelo jogo; não é um asset de terceiros.
 
 ## Add-ons
 

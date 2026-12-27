@@ -19,7 +19,7 @@ func build(panorama: Texture2D) -> void:
 		atmosphere.sky_rotation.y = 0.72
 	atmosphere.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	atmosphere.ambient_light_color = Color("#a7bed7")
-	atmosphere.ambient_light_energy = 0.24
+	atmosphere.ambient_light_energy = 0.16
 	atmosphere.tonemap_mode = Environment.TONE_MAPPER_ACES
 	atmosphere.adjustment_enabled = true
 	atmosphere.adjustment_saturation = 0.90
@@ -101,7 +101,7 @@ func _mist(at: Vector3, extents: Vector3, count: int, size: Vector2) -> void:
 	add_child(fog)
 
 
-func add_shaft(from: Vector3, target: Vector3, color: Color, energy: float, angle: float, length: float, opacity: float) -> void:
+func add_shaft(from: Vector3, target: Vector3, color: Color, energy: float, angle: float, length: float, opacity: float) -> SpotLight3D:
 	var shaft := SpotLight3D.new()
 	shaft.position = from
 	shaft.light_color = color
@@ -113,9 +113,10 @@ func add_shaft(from: Vector3, target: Vector3, color: Color, energy: float, angl
 	add_child(shaft)
 	shaft.look_at(to_global(target))
 	add_beam(shaft, length, opacity)
+	return shaft
 
 
-static func add_beam(light: SpotLight3D, length: float, opacity: float) -> void:
+static func add_beam(light: SpotLight3D, length: float, opacity: float) -> ShaderMaterial:
 	var cone := CylinderMesh.new()
 	cone.bottom_radius = 0.035
 	cone.top_radius = tan(deg_to_rad(light.spot_angle)) * length
@@ -135,3 +136,12 @@ static func add_beam(light: SpotLight3D, length: float, opacity: float) -> void:
 	beam.rotation.x = -PI * 0.5
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	light.add_child(beam)
+	return material
+
+
+static func flicker(phase: float, distance: float, manifested: bool) -> float:
+	if not manifested:
+		return 1.0
+	var proximity := 1.0 - smoothstep(2.4, 12.0, distance)
+	var pulse := 0.5 + 0.29 * sin(phase * 15.5) + 0.18 * sin(phase * 24.7 + 0.4)
+	return 1.0 - proximity * (0.14 + 0.51 * pulse)

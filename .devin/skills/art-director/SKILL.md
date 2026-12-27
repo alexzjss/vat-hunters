@@ -21,3 +21,24 @@ Use para revisar, pesquisar e implementar melhorias visuais. Mantenha o noroeste
 - **Silent Hill — perda de informação com distância.** Separe névoa rasteira, um banco de altura intermediária e um horizonte cinza-ardósia. Uma silhueta próxima deve aparecer inteira, o poste seguinte deve perder contraste e as serras só devem aparecer em fragmentos. As pistas, a estrada próxima e o parceiro precisam continuar legíveis; evite uma lavagem uniforme da imagem.
 - **Pós-processamento de terror:** sombras frias e dessaturadas, destaques âmbar preservados, granulação fina e vinheta suave. Reserve a aberração cromática periférica e a oscilação suave para uma aparição próxima; verifique o efeito desligado, próximo, distante e após banimento. Não filtre a interface nem use flashes de tela inteira.
 - **Capturas de aceite:** compare o cemitério com feixes atravessando a mata e a estrada em direção aos postes e às serras. Confira opacidade, legibilidade do HUD e ausência de cortes nas duas renderizações, registrando GPU e renderizador.
+
+## Superfícies, interiores e som
+
+| Superfície | Metálico | Rugosidade |
+| --- | ---: | ---: |
+| Madeira envelhecida | 0,00 | 0,82–0,92 |
+| Pedra com musgo | 0,00 | 0,78–0,90 |
+| Barro úmido | 0,00 | 0,28–0,45 |
+| Poças | 0,00 | 0,06–0,12 |
+| Pintura do sedã | 0,20 | 0,28, verniz discreto |
+| Aço gasto | 0,82 | 0,36–0,48 |
+
+- Ajuste os mapas de rugosidade à faixa de cada superfície. Para Compatibility, prefira manchas sobrepostas à superfície e reflexo especular das luzes reais; o nó Decal e reflexos em espaço de tela não são o fallback.
+- Concentre umidade nas bases, degraus e depressões. Guie a leitura com uma luz motivada por cômodo e reserve a mobília, teias e ferramentas para bordas e cantos, sem bloquear a pista ou a rota da dupla.
+- Alterne a intensidade da varanda e do feixe da lanterna somente perto de uma manifestação; mantenha o comando da lanterna independente. Use drone discreto e escolha uma origem por rangido em intervalos irregulares.
+
+### Referências de produção
+
+- **Godot:** [materiais PBR](https://docs.godotengine.org/en/4.5/tutorials/3d/standard_material_3d.html), [decals e limites de renderizador](https://docs.godotengine.org/en/4.5/tutorials/3d/using_decals.html) e [áudio espacial](https://docs.godotengine.org/en/4.5/classes/class_audiostreamplayer3d.html) para implementar e validar em jogo.
+- **IA:** [ComfyUI](https://github.com/comfyanonymous/ComfyUI) e [SDXL](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) são opções para estudos de paleta, composição e desgaste. Leia a licença do modelo/checkpoint e mantenha estudos fora do jogo até revisão.
+- **Ponte:** use estudos de IA para escolher luz e enquadramento; reconstrua com assets licenciados e materiais PBR. Para variações 3D repetíveis, considere [Geometry Nodes no Blender](https://docs.blender.org/manual/en/latest/modeling/geometry_nodes/index.html) e confira escala, colisão e leitura no Godot.
