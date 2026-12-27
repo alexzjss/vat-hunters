@@ -11,11 +11,14 @@ void fragment() {
 	vec2 centered = SCREEN_UV - 0.5;
 	vec2 elliptical = centered * vec2(1.21, 1.0);
 	float radius = length(elliptical);
-	float outside = smoothstep(0.19, 0.76, radius);
+	float outside = smoothstep(0.25, 0.76, radius);
 	float apparition = supernatural * supernatural;
-	float pulse = (sin(TIME * 4.1) * 0.5 + sin(TIME * 6.7) * 0.5) * apparition * 0.038;
-	float darkening = 1.0 - outside * (0.22 + 0.12 * apparition + pulse);
+	float darkening = 1.0 - outside * 0.15;
+	if (apparition > 0.003) {
+		float pulse = 0.014 * sin(TIME * 4.1) + 0.010 * sin(TIME * 6.7);
+		darkening -= outside * apparition * (0.075 + pulse);
+	}
 	vec2 tick = vec2(31.0, -19.0) * floor(TIME * 16.0);
-	float grain = grain_at(floor(FRAGCOORD.xy) + tick) * (0.020 + apparition * 0.016);
+	float grain = grain_at(floor(FRAGCOORD.xy) + tick) * 0.012;
 	COLOR = vec4(vec3(darkening - grain), 1.0);
 }

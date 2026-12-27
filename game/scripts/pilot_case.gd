@@ -17,6 +17,7 @@ const CLUES := [
 	"Casarão — diário: “O peão achou as contas verdadeiras. Os donos o mataram no celeiro, na geada. Toda geada ele volta.” Procure a cova sem nome no bosque atrás do celeiro.",
 	"Celeiro — registro: “Safra e seguro: lançamentos trocados. Enterrado sem nome no bosque atrás do celeiro. Selo do comprador: VF-17.” Procure a lápide sem inscrição."
 ]
+const DEDUCTION := "Dedução: o frio da geada é o peão voltando; diário e registro levam à cova sem nome no bosque. O ritual é lá."
 const GRAVE_LOCKED := "Faltam provas. Investiguem o casarão e o celeiro."
 const RITUAL_PROMPTS := ["[E] Expor os ossos", "[4] + [E] Salgar os ossos", "[5] + [E] Queimar os ossos"]
 const RITUAL_LOG := [
@@ -624,6 +625,23 @@ func _set_mix_volume(linear: float, bus: StringName) -> void:
 		Audio.set_bus_linear(bus, linear)
 
 
+func _emf_level(at: Vector3) -> int:
+	var distance := INF
+	for i in range(CLUES.size()):
+		distance = minf(distance, at.distance_to(TARGETS[i]) + 1.0)
+	if _grave_found():
+		distance = minf(distance, at.distance_to(Farm.GRAVE))
+	return _reading(distance)
+
+
+func _cold_level(at: Vector3) -> int:
+	return _reading(at.distance_to(ghost.position) if ghost.visible else INF)
+
+
+func _reading(distance: float) -> int:
+	return 1 if is_inf(distance) else clampi(5 - int(distance / 1.9), 1, 5)
+
+
 func _update_hud() -> void:
 	var id := multiplayer.get_unique_id()
 	var partner := peer_ids[1] if id == peer_ids[0] else peer_ids[0]
@@ -631,17 +649,14 @@ func _update_hud() -> void:
 	equipment.text = "PV: %d  |  Parceiro: %d\n[%d] %s  |  Cartuchos: %d  |  Sal: %d  |  Gasolina: %d" % [
 		health[id], health[partner], kit, KITS[kit - 1], items[0], items[1], items[2]]
 	if kit == 1:
-		var signal_distance := INF
-		if ghost.visible:
-			signal_distance = local_hunter.position.distance_to(ghost.position)
-		for i in range(CLUES.size()):
-			signal_distance = minf(signal_distance, local_hunter.position.distance_to(TARGETS[i]) + 1.0)
-		if _grave_found():
-			signal_distance = minf(signal_distance, local_hunter.position.distance_to(Farm.GRAVE))
-		var emf := 1 if is_inf(signal_distance) else clampi(5 - int(signal_distance / 1.9), 1, 5)
+		var emf := _emf_level(local_hunter.position)
+		var cold := _cold_level(local_hunter.position)
 		emf_level = emf
 		local_hunter.equipment_view.set_emf(emf)
-		meters.text = "EMF: %d/5  |  %.1f °C" % [emf, 13.0 - (emf - 1) * 3.5]
+		local_hunter.equipment_view.set_cold(cold)
+		meters.text = "PISTA · EMF: %d/5 — %s\nAMEAÇA · %.1f °C — %s" % [
+			emf, "vestígio próximo" if emf > 1 else "sem vestígios",
+			13.0 - (cold - 1) * 3.5, "frio: aparição próxima" if cold > 1 else "estável"]
 		if outcome == 0 and emf_sound.stream != null and not local_hunter.downed and emf > 1 and emf_cooldown == 0.0:
 			emf_sound.volume_db = -24.0 + emf * 1.5
 			emf_sound.pitch_scale = 0.8 + emf * 0.08
@@ -677,5 +692,6 @@ func _update_hud() -> void:
 	elif outcome == -1:
 		entries.append(DEFEAT)
 	elif _grave_found():
+		entries.append(DEDUCTION)
 		entries.append(RITUAL_LOG[grave_stage])
 	journal.text = "\n\n".join(entries)

@@ -17,6 +17,25 @@ Mapas 1K `Diffuse` (albedo), `nor_gl` (normal OpenGL) e `Rough` (rugosidade), ba
 | `textures/brick_*.jpg` | [Brick Wall 04](https://polyhaven.com/a/brick_wall_04) | Dario Barresi, Dimitrios Savva, Rico Cilliers |
 | `textures/granite_*.jpg` | [Dark Rock](https://polyhaven.com/a/dark_rock) | Amal Kumar |
 | `textures/gravel_{albedo,normal}.jpg` | [Gravelly Sand](https://polyhaven.com/a/gravelly_sand) | Dario Barresi |
+| `textures/mud_road_*.jpg` | [Brown Mud Rocks 01](https://polyhaven.com/a/brown_mud_rocks_01) | Rob Tuytel |
+| `textures/forest_floor_*.jpg` | [Forest Ground 05](https://polyhaven.com/a/forest_ground_05) | Charlotte Baglioni |
+| `textures/plaster_*.jpg` | [Decrepit Wallpaper](https://polyhaven.com/a/decrepit_wallpaper) | Rob Tuytel |
+| `textures/wood_floor_*.jpg` | [Dark Wooden Planks](https://polyhaven.com/a/dark_wooden_planks) | Amal Kumar |
+
+### Equipamentos e mãos em primeira pessoa
+
+Os mapas externos de 1024 × 1024 são [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/), conforme as páginas de licença do [Poly Haven](https://polyhaven.com/license) e do [ambientCG](https://docs.ambientcg.com/license/). Os arquivos em `textures/equipment/` usam normais OpenGL.
+
+| Arquivos | Asset original e autoria | Download |
+| --- | --- | --- |
+| `equipment/fabric_*.jpg` | [Denim Fabric 06](https://polyhaven.com/a/denim_fabric_06) — Greg Zaal, Rico Cilliers | [Albedo](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric_06/denim_fabric_06_diff_1k.jpg), [normal OpenGL](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric_06/denim_fabric_06_nor_gl_1k.jpg), [rugosidade](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric_06/denim_fabric_06_rough_1k.jpg) |
+| `equipment/leather_*.jpg` | [Brown Leather](https://polyhaven.com/a/brown_leather) — Rob Tuytel | [Albedo](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_albedo_1k.jpg), [normal OpenGL](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_nor_gl_1k.jpg), [rugosidade](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_rough_1k.jpg) |
+| `equipment/walnut_*.jpg` | [Smoked Walnut Veneer](https://polyhaven.com/a/smoked_walnut_veneer) — Jenelle van Heerden | [Albedo](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/smoked_walnut_veneer/smoked_walnut_veneer_diff_1k.jpg), [normal OpenGL](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/smoked_walnut_veneer/smoked_walnut_veneer_nor_gl_1k.jpg), [rugosidade](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/smoked_walnut_veneer/smoked_walnut_veneer_rough_1k.jpg) |
+| `equipment/gunmetal_*.jpg` | [Metal 063](https://ambientcg.com/a/Metal063) — ambientCG | [Pacote 1K JPG](https://ambientcg.com/get?file=Metal063_1K-JPG.zip): `Color`, `NormalGL`, `Roughness` |
+| `equipment/brass_*.jpg` | [Metal 048 B](https://ambientcg.com/a/Metal048B) — ambientCG | [Pacote 1K JPG](https://ambientcg.com/get?file=Metal048B_1K-JPG.zip): `Color`, `NormalGL`, `Roughness` |
+| `equipment/painted_metal_*.jpg` | [Painted Metal 004](https://ambientcg.com/a/PaintedMetal004) — ambientCG | [Pacote 1K JPG](https://ambientcg.com/get?file=PaintedMetal004_1K-JPG.zip): `Color`, `NormalGL`, `Roughness` |
+
+`equipment/skin_albedo.png`, `equipment/skin_normal.png` e `equipment/skin_roughness.png`: mapas originais de 1024 × 1024, gerados proceduralmente em Python com Pillow e NumPy, sem fontes externas.
 
 ## Céu panorâmico
 
@@ -37,6 +56,14 @@ GlTF com mapas 1K do [Poly Haven](https://polyhaven.com/license), reempacotados 
 | `wooden_table_02.glb` | [Wooden Table 02](https://polyhaven.com/a/wooden_table_02) | Serhii Khromov |
 | `wine_barrel_01.glb` | [Wine Barrel 01](https://polyhaven.com/a/wine_barrel_01) | James Ray Cock |
 | `wooden_lantern_01.glb` | [Wooden Lantern 01](https://polyhaven.com/a/wooden_lantern_01) | James Ray Cock |
+| `rock_moss_set_01.glb` | [Rock Moss Set 01](https://polyhaven.com/a/rock_moss_set_01) | Kless Gyzen |
+| `tree_stump_01.glb` | [Tree Stump 01](https://polyhaven.com/a/tree_stump_01) | Rob Tuytel |
+| `shrub_04.glb` | [Shrub 04](https://polyhaven.com/a/shrub_04) | Rico Cilliers |
+| `wooden_bookshelf_worn.glb` | [Wooden Bookshelf Worn](https://polyhaven.com/a/wooden_bookshelf_worn) | Ulan Cabanilla |
+| `rockingchair_01.glb` | [Rockingchair 01](https://polyhaven.com/a/Rockingchair_01) | Jorge Camacho |
+| `fancy_picture_frame_01.glb` | [Fancy Picture Frame 01](https://polyhaven.com/a/fancy_picture_frame_01) | Rob Tuytel, Rico Cilliers |
+| `jug_01.glb` | [Jug 01](https://polyhaven.com/a/jug_01) | Kuutti Siitonen |
+| `wooden_bucket_01.glb` | [Wooden Bucket 01](https://polyhaven.com/a/wooden_bucket_01) | James Ray Cock |
 
 ## Efeitos sonoros
 
