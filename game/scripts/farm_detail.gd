@@ -328,7 +328,7 @@ func _filter_foliage(node: Node3D) -> void:
 				material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 				material.alpha_scissor_threshold = 0.42
 				if RenderingServer.get_current_rendering_method() == "forward_plus":
-					material.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE_AND_TO_ONE
+					material.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
 					material.alpha_antialiasing_edge = 0.50
 			node.set_surface_override_material(i, material)
 	for child in node.get_children():

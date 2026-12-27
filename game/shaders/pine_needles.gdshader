@@ -1,6 +1,6 @@
 shader_type spatial;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
-render_mode cull_disabled, alpha_to_coverage_and_one;
+render_mode cull_disabled, alpha_to_coverage;
 #else
 render_mode cull_disabled;
 #endif
