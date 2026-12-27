@@ -15,14 +15,15 @@ void vertex() {
 }
 
 void fragment() {
-	float angle_fade = pow(abs(dot(normalize(NORMAL), VIEW)), 1.8);
-	float beam = smoothstep(0.0, 0.13, along) * (1.0 - smoothstep(0.25, 1.0, along));
-	float density = 0.76 + 0.16 * sin(dot(drift_position, vec3(0.63, 0.86, -0.32)) - TIME * 0.34)
-		+ 0.08 * sin(dot(drift_position, vec3(-1.70, 1.21, 0.42)) + TIME * 0.23);
+	float angle_fade = pow(abs(dot(normalize(NORMAL), VIEW)), 2.2);
+	float beam = smoothstep(0.0, 0.18, along) * (1.0 - smoothstep(0.25, 1.0, along));
+	float drift = dot(drift_position, vec3(0.63, 0.86, -0.32)) - TIME * 0.27;
+	float wisps = sin(dot(drift_position, vec3(-1.70, 1.21, 0.42)) + sin(drift) + TIME * 0.18);
+	float density = 0.77 + 0.14 * sin(drift) + 0.09 * wisps;
 	float depth = texture(scene_depth, SCREEN_UV).r;
 	vec3 ndc = vec3(SCREEN_UV * 2.0 - 1.0, mix(CLIP_SPACE_FAR, 1.0, depth));
 	vec4 occluder = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
-	float meeting = smoothstep(0.0, 0.55, VERTEX.z - occluder.z / occluder.w);
+	float meeting = smoothstep(0.0, 0.85, VERTEX.z - occluder.z / occluder.w);
 	ALBEDO = light_color.rgb;
 	ALPHA = angle_fade * beam * density * meeting * strength;
 }
