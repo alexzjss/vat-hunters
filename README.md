@@ -13,7 +13,7 @@ A fazenda combina modelos do Godot com modelos e materiais PBR CC0, neblina pesa
 | Controle | Ação |
 | --- | --- |
 | WASD + mouse | Mover/olhar |
-| F | Lanterna |
+| 6 / F | Equipar a lanterna; F também liga ou desliga quando equipada |
 | 1 | Leitor: EMF 1–5 (pistas) e temperatura (ameaça), independentes |
 | 2 / 3 + clique esquerdo | Dispersar temporariamente com a espingarda de sal / barra de ferro |
 | 4 / 5 + E | Salgar os ossos / concluir o ritual com gasolina e isqueiro |

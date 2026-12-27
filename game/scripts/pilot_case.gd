@@ -7,12 +7,13 @@ signal leave_requested
 
 const Farm := preload("res://scripts/farm.gd")
 const Hunter := preload("res://scripts/hunter.gd")
+const Equipment := preload("res://scripts/equipment_view.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const Audio := preload("res://scripts/case_audio.gd")
+const PilotUI := preload("res://scripts/pilot_ui.gd")
 const CASE_ID := "case_01_peao_sem_nome"
 const CASE_TITLE := "O Peão Sem Nome"
 const CASE_LOCATION := "Fazenda Vale Frio"
-const KITS := ["Leitor EMF + termômetro", "Espingarda de sal", "Barra de ferro", "Sal", "Gasolina + isqueiro"]
 const TARGETS := [Farm.HOUSE_CLUE, Farm.BARN_CLUE, Farm.GRAVE, Farm.TRUNK]
 const CLUES := [
 	"Casarão — diário: “O peão achou as contas verdadeiras. Os donos o mataram no celeiro, na geada. Toda geada ele volta.” Procure a cova sem nome no bosque atrás do celeiro.",
@@ -54,6 +55,7 @@ var pose_timer := 0.0
 var ghost_timer := 0.0
 var attack_timer := 0.0
 var holding_revive := false
+var revive_elapsed := 0.0
 var notice := ""
 var notice_time := 0.0
 var emf_sound: AudioStreamPlayer
@@ -73,12 +75,14 @@ var emf_cooldown := 0.0
 var whisper_cooldown := 0.0
 var atmosphere_post: AtmospherePost
 var flicker_phase := 0.0
+var hud: PilotUI
+var _recorded_clues := [false, false]
 
-var equipment: Label
-var meters: Label
 var action: Label
 var journal: Label
-var finish: VBoxContainer
+var journal_panel: PanelContainer
+var pause_menu: PanelContainer
+var finish: PanelContainer
 var finish_message: Label
 
 
@@ -243,6 +247,11 @@ func _physics_process(delta: float) -> void:
 		if multiplayer.is_server():
 			_update_ghost(delta)
 			_update_revives(delta)
+		if holding_revive:
+			if local_hunter.downed or _downed_partner(multiplayer.get_unique_id()) == 0:
+				_stop_revive()
+			else:
+				revive_elapsed = minf(REVIVE_SECONDS, revive_elapsed + delta)
 	notice_time = maxf(0, notice_time - delta)
 	emf_cooldown = maxf(0, emf_cooldown - delta)
 	whisper_cooldown = maxf(0, whisper_cooldown - delta)
@@ -253,39 +262,78 @@ func _physics_process(delta: float) -> void:
 	_update_hud()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("journal"):
-		journal.visible = not journal.visible
+		_set_journal_open(not journal_panel.visible)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel") and outcome == 0:
+		_set_pause_open(not pause_menu.visible)
+		get_viewport().set_input_as_handled()
+
+
+func _set_journal_open(open: bool) -> void:
+	hud.set_journal_open(open)
+	_sync_cursor()
+
+
+func _set_pause_open(open: bool) -> void:
+	hud.set_pause_open(open)
+	_sync_cursor()
+
+
+func _sync_cursor() -> void:
+	var has_overlay := journal_panel.visible or pause_menu.visible or finish.visible
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if has_overlay else Input.MOUSE_MODE_CAPTURED
+	if has_overlay:
+		_stop_revive()
+
+
+func _stop_revive() -> void:
+	if holding_revive:
+		holding_revive = false
+		revive_elapsed = 0.0
+		_send_action(3)
+
+
+func _unhandled_input(event: InputEvent) -> void:
 	if outcome != 0:
 		return
-	if event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
-		finish.visible = Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
-		holding_revive = false
-		_send_action(3)
-		return
-	if event.is_action_released("interact") and holding_revive:
-		holding_revive = false
-		_send_action(3)
+	if event.is_action_released("interact"):
+		_stop_revive()
 	if local_hunter.downed:
 		return
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
-	for i in range(1, 6):
+	for i in range(1, Equipment.ITEM_ASSETS.size() + 1):
 		if event.is_action_pressed("slot_%d" % i):
-			kit = i
-			local_hunter.equipment_view.select_slot(kit)
+			_select_kit(i)
 	if event.is_action_pressed("flashlight"):
-		local_hunter.lamp.visible = not local_hunter.lamp.visible
-		local_hunter.equipment_view.set_flashlight(local_hunter.lamp.visible)
+		if kit == Equipment.FLASHLIGHT_SLOT:
+			_set_flashlight(not local_hunter.lamp.visible)
+		else:
+			_select_kit(Equipment.FLASHLIGHT_SLOT)
 	if event.is_action_pressed("defend") and kit in [2, 3]:
 		_send_action(1)
 	if event.is_action_pressed("interact"):
 		if _downed_partner(multiplayer.get_unique_id()) != 0:
 			holding_revive = true
+			revive_elapsed = 0.0
 			_send_action(2)
 		else:
 			_send_action(0)
+
+
+func _select_kit(slot: int) -> void:
+	if slot == kit:
+		return
+	kit = slot
+	local_hunter.equipment_view.select_slot(kit)
+	_set_flashlight(kit == Equipment.FLASHLIGHT_SLOT)
+
+
+func _set_flashlight(on: bool) -> void:
+	local_hunter.lamp.visible = on
+	local_hunter.equipment_view.set_flashlight(on)
 
 
 func _send_action(kind: int) -> void:
@@ -513,6 +561,10 @@ func _send_state() -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: Dictionary) -> void:
+	for i in range(clues.size()):
+		if clues[i] and not _recorded_clues[i]:
+			hud.flag_clue()
+		_recorded_clues[i] = clues[i]
 	targets_checked = clues
 	grave_stage = stage
 	outcome = result
@@ -524,9 +576,8 @@ func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: 
 		hunter.set_downed(health[id] == 0)
 	if result != 0:
 		ghost.hide()
-		finish_message.text = VICTORY + "\n" + VICTORY_HOOK if result == 1 else DEFEAT
-		finish.show()
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		hud.show_result(result == 1, VICTORY + "\n" + VICTORY_HOOK if result == 1 else DEFEAT)
+		_sync_cursor()
 
 
 func _notify(id: int, message: String) -> void:
@@ -546,94 +597,24 @@ func _build_hud() -> void:
 	atmosphere_post = AtmospherePost.new()
 	add_child(atmosphere_post)
 	atmosphere_post.bind_camera(local_hunter.camera)
-	var hud := CanvasLayer.new()
+	hud = PilotUI.new()
 	add_child(hud)
-	var layout := Control.new()
-	layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layout.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud.add_child(layout)
+	hud.build(CASE_TITLE, CASE_LOCATION)
+	hud.resume_requested.connect(_set_pause_open.bind(false))
+	hud.leave_requested.connect(func() -> void: leave_requested.emit())
+	hud.volume_changed.connect(_save_mix_volume)
+	action = hud.action
+	journal = hud.journal
+	journal_panel = hud.journal_panel
+	pause_menu = hud.pause_menu
+	finish = hud.finish
+	finish_message = hud.finish_message
 
-	equipment = Label.new()
-	equipment.position = Vector2(22, 18)
-	layout.add_child(equipment)
-	meters = Label.new()
-	meters.position = Vector2(22, 66)
-	layout.add_child(meters)
 
-	var crosshair := Label.new()
-	layout.add_child(crosshair)
-	crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	crosshair.text = "+"
-
-	action = Label.new()
-	layout.add_child(action)
-	action.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	action.offset_left = -490
-	action.offset_right = 490
-	action.offset_top = -89
-	action.offset_bottom = -18
-	action.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-
-	var journal_panel := PanelContainer.new()
-	layout.add_child(journal_panel)
-	journal_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	journal_panel.offset_left = -505
-	journal_panel.offset_right = -22
-	journal_panel.offset_top = 18
-	journal_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	journal = Label.new()
-	journal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	journal_panel.add_child(journal)
-	journal.hide()
-
-	finish = VBoxContainer.new()
-	layout.add_child(finish)
-	finish.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	finish.offset_left = -290
-	finish.offset_right = 110
-	finish.offset_top = -70
-	finish.offset_bottom = 220
-	finish.add_theme_constant_override("separation", 8)
-	finish_message = Label.new()
-	finish_message.text = "Registro em aberto. [Esc] para voltar à investigação."
-	finish_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	finish.add_child(finish_message)
-	var back := Button.new()
-	back.text = "Voltar ao lobby"
-	back.pressed.connect(func() -> void: leave_requested.emit())
-	finish.add_child(back)
-	var volume_panel := PanelContainer.new()
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color("#141b24ed")
-	panel_style.set_corner_radius_all(8)
-	panel_style.content_margin_left = 16.0
-	panel_style.content_margin_right = 16.0
-	panel_style.content_margin_top = 12.0
-	panel_style.content_margin_bottom = 12.0
-	volume_panel.add_theme_stylebox_override("panel", panel_style)
-	finish.add_child(volume_panel)
-	var volume_rows := VBoxContainer.new()
-	volume_rows.add_theme_constant_override("separation", 6)
-	volume_panel.add_child(volume_rows)
-	for bus: StringName in Audio.BUSES:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		volume_rows.add_child(row)
-		var label := Label.new()
-		label.text = String(bus)
-		label.custom_minimum_size.x = 110
-		row.add_child(label)
-		var slider := HSlider.new()
-		slider.focus_mode = Control.FOCUS_NONE
-		slider.max_value = 1.0
-		slider.step = 0.01
-		slider.value = Audio.get_bus_linear(bus)
-		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		slider.custom_minimum_size = Vector2(180, 22)
-		slider.tooltip_text = String(bus)
-		slider.value_changed.connect(_set_mix_volume.bind(bus))
-		row.add_child(slider)
-	finish.hide()
+func _save_mix_volume(linear: float, bus: StringName) -> void:
+	_set_mix_volume(linear, bus)
+	if Audio.save_settings(bus, linear) != OK:
+		push_warning("Não foi possível salvar os ajustes de áudio.")
 
 
 func _set_mix_volume(linear: float, bus: StringName) -> void:
@@ -664,18 +645,14 @@ func _reading(distance: float) -> int:
 func _update_hud() -> void:
 	var id := multiplayer.get_unique_id()
 	var partner := peer_ids[1] if id == peer_ids[0] else peer_ids[0]
-	var items: Array = supplies[id]
-	equipment.text = "PV: %d  |  Parceiro: %d\n[%d] %s  |  Cartuchos: %d  |  Sal: %d  |  Gasolina: %d" % [
-		health[id], health[partner], kit, KITS[kit - 1], items[0], items[1], items[2]]
+	hud.update_health(health[id])
+	hud.update_equipment(kit)
 	if kit == 1:
 		var emf := _emf_level(local_hunter.position)
 		var cold := _cold_level(local_hunter.position)
 		emf_level = emf
 		local_hunter.equipment_view.set_emf(emf)
 		local_hunter.equipment_view.set_cold(cold)
-		meters.text = "PISTA · EMF: %d/5 — %s\nAMEAÇA · %.1f °C — %s" % [
-			emf, "vestígio próximo" if emf > 1 else "sem vestígios",
-			13.0 - (cold - 1) * 3.5, "frio: aparição próxima" if cold > 1 else "estável"]
 		if outcome == 0 and emf_sound.stream != null and not local_hunter.downed and emf > 1 and emf_cooldown == 0.0:
 			emf_sound.volume_db = -24.0 + emf * 1.5
 			emf_sound.pitch_scale = 0.8 + emf * 0.08
@@ -683,13 +660,20 @@ func _update_hud() -> void:
 			emf_cooldown = 1.56 - emf * 0.24
 	else:
 		emf_level = 1
-		meters.text = ""
 	var prompt := ""
-	if local_hunter.downed:
-		prompt = "Derrubado. Aguarde o parceiro."
-	elif _downed_partner(id) != 0:
-		prompt = "Segure [E] para reanimar o parceiro." if not holding_revive else "Reanimando… mantenha [E] pressionado."
-	else:
+	var revive_progress := -1.0
+	var partner_distance := -1.0
+	var bearing := 0.0
+	if health[partner] == 0:
+		var other: Hunter = hunters[partner]
+		var offset := other.global_position - local_hunter.global_position
+		partner_distance = offset.length()
+		var local_offset := local_hunter.global_basis.inverse() * offset
+		bearing = atan2(local_offset.x, -local_offset.z)
+	if not local_hunter.downed and _downed_partner(id) != 0:
+		prompt = "Segure [E] para reanimar o parceiro."
+		revive_progress = revive_elapsed / REVIVE_SECONDS
+	elif not local_hunter.downed:
 		match _target_at(local_hunter.head.global_position, -local_hunter.camera.global_basis.z):
 			0: prompt = "[E] Registrar diário do casarão"
 			1: prompt = "[E] Registrar livro do celeiro"
@@ -699,18 +683,25 @@ func _update_hud() -> void:
 				elif grave_stage < 3:
 					prompt = RITUAL_PROMPTS[grave_stage]
 			3: prompt = "[E] Reabastecer no porta-malas"
-	action.text = "%s\n%s\n[Tab / J] Diário  |  [F] Lanterna  |  [Esc] Menu" % [notice if notice_time > 0.0 else "", prompt]
-	var entries := PackedStringArray(["DIÁRIO DE CAMPO\n%s • %s" % [CASE_TITLE, CASE_LOCATION]])
+	hud.update_field(local_hunter.downed, partner_distance, bearing, revive_progress, prompt, notice if notice_time > 0.0 else "")
+	var clues := PackedStringArray()
 	if outcome == 0 and not _grave_found():
-		entries.append("Geada, de novo. Confiram o porta-malas. Investiguem o casarão e o celeiro.")
+		clues.append("Geada, de novo. Confiram o porta-malas. Investiguem o casarão e o celeiro.")
 	for i in range(CLUES.size()):
 		if targets_checked[i]:
-			entries.append(CLUES[i])
+			clues.append(CLUES[i])
+	var entries := PackedStringArray(["DIÁRIO DE CAMPO\n%s • %s" % [CASE_TITLE, CASE_LOCATION]])
+	entries.append_array(clues)
+	var deduction := DEDUCTION if _grave_found() else "Dedução pendente. Cruzem as pistas do casarão e do celeiro."
+	var ritual := "Local do ritual ainda não confirmado."
 	if outcome == 1:
-		entries.append(VICTORY + " " + VICTORY_HOOK)
+		ritual = VICTORY + " " + VICTORY_HOOK
+		entries.append(ritual)
 	elif outcome == -1:
-		entries.append(DEFEAT)
+		ritual = DEFEAT
+		entries.append(ritual)
 	elif _grave_found():
-		entries.append(DEDUCTION)
-		entries.append(RITUAL_LOG[grave_stage])
-	journal.text = "\n\n".join(entries)
+		ritual = RITUAL_LOG[grave_stage]
+		entries.append(deduction)
+		entries.append(ritual)
+	hud.update_journal("\n\n".join(entries), "\n\n".join(clues) if not clues.is_empty() else "Nenhuma pista registrada.", deduction, ritual)
