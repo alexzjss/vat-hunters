@@ -44,6 +44,7 @@ func build(panorama: Texture2D) -> void:
 	atmosphere.fog_height_density = 0.08
 	atmosphere.fog_sky_affect = 0.72
 	if forward:
+		get_viewport().use_taa = true
 		atmosphere.volumetric_fog_enabled = true
 		atmosphere.volumetric_fog_density = 0.018
 		atmosphere.volumetric_fog_albedo = Color("#6f849a")
@@ -53,12 +54,13 @@ func build(panorama: Texture2D) -> void:
 		atmosphere.volumetric_fog_length = 68.0
 		atmosphere.volumetric_fog_detail_spread = 1.6
 		atmosphere.ssao_enabled = true
-		atmosphere.ssao_radius = 1.2
-		atmosphere.ssao_intensity = 1.6
-		atmosphere.ssao_power = 1.8
+		atmosphere.ssao_radius = 1.45
+		atmosphere.ssao_intensity = 2.0
+		atmosphere.ssao_power = 1.9
+		atmosphere.ssao_light_affect = 0.22
 		atmosphere.ssil_enabled = true
-		atmosphere.ssil_radius = 4.0
-		atmosphere.ssil_intensity = 0.55
+		atmosphere.ssil_radius = 3.2
+		atmosphere.ssil_intensity = 0.78
 		atmosphere.ssr_enabled = true
 		atmosphere.ssr_max_steps = 48
 		atmosphere.ssr_fade_in = 0.15
@@ -81,6 +83,11 @@ func build(panorama: Texture2D) -> void:
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	moon.directional_shadow_blend_splits = true
 	moon.directional_shadow_max_distance = 75
+	if forward:
+		moon.directional_shadow_split_1 = 0.075
+		moon.directional_shadow_split_2 = 0.22
+		moon.shadow_bias = 0.045
+		moon.shadow_normal_bias = 0.8
 	add_child(moon)
 	_mist(Vector3(13, 0.49, -21), Vector3(5.8, 0.24, 4.1), 28, Vector2(5.3, 1.12))
 	_mist(Vector3(-22, 0.57, -11), Vector3(5.0, 0.23, 5.6), 18, Vector2(6.5, 1.2))

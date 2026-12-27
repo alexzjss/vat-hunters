@@ -114,6 +114,13 @@ func _tree(bark: StandardMaterial3D, needles: ShaderMaterial, kind: int) -> Arra
 		var root := 0.025 if kind >= 4 else 0.021
 		_tube(wood, Vector3.UP * t + lean * t * t, Vector3.UP * next + lean * next * next,
 			lerpf(root, 0.002, t), lerpf(root, 0.002, next), 9)
+	for i in range(5):
+		var angle := i * TAU / 5.0 + kind * 1.2
+		var outward := Vector3(cos(angle), 0, sin(angle))
+		var spread := 0.06 + 0.016 * sin(angle * 4.3)
+		var elbow := outward * spread * 0.54 + Vector3.UP * 0.006
+		_tube(wood, Vector3.UP * 0.031, elbow, 0.014, 0.007, 6)
+		_tube(wood, elbow, outward * spread - Vector3.UP * 0.009, 0.007, 0.001, 5)
 	var branches := 28 if bare else 64
 	for i in range(branches):
 		var t := float(i) / branches
@@ -125,7 +132,7 @@ func _tree(bark: StandardMaterial3D, needles: ShaderMaterial, kind: int) -> Arra
 		var outward := Vector3(cos(angle), 0, sin(angle))
 		var lateral := outward.cross(Vector3.UP)
 		var start := Vector3.UP * up + lean * up * up
-		var length := pow(1.0 - t, 0.78) * rng.randf_range(0.17, 0.29) + 0.012
+		var length := pow(1.0 - t, 0.78) * rng.randf_range(0.19, 0.30) + 0.012
 		if kind % 2 == 1:
 			length *= 0.79
 		var elbow := start + outward * length * 0.62 + Vector3.UP * length * (0.35 if bare else lerpf(-0.24, 0.14, t))
@@ -142,7 +149,8 @@ func _tree(bark: StandardMaterial3D, needles: ShaderMaterial, kind: int) -> Arra
 				_tube(wood, base, end, 0.0034 * (1.0 - t), 0.0004, 4)
 				_tube(wood, base.lerp(end, 0.57), end + Vector3.UP * spread * 0.5, 0.0014, 0.00025, 4)
 			else:
-				_spray(leaves, base, end, spread, kind)
+				_tube(wood, base, end, length * 0.013, 0.0007, 3)
+				_spray(leaves, base, end, spread * 1.40, kind)
 		if not bare:
 			_spray(leaves, elbow.lerp(tip, 0.35), tip, length * 0.28, kind)
 	wood.generate_normals()
@@ -150,7 +158,6 @@ func _tree(bark: StandardMaterial3D, needles: ShaderMaterial, kind: int) -> Arra
 	wood.index()
 	var mesh := wood.commit()
 	if not bare:
-		leaves.generate_normals()
 		leaves.index()
 		leaves.commit(mesh)
 	return mesh
@@ -182,23 +189,20 @@ func _vertex(surface: SurfaceTool, at: Vector3, uv: Vector2) -> void:
 func _spray(surface: SurfaceTool, a: Vector3, b: Vector3, span: float, kind: int) -> void:
 	var direction := a.direction_to(b)
 	var cross := direction.cross(Vector3.UP).normalized()
-	var base := Color("#1a3028") if kind < 2 else Color("#233a34")
-	var tip := base.lightened(rng.randf_range(0.018, 0.075))
-	for side: float in [-1.0, 1.0]:
-		var fold := a.lerp(b, 0.36) + cross * side * span * 0.38 - Vector3.UP * span * 0.11
-		var fringe := a.lerp(b, 0.68) + cross * side * span * 0.55 - Vector3.UP * span * 0.20
-		for point: Vector3 in [a, fold, fringe, a, fringe, b]:
-			surface.set_color(base.darkened(0.15))
-			surface.add_vertex(point)
-	for i in range(5):
-		var t := i / 5.0
-		var root := a.lerp(b, t)
-		var w := span * (0.75 * sin(t * PI) + 0.26)
-		for side: float in [-1.0, 1.0]:
-			var aim := cross * side * w + direction * w * rng.randf_range(0.27, 0.67) + Vector3.UP * w * rng.randf_range(-0.42, 0.46)
-			surface.set_color(base)
-			surface.add_vertex(root)
-			surface.set_color(tip)
-			surface.add_vertex(root + aim)
-			surface.set_color(base)
-			surface.add_vertex(root + direction * span * 0.19)
+	var base := Color("#233729") if kind < 2 else Color("#273d35")
+	var tip := base.lightened(rng.randf_range(0.025, 0.12))
+	var twist := rng.randf_range(-0.32, 0.32)
+	for roll: float in [twist - 0.73, twist + 0.77]:
+		var side := cross.rotated(direction, roll)
+		var normal := side.cross(direction)
+		var shoulder := a.lerp(b, 0.45) + normal * span * 0.10
+		var end := b + direction * span * 0.25
+		var points := [a - side * span * 0.26, a + side * span * 0.26,
+			shoulder - side * span * 0.72, shoulder + side * span * 0.72,
+			end - side * span * 0.42, end + side * span * 0.42]
+		for i: int in [0, 2, 1, 1, 2, 3, 2, 4, 3, 3, 4, 5]:
+			surface.set_normal(normal)
+			var color := base.lerp(tip, floorf(i * 0.5) * 0.5)
+			color.a = (twist + 0.32) / 0.64
+			surface.set_color(color)
+			_vertex(surface, points[i], Vector2(i % 2, floorf(i * 0.5) * 0.5))

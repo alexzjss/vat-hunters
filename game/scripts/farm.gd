@@ -334,15 +334,17 @@ func _building(center: Vector3, size: Vector2, height: float, barn: bool) -> voi
 				var slat_x := side * (door / 2 + 0.25 + i * 0.33)
 				_box(center + Vector3(slat_x, height * 0.53, facade + 0.14), Vector3(0.047, height * 0.91, 0.055), TRIM, false, "wood")
 		else:
-			for i in range(13):
-				var y := 0.40 + i * 0.225
-				_box(center + Vector3(wing_x, y, facade + 0.135), Vector3(wing, 0.045, 0.08), WOOD.darkened((i % 4) * 0.037), false, "wood")
-				_box(center + Vector3(x + side * 0.14, y, 0), Vector3(0.08, 0.045, size.y), WOOD.darkened((i % 4) * 0.037), false, "wood")
+			_siding(center + Vector3(wing_x, 0, facade + 0.14), wing, height, 0.0, true)
+			_siding(center + Vector3(x + side * 0.14, 0, 0), size.y, height, side * PI * 0.5)
+			_foundation(center + Vector3(wing_x, 0, facade + 0.16), wing, 0.0)
+			_foundation(center + Vector3(x + side * 0.15, 0, 0), size.y, side * PI * 0.5)
 		_box(center + Vector3(x, height / 2, facade + 0.06), Vector3(0.23, height, 0.34), TRIM, false, "wood")
 		_box(center + Vector3(side * (door / 2 + 0.08), door_height / 2, facade + 0.11), Vector3(0.16, door_height, 0.28), TRIM, false, "wood")
 		var slope_length := Vector2(roof_span, rise).length()
 		var panel := _box(center + Vector3(side * roof_span / 2, height + rise / 2, 0), Vector3(slope_length, 0.18, size.y + 0.9), ROOF, false, "metal" if barn else "roof")
 		panel.rotation.z = -side * tilt
+		if not barn:
+			_shingle_roof(panel.transform, slope_length, size.y + 0.9)
 		for z in [-facade - 0.45, facade + 0.45]:
 			var fascia := _box(center + Vector3(side * roof_span / 2, height + rise / 2, z), Vector3(slope_length, 0.22, 0.12), TRIM, false, "wood")
 			fascia.rotation.z = -side * tilt
@@ -415,12 +417,88 @@ func _building(center: Vector3, size: Vector2, height: float, barn: bool) -> voi
 				Vector3(-PI / 2, 0, 0), Color("#424a34"), i * 0.7)
 		var porch_roof := _box(center + Vector3(0, 2.59, porch_z), Vector3(8.0, 0.17, 1.85), ROOF, false, "metal")
 		porch_roof.rotation_degrees.x = 7
+		for i in range(15):
+			var rafter := _box(center + Vector3((i - 7) * 0.52, 2.465, porch_z),
+				Vector3(0.075, 0.11, 1.89), TRIM, false, "wood")
+			rafter.rotation.x = porch_roof.rotation.x
+		_box(center + Vector3(0, 2.43, porch_z + 0.91), Vector3(8.08, 0.18, 0.13), TRIM, false, "wood")
 		porch_lamp = _lantern(center + Vector3(1.41, 2.02, size.y / 2 + 0.32), PORCH_ENERGY, true)
 		_lantern(center + Vector3(-1.5, 2.14, size.y / 2 - 1.2), 1.8)
 		var chimney := center + Vector3(-2.7, height + 1.34, 0.9)
 		_box(chimney, Vector3(0.61, 2.5, 0.67), Color("#7e6056"), false, "brick")
 		_box(chimney + Vector3.UP * 1.28, Vector3(0.73, 0.16, 0.81), STONE, false, "stone")
 		_box(chimney + Vector3.UP * 1.42, Vector3(0.51, 0.12, 0.57), Color("#443a37"), false, "brick")
+		_siding(center + Vector3(0, 0, -size.y / 2 - 0.14), size.x, height, PI)
+		_foundation(center + Vector3(0, 0, -size.y / 2 - 0.14), size.x, PI)
+
+
+func _siding(base: Vector3, width: float, height: float, yaw: float, window := false) -> void:
+	var direction := Basis(Vector3.UP, yaw)
+	for row in range(15):
+		var y := 0.43 + row * (height - 0.43) / 15.0
+		var plank_height := 0.188
+		var color := WOOD.lightened((row % 5) * 0.023).darkened(0.04)
+		var split := sin(row * 2.36) * width * 0.18
+		var spans := [Vector2(-width * 0.5, split - 0.012), Vector2(split + 0.012, width * 0.5)]
+		if window and y > 1.20 and y < 2.62:
+			spans = [Vector2(-width * 0.5, -0.61), Vector2(0.61, width * 0.5)]
+		for span: Vector2 in spans:
+			var plank := _box(base + direction * Vector3((span.x + span.y) * 0.5, y, 0.012),
+				Vector3(span.y - span.x, plank_height, 0.065), color, false, "wood")
+			plank.rotation = Vector3(-0.11, yaw, 0)
+
+
+func _foundation(base: Vector3, width: float, yaw: float) -> void:
+	var direction := Basis(Vector3.UP, yaw)
+	var stone := SphereMesh.new()
+	stone.radial_segments = 7
+	stone.rings = 3
+	for row in range(2):
+		var cursor := -width * 0.5 + row * 0.12
+		var index := 0
+		while cursor < width * 0.5 - 0.13:
+			var length := minf(width * 0.5 - cursor, 0.37 + 0.20 * absf(sin(index * 2.39 + row * 1.40)))
+			var at := base + direction * Vector3(cursor + length * 0.5, 0.085 + row * 0.16, 0.016)
+			var piece := _mesh(stone, at, STONE.darkened((index % 4) * 0.045), "stone")
+			piece.scale = Vector3(length + 0.012, 0.205, 0.16 + 0.05 * sin(index * 2.13))
+			piece.rotation = Vector3(0, yaw, 0.09 * cos(index * 1.9))
+			cursor += length
+			index += 1
+
+
+func _shingle_roof(panel: Transform3D, width: float, depth: float) -> void:
+	var batches: Array[Array] = [[], [], []]
+	var tiles := RandomNumberGenerator.new()
+	tiles.seed = 11120 if panel.origin.x > -8.0 else 98765
+	var courses := 14
+	var pitch := width / courses
+	for row in range(courses):
+		var start := -depth * 0.5 + (row % 2) * 0.21
+		var z := start - (0.42 if row % 2 else 0.0)
+		while z < depth * 0.5 - 0.02:
+			var length := tiles.randf_range(0.30, 0.52)
+			var left := maxf(-depth * 0.5, z)
+			var right := minf(depth * 0.5, z + length)
+			if right - left > 0.025:
+				var scale := Vector3(pitch + 0.035, tiles.randf_range(0.026, 0.071), right - left - 0.012)
+				var x := (row + 0.5) * pitch - width * 0.5
+				var offset := Vector3(x, 0.10, (left + right) * 0.5)
+				batches[tiles.randi_range(0, 2)].append(panel * Transform3D(Basis.from_scale(scale), offset))
+			z += length
+	for variant in range(batches.size()):
+		var shingle := BoxMesh.new()
+		shingle.size = Vector3.ONE
+		shingle.material = _material(ROOF.lightened(variant * 0.038), "roof")
+		var instances := MultiMesh.new()
+		instances.transform_format = MultiMesh.TRANSFORM_3D
+		instances.mesh = shingle
+		instances.instance_count = batches[variant].size()
+		for i in range(instances.instance_count):
+			instances.set_instance_transform(i, batches[variant][i])
+		var course := MultiMeshInstance3D.new()
+		course.name = "RoofShingles_%d_%d" % [int(panel.origin.x), variant]
+		course.multimesh = instances
+		add_child(course)
 
 
 func _house_lining(center: Vector3, size: Vector2, height: float, wall: float, door: float, door_height: float) -> void:
@@ -478,16 +556,17 @@ func _lantern(at: Vector3, energy: float, porch := false) -> OmniLight3D:
 
 
 func _window(at: Vector3) -> void:
-	_box(at, Vector3(1.2, 1.27, 0.07), Color("#342c29"))
+	_box(at, Vector3(1.33, 1.40, 0.11), Color("#342c29"), false, "wood")
 	for x in range(3):
 		for y in range(3):
-			var pane := _box(at + Vector3((x - 1) * 0.38, (y - 1) * 0.40, 0.038),
+			var pane := _box(at + Vector3((x - 1) * 0.38, (y - 1) * 0.40, 0.071),
 				Vector3(0.33, 0.35, 0.03), Color("#966c44").darkened(((x + y * 2) % 4) * 0.105))
 			_glow(pane, Color("#cf905e").darkened((y % 3) * 0.12), 0.73)
 	for x in [-0.59, -0.19, 0.19, 0.59]:
-		_box(at + Vector3(x, 0, 0.05), Vector3(0.07, 1.33, 0.08), TRIM, false, "wood")
+		_box(at + Vector3(x, 0, 0.08), Vector3(0.07, 1.33, 0.13), TRIM, false, "wood")
 	for y in [-0.62, -0.20, 0.20, 0.62]:
-		_box(at + Vector3(0, y, 0.05), Vector3(1.23, 0.07, 0.10), TRIM, false, "wood")
+		_box(at + Vector3(0, y, 0.08), Vector3(1.23, 0.07, 0.13), TRIM, false, "wood")
+	_box(at + Vector3(0, 0.70, 0.10), Vector3(1.48, 0.11, 0.23), WOOD, false, "wood")
 	_box(at + Vector3(0, -0.66, 0.10), Vector3(1.36, 0.11, 0.25), WOOD, false, "wood")
 	var light := OmniLight3D.new()
 	light.position = at + Vector3.FORWARD * -0.19
@@ -745,6 +824,7 @@ func _material(color: Color, texture := "") -> StandardMaterial3D:
 			var roughness_map := _texture(path + "_roughness.jpg")
 			material.normal_enabled = material.normal_texture != null
 			material.normal_scale = 0.68
+			material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 			match texture:
 				"wood", "bark", "wood_floor":
 					Surface.set_roughness(material, roughness_map, 0.82, 0.92)
@@ -1242,9 +1322,22 @@ func _wet_road() -> void:
 
 
 func _fallen_timber() -> void:
-	for pair: Vector4 in [Vector4(5.4, 8.6, 8.2, 6.9), Vector4(-15.2, 8.3, -17.6, 6.5), Vector4(10.9, -17.5, 7.8, -16.6), Vector4(17.4, -24.2, 19.5, -22.3)]:
-		var root := grounded(Vector3(pair.x, 0.18, pair.y))
-		var end := grounded(Vector3(pair.z, 0.10, pair.w))
-		_timber(root, end, 0.19, 0.58, TRIM, "bark")
-		_timber(root.lerp(end, 0.40), root.lerp(end, 0.51) + Vector3(0.23, 0.24, -0.44), 0.07, 0.32, TRIM, "bark")
-		_timber(root, root.lerp(end, -0.022), 0.152, 0.84, Color("#9e826b"), "wood")
+	for pair: Vector4 in [Vector4(5.4, 8.6, 8.2, 6.9), Vector4(-15.2, 8.3, -17.6, 6.5),
+			Vector4(10.9, -17.5, 7.8, -16.6), Vector4(17.4, -24.2, 19.5, -22.3),
+			Vector4(-26.5, -18.8, -29.1, -22.0), Vector4(-30.8, -23.6, -33.5, -22.0),
+			Vector4(15.1, 29.7, 18.1, 32.1), Vector4(-19.1, -49.7, -21.7, -53.1)]:
+		var root := grounded(Vector3(pair.x, 0.23, pair.y))
+		var end := grounded(Vector3(pair.z, 0.12, pair.w))
+		var axis := root.direction_to(end)
+		var side := axis.cross(Vector3.UP)
+		var segment := root.lerp(end, 0.45) + Vector3.UP * 0.065
+		_timber(root, segment, 0.23, 0.82, TRIM, "bark")
+		_timber(segment, end, 0.189, 0.54, TRIM, "bark")
+		for i in range(3):
+			var joint := root.lerp(end, 0.25 + i * 0.23)
+			var stump := joint + side * (-1.0 if i % 2 else 1.0) * (0.29 + i * 0.07) + Vector3.UP * 0.23 + axis * 0.23
+			_timber(joint, stump, 0.077 - i * 0.014, 0.30, TRIM, "bark")
+		for i in range(5):
+			var bark_edge := root - axis * (0.006 + i * 0.0029) + side * i * 0.003
+			var ring := Color("#a1876d") if i % 2 else Color("#705b4b")
+			_timber(bark_edge, bark_edge - axis * 0.004, 0.193 - i * 0.033, 0.99, ring, "wood")

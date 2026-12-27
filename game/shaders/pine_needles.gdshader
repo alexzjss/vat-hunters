@@ -1,5 +1,9 @@
 shader_type spatial;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+render_mode cull_disabled, alpha_to_coverage_and_one;
+#else
 render_mode cull_disabled;
+#endif
 
 varying vec3 needle_position;
 
@@ -27,9 +31,28 @@ void vertex() {
 }
 
 void fragment() {
+	float radial = abs(UV.x * 2.0 - 1.0);
+	float seed = COLOR.a * 19.3;
+	float envelope = 1.0 - smoothstep(0.57, 1.0, UV.y) * 0.93;
+	float curve = radial * (0.14 + UV.y * 0.18 + COLOR.a * 0.07) + radial * radial * 0.15;
+	float rows = (UV.y - curve) * (18.0 + seed * 0.25) + 0.22 * sin(UV.y * 43.0 + seed) * radial;
+	float row = floor(rows);
+	float variation = hash_cell(vec2(row + seed, step(0.5, UV.x)));
+	float taper = max(0.11, 0.39 - 0.26 * radial + 0.10 * variation);
+	float needle = taper - abs(fract(rows + variation * 0.23) - 0.5);
+	float mask = min(needle, envelope * (0.38 + 0.60 * variation) - radial);
+	mask = max(mask, min(0.13 - radial, 0.94 - UV.y));
+	mask = min(mask, UV.y - radial * 0.10);
+	float aa = max(fwidth(mask), 0.014);
+	ALPHA = smoothstep(-aa, aa, mask);
+	ALPHA_SCISSOR_THRESHOLD = 0.38;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	ALPHA_ANTIALIASING_EDGE = 0.48;
+	ALPHA_TEXTURE_COORDINATE = UV;
+#endif
 	vec2 detail = needle_position.xz * 115.0 + needle_position.y * vec2(34.0, -77.0);
 	float grain = needle_noise(detail);
-	ALBEDO = COLOR.rgb;
+	ALBEDO = COLOR.rgb * mix(0.60, 1.15, variation) * mix(0.76, 1.0, radial);
 	ROUGHNESS = mix(0.80, 0.95, grain);
 	AO = mix(0.80, 1.0, smoothstep(0.10, 0.78, grain));
 	BACKLIGHT = vec3(0.010, 0.021, 0.016);

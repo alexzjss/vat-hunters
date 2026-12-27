@@ -37,3 +37,5 @@ slot_6={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":54)]}
 [rendering]
 
 renderer/rendering_method="forward_plus"
+textures/default_filters/anisotropic_filtering_level=3
+anti_aliasing/quality/msaa_3d=2

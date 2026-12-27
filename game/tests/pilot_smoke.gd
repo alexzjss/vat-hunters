@@ -78,6 +78,8 @@ func _run() -> void:
 		return
 	if not _verify_valley(pilot):
 		return
+	if not _verify_scenery_volume(pilot):
+		return
 	if not await _verify_landmark_entries(pilot):
 		return
 	if not _verify_prop_collisions(pilot):
@@ -355,6 +357,37 @@ func _verify_valley(pilot: Pilot) -> bool:
 		_fail("O portão aberto do cemitério está bloqueado.")
 		return false
 	print("VALLEY PASS: bridge, creek, terrain mask, fence, six tree batches and landmark collisions")
+	return true
+
+
+func _verify_scenery_volume(pilot: Pilot) -> bool:
+	var farm := pilot.farm
+	var detail := farm.get_node("TerrainDetail") as Pilot.Farm.Detail
+	var tufts := 0
+	for child in detail.get_children():
+		var cluster := child as MultiMeshInstance3D
+		if cluster != null and cluster.name.begins_with("Tufts_"):
+			tufts += cluster.multimesh.instance_count
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7142
+	var samples := 0
+	for batch in detail._tuft_batches(Vector2(-10, 0), rng, 3):
+		samples += batch.size()
+		for transform: Transform3D in batch:
+			var at := transform.origin
+			if Pilot.Farm.Terrain.road_distance(at.x, at.z) < 2.09 or detail._in_clearing(Vector2(at.x, at.z)) \
+					or not is_equal_approx(at.y, Pilot.Farm.terrain_height(at.x, at.z) - 0.025):
+				_fail("Um tufo não acompanha o terreno ou invade a faixa de circulação.")
+				return false
+	var shingles := 0
+	for child in farm.get_children():
+		var course := child as MultiMeshInstance3D
+		if course != null and course.name.begins_with("RoofShingles_"):
+			shingles += course.multimesh.instance_count
+	if samples == 0 or tufts < 3000 or shingles < 400:
+		_fail("A fazenda não montou as camadas de tufos ou as telhas em relevo.")
+		return false
+	print("SCENERY PASS: terrain-aligned tufts outside paths and raised roof shingles")
 	return true
 
 
@@ -677,6 +710,9 @@ func _verify_renderer_setup(pilot: Pilot) -> bool:
 	if sky == null or not sky.get_shader_parameter(&"has_panorama") or sky.get_shader_parameter(&"cloud_steps") != (24 if forward else 8) \
 			or environment.ssr_enabled != forward or environment.volumetric_fog_enabled != forward:
 		_fail("Céu, reflexão de tela ou neblina não correspondem ao renderizador.")
+		return false
+	if root.use_taa != forward or root.msaa_3d != Viewport.MSAA_4X:
+		_fail("TAA ou MSAA não correspondem ao renderizador.")
 		return false
 	var dust := pilot.local_hunter.lamp.find_children("*", "GPUParticles3D" if forward else "CPUParticles3D", false, false)
 	var emitters := pilot.farm.find_children("*", "GPUParticles3D" if forward else "CPUParticles3D", true, false)
