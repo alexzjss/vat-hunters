@@ -288,7 +288,7 @@ func _physics_process(delta: float) -> void:
 		if multiplayer.is_server():
 			_update_ghost(delta)
 			_update_revives(delta)
-		elif ghost.visible:
+		else:
 			_interpolate_ghost(delta)
 		if holding_revive:
 			if local_hunter.downed or _downed_partner(multiplayer.get_unique_id()) == 0:

@@ -747,6 +747,11 @@ func _verify_character_animation(pilot: Pilot) -> bool:
 			_fail("Manifestar o fantasma deve sincronizar a posição imediatamente.")
 			return false
 		pilot.ghost.hide()
+		pilot._update_ghost_position(sample)
+		pilot._physics_process(0.02)
+		if pilot.ghost.position.distance_to(sample) >= ghost_at.distance_to(sample):
+			_fail("O convidado deve acompanhar o fantasma escondido.")
+			return false
 	print("SKELETAL PASS: relaxed idle, gait, sprint, head tracking, revive, downed, attack and ghost lunge")
 	print("3P HANDS PASS: inward hunter palms, relaxed and sprint curls, and ghost claws")
 	return true
