@@ -43,6 +43,15 @@ const GHOST_EYE_HEIGHT := 1.2
 const GHOST_WINDUP_RANGE := 3.2
 const GHOST_WINDUP_SECONDS := 0.34
 const GHOST_STRIKE_SECONDS := 0.56
+const GUEST_SHOT_GRACE_MS := 250
+
+class GhostPositionSample:
+	var at: Vector3
+	var timestamp_ms: int
+
+	func _init(position: Vector3, time_ms: int) -> void:
+		at = position
+		timestamp_ms = time_ms
 
 var peer_ids: PackedInt32Array
 var hunters: Dictionary = {}
@@ -67,6 +76,7 @@ var attack_timer := 0.0
 var ghost_animator := CharacterAnimator.new()
 var _ghost_motion := Vector3.ZERO
 var _ghost_snapshot := Vector3.ZERO
+var _ghost_shot_history: Array[GhostPositionSample] = []
 var _ghost_visual_at := Vector3.ZERO
 var _ghost_visual_speed := 0.0
 var _ghost_pose := CharacterAnimator.GhostPose.FLOAT
@@ -444,7 +454,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 		cooldown[id] = 0.85 if slot == 2 else 0.6
 		_play_attack.rpc(id, slot)
 		var distance := 11.0 if slot == 2 else 2.4
-		if ghost.visible and _aims_at(origin, aim, ghost.global_position, distance, 0.7):
+		if _ghost_in_weapon_sight(origin, aim, distance, slot == 2 and not hunter.is_local):
 			banished_for = 8.0
 			ghost_ai.vanish()
 			_sync_apparition()
@@ -488,6 +498,26 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 	_send_state()
 
 
+func _ghost_in_weapon_sight(origin: Vector3, aim: Vector3, distance: float, allow_history: bool) -> bool:
+	if not ghost.visible:
+		return false
+	if _aims_at(origin, aim, ghost.global_position, distance, 0.7):
+		return true
+	if allow_history:
+		var cutoff := Time.get_ticks_msec() - GUEST_SHOT_GRACE_MS
+		for sample in _ghost_shot_history:
+			if sample.timestamp_ms >= cutoff and _aims_at(origin, aim, sample.at, distance, 0.7):
+				return true
+	return false
+
+
+func _remember_ghost_position() -> void:
+	var now := Time.get_ticks_msec()
+	while not _ghost_shot_history.is_empty() and _ghost_shot_history[0].timestamp_ms < now - GUEST_SHOT_GRACE_MS:
+		_ghost_shot_history.pop_front()
+	_ghost_shot_history.append(GhostPositionSample.new(ghost.global_position, now))
+
+
 func _update_ghost(delta: float) -> void:
 	for id in cooldown:
 		cooldown[id] = maxf(0.0, cooldown[id] - delta)
@@ -496,6 +526,8 @@ func _update_ghost(delta: float) -> void:
 		if banished_for > 0.0:
 			return
 		_sync_apparition()
+	if ghost.visible:
+		_remember_ghost_position()
 	attack_timer = maxf(0.0, attack_timer - delta)
 	var idle := CharacterAnimator.GhostPose.FLOAT
 	var windup := CharacterAnimator.GhostPose.LUNGE_TELEGRAPH
@@ -672,6 +704,7 @@ func _set_ghost_attack_pose(pose: CharacterAnimator.GhostPose, target: int) -> v
 @rpc("authority", "call_local", "reliable")
 func _set_apparition(at: Vector3, yaw: float, seen: bool, dispersed: bool) -> void:
 	var repelled := dispersed and not ghost_dispersed
+	_ghost_shot_history.clear()
 	ghost.position = at
 	ghost.rotation.y = yaw
 	_ghost_snapshot = at
