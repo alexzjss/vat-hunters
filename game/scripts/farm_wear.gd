@@ -6,7 +6,7 @@ const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 const PlanarReflection := preload("res://scripts/planar_reflection.gd")
 
 var sky_reflection: Texture2D
-var _puddle_height_sum := 0.0
+var _puddle_centers := PackedVector3Array()
 var _puddle_materials: Array[ShaderMaterial] = []
 
 
@@ -26,7 +26,7 @@ func puddle(center: Vector2, half_size: Vector2, seed: float) -> void:
 			for index in [a, a + 1, a + GRID + 2, a, a + GRID + 2, a + GRID + 1]:
 				surface.add_index(index)
 	surface.generate_normals()
-	_puddle_height_sum += Terrain.height_at(center.x, center.y) + 0.013
+	_puddle_centers.append(Vector3(center.x, Terrain.height_at(center.x, center.y) + 0.013, center.y))
 	_apply(surface.commit(), Vector3.ZERO, Vector3.ZERO, Color("#37352a"), true, seed)
 
 
@@ -34,7 +34,7 @@ func bind_planar_reflection() -> void:
 	if _puddle_materials.is_empty() or not Atmosphere.forward_effects():
 		return
 	var reflection := PlanarReflection.new()
-	reflection.plane_height = _puddle_height_sum / _puddle_materials.size()
+	reflection.puddle_centers = _puddle_centers
 	add_child(reflection)
 	for material in _puddle_materials:
 		material.set_shader_parameter(&"planar_reflection", reflection.texture())

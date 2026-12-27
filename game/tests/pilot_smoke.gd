@@ -413,7 +413,26 @@ func _verify_renderer_setup(pilot: Pilot) -> bool:
 	if puddle_count != 8 or skin_count == 0:
 		_fail("Não foram encontradas as poças ou os materiais de pele esperados.")
 		return false
+	if not _verify_puddle_planes(pilot.farm.wear):
+		return false
 	print("RENDERER PASS: sky, fog, particles, puddles and skin / ", "Forward+" if forward else "fallback")
+	return true
+
+
+func _verify_puddle_planes(wear: Pilot.Farm.Wear) -> bool:
+	var reflection := Pilot.Farm.Wear.PlanarReflection.new()
+	reflection.plane_height = 0.25
+	var valid := is_equal_approx(reflection._plane_height_at(Vector3.ZERO), 0.25)
+	reflection.puddle_centers = wear._puddle_centers
+	for center in [Vector2(-7.15, 6.94), Vector2(-2.24, 20.75)]:
+		var height := Pilot.Farm.terrain_height(center.x, center.y) + 0.013
+		var source := Vector3(center.x + 0.2, height + 1.65, center.y)
+		valid = valid and is_equal_approx(reflection._plane_height_at(source), height)
+	reflection.free()
+	if not valid:
+		_fail("A altura do espelho não acompanha a poça mais próxima ou a altura de reserva.")
+		return false
+	print("PLANAR PASS: porch and road puddle heights and empty fallback")
 	return true
 
 
