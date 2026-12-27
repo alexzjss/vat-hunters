@@ -107,7 +107,7 @@ func _ready() -> void:
 		supplies[id] = [6, 1, 1]
 		cooldown[id] = 0.0
 		add_child(hunter)
-		hunter.weapon_fired.connect(_duck_music)
+		hunter.weapon_fired.connect(_duck_music.bind(hunter))
 		if hunter.is_local:
 			local_hunter = hunter
 	_build_hud()
@@ -166,7 +166,11 @@ func _update_music(delta: float) -> void:
 		_apply_music_level()
 
 
-func _duck_music(slot: int) -> void:
+func _duck_music(slot: int, hunter: Hunter) -> void:
+	if not hunter.is_local:
+		var source := hunter.attack_sound
+		if local_hunter.camera.global_position.distance_to(source.global_position) > source.max_distance:
+			return
 	_duck_db = minf(_duck_db, -10.0 if slot == 2 else -5.0)
 	_duck_recovery = -_duck_db
 	_apply_music_level()

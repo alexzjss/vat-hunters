@@ -402,13 +402,26 @@ func _verify_audio_mix(pilot: Pilot) -> bool:
 	if hunter.local_attack_sound.bus != &"SFX" or hunter.attack_sound != null or partner.local_attack_sound != null or partner.attack_sound.max_db != 0.0:
 		_fail("O áudio de armas local e espacial não está separado.")
 		return false
+	if hunter.local_attack_sound.max_polyphony != 3 or partner.attack_sound.max_polyphony != 3 \
+			or hunter.local_attack_sound.stream != hunter.shot or partner.attack_sound.stream != partner.shot \
+			or hunter.local_iron_sound.stream != hunter.iron or partner.iron_sound.stream != partner.iron:
+		_fail("Os sons das armas devem sobrepor disparos e preservar suas caudas.")
+		return false
 	music_slider.value = 0.5
 	hunter.play_attack(2)
 	if not is_equal_approx(Pilot.Audio.get_bus_linear(&"Music"), 0.5 * db_to_linear(-10.0)):
 		_fail("O disparo não reduz o volume da trilha.")
 		return false
 	pilot._update_music(1.0)
+	var partner_at := partner.position
+	partner.position = hunter.position + Vector3(31.0, 0.0, 0.0)
+	partner.play_attack(2)
+	if not is_equal_approx(Pilot.Audio.get_bus_linear(&"Music"), 0.5):
+		_fail("Um disparo fora de alcance não deve reduzir a trilha.")
+		return false
+	partner.position = hunter.position + Vector3(3.0, 0.0, 0.0)
 	partner.play_attack(3)
+	partner.position = partner_at
 	if not is_equal_approx(Pilot.Audio.get_bus_linear(&"Music"), 0.5 * db_to_linear(-5.0)):
 		_fail("O golpe de ferro não reduz o volume da trilha.")
 		return false
