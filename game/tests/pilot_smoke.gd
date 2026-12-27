@@ -106,6 +106,8 @@ func _run() -> void:
 	if not await _verify_valley_pose(pilot):
 		return
 	if hosting:
+		if route == "win" and not _verify_guest_shot_history(pilot):
+			return
 		await _host_scenario(pilot)
 	elif route == "win":
 		await _guest_scenario(pilot)
@@ -1389,6 +1391,50 @@ func _reads(pilot: Pilot, emf: int, cold: int) -> bool:
 	for i in range(5):
 		if view.leds[i].emission_enabled != (i < emf) or view.cold_leds[i].emission_enabled != (i < cold):
 			return false
+	return true
+
+
+func _verify_guest_shot_history(pilot: Pilot) -> bool:
+	var guest_id := pilot.peer_ids[1]
+	var guest: Pilot.Hunter = pilot.hunters[guest_id]
+	var origin := guest.head.global_position
+	var aim := Vector3.BACK
+	var original_at := pilot.ghost.position
+	var in_range := origin + aim * 10.85
+	var out_of_range := origin + aim * 11.15
+	pilot._ghost_shot_history.clear()
+	pilot.ghost.position = in_range
+	pilot._remember_ghost_position()
+	pilot._update_ghost_position(out_of_range)
+	pilot._interpolate_ghost(1.0 / 60.0)
+	var displayed := pilot.ghost.global_position
+	pilot.ghost.position = out_of_range
+	if not pilot._clear_line(origin, out_of_range) or not pilot._aims_at(origin, aim, displayed, 11.0, 0.7) \
+			or pilot._aims_at(origin, aim, out_of_range, 11.0, 0.7):
+		_fail("O teste deve reproduzir a diferença de alcance entre a interpolação e a posição do servidor.")
+		return false
+	if pilot._ghost_in_weapon_sight(origin, aim, 11.0, false) \
+			or pilot._ghost_in_weapon_sight(origin, -aim, 11.0, true):
+		_fail("O histórico não deve mudar o disparo local nem aceitar um disparo na direção errada.")
+		return false
+	pilot._ghost_shot_history[0].timestamp_ms -= Pilot.GUEST_SHOT_GRACE_MS + 1
+	if pilot._ghost_in_weapon_sight(origin, aim, 11.0, true):
+		_fail("Uma posição antiga do fantasma não deve aceitar um disparo.")
+		return false
+	pilot.ghost.position = in_range
+	pilot._remember_ghost_position()
+	pilot.ghost.position = out_of_range
+	var shells: int = pilot.supplies[guest_id][0]
+	pilot._handle_action(guest_id, 1, 2, aim)
+	if pilot.ghost.visible or pilot.supplies[guest_id][0] != shells - 1 or not pilot._ghost_shot_history.is_empty():
+		_fail("O disparo do convidado deve consumir um cartucho e dispersar o fantasma sem deixar posições antigas.")
+		return false
+	pilot.banished_for = 0.0
+	pilot.cooldown[guest_id] = 0.0
+	pilot.supplies[guest_id][0] = shells
+	pilot._set_ghost_visibility.rpc(original_at, true)
+	pilot._send_state()
+	print("GUEST SHOT PASS: interpolated ghost hit across the range boundary; stale and off-aim samples rejected")
 	return true
 
 
