@@ -70,7 +70,7 @@ preenchimento constante.
 | Controle | Ação |
 | --- | --- |
 | `W A S D` / mouse | Andar / olhar e mirar |
-| `F` | Ligar ou desligar o feixe da lanterna; não troca de equipamento |
+| `6` / `F` | Empunhar a lanterna (item inicial); `F` com ela em mãos apaga/acende |
 | `1` | Equipar leitor EMF e termômetro |
 | `2` + clique esquerdo | Equipar e disparar a espingarda de sal |
 | `3` + clique esquerdo | Equipar e golpear com a barra de ferro |
@@ -84,12 +84,12 @@ preenchimento constante.
 A tela exibe PV próprios e do parceiro, slot/equipamento atual, cartuchos, sal,
 gasolina, mira central, ação contextual e avisos temporários. EMF (1–5) e
 temperatura só aparecem no HUD com o leitor equipado, em linhas separadas
-(**PISTA** e **AMEAÇA**); no aparelho, os LEDs verdes mostram o EMF e os azuis, o frio. O modelo da lanterna fica separado dos slots. O painel
+(**PISTA** e **AMEAÇA**); no aparelho, os LEDs verdes mostram o EMF e os azuis, o frio. A lanterna é o slot 6: só um item fica em mãos por vez. O painel
 de diário mostra as evidências e as instruções de sepultura conforme o progresso.
 
 | Equipamento | Papel no caso |
 | --- | --- |
-| Lanterna | Visibilidade no escuro; o outro jogador vê o estado do feixe. |
+| Lanterna | Visibilidade no escuro, só enquanto é o item em mãos; o outro jogador vê o estado do feixe. Atrai a aparição e a retarda quando apontada antes da perseguição. |
 | Leitor EMF + termômetro | EMF de 1 a 5 (vestígios) e temperatura de 13 °C a −1 °C (aparição), calculados separadamente. Só o EMF gera bipes. |
 | Espingarda de sal | Alcance de jogo de até 11 m; consome um cartucho por disparo aceito mesmo quando erra. Não substitui o sal do ritual. |
 | Barra de ferro | Alcance de jogo de 2,4 m; não consome estoque. |
@@ -112,13 +112,16 @@ vingança **não estão definidas** no código. O roteiro pode propor respostas 
 indícios para elas, mas objetos, diálogos, rádio, cutscenes e ramificações novos
 devem ser descritos como conteúdo a implementar.
 
-**Comportamento do fantasma.** O host calcula tudo. A aparição começa em um ponto
-fixo da fazenda e, se não houver ninguém em seu raio, mantém a posição. Persegue
-o caçador em pé mais próximo: antes de completar as pistas reage dentro de 7 m
-(2,3 m/s), depois dentro de 18 m (3 m/s). Quando chega a menos de 1,2 m, pode tirar
-25 PV, com intervalo de 1,5 s. Sal ou ferro precisam atingir a mira e ter linha
-livre; dispersam a aparição por 8 s. Ela retorna no ponto inicial. Não há ciclos
-roteirizados de patrulha, possessão, diálogo ou escolha de vítima por personagem.
+**Comportamento do fantasma.** O host calcula tudo (`game/scripts/ghost_ai.gd`).
+Sem alvo, a aparição ronda o ponto inicial. Ela nota caçadores em pé dentro de 7 m
+antes das duas pistas e de 18 m depois; a lanterna acesa amplia o alcance em 40% e
+atrai a escolha do alvo. Primeiro se aproxima a 65% da velocidade (2,3 ou 3 m/s),
+e ainda mais devagar dentro do facho de uma lanterna. A 5 m ou menos, grita e
+persegue a toda velocidade, sem ligar para a luz. Se perde o alvo, vasculha o
+último rastro por até 6 s e volta a rondar. A menos de 1,2 m, pode tirar 25 PV,
+com intervalo de 1,5 s. Sal ou ferro precisam atingir a mira e ter linha livre;
+dispersam a aparição por 8 s. Ela retorna no ponto inicial. Não há possessão nem
+diálogo.
 
 ### Cooperação e autoridade
 

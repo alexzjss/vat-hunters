@@ -3,6 +3,7 @@ extends SceneTree
 const MainScene := preload("res://scenes/main.tscn")
 const Main := preload("res://scripts/main.gd")
 const Pilot := preload("res://scripts/pilot_case.gd")
+const GhostAI := preload("res://scripts/ghost_ai.gd")
 const OpenGrass := preload("res://addons/open_grass/open_grass_3d.gd")
 
 class LobbyProbe extends Node:
@@ -77,6 +78,12 @@ func _run() -> void:
 	if not _verify_table_collision(pilot):
 		return
 	if not _verify_equipment(pilot):
+		return
+	if not _verify_flashlight_hotbar(pilot):
+		return
+	if not _verify_ghost_ai():
+		return
+	if not _verify_ghost_light(pilot):
 		return
 	if not _verify_atmosphere(pilot):
 		return
@@ -342,6 +349,11 @@ func _verify_valley_pose(pilot: Pilot) -> bool:
 		if remote.position.distance_to(explore) > 0.1:
 			_fail("A posição do convidado dentro do vale não foi sincronizada.")
 			return false
+		while remote.lamp.visible and Time.get_ticks_msec() < limit:
+			await process_frame
+		if remote.lamp.visible:
+			_fail("O anfitrião não viu a lanterna apagar quando o convidado trocou de item.")
+			return false
 		lobby_probe.confirm_valley_pose.rpc_id(pilot.peer_ids[1])
 		while remote.position.distance_to(spawn) > 0.4 and Time.get_ticks_msec() < limit:
 			if remote.position.distance_to(explore) > 0.1:
@@ -356,6 +368,7 @@ func _verify_valley_pose(pilot: Pilot) -> bool:
 		var spawn := hunter.position
 		hunter.set_physics_process(false)
 		hunter.position = explore
+		pilot._select_kit(1)
 		while not lobby_probe.valley_pose_seen and Time.get_ticks_msec() < limit:
 			await process_frame
 		if not lobby_probe.valley_pose_seen:
@@ -364,6 +377,7 @@ func _verify_valley_pose(pilot: Pilot) -> bool:
 		hunter.position = Pilot.Farm.grounded(Vector3(81, 0.04, 77))
 		await create_timer(0.35).timeout
 		hunter.position = spawn
+		pilot._select_kit(Pilot.FLASHLIGHT_SLOT)
 		hunter.set_physics_process(true)
 	print("VALLEY POSE PASS: ", "host" if hosting else "guest")
 	return true
@@ -530,10 +544,10 @@ func _verify_rigged_model(model: Node3D, height: float, floor_y: float) -> bool:
 func _verify_equipment(pilot: Pilot) -> bool:
 	var local_view := pilot.local_hunter.equipment_view
 	var remote: Pilot.Hunter = pilot.hunters[pilot.peer_ids[0] if not hosting else pilot.peer_ids[1]]
-	if local_view == null or remote.equipment_view != null or local_view.items.size() != 5:
+	if local_view == null or remote.equipment_view != null or local_view.items.size() != 6:
 		_fail("O equipamento em primeira pessoa deve existir só na câmera local.")
 		return false
-	for slot in range(1, 6):
+	for slot in range(1, 7):
 		local_view.select_slot(slot)
 		if local_view.transition != null and local_view.transition.is_running():
 			local_view.transition.custom_step(0.25)
@@ -541,12 +555,13 @@ func _verify_equipment(pilot: Pilot) -> bool:
 			if local_view.items[i].visible != (i == slot - 1):
 				_fail("O equipamento visível não acompanha o slot.")
 				return false
-		var arm := local_view.items[slot - 1].get_node_or_null("RightArm") as Skeleton3D
+		var arm_name := "LeftArm" if slot == Pilot.FLASHLIGHT_SLOT else "RightArm"
+		var arm := local_view.items[slot - 1].find_child(arm_name, true, false) as Skeleton3D
 		if arm == null or arm.find_bone("hand") < 0:
 			_fail("O equipamento não está acompanhado pelo rig da mão.")
 			return false
 	local_view.select_slot(0)
-	if local_view.selected != 5 or not local_view.items[4].visible:
+	if local_view.selected != 6 or not local_view.items[5].visible:
 		_fail("Um slot inválido alterou o equipamento.")
 		return false
 	for slot in [2, 3]:
@@ -570,7 +585,120 @@ func _verify_equipment(pilot: Pilot) -> bool:
 		_fail("A lente da lanterna não apagou.")
 		return false
 	local_view.set_flashlight(true)
+	local_view.select_slot(Pilot.FLASHLIGHT_SLOT)
+	local_view.transition.custom_step(0.25)
 	print("EQUIPMENT PASS: slots, EMF, flashlight and both attack animations")
+	return true
+
+
+func _verify_flashlight_hotbar(pilot: Pilot) -> bool:
+	var lamp := pilot.local_hunter.lamp
+	var view := pilot.local_hunter.equipment_view
+	if pilot.kit != Pilot.FLASHLIGHT_SLOT or view.selected != Pilot.FLASHLIGHT_SLOT or not lamp.visible \
+			or not InputMap.has_action(&"slot_6"):
+		_fail("O caçador deve começar com a lanterna em mãos e acesa.")
+		return false
+	pilot._select_kit(1)
+	if lamp.visible or view.flashlight_lens.emission_enabled or view.selected != 1:
+		_fail("A lanterna deve apagar quando outro item está em mãos.")
+		return false
+	pilot._select_kit(Pilot.FLASHLIGHT_SLOT)
+	if not lamp.visible or not view.flashlight_lens.emission_enabled:
+		_fail("A lanterna não voltou a acender ao ser empunhada.")
+		return false
+	pilot.flashlight_on = false
+	pilot._select_kit(1)
+	pilot._select_kit(Pilot.FLASHLIGHT_SLOT)
+	var stayed_off := not lamp.visible
+	pilot.flashlight_on = true
+	pilot._select_kit(Pilot.FLASHLIGHT_SLOT)
+	view.transition.custom_step(0.25)
+	if not stayed_off:
+		_fail("Trocar de item não deve religar uma lanterna desligada.")
+		return false
+	print("FLASHLIGHT PASS: one held item, light only while held")
+	return true
+
+
+func _verify_ghost_ai() -> bool:
+	var ai := GhostAI.new()
+	var home := Vector3(0, 1.2, 0)
+	var at := home
+	var none: Array[Dictionary] = []
+	for i in range(600):
+		at = ai.advance(0.05, at, home, none, 7.0, 2.3)
+		if at.distance_to(home) > GhostAI.LURK_RADIUS + 0.01:
+			_fail("A ronda se afastou demais da origem.")
+			return false
+	if ai.state != GhostAI.State.LURK or ai.waypoint < 2:
+		_fail("O fantasma sem alvo deve rondar.")
+		return false
+
+	var unlit: Array[Dictionary] = [{"at": Vector3(0, 0, 9), "lit": false, "watched": false}]
+	var lit: Array[Dictionary] = [{"at": Vector3(0, 0, 9), "lit": true, "watched": false}]
+	ai.reset()
+	ai.advance(0.1, home, home, unlit, 7.0, 2.3)
+	if ai.state != GhostAI.State.LURK:
+		_fail("Um caçador no escuro foi notado fora do alcance.")
+		return false
+	var step := ai.advance(0.1, home, home, lit, 7.0, 2.3)
+	if ai.state != GhostAI.State.STALK or not is_equal_approx(step.z, 2.3 * GhostAI.STALK_PACE * 0.1):
+		_fail("A lanterna acesa deve atrair a aproximação.")
+		return false
+	lit[0].watched = true
+	var slowed := ai.advance(0.1, home, home, lit, 7.0, 2.3)
+	if not is_equal_approx(slowed.z, step.z * GhostAI.WATCHED_PACE):
+		_fail("O facho deve retardar a aproximação.")
+		return false
+	lit[0].at = Vector3(0, 0, 4)
+	var rush := ai.advance(0.1, home, home, lit, 7.0, 2.3)
+	if ai.state != GhostAI.State.HUNT or not is_equal_approx(rush.z, 0.23):
+		_fail("De perto, a perseguição deve ignorar o facho.")
+		return false
+
+	var two: Array[Dictionary] = [
+		{"at": Vector3(8, 0, 0), "lit": false, "watched": false},
+		{"at": Vector3(-9, 0, 0), "lit": true, "watched": false},
+	]
+	ai.reset()
+	if ai.advance(0.1, home, home, two, 18.0, 3.0).x >= 0.0:
+		_fail("Entre dois caçadores, a luz deve atrair o fantasma.")
+		return false
+
+	var trail := ai.last_seen
+	var search := ai.advance(0.1, home, home, none, 18.0, 3.0)
+	if ai.state != GhostAI.State.SEARCH or search.distance_to(trail) >= home.distance_to(trail):
+		_fail("Ao perder o alvo, o fantasma deve vasculhar o último rastro.")
+		return false
+	ai.advance(GhostAI.SEARCH_SECONDS, search, home, none, 18.0, 3.0)
+	if ai.state != GhostAI.State.LURK:
+		_fail("A busca deve desistir e voltar à ronda.")
+		return false
+	print("GHOST AI PASS: lurk, light lure, beam hesitation, hunt and search")
+	return true
+
+
+func _verify_ghost_light(pilot: Pilot) -> bool:
+	var hunter := pilot.local_hunter
+	var original_at := pilot.ghost.global_position
+	var original_visibility := pilot.ghost.visible
+	pilot.ghost.show()
+	var eye := hunter.head.global_position
+	var forward := -hunter.head.global_basis.z
+	pilot.ghost.global_position = eye + forward * 2.0
+	var seen := pilot._beam_on_ghost(hunter)
+	pilot.ghost.global_position = eye - forward * 2.0
+	var behind := pilot._beam_on_ghost(hunter)
+	pilot.ghost.global_position = eye + forward * 2.0
+	hunter.lamp.hide()
+	var dark := pilot._beam_on_ghost(hunter)
+	hunter.lamp.show()
+	pilot.ghost.global_position = original_at
+	pilot.ghost.visible = original_visibility
+	if not seen or behind or dark:
+		_fail("Só um facho aceso e apontado deve alcançar o fantasma.")
+		return false
+	print("GHOST LIGHT PASS: beam cone and switched-off lamp")
 	return true
 
 
@@ -891,6 +1019,7 @@ func _verify_audio_mix(pilot: Pilot) -> bool:
 		_fail("A trilha de perseguição não acompanhou a aproximação do fantasma.")
 		return false
 	pilot._update_music(0.8)
+	pilot._select_kit(1)
 	pilot.emf_level = 3
 	pilot._update_emf_whistle(0.25)
 	if not pilot.emf_whistle.playing or not is_equal_approx(pilot.emf_whistle.pitch_scale, 1.23):
@@ -901,6 +1030,7 @@ func _verify_audio_mix(pilot: Pilot) -> bool:
 	if pilot.emf_whistle.playing:
 		_fail("O assobio do EMF não parou sem sinal.")
 		return false
+	pilot._select_kit(Pilot.FLASHLIGHT_SLOT)
 	print("AUDIO PASS: buses, volume and mute, radio, local and remote weapons, chase, EMF")
 	return true
 
@@ -912,6 +1042,8 @@ func _verify_reader(pilot: Pilot) -> bool:
 	var original_visibility := pilot.ghost.visible
 	var original_clues := pilot.targets_checked
 	var away := Pilot.Farm.grounded(Vector3(0, 0.05, 13.4))
+
+	pilot._select_kit(1)
 
 	# Ameaça sem pista: só a temperatura reage à aparição.
 	hunter.position = away
@@ -955,6 +1087,7 @@ func _verify_reader(pilot: Pilot) -> bool:
 	pilot.ghost.visible = original_visibility
 	pilot.targets_checked = original_clues
 	pilot._update_hud()
+	pilot._select_kit(Pilot.FLASHLIGHT_SLOT)
 	print("READER PASS: independent EMF clues and cold threat, journal deduction in either order")
 	return true
 

@@ -8,6 +8,7 @@ const LED_ON := Color("#8ffa80")
 const LED_OFF := Color("#263b28")
 const COLD_ON := Color("#7fc8ff")
 const COLD_OFF := Color("#233241")
+const FLASHLIGHT_AT := Vector3(-0.22, -0.17, -0.49)
 const LOWERED := Vector3(0.015, -0.27, 0.065)
 const SHOTGUN_MUZZLE := Vector3(0, 0.027, -0.465)
 const FINGER_BONES := [
@@ -54,14 +55,13 @@ var items: Array[Node3D] = []
 var leds: Array[StandardMaterial3D] = []
 var cold_leds: Array[StandardMaterial3D] = []
 var flashlight_lens: StandardMaterial3D
-var selected := 1
+var selected := 6
 var em_level := 0
 var cold_level := 0
 var motion: Tween
 var transition: Tween
 var muzzle_flash: Node3D
 var fuel_flame: Node3D
-var flashlight: Node3D
 var shown := 0
 var pace := 0.0
 var phase := 0.0
@@ -73,7 +73,6 @@ var look_delta := Vector2.ZERO
 func _ready() -> void:
 	var right_arm := _load_model("fp_arm_right")
 	var left_arm := _load_model("fp_arm_left")
-	_build_flashlight(left_arm)
 	_build_emf(_item("LeitorEMF"))
 	var shotgun := _item("EspingardaDeSal")
 	_mount_shotgun(shotgun)
@@ -88,7 +87,8 @@ func _ready() -> void:
 	_mount_model(fuel, "lighter", LIGHTER_AT)
 	_mount_arm(fuel, left_arm, &"LeftArm", LIGHTER_GRIP)
 	fuel_flame = _flame(fuel, LIGHTER_AT + Vector3(0.003, 0.054, 0), 0.044)
-	for i in range(items.size()):
+	_build_flashlight(_item("Lanterna"), left_arm)
+	for i in range(RIGHT_GRIPS.size()):
 		_mount_arm(items[i], right_arm, &"RightArm", RIGHT_GRIPS[i])
 	right_arm.free()
 	left_arm.free()
@@ -99,7 +99,7 @@ func _ready() -> void:
 	fill.omni_range = 0.95
 	fill.light_cull_mask = 2
 	add_child(fill)
-	_show_slot(1)
+	_show_slot(selected)
 	set_emf(1)
 	set_cold(1)
 	set_flashlight(true)
@@ -140,7 +140,6 @@ func _show_slot(slot: int) -> void:
 		item.rotation = Vector3(0, 0.26 if i == 1 else 0.0, 0)
 		item.visible = i == slot - 1
 	shown = slot
-	flashlight.visible = not slot in [2, 5]
 
 
 func feed_motion(speed_ratio: float, mouse_motion := Vector2.ZERO) -> void:
@@ -209,12 +208,11 @@ func attack(slot: int) -> void:
 		motion.tween_property(item, "rotation", Vector3.ZERO, 0.22).set_trans(Tween.TRANS_QUAD)
 
 
-func _build_flashlight(left_arm: Node3D) -> void:
-	flashlight = Node3D.new()
-	flashlight.name = "Lanterna"
-	flashlight.position = Vector3(-0.22, -0.17, -0.49)
+func _build_flashlight(item: Node3D, left_arm: Node3D) -> void:
+	var flashlight := Node3D.new()
+	flashlight.position = FLASHLIGHT_AT - ITEM_AT
 	flashlight.rotation.y = -0.18
-	add_child(flashlight)
+	item.add_child(flashlight)
 	var model := _mount_model(flashlight, "flashlight")
 	flashlight_lens = _emissive_material(model, &"Lens", Color("#ffd194"))
 	_mount_arm(flashlight, left_arm, &"LeftArm", FLASHLIGHT_GRIP)
