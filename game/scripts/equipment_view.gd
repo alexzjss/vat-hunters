@@ -3,8 +3,13 @@ extends Node3D
 const MODEL_DIR := "res://assets/models/equipment/"
 const HeroModel := preload("res://scripts/hero_model.gd")
 const HunterRig := preload("res://scripts/fp_hunter_rig.gd")
+const FLASHLIGHT_SLOT := 6
+const ITEM_ASSETS := ["emf_reader", "winchester_1200", "iron_bar", "ritual_salt", "gas_can", "flashlight"]
+const SHOTGUN_FALLBACK := "salt_shotgun"
+const LIGHTER_ASSET := "lighter"
 const LIGHTER_AT := Vector3(-0.36, -0.035, 0.04)
 const ITEM_AT := Vector3(0.21, -0.17, -0.46)
+const FLASHLIGHT_AT := Vector3(-0.22, -0.17, -0.49)
 const LED_ON := Color("#8ffa80")
 const LED_OFF := Color("#263b28")
 const COLD_ON := Color("#7fc8ff")
@@ -45,8 +50,12 @@ const LIGHTER_GRIP := [
 	Vector3(-0.01854, -0.08325, 0.09309), Vector3(-1.0266, -0.7043, 1.164),
 	[Vector3(-31.7, 5.7, -20.1), Vector3(-34.3, 4, -19.9), Vector3(-80.2, -25.1, 20), Vector3(-49.9, -69.1, 9.2), Vector3(-46.7, -2.7, 20)],
 ]
+const FLASHLIGHT_GRIP := [
+	Vector3(-0.02465, -0.03968, 0.00916), Vector3(-0.2736, 1.4687, 0.1509),
+	[Vector3(-13.5, 5.5, 2.3), Vector3(10.4, -15.3, -9.8), Vector3(4.1, -37.3, 6.3), Vector3(-13.7, -17, 14.4), Vector3(-35.5, -60.3, -15.6)],
+]
 const RIGHT_GRIPS := [EMF_GRIP, SHOTGUN_GRIP, IRON_GRIP, SALT_GRIP, GAS_GRIP]
-const MASS := [0.75, 1.55, 1.42, 0.8, 1.65]
+const MASS := [0.75, 1.55, 1.42, 0.8, 1.65, 0.7]
 
 var avatar_asset := ""
 var arms_asset := ""
@@ -63,7 +72,6 @@ var motion: Tween
 var transition: Tween
 var muzzle_flash: Node3D
 var fuel_flame: Node3D
-var flashlight: Node3D
 var forend: Node3D
 var can_grip: Node3D
 var lighter_grip: Node3D
@@ -95,7 +103,6 @@ func _ready() -> void:
 	else:
 		right_arm = _load_model("fp_arm_right")
 		left_arm = _load_model("fp_arm_left")
-	_build_flashlight()
 	var emf := _item("LeitorEMF")
 	_build_emf(emf)
 	var shotgun := _item("EspingardaDeSal")
@@ -105,15 +112,17 @@ func _ready() -> void:
 	muzzle_flash.rotation.x = -PI / 2.0
 	muzzle_flash.hide()
 	var iron := _item("BarraDeFerro")
-	_mount_model(iron, "iron_bar")
+	_mount_model(iron, ITEM_ASSETS[2])
 	var salt := _item("Sal")
-	_mount_model(salt, "ritual_salt")
+	_mount_model(salt, ITEM_ASSETS[3])
 	var fuel := _item("GasolinaIsqueiro")
 	can_grip = _pivot(fuel, "CanGrip")
 	lighter_grip = _pivot(fuel, "LighterGrip")
 	lighter_grip.position = LIGHTER_AT
-	_mount_model(can_grip, "gas_can")
-	_mount_model(lighter_grip, "lighter")
+	_mount_model(can_grip, ITEM_ASSETS[4])
+	_mount_model(lighter_grip, LIGHTER_ASSET)
+	var flashlight := _item("Lanterna")
+	_build_flashlight(flashlight)
 	fuel_flame = _flame(lighter_grip, Vector3(0.003, 0.054, 0), 0.044)
 	fuel_flame.hide()
 	revive_hand = _pivot(self, "ReviveHand")
@@ -126,6 +135,7 @@ func _ready() -> void:
 		grips.append(runner.mount(salt, "Right", Vector3(0, -0.014, 0), Vector3.LEFT, Vector3.UP, 0.072, Vector3(20, 35, 32)))
 		grips.append(runner.mount(can_grip, "Right", Vector3(0.015, 0.111, -0.049), Vector3.DOWN, Vector3.LEFT, 0.023, Vector3(55, 70, 43)))
 		grips.append(runner.mount(lighter_grip, "Left", Vector3(0, -0.043, 0.033), Vector3.RIGHT, Vector3.UP, 0.046, Vector3(58, 66, 42)))
+		grips.append(runner.mount(flashlight, "Left", Vector3(0, 0, 0.067), Vector3.RIGHT, Vector3.FORWARD, 0.054, Vector3(36, 54, 40)))
 		revive_grip = runner.mount(revive_hand, "Right", Vector3(0.01, -0.20, -0.52), Vector3.DOWN, Vector3.LEFT, 0.014, Vector3(12, 19, 12))
 	else:
 		for i in range(4):
@@ -133,6 +143,7 @@ func _ready() -> void:
 		_mount_fallback_arm(can_grip, right_arm, &"RightArm", GAS_GRIP)
 		_mount_fallback_arm(forend, left_arm, &"LeftArm", SHOTGUN_SUPPORT_GRIP)
 		_mount_fallback_arm(lighter_grip, left_arm, &"LeftArm", LIGHTER_GRIP)
+		_mount_fallback_arm(flashlight, left_arm, &"LeftArm", FLASHLIGHT_GRIP)
 		_mount_fallback_arm(revive_hand, right_arm, &"RightArm", SALT_GRIP)
 		right_arm.free()
 		left_arm.free()
@@ -148,7 +159,7 @@ func _ready() -> void:
 	_pose_grips(false)
 	set_emf(1)
 	set_cold(1)
-	set_flashlight(true)
+	set_flashlight(false)
 
 
 func select_slot(slot: int) -> void:
@@ -158,10 +169,10 @@ func select_slot(slot: int) -> void:
 	_cancel_motion()
 	transition = create_tween().set_trans(Tween.TRANS_QUAD)
 	var old := items[shown - 1]
-	transition.tween_property(old, "position", ITEM_AT + LOWERED, 0.085)
+	transition.tween_property(old, "position", _slot_position(shown) + LOWERED, 0.085)
 	transition.parallel().tween_property(old, "rotation:x", -0.30, 0.085)
 	transition.tween_callback(_raise_slot.bind(slot))
-	transition.tween_property(items[slot - 1], "position", ITEM_AT, 0.145).set_ease(Tween.EASE_OUT)
+	transition.tween_property(items[slot - 1], "position", _slot_position(slot), 0.145).set_ease(Tween.EASE_OUT)
 	transition.parallel().tween_property(items[slot - 1], "rotation:x", 0.0, 0.145)
 
 
@@ -186,10 +197,14 @@ func _raise_slot(slot: int) -> void:
 func _show_slot(slot: int) -> void:
 	for i in range(items.size()):
 		var item := items[i]
-		item.position = ITEM_AT
+		item.position = _slot_position(i + 1)
 		item.rotation = Vector3(0, 0.26 if i == 1 else 0.0, 0)
 		item.visible = i == slot - 1
 	shown = slot
+
+
+func _slot_position(slot: int) -> Vector3:
+	return FLASHLIGHT_AT if slot == FLASHLIGHT_SLOT else ITEM_AT
 
 
 func feed_motion(speed_ratio: float, mouse_motion := Vector2.ZERO) -> void:
@@ -259,9 +274,9 @@ func _update_revive(delta: float) -> void:
 	revive_hand.position = Vector3(0.17 * (1.0 - reach), -0.29 * (1.0 - reach) - 0.016 * sin(breath * 5.0) * reach, -0.04 - 0.12 * reach)
 	revive_hand.rotation.x = lerpf(0.25, -0.12, reach)
 	if not hide_gear and _revive_weight > 0.0 and (motion == null or not motion.is_running()) and (transition == null or not transition.is_running()):
-		items[shown - 1].position = ITEM_AT + LOWERED * (_revive_weight / 0.34)
+		items[shown - 1].position = _slot_position(shown) + LOWERED * (_revive_weight / 0.34)
 	elif _revive_weight == 0.0 and previous_weight > 0.0:
-		items[shown - 1].position = ITEM_AT
+		items[shown - 1].position = _slot_position(shown)
 
 
 func _pose_grips(visible_only: bool) -> void:
@@ -363,19 +378,13 @@ func play_ritual(slot: int) -> void:
 	motion.parallel().tween_property(item, "rotation", Vector3.ZERO, 0.23)
 
 
-func _build_flashlight() -> void:
-	flashlight = Node3D.new()
-	flashlight.name = "Lanterna"
-	flashlight.position = Vector3(-0.22, -0.17, -0.49)
-	flashlight.rotation.y = -0.18
-	flashlight.hide()
-	add_child(flashlight)
-	var model := _mount_model(flashlight, "flashlight")
+func _build_flashlight(flashlight: Node3D) -> void:
+	var model := _mount_model(flashlight, ITEM_ASSETS[FLASHLIGHT_SLOT - 1])
 	flashlight_lens = _emissive_material(model, &"Lens", Color("#ffd194"))
 
 
 func _build_emf(item: Node3D) -> void:
-	var model := _mount_model(item, "emf_reader")
+	var model := _mount_model(item, ITEM_ASSETS[0])
 	for i in range(5):
 		var led := _emissive_material(model, "Led%d" % i, LED_ON)
 		led.albedo_color = LED_OFF
@@ -472,14 +481,14 @@ func _mount_model(parent: Node3D, asset: String, at := Vector3.ZERO) -> Node3D:
 
 
 func _mount_shotgun(parent: Node3D) -> void:
-	var model := HeroModel.load_model("equipment/winchester_1200")
+	var model := HeroModel.load_model("equipment/" + ITEM_ASSETS[1])
 	if model == null:
-		_mount_model(parent, "salt_shotgun")
+		_mount_model(parent, SHOTGUN_FALLBACK)
 		return
 	var fit_basis := Basis(Vector3.UP, PI).scaled(Vector3.ONE * 0.70)
 	var source_muzzle := Vector3(0, 0.244, 0.50)
 	model.transform = Transform3D(fit_basis, SHOTGUN_MUZZLE - fit_basis * source_muzzle) * model.transform
-	model.name = "winchester_1200"
+	model.name = ITEM_ASSETS[1]
 	parent.add_child(model)
 	_configure_meshes(model)
 	_split_winchester_forend(model)

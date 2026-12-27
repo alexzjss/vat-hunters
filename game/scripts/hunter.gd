@@ -79,7 +79,8 @@ func _ready() -> void:
 	lamp.shadow_enabled = true
 	lamp.light_size = 0.08
 	lamp.shadow_blur = 1.6
-	lamp.position = Vector3(0.18, -0.16, 0)
+	lamp.position = Vector3(-0.18, -0.16, 0)
+	lamp.hide()
 	head.add_child(lamp)
 	_lamp_rest = lamp.transform
 	lamp_beam = Atmosphere.add_beam(lamp, 10.0, FLASHLIGHT_BEAM_OPACITY)

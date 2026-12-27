@@ -29,12 +29,18 @@ var verified_outcome := false
 
 
 func _initialize() -> void:
+	Pilot.Audio.settings_path = "user://audio_smoke_%d.cfg" % OS.get_process_id()
 	var args := OS.get_cmdline_user_args()
 	hosting = "--host" in args
 	route = "loss" if "--loss" in args else "win"
 	online = "--online" in args
 	create_timer(SMOKE_TIMEOUT_SECONDS).timeout.connect(func() -> void: _fail("O teste excedeu o tempo limite."))
 	_run.call_deferred()
+
+
+func _finalize() -> void:
+	if FileAccess.file_exists(Pilot.Audio.settings_path):
+		DirAccess.remove_absolute(Pilot.Audio.settings_path)
 
 
 func _run() -> void:
@@ -64,6 +70,8 @@ func _run() -> void:
 		_fail("O caso não iniciou com dois caçadores e uma câmera local.")
 		return
 	if not _verify_opening(pilot):
+		return
+	if not _verify_field_hud(pilot):
 		return
 	if not _verify_assets(pilot):
 		return
@@ -111,6 +119,8 @@ func _run() -> void:
 	if pilot.music_banish.playing != (expected == 1) or pilot.music_exploration.volume_db > -80.0 or pilot.music_chase.volume_db > -80.0:
 		_fail("A trilha não encerrou com o resultado correto.")
 		return
+	await process_frame
+	await process_frame
 	if not _verify_ending(pilot, expected):
 		return
 	verified_outcome = true
@@ -118,7 +128,7 @@ func _run() -> void:
 	if hosting:
 		while not lobby_probe.guest_saw_outcome:
 			await process_frame
-		var back := pilot.finish.get_child(1) as Button
+		var back := pilot.hud.finish_back
 		back.pressed.emit()
 	else:
 		lobby_probe.confirm_outcome.rpc_id(1)
@@ -156,19 +166,62 @@ func _verify_opening(pilot: Pilot) -> bool:
 	if pilot.journal.text != opening:
 		_fail("O diário inicial não deve revelar pistas nem desfecho.")
 		return false
+	if pilot.journal_panel.visible or pilot.pause_menu.visible or pilot.finish.visible:
+		_fail("Os painéis do dossiê devem iniciar fechados.")
+		return false
+	return true
+
+
+func _verify_field_hud(pilot: Pilot) -> bool:
+	var hud := pilot.hud
+	if hud._damage.visible or hud._slots.size() != 6:
+		_fail("O HUD deve iniciar sem dano e mostrar seis itens.")
+		return false
+	for i in range(hud._slots.size()):
+		var contents := hud._slots[i].get_child(0) as VBoxContainer
+		var preview := contents.get_child(0) as TextureRect
+		var key := contents.get_child(1) as Label
+		var viewport := preview.get_child(0) as SubViewport
+		if contents.get_child_count() != 2 or key.text != str(i + 1) or preview.texture == null \
+				or not viewport.own_world_3d or not viewport.transparent_bg or viewport.get_camera_3d() == null:
+			_fail("Cada atalho deve mostrar apenas a tecla e a prévia 3D do equipamento.")
+			return false
+	var last_severity := 0.0
+	for hp: int in [75, 50, 25]:
+		hud.update_health(hp)
+		var severity: float = hud._damage_material.get_shader_parameter(&"severity")
+		if not hud._damage.visible or severity <= last_severity:
+			_fail("A vinheta deve aumentar à medida que o caçador perde vida.")
+			return false
+		last_severity = severity
+	hud.update_health(0)
+	hud.update_field(true, -1.0, 0.0, -1.0, "", "")
+	if hud._damage.visible or not hud._vignette.visible:
+		_fail("O caçador derrubado deve manter somente a vinheta fria.")
+		return false
+	pilot._update_hud()
+	if hud._damage.visible or hud._vignette.visible:
+		_fail("A vida restaurada deve limpar a vinheta.")
+		return false
+	print("FIELD HUD PASS: six model previews, progressive damage and cold downed vignette")
 	return true
 
 
 func _verify_ending(pilot: Pilot, expected: int) -> bool:
+	var viewport := pilot.hud.layout.get_global_rect()
+	var report := pilot.finish.get_global_rect()
+	if pilot.pause_menu.visible or not viewport.encloses(report) or not report.encloses(pilot.finish_message.get_global_rect()):
+		_fail("O relatório deve caber na tela sem o menu de áudio.")
+		return false
 	var journal_key := InputEventAction.new()
 	journal_key.action = &"journal"
 	journal_key.pressed = true
-	pilot._unhandled_input(journal_key)
+	root.push_input(journal_key, true)
 	pilot._update_hud()
-	if not pilot.journal.visible:
+	if not pilot.journal_panel.visible:
 		_fail("O diário não pode ser aberto no desfecho.")
 		return false
-	var journal_panel := pilot.journal.get_parent() as PanelContainer
+	var journal_panel := pilot.journal_panel
 	if pilot.finish.get_global_rect().intersects(journal_panel.get_global_rect()):
 		_fail("O menu de desfecho sobrepõe o diário de campo.")
 		return false
@@ -697,15 +750,16 @@ func _verify_finger_curl(rig: Skeleton3D) -> bool:
 func _verify_equipment(pilot: Pilot) -> bool:
 	var local_view := pilot.local_hunter.equipment_view
 	var remote: Pilot.Hunter = pilot.hunters[pilot.peer_ids[0] if not hosting else pilot.peer_ids[1]]
-	if local_view == null or remote.equipment_view != null or local_view.items.size() != 5:
+	if local_view == null or remote.equipment_view != null or local_view.items.size() != 6:
 		_fail("O equipamento em primeira pessoa deve existir só na câmera local.")
 		return false
 	var expected_outfit := "characters/hunter_1" if hosting else "characters/hunter_2"
-	if local_view.arms_asset != expected_outfit or local_view.grips.size() != 7 or local_view.revive_grip == null:
+	if local_view.arms_asset != expected_outfit or local_view.grips.size() != 8 or local_view.revive_grip == null:
 		_fail("A câmera não está usando o rig Tripo do caçador local.")
 		return false
-	for slot in range(1, 6):
-		local_view.select_slot(slot)
+	var flashlight_slot := Pilot.Equipment.FLASHLIGHT_SLOT
+	for slot in range(1, local_view.items.size() + 1):
+		pilot._select_kit(slot)
 		if local_view.transition != null and local_view.transition.is_running():
 			local_view.transition.custom_step(0.25)
 		for i in range(local_view.items.size()):
@@ -757,15 +811,40 @@ func _verify_equipment(pilot: Pilot) -> bool:
 				_fail("Os dedos ou a malha do caçador não acompanham o equipamento: %s." % mount.name)
 				return false
 		var two_handed := slot in [2, 5]
-		if hands != (2 if two_handed else 1) or left_hands != int(two_handed) or local_view.flashlight.visible:
+		if hands != (2 if two_handed else 1) or left_hands != int(two_handed or slot == flashlight_slot):
 			_fail("Cada slot deve mostrar só as mãos do equipamento selecionado, sem lanterna auxiliar.")
 			return false
+		if pilot.local_hunter.lamp.visible != (slot == flashlight_slot):
+			_fail("O feixe deve aparecer somente com a lanterna equipada.")
+			return false
 	local_view.select_slot(0)
-	if local_view.selected != 5 or not local_view.items[4].visible:
+	if local_view.selected != flashlight_slot or not local_view.items[flashlight_slot - 1].visible:
 		_fail("Um slot inválido alterou o equipamento.")
 		return false
+	pilot._update_hud()
+	if pilot.hud._slot_keys[flashlight_slot - 1].get_theme_color("font_color") != Pilot.PilotUI.UI.LIGHT_AMBER:
+		_fail("O slot da lanterna selecionada deve ficar destacado.")
+		return false
+	pilot._set_flashlight(false)
+	if pilot.local_hunter.lamp.visible or local_view.flashlight_lens.emission_enabled:
+		_fail("O feixe e a lente da lanterna devem apagar juntos.")
+		return false
+	pilot._set_flashlight(true)
+	if not pilot.local_hunter.lamp.visible or not local_view.flashlight_lens.emission_enabled:
+		_fail("O feixe e a lente da lanterna devem acender juntos.")
+		return false
+	local_view.set_reviving(true)
+	local_view._process(0.25)
+	if not local_view.revive_hand.visible or local_view.items[flashlight_slot - 1].visible:
+		_fail("A mão de reanimação não substituiu a lanterna.")
+		return false
+	local_view.set_reviving(false)
+	local_view._process(0.25)
+	if not local_view.items[flashlight_slot - 1].position.is_equal_approx(local_view.FLASHLIGHT_AT):
+		_fail("A lanterna não voltou à posição de repouso.")
+		return false
 	for slot in [2, 3]:
-		local_view.select_slot(slot)
+		pilot._select_kit(slot)
 		pilot.local_hunter.play_attack(slot)
 		if local_view.motion == null or not local_view.motion.is_running():
 			_fail("O equipamento não iniciou a animação de ataque.")
@@ -782,7 +861,7 @@ func _verify_equipment(pilot: Pilot) -> bool:
 		if not local_view.forend.position.is_zero_approx() or local_view.muzzle_flash.visible:
 			_fail("O ataque não retornou à posição de repouso.")
 			return false
-	local_view.select_slot(1)
+	pilot._select_kit(1)
 	local_view.transition.custom_step(0.25)
 	local_view.set_threat(0.0)
 	var phase_before := local_view._breathing_phase
@@ -806,27 +885,24 @@ func _verify_equipment(pilot: Pilot) -> bool:
 	fallback.avatar_asset = "characters/nonexistent"
 	root.add_child(fallback)
 	var fallback_arm := fallback.items[0].get_node_or_null("RightArm") as Skeleton3D
-	var has_fallback := fallback.arms_asset.is_empty() and fallback_arm != null and fallback_arm.find_bone("hand") >= 0
+	var fallback_flashlight_arm := fallback.items[flashlight_slot - 1].get_node_or_null("LeftArm") as Skeleton3D
+	var has_fallback := fallback.arms_asset.is_empty() and fallback_arm != null and fallback_arm.find_bone("hand") >= 0 \
+		and fallback_flashlight_arm != null and fallback_flashlight_arm.find_bone("hand") >= 0
 	fallback.free()
 	if not has_fallback:
 		_fail("O equipamento não tem fallback para um personagem indisponível.")
 		return false
-	local_view.select_slot(5)
-	local_view.select_slot(1)
+	pilot._select_kit(5)
+	pilot._select_kit(1)
 	local_view.transition.custom_step(0.25)
+	if pilot.local_hunter.lamp.visible or local_view.flashlight_lens.emission_enabled:
+		_fail("Guardar a lanterna deve apagar o feixe e a lente.")
+		return false
 	local_view.set_emf(3)
 	for i in range(5):
 		if local_view.leds[i].emission_enabled != (i < 3):
 			_fail("Os LEDs não representam a leitura de EMF.")
 			return false
-	local_view.set_flashlight(false)
-	if local_view.flashlight_lens.emission_enabled:
-		_fail("A lente da lanterna não apagou.")
-		return false
-	local_view.set_flashlight(true)
-	if not local_view.flashlight_lens.emission_enabled or local_view.flashlight.visible:
-		_fail("A luz da lanterna não deve mostrar a lanterna auxiliar.")
-		return false
 	print("FP HANDS PASS: correct palm chirality, single-item grips, and no off-hand flashlight")
 	print("EQUIPMENT PASS: slots, EMF, flashlight and both attack animations")
 	print("FP RIG PASS: ", local_view.arms_asset, " / all grips, recoil, pump, breathing, revive and missing-asset fallback")
@@ -1057,38 +1133,78 @@ func _verify_audio_mix(pilot: Pilot) -> bool:
 		if AudioServer.get_bus_index(Pilot.Audio.BUSES[i]) != i:
 			_fail("Os buses de áudio do caso não foram carregados.")
 			return false
-	var volume_panel := pilot.finish.get_child(2) as PanelContainer
-	var controls := volume_panel.get_child(0) as VBoxContainer if volume_panel != null else null
-	if pilot.finish.get_child(0) != pilot.finish_message or not pilot.finish.get_child(1) is Button \
-			or controls == null or controls.get_child_count() != Pilot.Audio.BUSES.size():
+	var controls := pilot.hud.volume_rows
+	if not pilot.finish.is_ancestor_of(pilot.finish_message) or not pilot.finish.is_ancestor_of(pilot.hud.finish_back) \
+			or not pilot.pause_menu.is_ancestor_of(controls) or controls.get_child_count() != Pilot.Audio.BUSES.size():
 		_fail("Os controles de volume não preservam o botão do lobby.")
 		return false
 	var music_slider: HSlider
+	var bus_labels := ["Geral", "Música", "Ambiente", "Efeitos", "Fantasma", "Voz", "Interface"]
 	for i in range(Pilot.Audio.BUSES.size()):
 		var row := controls.get_child(i) as HBoxContainer
 		var label := row.get_child(0) as Label if row != null else null
 		var slider := row.get_child(1) as HSlider if row != null else null
-		if label == null or slider == null or label.text != String(Pilot.Audio.BUSES[i]) \
+		var percent := row.get_child(2) as Label if row != null else null
+		if label == null or slider == null or label.text != bus_labels[i] \
 				or row.get_theme_constant("separation") < 12 or label.custom_minimum_size.x < 110.0 \
-				or slider.custom_minimum_size.x < 180.0:
+				or slider.custom_minimum_size.x < 180.0 or slider.focus_mode != Control.FOCUS_ALL \
+				or percent == null or percent.text != "%d%%" % roundi(slider.value * 100.0):
 			_fail("Cada bus deve ter rótulo e controle separados em sua própria linha.")
 			return false
 		if Pilot.Audio.BUSES[i] == &"Music":
 			music_slider = slider
-	pilot.finish.show()
+	_press_key(KEY_ESCAPE)
+	if not pilot.pause_menu.visible or pilot.finish.visible or paused:
+		_fail("O menu de áudio deve abrir sem pausar e sem mostrar o relatório final.")
+		return false
 	music_slider.grab_focus()
+	_press_key(KEY_DOWN)
+	if root.gui_get_focus_owner() != (controls.get_child(2) as HBoxContainer).get_child(1):
+		_fail("As setas devem navegar entre os controles de áudio.")
+		return false
+	music_slider.grab_focus()
+	var config := ConfigFile.new()
+	config.set_value("volume", &"Voice", 0.33)
+	if config.save(Pilot.Audio.settings_path) != OK:
+		_fail("Não foi possível preparar as configurações de áudio compartilhadas.")
+		return false
 	music_slider.value = 0.5
+	if (music_slider.get_parent().get_child(2) as Label).text != "50%" \
+			or config.load(Pilot.Audio.settings_path) != OK:
+		_fail("O volume não atualizou o percentual ou não foi salvo.")
+		return false
+	if not is_equal_approx(config.get_value("volume", &"Voice", 1.0), 0.33) \
+			or config.has_section_key("volume", &"SFX"):
+		_fail("Salvar a música não deve sobrescrever os demais volumes.")
+		return false
+	Pilot.Audio.set_bus_linear(&"Music", 0.9)
+	Pilot.Audio.load_settings()
+	if not is_equal_approx(Pilot.Audio.get_bus_linear(&"Music"), 0.5):
+		_fail("O volume salvo não foi restaurado.")
+		return false
 	var tab := InputEventKey.new()
 	tab.physical_keycode = KEY_TAB
 	tab.keycode = KEY_TAB
 	tab.pressed = true
-	var journal_was_visible := pilot.journal.visible
+	var journal_was_visible := pilot.journal_panel.visible
 	root.push_input(tab, true)
-	var journal_toggled := pilot.journal.visible != journal_was_visible
-	pilot.journal.visible = journal_was_visible
-	pilot.finish.hide()
+	var journal_toggled := pilot.journal_panel.visible != journal_was_visible
+	_press_key(KEY_ESCAPE)
 	if not journal_toggled:
 		_fail("Tab deve alternar o diário depois de ajustar o volume.")
+		return false
+	var journal_tabs := pilot.hud._tabs
+	if root.gui_get_focus_owner() != journal_tabs.get_tab_bar():
+		_fail("Fechar o menu de áudio deve devolver o foco ao diário aberto.")
+		return false
+	_press_key(KEY_RIGHT)
+	if journal_tabs.current_tab != 1:
+		_fail("As setas devem continuar alternando as abas do diário.")
+		return false
+	journal_tabs.current_tab = 0
+	root.push_input(tab, true)
+	if pilot.journal_panel.visible or pilot.pause_menu.visible:
+		_fail("Fechar o diário deve ocultar o painel inteiro.")
 		return false
 	print("JOURNAL INPUT PASS: Tab toggles the journal after a volume adjustment")
 	var radio := pilot.farm.radio_sound
@@ -1164,7 +1280,30 @@ func _verify_audio_mix(pilot: Pilot) -> bool:
 	if pilot.emf_whistle.playing:
 		_fail("O assobio do EMF não parou sem sinal.")
 		return false
+	if not _verify_audio_config_recovery():
+		return false
 	print("AUDIO PASS: buses, volume and mute, radio, local and remote weapons, chase, EMF")
+	return true
+
+
+func _verify_audio_config_recovery() -> bool:
+	var file := FileAccess.open(Pilot.Audio.settings_path, FileAccess.WRITE)
+	if file == null:
+		_fail("Não foi possível preparar as configurações de áudio inválidas.")
+		return false
+	file.store_string("[volume]\nVoice=0.33\n[broken")
+	file.close()
+	var print_errors := Engine.print_error_messages
+	Engine.print_error_messages = false
+	var result := Pilot.Audio.save_settings(&"UI", 0.25)
+	Engine.print_error_messages = print_errors
+	var config := ConfigFile.new()
+	if result != OK or config.load(Pilot.Audio.settings_path) != OK \
+			or not is_equal_approx(config.get_value("volume", &"UI", 1.0), 0.25) \
+			or config.has_section_key("volume", &"Voice"):
+		_fail("Salvar um volume deve recuperar as configurações de áudio inválidas.")
+		return false
+	print("AUDIO CONFIG PASS: a volume change recovers a malformed settings file")
 	return true
 
 
@@ -1181,7 +1320,7 @@ func _verify_reader(pilot: Pilot) -> bool:
 	pilot.ghost.position = away + Vector3.UP * 1.2
 	pilot.ghost.show()
 	pilot._update_hud()
-	if not _reads(pilot, 1, 5, "PISTA · EMF: 1/5 — sem vestígios\nAMEAÇA · -1.0 °C — frio: aparição próxima"):
+	if not _reads(pilot, 1, 5):
 		_fail("A aparição deve baixar a temperatura sem alterar o EMF.")
 		return false
 
@@ -1191,14 +1330,14 @@ func _verify_reader(pilot: Pilot) -> bool:
 		pilot.ghost.position = hunter.position + Vector3.UP * 1.2
 		pilot.ghost.hide()
 		pilot._update_hud()
-		if pilot._emf_level(hunter.position) < 4 or not _reads(pilot, pilot._emf_level(hunter.position), 1, "AMEAÇA · 13.0 °C — estável"):
+		if pilot._emf_level(hunter.position) < 4 or not _reads(pilot, pilot._emf_level(hunter.position), 1):
 			_fail("Um vestígio deve subir o EMF sem esfriar o ambiente.")
 			return false
 
 	# Pista e ameaça juntas.
 	pilot.ghost.show()
 	pilot._update_hud()
-	if not _reads(pilot, pilot._emf_level(hunter.position), 5, "vestígio próximo") or pilot._emf_level(hunter.position) < 4:
+	if not _reads(pilot, pilot._emf_level(hunter.position), 5) or pilot._emf_level(hunter.position) < 4:
 		_fail("EMF e frio devem ser lidos ao mesmo tempo.")
 		return false
 
@@ -1222,14 +1361,14 @@ func _verify_reader(pilot: Pilot) -> bool:
 	return true
 
 
-func _reads(pilot: Pilot, emf: int, cold: int, text: String) -> bool:
+func _reads(pilot: Pilot, emf: int, cold: int) -> bool:
 	if pilot.emf_level != emf:
 		return false
 	var view := pilot.local_hunter.equipment_view
 	for i in range(5):
 		if view.leds[i].emission_enabled != (i < emf) or view.cold_leds[i].emission_enabled != (i < cold):
 			return false
-	return pilot.meters.text.contains(text)
+	return true
 
 
 func _host_scenario(pilot: Pilot) -> void:
@@ -1378,6 +1517,14 @@ func _interact_at(pilot: Pilot, target: Vector3, at: Vector3, slot: int) -> void
 		pilot._send_action(0)
 	else:
 		pilot._handle_action(1, 0, slot, aim)
+
+
+func _press_key(key: Key) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	event.keycode = key
+	event.pressed = true
+	root.push_input(event, true)
 
 
 func _fail(message: String) -> void:

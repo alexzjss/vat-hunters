@@ -3,6 +3,8 @@ extends Node
 const Network := preload("res://scripts/network/network_manager.gd")
 const Pilot := preload("res://scripts/pilot_case.gd")
 const PilotScene := preload("res://scenes/pilot_case.tscn")
+const UI := preload("res://scripts/ui_theme.gd")
+const Audio := preload("res://scripts/case_audio.gd")
 const DEFAULT_WORKER_URL := "https://vat-hunters-signaling.alexzjs.workers.dev"
 
 var network: Network
@@ -16,6 +18,7 @@ var room: LineEdit
 
 
 func _ready() -> void:
+	Audio.load_settings()
 	network = Network.new()
 	network.name = "Network"
 	add_child(network)
@@ -32,73 +35,87 @@ func _build_lobby() -> void:
 	lobby = CanvasLayer.new()
 	add_child(lobby)
 	var backdrop := ColorRect.new()
-	backdrop.color = Color("#18222e")
+	backdrop.color = UI.SLATE
+	backdrop.theme = UI.shared()
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	lobby.add_child(backdrop)
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	backdrop.add_child(center)
-	var menu := VBoxContainer.new()
-	menu.custom_minimum_size.x = 570
-	menu.add_theme_constant_override("separation", 9)
-	center.add_child(menu)
-	var title := _label(menu, "VAT HUNTERS")
-	title.add_theme_font_size_override("font_size", 34)
-	_label(menu, "Caso piloto: %s • %s" % [Pilot.CASE_TITLE, Pilot.CASE_LOCATION])
-	_label(menu, "Outra fazenda isolada. Outra noite de geada.")
-	_label(menu, "Confiram o porta-malas antes da neblina. Comecem pelo casarão ou pelo celeiro.")
+	var card := PanelContainer.new()
+	card.custom_minimum_size.x = 650
+	var surface := UI.box(UI.METAL, UI.BORDER, 30, 24)
+	surface.border_width_top = 3
+	surface.shadow_color = Color(0, 0, 0, 0.45)
+	surface.shadow_size = 16
+	card.add_theme_stylebox_override("panel", surface)
+	center.add_child(card)
+	var menu := UI.stack(card, 11)
+	UI.label(menu, "ARQUIVO FEDERAL   /   CASO PILOTO", 14, UI.LIGHT_AMBER)
+	UI.label(menu, "VAT HUNTERS", 42, UI.PAPER, true)
+	UI.label(menu, "Caso piloto: %s • %s" % [Pilot.CASE_TITLE, Pilot.CASE_LOCATION], 17)
+	var briefing := UI.label(menu, "Outra fazenda isolada. Outra noite de geada. Confiram o porta-malas antes da neblina; comecem pelo casarão ou pelo celeiro.", 15, UI.MUTED)
+	briefing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	menu.add_child(HSeparator.new())
-	_label(menu, "LOCAL / LAN • UDP 24680")
+	var tabs := TabContainer.new()
+	menu.add_child(tabs)
+	var open := VBoxContainer.new()
+	open.name = "Abertura de Caso"
+	open.add_theme_constant_override("separation", 10)
+	tabs.add_child(open)
+	UI.label(open, "DESPACHO DE CAMPO   /   COOPERATIVO PARA 2 CAÇADORES", 13, UI.MUTED)
+	UI.button(open, "Criar sala online", func() -> void:
+		room.hide()
+		network.start_online(worker.text, "", true), &"PrimaryButton")
+	var join := HBoxContainer.new()
+	join.add_theme_constant_override("separation", 8)
+	open.add_child(join)
+	code = LineEdit.new()
+	code.placeholder_text = "Código da sala · 6 caracteres"
+	code.max_length = 6
+	code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	join.add_child(code)
+	UI.button(join, "Entrar na sala online", func() -> void:
+		room.hide()
+		network.start_online(worker.text, code.text, false))
+	var advanced := VBoxContainer.new()
+	advanced.name = "LAN e avançado"
+	advanced.add_theme_constant_override("separation", 8)
+	tabs.add_child(advanced)
+	UI.label(advanced, "REDE LOCAL   /   UDP 24680", 13, UI.MUTED)
+	var lan := HBoxContainer.new()
+	lan.add_theme_constant_override("separation", 8)
+	advanced.add_child(lan)
 	address = LineEdit.new()
 	address.text = "127.0.0.1"
 	address.placeholder_text = "Endereço do host"
-	menu.add_child(address)
-	_button(menu, "Hospedar na LAN", func() -> void:
+	address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lan.add_child(address)
+	UI.button(lan, "Hospedar na LAN", func() -> void:
 		room.hide()
 		network.host_lan())
-	_button(menu, "Entrar na LAN", func() -> void:
+	UI.button(lan, "Entrar na LAN", func() -> void:
 		room.hide()
 		network.join_lan(address.text))
-	menu.add_child(HSeparator.new())
-	_label(menu, "ONLINE • WebRTC com código de seis caracteres")
+	UI.label(advanced, "SINALIZAÇÃO ONLINE   /   WEBRTC WORKER", 13, UI.MUTED)
 	worker = LineEdit.new()
 	worker.text = DEFAULT_WORKER_URL
 	worker.placeholder_text = "https://seu-worker.workers.dev"
-	menu.add_child(worker)
-	code = LineEdit.new()
-	code.placeholder_text = "Código da sala para entrar"
-	code.max_length = 6
-	menu.add_child(code)
-	_button(menu, "Criar sala online", func() -> void:
-		room.hide()
-		network.start_online(worker.text, "", true))
-	_button(menu, "Entrar na sala online", func() -> void:
-		room.hide()
-		network.start_online(worker.text, code.text, false))
+	advanced.add_child(worker)
 	room = LineEdit.new()
 	room.editable = false
+	room.tooltip_text = "Código da sala"
 	room.hide()
 	menu.add_child(room)
-	_button(menu, "Cancelar conexão", func() -> void:
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation", 12)
+	menu.add_child(footer)
+	status = UI.label(footer, "O caso começa quando o segundo caçador entra.", 15, UI.MUTED)
+	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UI.button(footer, "Cancelar conexão", func() -> void:
 		network.stop()
 		_return_to_lobby("Conexão cancelada."))
-	status = _label(menu, "O caso começa quando o segundo caçador entra.")
-	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	status.custom_minimum_size.y = 45
-
-
-func _label(parent: Control, value: String) -> Label:
-	var label := Label.new()
-	label.text = value
-	parent.add_child(label)
-	return label
-
-
-func _button(parent: Control, value: String, callback: Callable) -> void:
-	var button := Button.new()
-	button.text = value
-	button.pressed.connect(callback)
-	parent.add_child(button)
 
 
 func _on_pair_ready(other: int) -> void:
