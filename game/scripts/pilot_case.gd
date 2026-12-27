@@ -552,10 +552,11 @@ func _build_hud() -> void:
 	finish = VBoxContainer.new()
 	layout.add_child(finish)
 	finish.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	finish.offset_left = -260
-	finish.offset_right = 260
-	finish.offset_top = -82
-	finish.offset_bottom = -22
+	finish.offset_left = -200
+	finish.offset_right = 200
+	finish.offset_top = -145
+	finish.offset_bottom = 145
+	finish.add_theme_constant_override("separation", 8)
 	finish_message = Label.new()
 	finish_message.text = "O caso continua — [Esc] para voltar à caçada."
 	finish_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -564,22 +565,36 @@ func _build_hud() -> void:
 	back.text = "Voltar ao lobby"
 	back.pressed.connect(func() -> void: leave_requested.emit())
 	finish.add_child(back)
-	var volume_grid := GridContainer.new()
-	volume_grid.columns = 4
-	finish.add_child(volume_grid)
+	var volume_panel := PanelContainer.new()
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color("#141b24ed")
+	panel_style.set_corner_radius_all(8)
+	panel_style.content_margin_left = 16.0
+	panel_style.content_margin_right = 16.0
+	panel_style.content_margin_top = 12.0
+	panel_style.content_margin_bottom = 12.0
+	volume_panel.add_theme_stylebox_override("panel", panel_style)
+	finish.add_child(volume_panel)
+	var volume_rows := VBoxContainer.new()
+	volume_rows.add_theme_constant_override("separation", 6)
+	volume_panel.add_child(volume_rows)
 	for bus: StringName in Audio.BUSES:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		volume_rows.add_child(row)
 		var label := Label.new()
 		label.text = String(bus)
-		volume_grid.add_child(label)
+		label.custom_minimum_size.x = 110
+		row.add_child(label)
 		var slider := HSlider.new()
 		slider.max_value = 1.0
 		slider.step = 0.01
 		slider.value = Audio.get_bus_linear(bus)
 		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		slider.custom_minimum_size.x = 126
+		slider.custom_minimum_size = Vector2(180, 22)
 		slider.tooltip_text = String(bus)
 		slider.value_changed.connect(_set_mix_volume.bind(bus))
-		volume_grid.add_child(slider)
+		row.add_child(slider)
 	finish.hide()
 
 

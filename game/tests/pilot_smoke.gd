@@ -373,11 +373,24 @@ func _verify_audio_mix(pilot: Pilot) -> bool:
 		if AudioServer.get_bus_index(Pilot.Audio.BUSES[i]) != i:
 			_fail("Os buses de áudio do caso não foram carregados.")
 			return false
-	var controls := pilot.finish.get_child(2) as GridContainer
-	if not pilot.finish.get_child(1) is Button or controls == null or controls.get_child_count() != 14:
+	var volume_panel := pilot.finish.get_child(2) as PanelContainer
+	var controls := volume_panel.get_child(0) as VBoxContainer if volume_panel != null else null
+	if pilot.finish.get_child(0) != pilot.finish_message or not pilot.finish.get_child(1) is Button \
+			or controls == null or controls.get_child_count() != Pilot.Audio.BUSES.size():
 		_fail("Os controles de volume não preservam o botão do lobby.")
 		return false
-	var music_slider := controls.get_child(3) as HSlider
+	var music_slider: HSlider
+	for i in range(Pilot.Audio.BUSES.size()):
+		var row := controls.get_child(i) as HBoxContainer
+		var label := row.get_child(0) as Label if row != null else null
+		var slider := row.get_child(1) as HSlider if row != null else null
+		if label == null or slider == null or label.text != String(Pilot.Audio.BUSES[i]) \
+				or row.get_theme_constant("separation") < 12 or label.custom_minimum_size.x < 110.0 \
+				or slider.custom_minimum_size.x < 180.0:
+			_fail("Cada bus deve ter rótulo e controle separados em sua própria linha.")
+			return false
+		if Pilot.Audio.BUSES[i] == &"Music":
+			music_slider = slider
 	var radio := pilot.farm.radio_sound
 	var ghost_sound := pilot.ghost_sound
 	var hunter := pilot.local_hunter
