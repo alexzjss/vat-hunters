@@ -58,14 +58,13 @@
   pontos investigáveis (**pista**) e a temperatura cai só perto da aparição
   manifestada (**ameaça**). A aparição tem som espacial; fontes de luz podem
   oscilar. Sal disparado ou ferro, com alcance e linha de mira, dispersam a
-  aparição por 8 s. Ela retorna ao ponto inicial.
-- **[existente] Transições:** sem alvo, a aparição ronda o ponto inicial. Ao
-  notar um caçador em pé, aproxima-se devagar (mais devagar ainda dentro do
-  facho de uma lanterna); a 5 m ou menos, dá um grito e persegue a toda
-  velocidade, sem ligar para a luz. Se o perde, vasculha o último rastro por
-  até 6 s. Com as duas pistas, o alcance sobe de 7 para 18 m e a velocidade de
-  2,3 para 3 m/s. A lanterna acesa aumenta o alcance em 40% e atrai a
-  aparição. A menos de 1,2 m, ela pode tirar 25 PV a cada 1,5 s.
+  aparição por 8 s. Ela volta escondida.
+- **[existente] Transições:** a aparição fica escondida e só espia de quinas,
+  portas e da beira do bosque. Sem pistas, são vislumbres raros e distantes que
+  somem ao serem vistos, sem ataque. Com uma pista, espia de perto, embosca de
+  portas e árvores e faz investidas curtas. Com as duas pistas ou o ritual
+  iniciado, persegue sem descanso e surge pelas costas com frequência. Depois de
+  um golpe (25 PV) ou de ser repelida, ela desaparece.
 - **[existente] Lanterna:** é um item da mão (`6` ou `F`); com o leitor, a
   arma ou o material do ritual em mãos, o caçador fica sem a luz dela.
 - **[adaptação] Instruções dentro da ficção:** a cova confirmada manda expor

@@ -89,7 +89,7 @@ de diário mostra as evidências e as instruções de sepultura conforme o progr
 
 | Equipamento | Papel no caso |
 | --- | --- |
-| Lanterna | Visibilidade no escuro, só enquanto é o item em mãos; o outro jogador vê o estado do feixe. Atrai a aparição e a retarda quando apontada antes da perseguição. |
+| Lanterna | Visibilidade no escuro, só enquanto é o item em mãos; o outro jogador vê o estado do feixe. Atrai a aparição; o facho também a denuncia, e ela reage ao ser vista. |
 | Leitor EMF + termômetro | EMF de 1 a 5 (vestígios) e temperatura de 13 °C a −1 °C (aparição), calculados separadamente. Só o EMF gera bipes. |
 | Espingarda de sal | Alcance de jogo de até 11 m; consome um cartucho por disparo aceito mesmo quando erra. Não substitui o sal do ritual. |
 | Barra de ferro | Alcance de jogo de 2,4 m; não consome estoque. |
@@ -113,15 +113,20 @@ indícios para elas, mas objetos, diálogos, rádio, cutscenes e ramificações 
 devem ser descritos como conteúdo a implementar.
 
 **Comportamento do fantasma.** O host calcula tudo (`game/scripts/ghost_ai.gd`).
-Sem alvo, a aparição ronda o ponto inicial. Ela nota caçadores em pé dentro de 7 m
-antes das duas pistas e de 18 m depois; a lanterna acesa amplia o alcance em 40% e
-atrai a escolha do alvo. Primeiro se aproxima a 65% da velocidade (2,3 ou 3 m/s),
-e ainda mais devagar dentro do facho de uma lanterna. A 5 m ou menos, grita e
-persegue a toda velocidade, sem ligar para a luz. Se perde o alvo, vasculha o
-último rastro por até 6 s e volta a rondar. A menos de 1,2 m, pode tirar 25 PV,
-com intervalo de 1,5 s. Sal ou ferro precisam atingir a mira e ter linha livre;
-dispersam a aparição por 8 s. Ela retorna no ponto inicial. Não há possessão nem
-diálogo.
+A aparição passa a maior parte do tempo invisível, rondando quinas, vãos de porta
+e a beira do bosque. Escondida, sussurra de tempos em tempos e ainda esfria o
+ambiente (no máximo 6 °C no leitor). Ela só espia dessas coberturas e, entre os
+caçadores em pé, prefere quem está com a lanterna acesa.
+
+| Fase | Comportamento |
+| --- | --- |
+| Sem pistas | Vislumbres raros e distantes (12–26 m); some ao ser vista ou quando alguém chega a 10 m. Não ataca. |
+| Uma pista | Espia mais de perto (7–18 m); embosca de portas e árvores, às vezes surge pelas costas e faz investidas curtas. |
+| Duas pistas / ritual | Volta em poucos segundos, investe ao ser vista, embosca de qualquer cobertura e surge pelas costas com mais frequência. |
+
+Toda investida começa com um grito. A menos de 1,2 m, o golpe tira 25 PV e a
+aparição some. Sal ou ferro precisam atingir a mira e ter linha livre; dispersam a
+aparição por 8 s, e ela volta escondida. Não há possessão nem diálogo.
 
 ### Cooperação e autoridade
 

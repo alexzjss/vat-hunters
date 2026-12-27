@@ -1,65 +1,196 @@
-## Cérebro do fantasma. Só o anfitrião executa; os clientes recebem a posição.
+## Cérebro do fantasma. Só o anfitrião executa; os clientes recebem pose e visibilidade.
 extends RefCounted
 
-## LURK ronda a origem, STALK se aproxima, HUNT persegue e SEARCH vasculha o último rastro.
-enum State { LURK, STALK, HUNT, SEARCH }
+## HIDDEN ronda as coberturas sem ser visto, PEEK espia de uma delas e CHARGE investe.
+enum State { HIDDEN, PEEK, CHARGE }
+enum Phase { EARLY, MID, LATE }
+enum Cue { NONE, WHISPER, CHARGE, SCARE }
 
-const HUNT_RANGE := 5.0
+## Quinas, vãos de porta e beira do bosque: os únicos pontos em que ele espia.
+const COVER: Array[Dictionary] = [
+	{"kind": &"corner", "at": Vector3(-12.9, 0, 5.4)},
+	{"kind": &"corner", "at": Vector3(-3.1, 0, 5.4)},
+	{"kind": &"corner", "at": Vector3(-12.9, 0, -3.4)},
+	{"kind": &"corner", "at": Vector3(-3.1, 0, -3.4)},
+	{"kind": &"door", "at": Vector3(-8.7, 0, 4.4)},
+	{"kind": &"corner", "at": Vector3(5.1, 0, -4.1)},
+	{"kind": &"corner", "at": Vector3(14.9, 0, -4.1)},
+	{"kind": &"corner", "at": Vector3(5.1, 0, -11.9)},
+	{"kind": &"corner", "at": Vector3(14.9, 0, -11.9)},
+	{"kind": &"door", "at": Vector3(9.0, 0, -5.1)},
+	{"kind": &"door", "at": Vector3(23.4, 0, 15.2)},
+	{"kind": &"corner", "at": Vector3(21.3, 0, 16.3)},
+	{"kind": &"door", "at": Vector3(23.3, 0, -11.2)},
+	{"kind": &"corner", "at": Vector3(21.2, 0, -10.2)},
+	{"kind": &"corner", "at": Vector3(-4.6, 0, 18.9)},
+	{"kind": &"tree", "at": Vector3(-19, 0, -8)},
+	{"kind": &"tree", "at": Vector3(-19, 0, 8)},
+	{"kind": &"tree", "at": Vector3(-19, 0, 19)},
+	{"kind": &"tree", "at": Vector3(19, 0, -3)},
+	{"kind": &"tree", "at": Vector3(19, 0, 4)},
+	{"kind": &"tree", "at": Vector3(-6, 0, -17.5)},
+	{"kind": &"tree", "at": Vector3(4, 0, -17.5)},
+	{"kind": &"tree", "at": Vector3(-11, 0, 25.5)},
+	{"kind": &"tree", "at": Vector3(8, 0, 25.5)},
+	{"kind": &"tree", "at": Vector3(-31, 0, -31)},
+]
+## Por fase: pausas e distâncias em segundos e metros. "flank" = 1 investida pelas costas a cada N aparições.
+const PHASES: Array[Dictionary] = [
+	{"hide": Vector2(22, 38), "near": 12.0, "far": 26.0, "peek": 2.5, "tolerance": 0.35, "flee": 10.0,
+		"ambush": 0.0, "flank": 0, "flank_at": 0.0, "charge": 1.5, "speed": 2.3, "rest": 20.0, "whisper": Vector2(9, 16)},
+	{"hide": Vector2(9, 15), "near": 7.0, "far": 18.0, "peek": 4.0, "tolerance": 1.0, "flee": 3.5,
+		"ambush": 6.0, "flank": 3, "flank_at": 4.5, "charge": 1.8, "speed": 3.0, "rest": 12.0, "whisper": Vector2(7, 12)},
+	{"hide": Vector2(3, 6), "near": 5.0, "far": 16.0, "peek": 2.0, "tolerance": 0.4, "flee": 0.0,
+		"ambush": 8.0, "flank": 2, "flank_at": 3.2, "charge": 4.5, "speed": 3.6, "rest": 5.0, "whisper": Vector2(4, 8)},
+]
 const LIGHT_LURE := 1.4
-const STALK_PACE := 0.65
-const WATCHED_PACE := 0.35
-const LURK_SPEED := 0.8
-const LURK_RADIUS := 3.0
-const SEARCH_SECONDS := 6.0
-const STOP_DISTANCE := 0.9
-const HOVER := Vector3(0, 1.2, 0)
+const CREEP_SPEED := 2.5
+const LAIR_DISTANCE := 5.0
+const SCARE_WINDUP := 0.7
+const RETRY := 1.0
 
-var state := State.LURK
-var last_seen := Vector3.ZERO
-var search_left := 0.0
-var waypoint := 0
+var state := State.HIDDEN
+var phase := Phase.EARLY
+var cue := Cue.NONE
+var timer: float = PHASES[Phase.EARLY].hide.x
+var whisper_left: float = PHASES[Phase.EARLY].whisper.x
+var windup := 0.0
+var seen_for := 0.0
+var appearances := 0
+var spot_kind := &""
+var focus := Vector3.ZERO
+var rng := RandomNumberGenerator.new()
 
 
-func reset() -> void:
-	state = State.LURK
-	search_left = 0.0
+func shown() -> bool:
+	return state != State.HIDDEN
 
 
-## Cada presa é {"at": pés do caçador, "lit": lanterna acesa, "watched": fantasma no facho}.
+func vanish(rest := 0.0) -> void:
+	var pause: Vector2 = PHASES[phase].hide
+	state = State.HIDDEN
+	timer = rest if rest > 0.0 else rng.randf_range(pause.x, pause.y)
+	seen_for = 0.0
+
+
+func strike() -> void:
+	vanish(PHASES[phase].rest)
+
+
+func charge() -> void:
+	state = State.CHARGE
+	timer = PHASES[phase].charge
+	windup = 0.0
+	cue = Cue.CHARGE
+
+
+## Cada presa é {"at": pés, "ahead": para onde o corpo aponta, "lit": lanterna acesa, "sees": vê o fantasma}.
+## "sightline" recebe os pés da presa e um ponto e diz se há linha livre entre eles.
 ## Devolve a nova posição do fantasma, ainda sem ajuste ao relevo.
-func advance(delta: float, at: Vector3, home: Vector3, preys: Array[Dictionary], reach: float, speed: float) -> Vector3:
-	var target := {}
+func advance(delta: float, at: Vector3, stage: Phase, preys: Array[Dictionary], sightline: Callable) -> Vector3:
+	cue = Cue.NONE
+	if stage != phase:
+		phase = stage
+		if state == State.HIDDEN:
+			timer = minf(timer, PHASES[phase].hide.y)
+		whisper_left = minf(whisper_left, PHASES[phase].whisper.y)
+	if preys.is_empty():
+		if shown():
+			vanish()
+		return at
+	var rules := PHASES[phase]
+	var target := preys[0]
 	var best := INF
-	var watched := false
+	var gap := INF
+	var seen := false
 	for prey in preys:
-		watched = watched or prey.watched
-		var lure := LIGHT_LURE if prey.lit else 1.0
-		var gap: float = prey.at.distance_to(at - HOVER)
-		if gap < reach * lure and gap / lure < best:
+		var distance := _flat_distance(prey.at, at)
+		gap = minf(gap, distance)
+		seen = seen or prey.sees
+		var weighed := distance / (LIGHT_LURE if prey.lit else 1.0)
+		if weighed < best:
 			target = prey
-			best = gap / lure
-	var pace := speed * STALK_PACE * (WATCHED_PACE if watched else 1.0)
-	if not target.is_empty():
-		var gap: float = target.at.distance_to(at - HOVER)
-		last_seen = target.at + HOVER
-		if state != State.HUNT:
-			state = State.HUNT if gap <= HUNT_RANGE else State.STALK
-		if gap <= STOP_DISTANCE:
-			return at
-		return at.move_toward(last_seen, (speed if state == State.HUNT else pace) * delta)
-	if state == State.STALK or state == State.HUNT:
-		state = State.SEARCH
-		search_left = SEARCH_SECONDS
-	if state == State.SEARCH:
-		search_left -= delta
-		if search_left > 0.0 and _flat_distance(at, last_seen) > 0.2:
-			return at.move_toward(last_seen, pace * delta)
-		state = State.LURK
-	var angle := waypoint * 2.4
-	var goal := home + Vector3(cos(angle), 0, sin(angle)) * LURK_RADIUS
-	if _flat_distance(at, goal) < 0.2:
-		waypoint += 1
-	return at.move_toward(goal, LURK_SPEED * delta)
+			best = weighed
+	focus = target.at
+	timer -= delta
+	match state:
+		State.HIDDEN:
+			if timer <= 0.0:
+				return _appear(at, target, preys, sightline)
+			whisper_left -= delta
+			if whisper_left <= 0.0:
+				whisper_left = rng.randf_range(rules.whisper.x, rules.whisper.y)
+				cue = Cue.WHISPER
+			return at.move_toward(_lair(at, target, preys), CREEP_SPEED * delta)
+		State.PEEK:
+			var lies_in_wait: bool = phase == Phase.LATE or spot_kind != &"corner"
+			if lies_in_wait and gap <= rules.ambush:
+				charge()
+			elif gap <= rules.flee:
+				vanish()
+			else:
+				if seen:
+					seen_for += delta
+				if seen_for >= rules.tolerance or timer <= 0.0:
+					if phase == Phase.LATE:
+						charge()
+					else:
+						vanish()
+		State.CHARGE:
+			if windup > 0.0:
+				windup -= delta
+				timer += delta
+			elif timer <= 0.0:
+				vanish()
+			else:
+				return at.move_toward(Vector3(target.at.x, at.y, target.at.z), rules.speed * delta)
+	return at
+
+
+func _appear(at: Vector3, target: Dictionary, preys: Array[Dictionary], sightline: Callable) -> Vector3:
+	var rules := PHASES[phase]
+	appearances += 1
+	seen_for = 0.0
+	if rules.flank > 0 and appearances % int(rules.flank) == 0:
+		for turn: float in [0.0, 0.6, -0.6]:
+			var behind: Vector3 = target.at - (target.ahead as Vector3).rotated(Vector3.UP, turn) * rules.flank_at
+			if sightline.call(target.at, behind):
+				charge()
+				windup = SCARE_WINDUP
+				cue = Cue.SCARE
+				return behind
+	var peripheral: Array[Dictionary] = []
+	var others: Array[Dictionary] = []
+	for spot in COVER:
+		var offset: Vector3 = spot.at - target.at
+		offset.y = 0.0
+		var distance := offset.length()
+		if distance < rules.near or distance > rules.far or not sightline.call(target.at, spot.at):
+			continue
+		if preys.any(func(prey: Dictionary) -> bool: return _flat_distance(prey.at, spot.at) <= maxf(rules.flee, rules.ambush)):
+			continue
+		var facing: float = (target.ahead as Vector3).dot(offset.normalized())
+		(peripheral if facing > 0.25 and facing < 0.85 else others).append(spot)
+	var choices := peripheral if not peripheral.is_empty() else others
+	if choices.is_empty():
+		timer = RETRY
+		return at
+	var chosen := choices[rng.randi_range(0, choices.size() - 1)]
+	state = State.PEEK
+	timer = rules.peek
+	spot_kind = chosen.kind
+	return chosen.at
+
+
+func _lair(at: Vector3, target: Dictionary, preys: Array[Dictionary]) -> Vector3:
+	var lair := at
+	var best := INF
+	for spot in COVER:
+		var distance := _flat_distance(target.at, spot.at)
+		if distance < best and not preys.any(func(prey: Dictionary) -> bool: return _flat_distance(prey.at, spot.at) < LAIR_DISTANCE):
+			lair = Vector3(spot.at.x, at.y, spot.at.z)
+			best = distance
+	return lair
 
 
 func _flat_distance(from: Vector3, to: Vector3) -> float:
