@@ -18,6 +18,21 @@ Mapas 1K `Diffuse` (albedo), `nor_gl` (normal OpenGL) e `Rough` (rugosidade), ba
 | `textures/granite_*.jpg` | [Dark Rock](https://polyhaven.com/a/dark_rock) | Amal Kumar |
 | `textures/gravel_{albedo,normal}.jpg` | [Gravelly Sand](https://polyhaven.com/a/gravelly_sand) | Dario Barresi |
 
+### Equipamentos e mãos em primeira pessoa
+
+Os mapas externos de 1024 × 1024 são [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/), conforme as páginas de licença do [Poly Haven](https://polyhaven.com/license) e do [ambientCG](https://docs.ambientcg.com/license/). Os arquivos em `textures/equipment/` usam normais OpenGL.
+
+| Arquivos | Asset original e autoria | Download |
+| --- | --- | --- |
+| `equipment/fabric_*.jpg` | [Denim Fabric 06](https://polyhaven.com/a/denim_fabric_06) — Greg Zaal, Rico Cilliers | [Albedo](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric_06/denim_fabric_06_diff_1k.jpg), [normal OpenGL](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric_06/denim_fabric_06_nor_gl_1k.jpg), [rugosidade](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric_06/denim_fabric_06_rough_1k.jpg) |
+| `equipment/leather_*.jpg` | [Brown Leather](https://polyhaven.com/a/brown_leather) — Rob Tuytel | [Albedo](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_albedo_1k.jpg), [normal OpenGL](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_nor_gl_1k.jpg), [rugosidade](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_rough_1k.jpg) |
+| `equipment/walnut_*.jpg` | [Smoked Walnut Veneer](https://polyhaven.com/a/smoked_walnut_veneer) — Jenelle van Heerden | [Albedo](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/smoked_walnut_veneer/smoked_walnut_veneer_diff_1k.jpg), [normal OpenGL](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/smoked_walnut_veneer/smoked_walnut_veneer_nor_gl_1k.jpg), [rugosidade](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/smoked_walnut_veneer/smoked_walnut_veneer_rough_1k.jpg) |
+| `equipment/gunmetal_*.jpg` | [Metal 063](https://ambientcg.com/a/Metal063) — ambientCG | [Pacote 1K JPG](https://ambientcg.com/get?file=Metal063_1K-JPG.zip): `Color`, `NormalGL`, `Roughness` |
+| `equipment/brass_*.jpg` | [Metal 048 B](https://ambientcg.com/a/Metal048B) — ambientCG | [Pacote 1K JPG](https://ambientcg.com/get?file=Metal048B_1K-JPG.zip): `Color`, `NormalGL`, `Roughness` |
+| `equipment/painted_metal_*.jpg` | [Painted Metal 004](https://ambientcg.com/a/PaintedMetal004) — ambientCG | [Pacote 1K JPG](https://ambientcg.com/get?file=PaintedMetal004_1K-JPG.zip): `Color`, `NormalGL`, `Roughness` |
+
+`equipment/skin_albedo.png`, `equipment/skin_normal.png` e `equipment/skin_roughness.png`: mapas originais de 1024 × 1024, gerados proceduralmente em Python com Pillow e NumPy, sem fontes externas.
+
 ## Céu panorâmico
 
 `textures/sky_overcast.hdr`: [Overcast Soil (Pure Sky)](https://polyhaven.com/a/overcast_soil_puresky), versão HDR equiretangular em 2K, de Sergej Majboroda (original) e Jarod Guest (edição do céu), via Poly Haven.
