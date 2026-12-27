@@ -1,6 +1,9 @@
 extends Node3D
 
 const Terrain := preload("res://scripts/farm_terrain.gd")
+const OpenGrass := preload("res://addons/open_grass/open_grass_3d.gd")
+const GRASS_FIELD := Rect2(-30.0, -34.0, 60.0, 60.0)
+const GRASS_SAMPLES := 241
 const CLEAR_AREAS := [
 	Rect2(-13.1, -3.5, 10.2, 10.1),
 	Rect2(5.0, -12.1, 10.0, 8.8),
@@ -54,63 +57,38 @@ func _can_place(at: Vector3) -> bool:
 
 
 func _grass() -> void:
-	var blade_rng := RandomNumberGenerator.new()
-	blade_rng.seed = 68
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#5c664a")
-	material.roughness = 0.95
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.vertex_color_use_as_albedo = true
-	surface.set_material(material)
-	for i in range(11):
-		var angle := blade_rng.randf_range(0, TAU)
-		var horizontal := Vector3(cos(angle), 0, sin(angle))
-		var width := horizontal.cross(Vector3.UP) * blade_rng.randf_range(0.012, 0.027)
-		var base := horizontal * blade_rng.randf_range(0.02, 0.16)
-		var height := blade_rng.randf_range(0.18, 0.59)
-		var middle := base + Vector3.UP * height * 0.56 + horizontal * 0.036
-		var tip := base + Vector3.UP * height + horizontal * blade_rng.randf_range(0.07, 0.22)
-		var dark := Color("#626452")
-		var leaf := Color("#a8ac87")
-		var pale := Color("#d9cda1")
-		_triangle(surface, base - width, base + width, middle + width * 0.69, dark, dark, leaf)
-		_triangle(surface, base - width, middle + width * 0.69, middle - width * 0.69, dark, leaf, leaf)
-		_triangle(surface, middle - width * 0.69, middle + width * 0.69, tip, leaf, leaf, pale)
-	surface.generate_normals()
-	var tuft := surface.commit()
-	var patches: Array[Transform3D] = []
-	for i in range(13800):
-		var at := _terrain_point()
-		if not _can_place(at):
-			continue
-		var density := sin(at.x * 0.82) * cos(at.z * 0.74)
-		if density < -0.16 and rng.randf() < 0.74:
-			continue
-		at.y += Terrain.height_at(at.x, at.z)
-		var size := rng.randf_range(0.55, 1.36)
-		patches.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), at))
-	var batch := MultiMesh.new()
-	batch.transform_format = MultiMesh.TRANSFORM_3D
-	batch.mesh = tuft
-	batch.instance_count = patches.size()
-	for i in range(patches.size()):
-		batch.set_instance_transform(i, patches[i])
-	var grass := MultiMeshInstance3D.new()
+	var heights := Image.create_empty(GRASS_SAMPLES, GRASS_SAMPLES, false, Image.FORMAT_RF)
+	var mask := Image.create_empty(GRASS_SAMPLES, GRASS_SAMPLES, false, Image.FORMAT_R8)
+	for z in range(GRASS_SAMPLES):
+		for x in range(GRASS_SAMPLES):
+			var point := GRASS_FIELD.position + Vector2(x, z) * GRASS_FIELD.size / (GRASS_SAMPLES - 1)
+			var y := Terrain.height_at(point.x, point.y)
+			heights.set_pixel(x, z, Color(y, 0, 0))
+			if not _can_place(Vector3(point.x, y, point.y)):
+				continue
+			var clumps := 0.73 + 0.19 * sin(point.x * 0.82) * cos(point.y * 0.74)
+			var shoulder := smoothstep(1.82, 2.65, Terrain.road_distance(point.x, point.y))
+			mask.set_pixel(x, z, Color(clumps * shoulder, 0, 0))
+
+	var grass := OpenGrass.new()
 	grass.name = "FieldGrass"
-	grass.multimesh = batch
-	grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	grass.apply_preset("meadow")
+	grass.apply_quality("low")
+	grass.radius = 36.0
+	grass.density = 155.0
+	grass.blade_height = 0.45
+	grass.root_color = Color("#323b2f")
+	grass.tip_color = Color("#7c8660")
+	grass.dry_color = Color("#8c7956")
+	grass.seed_heads = 0.09
+	grass.wind_strength = 0.36
+	grass.trail_recovery = 12.0
+	grass.horizon_culling = false
+	grass.terrain_rect = GRASS_FIELD
+	grass.mask_rect = GRASS_FIELD
+	grass.heightmap = ImageTexture.create_from_image(heights)
+	grass.mask = ImageTexture.create_from_image(mask)
 	add_child(grass)
-
-
-func _triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color) -> void:
-	surface.set_color(ca)
-	surface.add_vertex(a)
-	surface.set_color(cb)
-	surface.add_vertex(b)
-	surface.set_color(cc)
-	surface.add_vertex(c)
 
 
 func _place(asset_name: String, at: Vector3, size: float, height_axis: int) -> void:

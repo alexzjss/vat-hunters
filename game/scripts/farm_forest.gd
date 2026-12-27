@@ -47,8 +47,6 @@ func populate(bark: StandardMaterial3D) -> void:
 		var trees := MultiMeshInstance3D.new()
 		trees.multimesh = instances
 		add_child(trees)
-	for ring in range(3):
-		_ridge(ring)
 
 
 func _tree(bark: StandardMaterial3D, needles: StandardMaterial3D, bare: bool, kind: int) -> ArrayMesh:
@@ -147,30 +145,3 @@ func _spray(surface: SurfaceTool, a: Vector3, b: Vector3, span: float, kind: int
 			surface.add_vertex(root + aim)
 			surface.set_color(base)
 			surface.add_vertex(root + direction * span * 0.19)
-
-
-func _ridge(ring: int) -> void:
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.vertex_color_use_as_albedo = true
-	surface.set_material(material)
-	var vertices := PackedVector3Array()
-	for i in range(257):
-		var angle := i * TAU / 256.0
-		var distance := 59.0 + 21.5 * ring + 7.0 * sin(angle * 4.0 + ring)
-		var height := 6.2 + 4.4 * ring + 4.6 * sin(angle * 4.0 + ring) + 3.3 * cos(angle * 7.0 - ring)
-		height += 2.0 * sin(angle * 12.0 + ring) + rng.randf_range(-0.75, 0.8)
-		vertices.append(Vector3(cos(angle) * distance, height, sin(angle) * distance))
-	for i in range(256):
-		var a := vertices[i]
-		var b := vertices[i + 1]
-		for point: Vector3 in [a, b, Vector3(b.x, -12, b.z), a, Vector3(b.x, -12, b.z), Vector3(a.x, -12, a.z)]:
-			surface.set_color(Color("#283c44").lightened(ring * 0.025) if point.y > -12.0 else Color("#172930"))
-			surface.add_vertex(point)
-	var geometry := MeshInstance3D.new()
-	geometry.mesh = surface.commit()
-	geometry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(geometry)

@@ -5,6 +5,7 @@ const EYE_HEIGHT := 1.65
 const Audio := preload("res://scripts/case_audio.gd")
 const EquipmentView := preload("res://scripts/equipment_view.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
+const GrassBody := preload("res://addons/open_grass/open_grass_body_3d.gd")
 
 var is_local := false
 var downed := false
@@ -33,6 +34,9 @@ func _ready() -> void:
 	collider.shape = capsule
 	collider.position.y = 0.88
 	add_child(collider)
+	var grass_body := GrassBody.new()
+	grass_body.radius = 0.65
+	add_child(grass_body)
 
 	head = Node3D.new()
 	head.position.y = EYE_HEIGHT

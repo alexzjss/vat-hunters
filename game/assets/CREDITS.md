@@ -51,3 +51,7 @@ Fontes do OpenGameArt; os trechos foram convertidos para Ogg Vorbis mono e algun
 | `audio/rain.ogg` | [Amb. Rain Loop 1](https://opengameart.org/content/amb-rain-loop-1), `amb_rain_loop_1.ogg` | Kresiek The Furry |
 
 O áudio de chuva está incluído, mas não é carregado nem reproduzido no caso piloto, que usa neblina sem chuva.
+
+## Add-ons
+
+[OpenGrass](https://github.com/javimosch/opengrass/tree/b68e4cc9bc8465e8f5e96a14c892b2fa7aeeb094), de javimosch, sob MIT (licença incluída em `game/addons/open_grass/LICENSE`). A versão local usa referências explícitas aos scripts para clones sem cache e oculta grama fora dos limites da máscara fornecida pela fazenda.

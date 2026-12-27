@@ -3,6 +3,7 @@ extends SceneTree
 const MainScene := preload("res://scenes/main.tscn")
 const Main := preload("res://scripts/main.gd")
 const Pilot := preload("res://scripts/pilot_case.gd")
+const OpenGrass := preload("res://addons/open_grass/open_grass_3d.gd")
 
 class LobbyProbe extends Node:
 	var guest_saw_outcome := false
@@ -105,10 +106,31 @@ func _verify_assets(pilot: Pilot) -> bool:
 		return false
 	print("ASSETS PASS: audio and textures loaded; missing assets safely skipped")
 	var detail := pilot.farm.get_node_or_null("TerrainDetail")
-	var grass := pilot.farm.get_node_or_null("TerrainDetail/FieldGrass") as MultiMeshInstance3D
-	if detail == null or grass == null or grass.multimesh.instance_count < 1000:
+	var grass := pilot.farm.get_node_or_null("TerrainDetail/FieldGrass") as OpenGrass
+	if detail == null or grass == null or grass.blade_count() < 1000:
 		_fail("A fazenda não gerou a grama instanciada.")
 		return false
+	var patch := Vector3(4, 0, 9)
+	var image := grass.mask.get_image()
+	for point: Vector2 in [Vector2(0, 12), Vector2(-8, 1), Vector2(10, -8), Vector2(patch.x, patch.z)]:
+		var uv := (point - grass.mask_rect.position) / grass.mask_rect.size
+		var pixel := Vector2i((uv * Vector2(image.get_size() - Vector2i.ONE)).round())
+		var planted := image.get_pixelv(pixel).r > 0.0
+		if planted != (point == Vector2(patch.x, patch.z)):
+			_fail("A máscara da grama não separa o campo da estrada e dos interiores.")
+			return false
+	if absf(grass.height_at(patch.x, patch.z) - Pilot.Farm.terrain_height(patch.x, patch.z)) > 0.01:
+		_fail("A grama interativa não acompanha o relevo.")
+		return false
+	if get_nodes_in_group("open_grass_body").size() != pilot.hunters.size() or grass.flattened_at(patch) != 0.0:
+		_fail("Os caçadores não foram registrados na grama ou o campo já contém um rastro inesperado.")
+		return false
+	grass.flatten_at(patch, 1.3)
+	if grass.flattened_at(patch) <= 0.0:
+		_fail("A grama não registrou o rastro.")
+		return false
+	grass.clear_trails()
+	print("OPENGRASS PASS: terrain heights, road and interior masks, two bodies and trail")
 	var assets := {}
 	for child in detail.get_children():
 		if child.has_meta("asset") and child.get_child_count() > 0:

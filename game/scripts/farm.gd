@@ -2,6 +2,7 @@ extends Node3D
 
 const Terrain := preload("res://scripts/farm_terrain.gd")
 const Forest := preload("res://scripts/farm_forest.gd")
+const Landscape := preload("res://scripts/farm_landscape.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 const HOUSE_CLUE := Vector3(-7, 1.25 + Terrain.HOUSE_PAD, -1.4)
 const BARN_CLUE := Vector3(10, 1.25 + Terrain.BARN_PAD, -9)
@@ -95,6 +96,11 @@ func _ready() -> void:
 	forest.name = "Forest"
 	add_child(forest)
 	forest.populate(_material(Color("#675750"), "bark"))
+	var landscape := Landscape.new()
+	landscape.name = "MountainLandscape"
+	add_child(landscape)
+	landscape.build(_texture("res://assets/textures/granite_albedo.jpg"),
+		_texture("res://assets/textures/granite_normal.jpg"), _texture("res://assets/textures/ground_albedo.jpg"))
 	_fallen_timber()
 	for x in [-30.0, 30.0]:
 		_fence(Vector3(x, 0, -34), Vector3(x, 0, 26))
