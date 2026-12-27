@@ -519,6 +519,12 @@ func _verify_equipment(pilot: Pilot) -> bool:
 			var close_tips := 0
 			for digit in grip.fingers:
 				var tip := mount.to_local(grip.arm.to_global(grip.arm.get_bone_global_pose(digit[2] + 1).origin))
+				if mount == local_view.lighter_grip:
+					for bone in [digit[0], digit[1], digit[2], digit[2] + 1]:
+						var joint := mount.to_local(grip.arm.to_global(grip.arm.get_bone_global_pose(bone).origin))
+						if joint.y >= 0.01:
+							_fail("Os dedos devem ficar abaixo da chaminé do isqueiro.")
+							return false
 				if bounds.grow(0.065).has_point(tip) and tip.distance_to(grip.anchor) < 0.15:
 					close_tips += 1
 			var mesh := grip.arm.get_child(0) as MeshInstance3D

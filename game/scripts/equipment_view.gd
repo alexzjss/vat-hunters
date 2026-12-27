@@ -129,7 +129,7 @@ func _ready() -> void:
 		grips.append(runner.mount(iron, "Right", Vector3(-0.013, -0.094, 0.061), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.036, Vector3(49, 67, 48)))
 		grips.append(runner.mount(salt, "Right", Vector3(0, -0.014, 0), Vector3.LEFT, Vector3.UP, 0.072, Vector3(20, 35, 32)))
 		grips.append(runner.mount(can_grip, "Right", Vector3(0.015, 0.111, -0.049), Vector3.DOWN, Vector3.LEFT, 0.023, Vector3(55, 70, 43)))
-		grips.append(runner.mount(lighter_grip, "Left", Vector3(0, -0.007, 0), Vector3.RIGHT, Vector3.UP, 0.032, Vector3(53, 68, 46), 0.66))
+		grips.append(runner.mount(lighter_grip, "Left", Vector3(0, -0.043, 0.033), Vector3.RIGHT, Vector3.UP, 0.046, Vector3(58, 66, 42)))
 		grips.append(runner.mount(flashlight, "Left", Vector3(0, 0, 0.067), Vector3.RIGHT, Vector3.FORWARD, 0.054, Vector3(36, 54, 40)))
 		revive_grip = runner.mount(revive_hand, "Right", Vector3(0.01, -0.20, -0.52), Vector3.DOWN, Vector3.LEFT, 0.014, Vector3(12, 19, 12))
 	else:
