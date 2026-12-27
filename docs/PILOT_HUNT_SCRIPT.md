@@ -54,9 +54,9 @@
 - **[adaptação] Sinal narrativo:** a geada marca a morte e o retorno. Quando a
   dupla confirma a cova, o diário registra: “Cova sem nome confirmada. Ele
   sabe. Exponham os ossos.”
-- **[existente] Sinais e equipamento:** proximidade da aparição ou de pontos
-  investigáveis eleva o EMF e reduz a temperatura no leitor; não são duas
-  evidências independentes. A aparição tem som espacial; fontes de luz podem
+- **[existente] Sinais e equipamento:** no leitor, o EMF sobe só perto de
+  pontos investigáveis (**pista**) e a temperatura cai só perto da aparição
+  manifestada (**ameaça**). A aparição tem som espacial; fontes de luz podem
   oscilar. Sal disparado ou ferro, com alcance e linha de mira, dispersam a
   aparição por 8 s. Ela retorna ao ponto inicial.
 - **[existente] Transições:** fora do alcance, a aparição fica parada; dentro
@@ -102,6 +102,7 @@
 | **[adaptação] `supplies` — aviso, quem reabasteceu** | Porta-malas, a cada uso aceito; temporário. | Suprimentos conferidos. O porta-malas não fornece agasalho. |
 | **[adaptação] `house_logged` / `barn_logged` — avisos, quem registrou** | Na mesa correspondente, a cada registro aceito; avisos temporários. As entradas completas da seção 3 ficam no diário da dupla. | Diário do casarão registrado. As contas não fecham. / Registro do celeiro arquivado. Alguém ficou sem nome. |
 | **[adaptação] `grave_found` / `grave_exposed` / `grave_salted` — diário, dupla** | A segunda pista e cada etapa do ritual substituem a instrução anterior. As duas últimas também aparecem como aviso temporário para quem agiu. | Cova sem nome confirmada. Ele sabe. Exponham os ossos. / O frio sobe da cova. Salguem os ossos [4] + [E]. / O frio atravessa o sal. Queimem os ossos [5] + [E]. |
+| **[adaptação] `deduction` — diário, dupla** | Com as duas pistas, enquanto o caso está ativo; acima da instrução do ritual. | Dedução: o frio da geada é o peão voltando; diário e registro levam à cova sem nome no bosque. O ritual é lá. |
 | **[adaptação] `grave_locked` / `grave_wrong_action` — HUD, quem mira ou tenta** | Na cova; bloqueio contextual enquanto apontar, aviso temporário a cada tentativa recusada. | Faltam provas. Investiguem o casarão e o celeiro. / A ordem importa: sal, depois fogo. Se faltar material, voltem ao carro. |
 | **[adaptação] `pause` — menu local** | A cada abertura com `Esc`; não pausa a partida nem a investigação do parceiro. | Registro em aberto. [Esc] para voltar à investigação. |
 | **[adaptação] `win` / `loss` — resultado e diário, dupla** | Na conclusão; estado final, acima das instruções do ritual. Diário consultável no desfecho. | Ver textos exatos na seção 5. |

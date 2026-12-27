@@ -56,7 +56,8 @@ static func height_at(x: float, z: float) -> float:
 	return a * (1.0 - v) + c * (v - u) + d * u
 
 
-func build(earth: Texture2D, earth_normal: Texture2D, gravel: Texture2D, gravel_normal: Texture2D) -> void:
+func build(earth: Texture2D, earth_normal: Texture2D, earth_roughness: Texture2D,
+		mud: Texture2D, mud_normal: Texture2D, mud_roughness: Texture2D) -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var width := 153
@@ -66,9 +67,10 @@ func build(earth: Texture2D, earth_normal: Texture2D, gravel: Texture2D, gravel_
 			var px := x * STEP - 38.0
 			var pz := z * STEP - 42.0
 			var edge := sin(px * 2.7 + pz * 2.3) * 0.15 + sin(pz * 1.31 - px * 1.5) * 0.24
-			var dirt := 1.0 - smoothstep(0.94, 1.95, road_distance(px, pz) + edge)
+			var distance := road_distance(px, pz)
+			var dirt := 1.0 - smoothstep(0.94, 1.95, distance + edge)
 			var moss := 0.5 + 0.25 * sin(px * 0.42 + pz * 0.56) + 0.22 * sin(px * 0.93 - pz * 0.61)
-			surface.set_color(Color(dirt, moss, 0, 1))
+			surface.set_color(Color(dirt, moss, clampf(distance * 0.5, 0.0, 1.0), 1))
 			surface.set_uv(Vector2(px, pz) * 0.54)
 			surface.add_vertex(Vector3(px, _sample(px, pz), pz))
 	for z in range(depth - 1):
@@ -84,8 +86,10 @@ func build(earth: Texture2D, earth_normal: Texture2D, gravel: Texture2D, gravel_
 	material.shader = preload("res://shaders/farm_ground.gdshader")
 	material.set_shader_parameter("earth", earth)
 	material.set_shader_parameter("earth_normal", earth_normal)
-	material.set_shader_parameter("gravel", gravel)
-	material.set_shader_parameter("gravel_normal", gravel_normal)
+	material.set_shader_parameter("earth_roughness", earth_roughness)
+	material.set_shader_parameter("mud", mud)
+	material.set_shader_parameter("mud_normal", mud_normal)
+	material.set_shader_parameter("mud_roughness", mud_roughness)
 	terrain.material_override = material
 	add_child(terrain)
 	terrain.create_trimesh_collision()

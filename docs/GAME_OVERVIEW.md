@@ -46,12 +46,14 @@ preenchimento constante.
 2. **Chegada.** Em primeira pessoa, os caçadores começam na entrada da fazenda, perto
    do carro. A área é contínua e pode ser explorada em qualquer ordem; a fazenda é
    o único mapa do piloto. Não há um mapa-múndi ou seleção de outros casos ainda.
-3. **Investigação.** O leitor combina EMF e temperatura. O sinal sobe perto do
-   fantasma e de pontos de interesse; ajuda a procurar, mas não identifica sozinho
-   a origem. Com a mira sobre uma pista próxima, `E` registra a evidência.
+3. **Investigação.** O leitor mostra dois sinais independentes. O **EMF** indica
+   **pistas**: sobe perto dos vestígios do casarão e do celeiro (e do túmulo, depois
+   das duas pistas). O **frio** indica **ameaça**: a temperatura cai só perto da
+   aparição manifestada. Com a mira sobre uma pista próxima, `E` registra a evidência.
 4. **Diário compartilhado.** Cada jogador abre seu painel localmente, mas as pistas
    coletadas são da dupla. Os textos devem funcionar mesmo se forem encontrados
-   em ordem inversa. As duas pistas destravam a etapa do túmulo.
+   em ordem inversa. Com as duas, o diário registra a dedução que liga o frio e a
+   sepultura sem nome ao local do ritual no bosque, e destrava a etapa do túmulo.
 5. **Defesa.** Quando a aparição se aproxima, os jogadores podem dispersá-la com
    um disparo de sal ou um golpe de ferro. Isso compra tempo, não resolve o caso.
    Se um caçador cair, o outro pode socorrê-lo.
@@ -81,14 +83,14 @@ preenchimento constante.
 
 A tela exibe PV próprios e do parceiro, slot/equipamento atual, cartuchos, sal,
 gasolina, mira central, ação contextual e avisos temporários. EMF (1–5) e
-temperatura só aparecem no HUD com o leitor equipado; os cinco LEDs do aparelho
-mostram o mesmo nível. O modelo da lanterna fica separado dos slots. O painel
+temperatura só aparecem no HUD com o leitor equipado, em linhas separadas
+(**PISTA** e **AMEAÇA**); no aparelho, os LEDs verdes mostram o EMF e os azuis, o frio. O modelo da lanterna fica separado dos slots. O painel
 de diário mostra as evidências e as instruções de sepultura conforme o progresso.
 
 | Equipamento | Papel no caso |
 | --- | --- |
 | Lanterna | Visibilidade no escuro; o outro jogador vê o estado do feixe. |
-| Leitor EMF + termômetro | Do sinal 1 (13 °C) ao 5 (−1 °C); temperatura deriva do mesmo sinal, não é uma evidência independente. A leitura forte gera bipes. |
+| Leitor EMF + termômetro | EMF de 1 a 5 (vestígios) e temperatura de 13 °C a −1 °C (aparição), calculados separadamente. Só o EMF gera bipes. |
 | Espingarda de sal | Alcance de jogo de até 11 m; consome um cartucho por disparo aceito mesmo quando erra. Não substitui o sal do ritual. |
 | Barra de ferro | Alcance de jogo de 2,4 m; não consome estoque. |
 | Sal | Uma porção inicial; vai nos ossos expostos, não na aparição. |

@@ -5,13 +5,17 @@ const LIGHTER_AT := Vector3(-0.064, -0.069, 0.068)
 const ITEM_AT := Vector3(0.21, -0.17, -0.46)
 const LED_ON := Color("#8ffa80")
 const LED_OFF := Color("#263b28")
+const COLD_ON := Color("#7fc8ff")
+const COLD_OFF := Color("#233241")
 const LOWERED := Vector3(0.015, -0.27, 0.065)
 
 var items: Array[Node3D] = []
 var leds: Array[StandardMaterial3D] = []
+var cold_leds: Array[StandardMaterial3D] = []
 var flashlight_lens: StandardMaterial3D
 var selected := 1
 var em_level := 0
+var cold_level := 0
 var motion: Tween
 var transition: Tween
 var muzzle_flash: Node3D
@@ -61,6 +65,7 @@ func _ready() -> void:
 	add_child(fill)
 	_show_slot(1)
 	set_emf(1)
+	set_cold(1)
 	set_flashlight(true)
 
 
@@ -134,6 +139,16 @@ func set_emf(level: int) -> void:
 		leds[i].emission_enabled = i < level
 
 
+func set_cold(level: int) -> void:
+	level = clampi(level, 0, 5)
+	if level == cold_level:
+		return
+	cold_level = level
+	for i in range(cold_leds.size()):
+		cold_leds[i].albedo_color = COLD_ON if i < level else COLD_OFF
+		cold_leds[i].emission_enabled = i < level
+
+
 func set_flashlight(on: bool) -> void:
 	flashlight_lens.emission_enabled = on
 
@@ -187,6 +202,32 @@ func _build_emf(item: Node3D) -> void:
 	label.position = Vector3(0, 0.006, 0.039)
 	label.layers = 2
 	item.add_child(label)
+	_build_cold_row(item)
+
+
+func _build_cold_row(item: Node3D) -> void:
+	var title := Label3D.new()
+	title.text = "FRIO"
+	title.font_size = 52
+	title.pixel_size = 0.00019
+	title.outline_size = 0
+	title.modulate = Color("#d5e8f5")
+	title.position = Vector3(-0.031, 0.033, 0.037)
+	title.layers = 2
+	item.add_child(title)
+	var box := BoxMesh.new()
+	box.size = Vector3(0.009, 0.009, 0.004)
+	for i in range(5):
+		var material := StandardMaterial3D.new()
+		material.emission = COLD_ON
+		cold_leds.append(material)
+		var led := MeshInstance3D.new()
+		led.name = "ColdLed%d" % i
+		led.mesh = box
+		led.material_override = material
+		led.position = Vector3(-0.009 + 0.0125 * i, 0.033, 0.037)
+		item.add_child(led)
+		_configure_meshes(led)
 
 
 func _emissive_material(model: Node3D, mesh_name: String, color: Color) -> StandardMaterial3D:

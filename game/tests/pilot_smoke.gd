@@ -73,6 +73,8 @@ func _run() -> void:
 		return
 	if not _verify_character_and_wagon_art(pilot):
 		return
+	if not _verify_reader(pilot):
+		return
 	if hosting:
 		await _host_scenario(pilot)
 	elif route == "win":
@@ -191,10 +193,15 @@ func _verify_assets(pilot: Pilot) -> bool:
 	for child in detail.get_children():
 		if child.has_meta("asset") and child.get_child_count() > 0:
 			assets[child.get_meta("asset")] = true
-	if assets.size() != 5:
+	for asset in ["pine_sapling_small", "wooden_crate_02", "rock_09", "dry_branches_medium_01", "fern_02",
+			"rock_moss_set_01", "tree_stump_01", "shrub_04"]:
+		if not assets.has(asset):
+			_fail("Modelo GLB do exterior ausente: " + asset)
+			return false
+	if assets.size() != 8:
 		_fail("Os modelos GLB da fazenda não foram carregados.")
 		return false
-	print("TERRAIN PASS: instanced grass and five GLB assets")
+	print("TERRAIN PASS: instanced grass and eight GLB assets")
 	return true
 
 
@@ -367,16 +374,89 @@ func _verify_atmosphere(pilot: Pilot) -> bool:
 	return true
 
 
+func _verify_furniture_collision(pilot: Pilot, interior: Pilot.Farm.Detail, prop: Node3D, asset: String) -> bool:
+	var bounds := interior._mesh_bounds(prop.get_node("Visual"), Transform3D.IDENTITY)
+	var shapes := prop.find_children("*", "CollisionShape3D", true, false)
+	if shapes.size() != 1:
+		_fail("A mobília não tem uma única colisão: " + asset)
+		return false
+	var collider := shapes[0] as CollisionShape3D
+	var box := collider.shape as BoxShape3D
+	var body := collider.get_parent() as StaticBody3D
+	if body == null or box == null or collider.disabled or not box.size.is_equal_approx(bounds.size) \
+			or not prop.to_local(collider.global_position).is_equal_approx(bounds.get_center()):
+		_fail("A colisão não acompanha os limites da mobília: " + asset)
+		return false
+	var query := PhysicsPointQueryParameters3D.new()
+	query.collision_mask = pilot.local_hunter.collision_mask
+	query.position = prop.to_global(bounds.get_center())
+	for hit in pilot.get_world_3d().direct_space_state.intersect_point(query):
+		if hit.collider == body:
+			return true
+	_fail("A colisão da mobília não está ativa para os caçadores: " + asset)
+	return false
+
+
 func _verify_art_pass(pilot: Pilot) -> bool:
 	var interior := pilot.farm.get_node("InteriorProps") as Pilot.Farm.Detail
 	var props := {}
+	var house_crates: Array[Node3D] = []
+	var barn_crates: Array[Node3D] = []
+	var furniture := ["rockingchair_01", "wooden_bookshelf_worn"]
 	for child in interior.get_children():
-		props[child.get_meta("asset")] = true
+		var asset: String = child.get_meta("asset")
+		props[asset] = int(props.get(asset, 0)) + 1
+		if asset == "wooden_crate_02":
+			if child.position.x < 0.0:
+				house_crates.append(child)
+			else:
+				barn_crates.append(child)
+		if asset in furniture and not _verify_furniture_collision(pilot, interior, child, asset):
+			return false
+	for asset in ["wooden_table_02", "painted_wooden_chair_01", "wooden_crate_02", "wooden_lantern_01", "wine_barrel_01",
+			"wooden_bookshelf_worn", "rockingchair_01", "jug_01", "wooden_bucket_01"]:
+		if not props.has(asset):
+			_fail("Modelo GLB do interior ausente: " + asset)
+			return false
+	print("FURNITURE COLLISION PASS: rocking chair and bookcase match their GLB bounds")
 	var missing := interior._place("does_not_exist", Vector3.ZERO, 1.0, 1)
-	if props.size() != 5 or missing != null or pilot.farm.wear.get_child_count() < 12:
+	if props.size() != 10 or props.get("fancy_picture_frame_01", 0) != 3 or house_crates.size() != 2 or barn_crates.size() != 2 \
+			or missing != null or pilot.farm.wear.get_child_count() < 12:
 		_fail("Os modelos, poças ou marcas de desgaste da fazenda não foram montados.")
 		return false
 	var farm := pilot.farm
+	for stack in [house_crates, barn_crates]:
+		var lower := interior._mesh_bounds(stack[0], Transform3D.IDENTITY)
+		var upper := interior._mesh_bounds(stack[1], Transform3D.IDENTITY)
+		var floor_y := Pilot.Farm.terrain_height(lower.get_center().x, lower.get_center().z) + Pilot.Farm.FLOOR_TOP
+		if not is_equal_approx(lower.position.y, floor_y) or not is_equal_approx(lower.end.y, upper.position.y):
+			_fail("Os caixotes do interior não estão apoiados.")
+			return false
+		for index in range(stack.size()):
+			var crate: Node3D = stack[index]
+			var shapes := crate.find_children("*", "CollisionShape3D", true, false)
+			if shapes.size() != 1:
+				_fail("O caixote do interior não tem uma única colisão.")
+				return false
+			var collider := shapes[0] as CollisionShape3D
+			var box := collider.shape as BoxShape3D
+			var visual := lower if index == 0 else upper
+			if box == null or collider.disabled or not is_equal_approx(box.size.y, visual.size.y) \
+					or not is_equal_approx(interior.to_local(collider.global_position).y, visual.get_center().y):
+				_fail("A colisão do caixote não acompanha a altura do modelo.")
+				return false
+	print("CRATE COLLISION PASS: both indoor stacks match their visible crates")
+	for texture in ["plaster", "wood_floor"]:
+		var material := farm._material(Color.WHITE, texture)
+		if material.albedo_texture == null or not material.normal_enabled or material.roughness_texture == null:
+			_fail("Material PBR do interior ausente: " + texture)
+			return false
+	var terrain := farm.get_node("SculptedGround").get_child(0) as MeshInstance3D
+	var ground := terrain.material_override as ShaderMaterial
+	for sampler in ["earth", "earth_normal", "earth_roughness", "mud", "mud_normal", "mud_roughness"]:
+		if ground.get_shader_parameter(sampler) == null:
+			_fail("Mapa PBR do terreno ausente: " + sampler)
+			return false
 	var drone_stream := farm.drone.stream as AudioStreamWAV
 	if drone_stream == null or drone_stream.loop_mode != AudioStreamWAV.LOOP_FORWARD or farm.creak_sources.size() != 4:
 		_fail("O drone em loop ou as origens espaciais dos rangidos estão ausentes.")
@@ -489,6 +569,68 @@ func _verify_humanoid(figure: Node3D) -> bool:
 	return visual.skin != null and rig.get_bone_count() >= 24 and material != null \
 		and material.albedo_texture != null and material.normal_texture != null \
 		and material.metallic_texture != null and material.roughness_texture != null
+
+
+func _verify_reader(pilot: Pilot) -> bool:
+	var hunter := pilot.local_hunter
+	var original_at := hunter.position
+	var original_ghost := pilot.ghost.position
+	var original_visibility := pilot.ghost.visible
+	var original_clues := pilot.targets_checked
+	var away := Pilot.Farm.grounded(Vector3(0, 0.05, 13.4))
+
+	# Ameaça sem pista: só a temperatura reage à aparição.
+	hunter.position = away
+	pilot.ghost.position = away + Vector3.UP * 1.2
+	pilot.ghost.show()
+	pilot._update_hud()
+	if not _reads(pilot, 1, 5, "PISTA · EMF: 1/5 — sem vestígios\nAMEAÇA · -1.0 °C — frio: aparição próxima"):
+		_fail("A aparição deve baixar a temperatura sem alterar o EMF.")
+		return false
+
+	# Pista sem ameaça: só o EMF reage ao vestígio, mesmo com a aparição dispersa em cima dele.
+	for clue: Vector3 in [Pilot.Farm.HOUSE_CLUE, Pilot.Farm.BARN_CLUE]:
+		hunter.position = clue - Vector3.UP * 1.25
+		pilot.ghost.position = hunter.position + Vector3.UP * 1.2
+		pilot.ghost.hide()
+		pilot._update_hud()
+		if pilot._emf_level(hunter.position) < 4 or not _reads(pilot, pilot._emf_level(hunter.position), 1, "AMEAÇA · 13.0 °C — estável"):
+			_fail("Um vestígio deve subir o EMF sem esfriar o ambiente.")
+			return false
+
+	# Pista e ameaça juntas.
+	pilot.ghost.show()
+	pilot._update_hud()
+	if not _reads(pilot, pilot._emf_level(hunter.position), 5, "vestígio próximo") or pilot._emf_level(hunter.position) < 4:
+		_fail("EMF e frio devem ser lidos ao mesmo tempo.")
+		return false
+
+	# O túmulo só emite EMF e a dedução só aparece com as duas pistas, em qualquer ordem.
+	pilot.ghost.hide()
+	hunter.position = Pilot.Farm.grounded(Vector3(13, 0.04, -20.5))
+	for found: Array in [[false, false], [true, false], [false, true], [true, true]]:
+		pilot.targets_checked = found
+		pilot._update_hud()
+		var both: bool = found[0] and found[1]
+		if (pilot._emf_level(hunter.position) > 1) != both or pilot.journal.text.contains(Pilot.DEDUCTION) != both or pilot._cold_level(hunter.position) != 1:
+			_fail("O diário ou o EMF do túmulo não respeitam as duas pistas.")
+			return false
+
+	hunter.position = original_at
+	pilot.ghost.position = original_ghost
+	pilot.ghost.visible = original_visibility
+	pilot.targets_checked = original_clues
+	pilot._update_hud()
+	print("READER PASS: independent EMF clues and cold threat, journal deduction in either order")
+	return true
+
+
+func _reads(pilot: Pilot, emf: int, cold: int, text: String) -> bool:
+	var view := pilot.local_hunter.equipment_view
+	for i in range(5):
+		if view.leds[i].emission_enabled != (i < emf) or view.cold_leds[i].emission_enabled != (i < cold):
+			return false
+	return pilot.meters.text.contains(text)
 
 
 func _host_scenario(pilot: Pilot) -> void:
