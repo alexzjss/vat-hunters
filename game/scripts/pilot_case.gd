@@ -9,12 +9,25 @@ const Farm := preload("res://scripts/farm.gd")
 const Hunter := preload("res://scripts/hunter.gd")
 const GhostVisual := preload("res://scripts/ghost_visual.gd")
 const Audio := preload("res://scripts/case_audio.gd")
+const CASE_ID := "case_01_peao_sem_nome"
+const CASE_TITLE := "O Peão Sem Nome"
+const CASE_LOCATION := "Fazenda Vale Frio"
 const KITS := ["Leitor EMF + termômetro", "Espingarda de sal", "Barra de ferro", "Sal", "Gasolina + isqueiro"]
 const TARGETS := [Farm.HOUSE_CLUE, Farm.BARN_CLUE, Farm.GRAVE, Farm.TRUNK]
 const CLUES := [
-	"Casarão — diário: as aparições voltam quando o frio chega.",
-	"Celeiro — registro: a sepultura sem nome fica no bosque atrás do celeiro."
+	"Casarão — diário: “O peão achou as contas verdadeiras. Os donos o mataram no celeiro, na geada. Toda geada ele volta.” Procure a cova sem nome no bosque atrás do celeiro.",
+	"Celeiro — registro: “Safra e seguro: lançamentos trocados. Enterrado sem nome no bosque atrás do celeiro. Selo do comprador: VF-17.” Procure a lápide sem inscrição."
 ]
+const GRAVE_LOCKED := "Faltam provas. Investiguem o casarão e o celeiro."
+const RITUAL_PROMPTS := ["[E] Expor os ossos", "[4] + [E] Salgar os ossos", "[5] + [E] Queimar os ossos"]
+const RITUAL_LOG := [
+	"Cova sem nome confirmada. Ele sabe. Exponham os ossos.",
+	"O frio sobe da cova. Salguem os ossos [4] + [E].",
+	"O frio atravessa o sal. Queimem os ossos [5] + [E]."
+]
+const VICTORY := "Fantasma banido. A geada cedeu."
+const VICTORY_HOOK := "O selo VF-17 aparece em registros de outros três vales."
+const DEFEAT := "Os dois caçadores caíram. A geada não cedeu."
 const REVIVE_SECONDS := 2.5
 const REVIVE_DISTANCE := 2.3
 
@@ -80,6 +93,7 @@ func _ready() -> void:
 		if hunter.is_local:
 			local_hunter = hunter
 	_build_hud()
+	_show_notice("Vale Frio. Outra noite de geada. Confiram o porta-malas.")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -120,6 +134,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("journal"):
+		journal.visible = not journal.visible
 	if outcome != 0:
 		return
 	if event.is_action_pressed("ui_cancel"):
@@ -128,8 +144,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		holding_revive = false
 		_send_action(3)
 		return
-	if event.is_action_pressed("journal"):
-		journal.visible = not journal.visible
 	if event.is_action_released("interact") and holding_revive:
 		holding_revive = false
 		_send_action(3)
@@ -212,7 +226,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 			return
 		if slot == 2:
 			if items[0] <= 0:
-				_notify(id, "Sem cartuchos de sal. Reabasteça no carro.")
+				_notify(id, "Sem cartuchos. O porta-malas ainda é o almoxarifado.")
 				return
 			items[0] -= 1
 		cooldown[id] = 0.85 if slot == 2 else 0.6
@@ -221,9 +235,9 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 		if ghost.visible and _aims_at(origin, aim, ghost.global_position, distance, 0.7):
 			banished_for = 8.0
 			_set_ghost_visibility.rpc(ghost.position, false)
-			_notify(id, "A aparição se dispersou temporariamente.")
+			_notify(id, "A aparição recuou. O frio ficou.")
 		elif slot == 2:
-			_notify(id, "Disparo de sal.")
+			_notify(id, "Disparo de sal. Nenhuma reação.")
 		_send_state()
 		return
 	if kind != 0:
@@ -231,31 +245,31 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 	match _target_at(origin, aim):
 		0:
 			targets_checked[0] = true
-			_notify(id, "Pista do casarão registrada no diário.")
+			_notify(id, "Diário do casarão registrado. As contas não fecham.")
 		1:
 			targets_checked[1] = true
-			_notify(id, "Pista do celeiro registrada no diário.")
+			_notify(id, "Registro do celeiro arquivado. Alguém ficou sem nome.")
 		2:
 			if not _grave_found():
-				_notify(id, "Investigue o casarão e o celeiro primeiro.")
+				_notify(id, GRAVE_LOCKED)
 				return
 			if grave_stage == 0:
 				grave_stage = 1
-				_notify(id, "Ossos expostos. Selecione o sal [4].")
+				_notify(id, RITUAL_LOG[1])
 			elif grave_stage == 1 and slot == 4 and items[1] > 0:
 				items[1] -= 1
 				grave_stage = 2
-				_notify(id, "Ossos salgados. Selecione gasolina e isqueiro [5].")
+				_notify(id, RITUAL_LOG[2])
 			elif grave_stage == 2 and slot == 5 and items[2] > 0:
 				items[2] -= 1
 				grave_stage = 3
 				outcome = 1
 			else:
-				_notify(id, "Selecione o equipamento indicado; reabasteça no carro se precisar.")
+				_notify(id, "A ordem importa: sal, depois fogo. Se faltar material, voltem ao carro.")
 				return
 		3:
 			supplies[id] = [6, 1, 1]
-			_notify(id, "Equipamento conferido e suprimentos repostos.")
+			_notify(id, "Suprimentos conferidos. O porta-malas não fornece agasalho.")
 		_:
 			return
 	_send_state()
@@ -335,8 +349,8 @@ func _update_revives(delta: float) -> void:
 		if revive_time[id] >= REVIVE_SECONDS:
 			revive_time.erase(id)
 			health[partner] = 50
-			_notify(id, "Parceiro reanimado.")
-			_notify(partner, "Você foi reanimado.")
+			_notify(id, "Parceiro de pé. Continuem juntos.")
+			_notify(partner, "De pé outra vez. Não fiquem parados.")
 			_send_state()
 
 
@@ -390,7 +404,7 @@ func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: 
 		hunter.set_downed(health[id] == 0)
 	if result != 0:
 		ghost.hide()
-		finish_message.text = "Caso encerrado — fantasma banido." if result == 1 else "Caso perdido — os dois caçadores foram derrubados."
+		finish_message.text = VICTORY + "\n" + VICTORY_HOOK if result == 1 else DEFEAT
 		finish.show()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -457,10 +471,10 @@ func _build_hud() -> void:
 	finish.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	finish.offset_left = -260
 	finish.offset_right = 260
-	finish.offset_top = -82
-	finish.offset_bottom = -22
+	finish.offset_top = 80
+	finish.offset_bottom = 160
 	finish_message = Label.new()
-	finish_message.text = "O caso continua — [Esc] para voltar à caçada."
+	finish_message.text = "Registro em aberto. [Esc] para voltar à investigação."
 	finish_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	finish.add_child(finish_message)
 	var back := Button.new()
@@ -496,23 +510,30 @@ func _update_hud() -> void:
 		meters.text = ""
 	var prompt := ""
 	if local_hunter.downed:
-		prompt = "Derrubado — espere seu parceiro."
+		prompt = "Derrubado. Aguarde o parceiro."
 	elif _downed_partner(id) != 0:
-		prompt = "Segure [E] para reanimar o parceiro." if not holding_revive else "Reanimando… continue segurando [E]."
+		prompt = "Segure [E] para reanimar o parceiro." if not holding_revive else "Reanimando… mantenha [E] pressionado."
 	else:
 		match _target_at(local_hunter.head.global_position, -local_hunter.camera.global_basis.z):
-			0, 1: prompt = "[E] Registrar pista"
+			0: prompt = "[E] Registrar diário do casarão"
+			1: prompt = "[E] Registrar livro do celeiro"
 			2:
 				if not _grave_found():
-					prompt = "Investigue o casarão e o celeiro primeiro."
+					prompt = GRAVE_LOCKED
 				elif grave_stage < 3:
-					prompt = ["[E] Expor os ossos", "[4] + [E] Salgar os ossos", "[5] + [E] Queimar os ossos"][grave_stage]
+					prompt = RITUAL_PROMPTS[grave_stage]
 			3: prompt = "[E] Reabastecer no porta-malas"
 	action.text = "%s\n%s\n[Tab / J] Diário  |  [F] Lanterna  |  [Esc] Menu" % [notice if notice_time > 0.0 else "", prompt]
-	var entries := PackedStringArray(["DIÁRIO DOS CAÇADORES", "Caso: Fantasma Vingativo", "Investiguem o casarão e o celeiro."])
+	var entries := PackedStringArray(["DIÁRIO DE CAMPO\n%s • %s" % [CASE_TITLE, CASE_LOCATION]])
+	if outcome == 0 and not _grave_found():
+		entries.append("Geada, de novo. Confiram o porta-malas. Investiguem o casarão e o celeiro.")
 	for i in range(CLUES.size()):
 		if targets_checked[i]:
 			entries.append(CLUES[i])
-	if _grave_found():
-		entries.append("Sepultura: " + ["expor os ossos", "salgar os ossos", "queimar os ossos", "ritual concluído"][grave_stage] + ".")
+	if outcome == 1:
+		entries.append(VICTORY + " " + VICTORY_HOOK)
+	elif outcome == -1:
+		entries.append(DEFEAT)
+	elif _grave_found():
+		entries.append(RITUAL_LOG[grave_stage])
 	journal.text = "\n\n".join(entries)

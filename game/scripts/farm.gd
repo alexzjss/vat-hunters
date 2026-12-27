@@ -22,7 +22,8 @@ const STONE := Color("#8a8580")
 const BARN_WOOD := Color("#996254")
 const PORCH_ENERGY := 4.1
 const PORCH_SHAFT_ENERGY := 1.9
-const PORCH_SHAFT_OPACITY := 0.25
+const PORCH_SHAFT_OPACITY := 0.17
+const PORCH_SHAFT_FOG_ENERGY := 1.6
 const Audio := preload("res://scripts/case_audio.gd")
 const Detail := preload("res://scripts/farm_detail.gd")
 
@@ -50,6 +51,7 @@ func _ready() -> void:
 	var porch_light := grounded(Vector3(-6.59, 2.02, 5.55))
 	porch_shaft = atmosphere.add_shaft(porch_light, Vector3(-5.0, 0.06, 9.25), Color("#ffc58d"),
 		PORCH_SHAFT_ENERGY, 23.0, 5.5, PORCH_SHAFT_OPACITY)
+	porch_shaft.light_volumetric_fog_energy = PORCH_SHAFT_FOG_ENERGY
 	porch_beam = (porch_shaft.get_child(0) as MeshInstance3D).material_override as ShaderMaterial
 
 	var terrain := Terrain.new()
@@ -61,7 +63,12 @@ func _ready() -> void:
 	add_child(wear)
 	_wet_road()
 
-	_building(grounded(Vector3(-8, 0, 1)), Vector2(9, 8), 3.4, false)
+	var house := grounded(Vector3(-8, 0, 1))
+	var house_size := Vector2(9, 8)
+	var house_height := 3.4
+	_building(house, house_size, house_height, false)
+	atmosphere.clear_indoor_fog(house + Vector3.UP * (house_height * 0.5),
+		Vector3(house_size.x - 0.24, house_height - 0.14, house_size.y - 0.24))
 	_building(grounded(Vector3(10, 0, -8)), Vector2(9, 7), 4.3, true)
 	var furnishings := Detail.new()
 	furnishings.name = "InteriorProps"
@@ -239,7 +246,7 @@ func flicker_porch(phase: float, ghost_at: Vector3, manifested: bool) -> void:
 	var power := Atmosphere.flicker(phase, porch_lamp.global_position.distance_to(ghost_at), manifested)
 	porch_lamp.light_energy = PORCH_ENERGY * power
 	porch_shaft.light_energy = PORCH_SHAFT_ENERGY * power
-	porch_shaft.light_volumetric_fog_energy = 1.2 * power
+	porch_shaft.light_volumetric_fog_energy = PORCH_SHAFT_FOG_ENERGY * power
 	porch_beam.set_shader_parameter(&"strength", PORCH_SHAFT_OPACITY * power)
 	porch_glass.emission_energy_multiplier = 1.7 * power
 
@@ -368,6 +375,7 @@ func _lantern(at: Vector3, energy: float, porch := false) -> OmniLight3D:
 	light.position = at + Vector3(0, -0.08, 0.19)
 	light.light_color = Color("#ffab65")
 	light.light_energy = energy
+	light.light_volumetric_fog_energy = 0.42 if porch else 0.08
 	light.omni_range = 5.8
 	add_child(light)
 	return light
@@ -389,6 +397,7 @@ func _window(at: Vector3) -> void:
 	light.position = at + Vector3.FORWARD * -0.19
 	light.light_color = Color("#b18a61")
 	light.light_energy = 0.43
+	light.light_volumetric_fog_energy = 0.22
 	light.omni_range = 3.2
 	add_child(light)
 

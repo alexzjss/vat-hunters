@@ -64,7 +64,7 @@ func _ready() -> void:
 		spot.spot_range = 19
 		spot.spot_angle = 16
 		add_child(spot)
-		Atmosphere.add_beam(spot, 11.8, 0.17)
+		Atmosphere.add_beam(spot, 11.8, 0.08)
 		Art.box(self, Vector3(side * 0.36, 1.044, 2.47), Vector3(0.49, 0.21, 0.50), vinyl)
 		Art.oval(self, Vector3(side * 0.36, 1.255, 2.28), Vector3(0.49, 0.66, 0.22), vinyl)
 		Art.oval(self, Vector3(side * 0.36, 1.576, 2.255), Vector3(0.21, 0.17, 0.15), vinyl)

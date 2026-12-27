@@ -53,6 +53,8 @@ func _run() -> void:
 	if pilot.peer_ids.size() != 2 or pilot.local_hunter == null or not pilot.local_hunter.camera.current:
 		_fail("O caso não iniciou com dois caçadores e uma câmera local.")
 		return
+	if not _verify_opening(pilot):
+		return
 	if not _verify_assets(pilot):
 		return
 	if not _verify_terrain(pilot):
@@ -79,6 +81,8 @@ func _run() -> void:
 	if pilot.outcome != expected or not pilot.finish.visible or (expected == 1 and (pilot.grave_stage != 3 or not pilot._grave_found())):
 		_fail("O resultado do caso ou o diário não foi sincronizado.")
 		return
+	if not _verify_ending(pilot, expected):
+		return
 	verified_outcome = true
 	print("PILOT PASS: ", "host" if hosting else "guest", " / ", route, " / ", "WebRTC" if online else "ENet")
 	if hosting:
@@ -98,6 +102,48 @@ func _run() -> void:
 	print("LOBBY PASS: ", "host" if hosting else "guest", " / ", route)
 	await create_timer(0.25).timeout
 	quit()
+
+
+func _verify_opening(pilot: Pilot) -> bool:
+	var lobby_copy := game.lobby.find_children("*", "Label", true, false)
+	var has_briefing := false
+	for label: Label in lobby_copy:
+		if label.text == "Caso piloto: O Peão Sem Nome • Fazenda Vale Frio":
+			has_briefing = true
+	if Pilot.CASE_ID != "case_01_peao_sem_nome" or not has_briefing or not pilot.notice.contains("Confiram o porta-malas."):
+		_fail("A abertura não apresenta o caso e o aviso de chegada esperados.")
+		return false
+	pilot._update_hud()
+	var opening := "DIÁRIO DE CAMPO\nO Peão Sem Nome • Fazenda Vale Frio\n\nGeada, de novo. Confiram o porta-malas. Investiguem o casarão e o celeiro."
+	if pilot.journal.text != opening:
+		_fail("O diário inicial não deve revelar pistas nem desfecho.")
+		return false
+	return true
+
+
+func _verify_ending(pilot: Pilot, expected: int) -> bool:
+	var journal_key := InputEventAction.new()
+	journal_key.action = &"journal"
+	journal_key.pressed = true
+	pilot._unhandled_input(journal_key)
+	pilot._update_hud()
+	if not pilot.journal.visible:
+		_fail("O diário não pode ser aberto no desfecho.")
+		return false
+	var hook := "O selo VF-17 aparece em registros de outros três vales."
+	if expected == 1:
+		var victory := "Fantasma banido. A geada cedeu."
+		if pilot.finish_message.text != victory + "\n" + hook or not pilot.journal.text.ends_with(victory + " " + hook) \
+			or not pilot.journal.text.contains("Casarão — diário: “") or not pilot.journal.text.contains("Celeiro — registro: “") \
+			or pilot.journal.text.contains("Queimem os ossos"):
+			_fail("O desfecho de vitória perdeu pistas, o banimento ou o gancho do selo.")
+			return false
+	else:
+		var defeat := "Os dois caçadores caíram. A geada não cedeu."
+		if pilot.finish_message.text != defeat or not pilot.journal.text.ends_with(defeat) or pilot.journal.text.contains(hook):
+			_fail("O diário de derrota não deve revelar o gancho da vitória.")
+			return false
+	return true
 
 
 func _verify_assets(pilot: Pilot) -> bool:
@@ -439,18 +485,41 @@ func _host_scenario(pilot: Pilot) -> void:
 	if pilot.grave_stage != 0:
 		_fail("O túmulo foi aberto antes da investigação.")
 		return
+	if pilot.notice != "Faltam provas. Investiguem o casarão e o celeiro.":
+		_fail("A tentativa de abrir a cova cedo não indicou as provas que faltam.")
+		return
 	await _interact_at(pilot, Pilot.Farm.HOUSE_CLUE, Vector3(-7, 0.04, 0.3), 1)
+	pilot._update_hud()
+	if not pilot.journal.text.contains("Os donos o mataram no celeiro, na geada.") or pilot.journal.text.contains("Selo do comprador: VF-17") \
+		or not pilot.journal.text.contains("Procure a cova sem nome no bosque atrás do celeiro.") or pilot.journal.text.contains("Cova sem nome confirmada."):
+		_fail("A primeira pista deve orientar a busca sem revelar a segunda pista ou liberar a cova.")
+		return
 	while not pilot.targets_checked[1]:
 		await physics_frame
 	if not pilot._grave_found():
 		_fail("Pistas dos dois caçadores não foram reunidas.")
 		return
+	pilot._update_hud()
+	if not pilot.journal.text.contains("Selo do comprador: VF-17") or not pilot.journal.text.ends_with("Cova sem nome confirmada. Ele sabe. Exponham os ossos."):
+		_fail("A segunda pista não confirmou a cova no diário.")
+		return
 	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 1)
+	pilot._update_hud()
+	if not pilot.journal.text.ends_with("O frio sobe da cova. Salguem os ossos [4] + [E]."):
+		_fail("O diário não indicou o sal depois de expor os ossos.")
+		return
 	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 5)
 	if pilot.grave_stage != 1:
 		_fail("O fogo ignorou a etapa do sal.")
 		return
+	if not pilot.notice.begins_with("A ordem importa: sal, depois fogo."):
+		_fail("A tentativa de usar fogo cedo não indicou a ordem do ritual.")
+		return
 	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 4)
+	pilot._update_hud()
+	if not pilot.journal.text.ends_with("O frio atravessa o sal. Queimem os ossos [5] + [E]."):
+		_fail("O diário não indicou o fogo depois do sal.")
+		return
 	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 5)
 
 
@@ -468,6 +537,10 @@ func _guest_scenario(pilot: Pilot) -> void:
 	while not pilot.ghost.visible:
 		await physics_frame
 	print("GHOST PASS: guest received banishment and return")
+	pilot._update_hud()
+	if not pilot.journal.text.contains("Casarão — diário: “") or pilot.journal.text.contains("Celeiro — registro: “"):
+		_fail("A pista do casarão não chegou sozinha ao diário do convidado.")
+		return
 	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(10, 0.04, -7.3))
 	await create_timer(0.22).timeout
 	var aim := pilot.local_hunter.head.global_position.direction_to(Pilot.Farm.BARN_CLUE)
