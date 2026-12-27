@@ -650,9 +650,10 @@ func _update_hud() -> void:
 	if kit == 1:
 		var emf := _emf_level(local_hunter.position)
 		var cold := _cold_level(local_hunter.position)
+		var celsius := roundi(lerpf(Equipment.AMBIENT_CELSIUS, -1.0, (cold - 1) / 4.0))
 		emf_level = emf
 		local_hunter.equipment_view.set_emf(emf)
-		local_hunter.equipment_view.set_cold(cold)
+		local_hunter.equipment_view.set_cold(cold, celsius)
 		if outcome == 0 and emf_sound.stream != null and not local_hunter.downed and emf > 1 and emf_cooldown == 0.0:
 			emf_sound.volume_db = -24.0 + emf * 1.5
 			emf_sound.pitch_scale = 0.8 + emf * 0.08

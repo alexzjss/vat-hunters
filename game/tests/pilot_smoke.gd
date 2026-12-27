@@ -1043,6 +1043,8 @@ func _verify_reader(pilot: Pilot) -> bool:
 	var original_visibility := pilot.ghost.visible
 	var original_clues := pilot.targets_checked
 	var away := Pilot.Farm.grounded(Vector3(0, 0.05, 13.4))
+	var view := hunter.equipment_view
+	var temperature := view.temperature_display
 
 	# Ameaça sem pista: só a temperatura reage à aparição.
 	hunter.position = away
@@ -1051,6 +1053,14 @@ func _verify_reader(pilot: Pilot) -> bool:
 	pilot._update_hud()
 	if not _reads(pilot, 1, 5):
 		_fail("A aparição deve baixar a temperatura sem alterar o EMF.")
+		return false
+	if not temperature.is_visible_in_tree() or temperature.text != "-1 °C":
+		_fail("O visor deve mostrar -1 °C junto à aparição.")
+		return false
+	pilot.ghost.position = away + Vector3.BACK * 4.0
+	pilot._update_hud()
+	if not _reads(pilot, 1, 3) or temperature.text != "6 °C":
+		_fail("O visor deve acompanhar uma leitura intermediária.")
 		return false
 
 	# Pista sem ameaça: só o EMF reage ao vestígio, mesmo com a aparição dispersa em cima dele.
@@ -1081,6 +1091,17 @@ func _verify_reader(pilot: Pilot) -> bool:
 			_fail("O diário ou o EMF do túmulo não respeitam as duas pistas.")
 			return false
 
+	if temperature.text != "13 °C":
+		_fail("O visor deve voltar a 13 °C sem a aparição.")
+		return false
+	pilot._select_kit(2)
+	view.transition.custom_step(0.25)
+	if temperature.is_visible_in_tree():
+		_fail("O visor do termômetro deve sumir quando o leitor é guardado.")
+		return false
+	pilot._select_kit(1)
+	view.transition.custom_step(0.25)
+	print("TEMPERATURE PASS: 13 °C ambient, 6 °C intermediate, -1 °C near the ghost, hidden when stowed")
 	hunter.position = original_at
 	pilot.ghost.position = original_ghost
 	pilot.ghost.visible = original_visibility

@@ -13,6 +13,7 @@ const LED_ON := Color("#8ffa80")
 const LED_OFF := Color("#263b28")
 const COLD_ON := Color("#7fc8ff")
 const COLD_OFF := Color("#233241")
+const AMBIENT_CELSIUS := 13
 const LOWERED := Vector3(0.015, -0.27, 0.065)
 const SHOTGUN_MUZZLE := Vector3(0, 0.027, -0.465)
 const FINGER_BONES := [
@@ -58,6 +59,7 @@ const RIGHT_GRIPS := [EMF_GRIP, SHOTGUN_GRIP, IRON_GRIP, SALT_GRIP, GAS_GRIP]
 var items: Array[Node3D] = []
 var leds: Array[StandardMaterial3D] = []
 var cold_leds: Array[StandardMaterial3D] = []
+var temperature_display: Label3D
 var flashlight_lens: StandardMaterial3D
 var selected := 1
 var em_level := 0
@@ -105,7 +107,7 @@ func _ready() -> void:
 	add_child(fill)
 	_show_slot(1)
 	set_emf(1)
-	set_cold(1)
+	set_cold(1, AMBIENT_CELSIUS)
 	set_flashlight(false)
 
 
@@ -182,7 +184,8 @@ func set_emf(level: int) -> void:
 		leds[i].emission_enabled = i < level
 
 
-func set_cold(level: int) -> void:
+func set_cold(level: int, celsius: int) -> void:
+	temperature_display.text = "%d °C" % celsius
 	level = clampi(level, 0, 5)
 	if level == cold_level:
 		return
@@ -236,10 +239,18 @@ func _build_emf(item: Node3D) -> void:
 	label.font_size = 52
 	label.pixel_size = 0.00019
 	label.outline_size = 0
-	label.modulate = Color("#1b291f")
-	label.position = Vector3(0, 0.006, 0.039)
+	label.modulate = Color("#d5e8f5")
+	label.position = Vector3(0, 0.066, 0.039)
 	label.layers = 2
 	item.add_child(label)
+	temperature_display = Label3D.new()
+	temperature_display.font_size = 64
+	temperature_display.pixel_size = 0.00034
+	temperature_display.outline_size = 0
+	temperature_display.modulate = Color("#1b291f")
+	temperature_display.position = Vector3(0, 0.006, 0.039)
+	temperature_display.layers = 2
+	item.add_child(temperature_display)
 	_build_cold_row(item)
 
 
