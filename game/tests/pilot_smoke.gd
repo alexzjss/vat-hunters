@@ -353,6 +353,20 @@ func _verify_art_pass(pilot: Pilot) -> bool:
 		if not is_equal_approx(lower.position.y, floor_y) or not is_equal_approx(lower.end.y, upper.position.y):
 			_fail("Os caixotes do interior não estão apoiados.")
 			return false
+		for index in range(stack.size()):
+			var crate: Node3D = stack[index]
+			var shapes := crate.find_children("*", "CollisionShape3D", true, false)
+			if shapes.size() != 1:
+				_fail("O caixote do interior não tem uma única colisão.")
+				return false
+			var collider := shapes[0] as CollisionShape3D
+			var box := collider.shape as BoxShape3D
+			var visual := lower if index == 0 else upper
+			if box == null or collider.disabled or not is_equal_approx(box.size.y, visual.size.y) \
+					or not is_equal_approx(interior.to_local(collider.global_position).y, visual.get_center().y):
+				_fail("A colisão do caixote não acompanha a altura do modelo.")
+				return false
+	print("CRATE COLLISION PASS: both indoor stacks match their visible crates")
 	for texture in ["plaster", "wood_floor"]:
 		var material := farm._material(Color.WHITE, texture)
 		if material.albedo_texture == null or not material.normal_enabled or material.roughness_texture == null:

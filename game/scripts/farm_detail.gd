@@ -172,13 +172,12 @@ func _place(asset_name: String, at: Vector3, size: float, height_axis: int, yaw 
 func seat_crate_stack(lower: Node3D, upper: Node3D, floor_offset: float) -> void:
 	if lower == null:
 		return
-	var lower_visual := lower.get_node("Visual") as Node3D
-	lower_visual.position.y = floor_offset
+	lower.position.y += floor_offset
 	if upper == null:
 		return
-	var upper_visual := upper.get_node("Visual") as Node3D
+	var lower_visual := lower.get_node("Visual") as Node3D
 	var lower_bounds := _mesh_bounds(lower_visual, Transform3D.IDENTITY)
-	upper_visual.position.y = lower.position.y + lower_bounds.end.y - upper.position.y
+	upper.position.y = lower.position.y + lower_bounds.end.y
 
 
 func _add_collider(parent: Node3D, shape: Shape3D, center_y: float) -> void:
