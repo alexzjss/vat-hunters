@@ -32,6 +32,12 @@ const Detail := preload("res://scripts/farm_detail.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const CAR_ORIGIN := Vector3(-3, 0, 16.5)
 
+var case_seed := 0
+var house_clue_at := HOUSE_CLUE
+var barn_clue_at := BARN_CLUE
+var grave_at: Vector3 = GRAVE
+var headlights: Array[SpotLight3D] = []
+var headlight_energy := 6.2
 var grave_cover: MeshInstance3D
 var bones: Node3D
 var flame: OmniLight3D
@@ -52,7 +58,28 @@ var creak_clock: Timer
 var creak_sources: Array[AudioStreamPlayer3D] = []
 
 
+const HOUSE_CLUE_VARIANTS := [
+	Vector3(-7, 1.25 + Terrain.HOUSE_PAD, -1.4),
+	Vector3(-11.1, 1.58 + Terrain.HOUSE_PAD, 1.6),
+	Vector3(-7.32, 1.30 + Terrain.HOUSE_PAD, -1.95),
+]
+const BARN_CLUE_VARIANTS := [
+	Vector3(10, 1.25 + Terrain.BARN_PAD, -9),
+	Vector3(12.83, 1.10 + Terrain.BARN_PAD, -6.72),
+	Vector3(7.1, 1.16 + Terrain.BARN_PAD, -10.5),
+]
+const GRAVE_VARIANTS := [
+	Vector3.ZERO,
+	Vector3(1.55, 0, -1.15),
+	Vector3(-1.45, 0, -1.55),
+]
+
 func _ready() -> void:
+	var variants := RandomNumberGenerator.new()
+	variants.seed = case_seed * 7919 + 17 if case_seed != 0 else 23
+	house_clue_at = HOUSE_CLUE_VARIANTS[variants.randi() % HOUSE_CLUE_VARIANTS.size()]
+	barn_clue_at = BARN_CLUE_VARIANTS[variants.randi() % BARN_CLUE_VARIANTS.size()]
+	grave_at = GRAVE + GRAVE_VARIANTS[variants.randi() % GRAVE_VARIANTS.size()]
 	var atmosphere := Atmosphere.new()
 	add_child(atmosphere)
 	var sky := _texture("res://assets/textures/sky_overcast.hdr")
@@ -88,10 +115,10 @@ func _ready() -> void:
 	var table_at := Vector3(-7, 0, -1.74)
 	if furnishings._place("wooden_table_02", table_at, 1.19, 1, 0.0) == null:
 		_table(grounded(table_at))
-	add_child(Evidence.ledger(HOUSE_CLUE, false))
+	add_child(Evidence.ledger(house_clue_at, false))
 	_house_furniture(grounded(Vector3(-11.1, 0, 1.6)), furnishings)
 	_table(grounded(Vector3(10, 0, -9.6)))
-	add_child(Evidence.ledger(BARN_CLUE, true))
+	add_child(Evidence.ledger(barn_clue_at, true))
 	_dress_interiors(furnishings)
 	furnishings.release_models()
 	_creek_bridge()
@@ -107,29 +134,29 @@ func _ready() -> void:
 	_car()
 	_entrance_sign()
 	_power_line()
-	_box(GRAVE + Vector3(0, -0.29, -1.25), Vector3(0.92, 0.22, 0.55), STONE, true, "granite")
-	var headstone := _box(GRAVE + Vector3(0, 0.12, -1.25), Vector3(0.63, 0.83, 0.24), STONE, true, "granite")
+	_box(grave_at + Vector3(0, -0.29, -1.25), Vector3(0.92, 0.22, 0.55), STONE, true, "granite")
+	var headstone := _box(grave_at + Vector3(0, 0.12, -1.25), Vector3(0.63, 0.83, 0.24), STONE, true, "granite")
 	headstone.rotation_degrees.z = -7
 	_grave_markers()
-	_box(GRAVE + Vector3(0, 0.24, -1.11), Vector3(0.31, 0.17, 0.02), Color("#4b4d50"), false, "granite")
+	_box(grave_at + Vector3(0, 0.24, -1.11), Vector3(0.31, 0.17, 0.02), Color("#4b4d50"), false, "granite")
 	grave_cover = _grave_mound()
-	_box(GRAVE + Vector3(0, -0.38, 0), Vector3(1.05, 0.04, 1.85), Color("#201a1a"))
+	_box(grave_at + Vector3(0, -0.38, 0), Vector3(1.05, 0.04, 1.85), Color("#201a1a"))
 	bones = Node3D.new()
 	bones.name = "Bones"
 	add_child(bones)
-	Evidence.scatter_bones(bones, GRAVE + Vector3.DOWN * 0.32)
+	Evidence.scatter_bones(bones, grave_at + Vector3.DOWN * 0.32)
 	for side in [-1.0, 1.0]:
 		for i in range(4):
-			_mesh(SphereMesh.new(), GRAVE + Vector3(side * 0.63, -0.38, i * 0.55 - 0.8), STONE, "stone").scale = Vector3(0.28, 0.14, 0.36)
+			_mesh(SphereMesh.new(), grave_at + Vector3(side * 0.63, -0.38, i * 0.55 - 0.8), STONE, "stone").scale = Vector3(0.28, 0.14, 0.36)
 	bones.hide()
-	ember = _box(GRAVE + Vector3(0, -0.24, 0), Vector3(0.85, 0.12, 1.3), Color("#f38738"))
+	ember = _box(grave_at + Vector3(0, -0.24, 0), Vector3(0.85, 0.12, 1.3), Color("#f38738"))
 	ember.material_override = _material(Color("#f38738")).duplicate()
 	var ember_material := ember.material_override as StandardMaterial3D
 	ember_material.emission_enabled = true
 	ember_material.emission = Color("#f96f18")
 	ember.hide()
 	flame = OmniLight3D.new()
-	flame.position = GRAVE + Vector3.UP * 0.45
+	flame.position = grave_at + Vector3.UP * 0.45
 	flame.light_color = Color("#ff742d")
 	flame.omni_range = 8
 	flame.light_energy = 2.6
@@ -170,7 +197,7 @@ func _grave_mound() -> MeshInstance3D:
 			var x := sin(angle) * 0.68 * t * edge
 			var z := cos(angle) * 1.10 * t * edge
 			var y := 0.225 * (1.0 - t * t) - 0.022 + t * (1.0 - t) * 0.185 * sin(angle * 6.0)
-			surface.add_vertex(GRAVE + Vector3(x, y - 0.4, z))
+			surface.add_vertex(grave_at + Vector3(x, y - 0.4, z))
 	for ring in range(7):
 		for i in range(SIDES):
 			var a := ring * SIDES + i
@@ -235,7 +262,7 @@ func _add_ambience(owl_perches: Array[Vector3]) -> void:
 	drone.volume_db = -26.0
 	add_child(drone)
 	drone.play()
-	fire_sound = Audio.spatial(self, Audio.loop(Audio.clip("res://assets/audio/fire.ogg")), -8.0, 13.0, GRAVE, &"Ambience")
+	fire_sound = Audio.spatial(self, Audio.loop(Audio.clip("res://assets/audio/fire.ogg")), -8.0, 13.0, grave_at, &"Ambience")
 	radio_sound = _ambience_loop("radio_am", -10.0, 16.0, Vector3(-3.0, 1.15, 15.6), 3.0)
 	_ambience_loop("power_hum", -16.0, 14.0, Vector3(3.3, 3.8, 10.9), 2.5)
 	_ambience_loop("power_hum", -16.0, 14.0, Vector3(16.8, 3.8, -0.9), 2.5)
@@ -666,6 +693,7 @@ func _car() -> void:
 		beam.spot_angle = 16
 		Atmosphere.fade_light(beam, 26.0)
 		add_child(beam)
+		headlights.append(beam)
 		Atmosphere.add_beam(beam, 11.8, 0.08)
 
 	var model := HeroModel.load_model("vehicles/maverick_v8_gt")
@@ -1277,7 +1305,7 @@ func _entrance_sign() -> void:
 
 
 func _grave_markers() -> void:
-	var at := grounded(Vector3(GRAVE.x - 2.2, -0.03, GRAVE.z - 2.1))
+	var at := grounded(Vector3(grave_at.x - 2.2, -0.03, grave_at.z - 2.1))
 	var upright := _box(at + Vector3.UP * 0.34, Vector3(0.16, 0.68, 0.17), STONE, false, "stone")
 	upright.rotation_degrees.z = -9
 	var arm := _box(at + Vector3(-0.035, 0.48, 0), Vector3(0.51, 0.13, 0.14), STONE, false, "stone")
@@ -1286,21 +1314,21 @@ func _grave_markers() -> void:
 	for i in range(13):
 		if i in [2, 8]:
 			continue
-		var picket := grounded(Vector3(GRAVE.x + (i - 5) * 0.35, 0.0, GRAVE.z - 2.53))
+		var picket := grounded(Vector3(grave_at.x + (i - 5) * 0.35, 0.0, grave_at.z - 2.53))
 		_box(picket + Vector3.UP * 0.43, Vector3(0.047, 0.86, 0.047), iron, false, "metal")
 		_cylinder(picket + Vector3.UP * 0.92, 0.006, 0.06, 0.13, iron, 4, "metal")
 	for y in [0.27, 0.65]:
-		var fence := _box(grounded(Vector3(GRAVE.x + 0.35, y, GRAVE.z - 2.53)), Vector3(4.26, 0.047, 0.058), iron, false, "metal")
+		var fence := _box(grounded(Vector3(grave_at.x + 0.35, y, grave_at.z - 2.53)), Vector3(4.26, 0.047, 0.058), iron, false, "metal")
 		fence.rotation.z = 0.028
 	for offset: Vector2 in [Vector2(-2.25, 0.72), Vector2(2.45, -0.27), Vector2(2.92, -1.59)]:
-		var base := grounded(Vector3(GRAVE.x + offset.x, 0.0, GRAVE.z + offset.y))
+		var base := grounded(Vector3(grave_at.x + offset.x, 0.0, grave_at.z + offset.y))
 		var stone := _box(base + Vector3.UP * 0.32, Vector3(0.51, 0.66, 0.20), STONE.darkened(0.13), false, "granite")
 		stone.rotation.z = offset.x * 0.051
 		wear.stain(stone.position + Vector3(0.0, -0.15, 0.103), Vector2(0.41, 0.32),
 			stone.rotation, Color("#596243"), offset.x)
 		var cap := _cylinder(base + Vector3(-offset.x * 0.016, 0.65, 0), 0.25, 0.25, 0.21, STONE.darkened(0.13), 14, "granite")
 		cap.rotation.x = PI / 2.0
-	var obelisk := grounded(Vector3(GRAVE.x + 1.93, 0, GRAVE.z - 1.66))
+	var obelisk := grounded(Vector3(grave_at.x + 1.93, 0, grave_at.z - 1.66))
 	_box(obelisk + Vector3.UP * 0.15, Vector3(0.67, 0.28, 0.59), STONE, false, "stone")
 	_cylinder(obelisk + Vector3.UP * 0.85, 0.11, 0.25, 1.19, STONE.darkened(0.2), 4, "granite")
 	_cylinder(obelisk + Vector3.UP * 1.53, 0.008, 0.13, 0.17, STONE.darkened(0.2), 4, "granite")
@@ -1345,3 +1373,16 @@ func _fallen_timber() -> void:
 			var bark_edge := root - axis * (0.006 + i * 0.0029) + side * i * 0.003
 			var ring := Color("#a1876d") if i % 2 else Color("#705b4b")
 			_timber(bark_edge, bark_edge - axis * 0.004, 0.193 - i * 0.033, 0.99, ring, "wood")
+
+
+func set_headlight_power(power: float) -> void:
+	for beam in headlights:
+		beam.light_energy = headlight_energy * power
+		beam.light_volumetric_fog_energy = 2.2 * power
+		beam.visible = power > 0.02
+
+
+func flicker_radio(volume: float, pitch := 1.0) -> void:
+	if radio_sound != null:
+		radio_sound.volume_db = volume
+		radio_sound.pitch_scale = pitch

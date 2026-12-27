@@ -18,7 +18,11 @@ const CASE_TITLE := "O Peão Sem Nome"
 const CASE_LOCATION := "Fazenda Vale Frio"
 const SIGHT_ANGLE := 30.0
 const LURKING_COLD := 3
-const TARGETS := [Farm.HOUSE_CLUE, Farm.BARN_CLUE, Farm.GRAVE, Farm.TRUNK]
+const LOADOUT_LIMIT := 3
+const TRUNK_SHELLS_START := 24
+const SHELLS_MAX := 6
+const INTRO_SECONDS := 9.0
+const HORROR_FIRST_SECONDS := 34.0
 const CLUES := [
 	"Casarão — diário: “O peão achou as contas verdadeiras. Os donos o mataram no celeiro, na geada. Toda geada ele volta.” Procure a cova sem nome no bosque atrás do celeiro.",
 	"Celeiro — registro: “Safra e seguro: lançamentos trocados. Enterrado sem nome no bosque atrás do celeiro. Selo do comprador: VF-17.” Procure a lápide sem inscrição."
@@ -54,9 +58,19 @@ class GhostPositionSample:
 		timestamp_ms = time_ms
 
 var peer_ids: PackedInt32Array
+var case_seed := 0
 var hunters: Dictionary = {}
 var health: Dictionary = {}
 var supplies: Dictionary = {}
+var loadout: Dictionary = {}
+var trunk_shells := TRUNK_SHELLS_START
+var targets: Array = []
+var intro_left := 0.0
+var horror_clock := 0.0
+var car_flicker_left := 0.0
+var silhouette: MeshInstance3D
+var silhouette_left := 0.0
+var horror_sound: AudioStreamPlayer3D
 var revive_time: Dictionary = {}
 var cooldown: Dictionary = {}
 var targets_checked := [false, false]
@@ -121,7 +135,9 @@ func _ready() -> void:
 	Audio.ensure_buses()
 	_music_level = Audio.get_bus_linear(&"Music")
 	farm = Farm.new()
+	farm.case_seed = case_seed
 	add_child(farm)
+	targets = [farm.house_clue_at, farm.barn_clue_at, farm.grave_at, Farm.TRUNK]
 	ghost_spawn = Farm.grounded(ghost_spawn)
 	ghost = Node3D.new()
 	ghost.name = "Ghost"
@@ -150,15 +166,62 @@ func _ready() -> void:
 		hunter.position = Farm.grounded(Vector3(i * 1.4, 0.05, 13.4))
 		hunters[id] = hunter
 		health[id] = 100
-		supplies[id] = [6, 1, 1]
+		supplies[id] = [0, 0, 0]
+		loadout[id] = []
 		cooldown[id] = 0.0
 		add_child(hunter)
 		hunter.weapon_fired.connect(_duck_music.bind(hunter))
 		if hunter.is_local:
 			local_hunter = hunter
+	kit = 0
 	_build_hud()
+	_build_horror_nodes()
+	intro_left = INTRO_SECONDS
+	horror_clock = HORROR_FIRST_SECONDS
+	hud.show_intro(CASE_TITLE, CASE_LOCATION)
+	farm.flicker_radio(-2.0, 1.12)
 	_show_notice("Vale Frio. Outra noite de geada. Confiram o porta-malas.")
 	_sync_cursor()
+	_sync_hands()
+
+
+func _build_horror_nodes() -> void:
+	horror_sound = Audio.spatial(self, Audio.clip("res://assets/audio/ghost.ogg"), -2.0, 20.0,
+		Vector3.ZERO, &"Ghost", 0.0, 5.5)
+	var body := CapsuleMesh.new()
+	body.height = 1.9
+	body.radius = 0.30
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#060a0e")
+	material.emission_enabled = true
+	material.emission = Color("#0d1520")
+	material.emission_energy_multiplier = 0.35
+	silhouette = MeshInstance3D.new()
+	silhouette.mesh = body
+	silhouette.material_override = material
+	silhouette.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	silhouette.hide()
+	add_child(silhouette)
+
+
+func _end_intro() -> void:
+	if intro_left <= 0.0:
+		return
+	intro_left = 0.0
+	hud.hide_intro()
+	farm.flicker_radio(-10.0, 1.0)
+	_sync_cursor()
+
+
+func _sync_hands() -> void:
+	if local_hunter == null or local_hunter.equipment_view == null:
+		return
+	var owned: Array = loadout.get(multiplayer.get_unique_id(), [])
+	if kit != 0 and not kit in owned:
+		kit = 0
+	local_hunter.equipment_view.visible = kit != 0 and not local_hunter.downed
+	if kit == 0 or kit != Equipment.FLASHLIGHT_SLOT:
+		_set_flashlight(false)
 
 
 func _notification(what: int) -> void:
@@ -208,8 +271,30 @@ func _process(delta: float) -> void:
 	local_hunter.equipment_view.set_threat(1.0 - smoothstep(2.3, 13.0, distance) if manifested and not local_hunter.downed else 0.0)
 	flicker_phase += delta
 	farm.flicker_porch(flicker_phase, ghost.global_position, manifested)
+	if intro_left > 0.0:
+		intro_left = maxf(0.0, intro_left - delta)
+		if intro_left == 0.0:
+			_end_intro()
+	if car_flicker_left > 0.0:
+		car_flicker_left = maxf(0.0, car_flicker_left - delta)
+		var pulse := absf(sin(flicker_phase * 23.0) * sin(flicker_phase * 7.7 + 1.3))
+		farm.set_headlight_power(clampf(pulse * 1.6 - 0.25, 0.0, 1.0))
+		farm.flicker_radio(-5.0 + sin(flicker_phase * 31.0) * 4.0, 0.9 + absf(sin(flicker_phase * 13.0)) * 0.35)
+		if car_flicker_left == 0.0:
+			farm.set_headlight_power(1.0)
+			farm.flicker_radio(-10.0, 1.0)
+	if silhouette_left > 0.0:
+		silhouette_left = maxf(0.0, silhouette_left - delta)
+		silhouette.visible = silhouette_left > 0.0 and sin(flicker_phase * 27.0) > -0.72
+		if silhouette_left == 0.0:
+			silhouette.hide()
 	for hunter: Hunter in hunters.values():
 		var power := Atmosphere.flicker(flicker_phase, hunter.head.global_position.distance_to(ghost.global_position), manifested and not hunter.downed)
+		if outcome == 0 and not hunter.downed:
+			var interference := _emf_level(hunter.position)
+			if interference >= 4:
+				var spike := absf(sin(flicker_phase * 41.0 + hunter.get_instance_id() % 7) * sin(flicker_phase * 17.3 + 1.1))
+				power *= lerpf(1.0, clampf(spike * 1.5 - 0.2, 0.08, 1.0), 0.35 if interference == 4 else 0.75)
 		hunter.lamp.light_energy = Hunter.FLASHLIGHT_ENERGY * power
 		hunter.lamp.light_volumetric_fog_energy = Hunter.FLASHLIGHT_FOG_ENERGY * power
 		hunter.lamp_beam.set_shader_parameter(&"strength", Hunter.FLASHLIGHT_BEAM_OPACITY * power)
@@ -307,6 +392,11 @@ func _physics_process(delta: float) -> void:
 				_stop_revive()
 			else:
 				revive_elapsed = minf(REVIVE_SECONDS, revive_elapsed + delta)
+	if multiplayer.is_server() and outcome == 0 and intro_left <= 0.0:
+		horror_clock -= delta
+		if horror_clock <= 0.0:
+			horror_clock = randf_range(17.0, 31.0)
+			_trigger_horror_event()
 	notice_time = maxf(0, notice_time - delta)
 	emf_cooldown = maxf(0, emf_cooldown - delta)
 	whisper_cooldown = maxf(0, whisper_cooldown - delta)
@@ -321,6 +411,10 @@ func _physics_process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if intro_left > 0.0 and event is InputEventKey and event.pressed:
+		_end_intro()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("journal"):
 		_set_journal_open(not journal_panel.visible)
 		get_viewport().set_input_as_handled()
@@ -340,7 +434,7 @@ func _set_pause_open(open: bool) -> void:
 
 
 func _has_overlay() -> bool:
-	return journal_panel.visible or pause_menu.visible or finish.visible
+	return journal_panel.visible or pause_menu.visible or finish.visible or intro_left > 0.0 or hud.loadout_panel.visible
 
 
 func _sync_cursor() -> void:
@@ -377,13 +471,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_flashlight(not local_hunter.lamp.visible)
 		else:
 			_select_kit(Equipment.FLASHLIGHT_SLOT)
-	if event.is_action_pressed("defend") and kit in [2, 3]:
+	if event.is_action_pressed("defend") and kit in [2, 3] and kit in loadout.get(multiplayer.get_unique_id(), []):
 		_send_action(1)
 	if event.is_action_pressed("interact"):
 		if _downed_partner(multiplayer.get_unique_id()) != 0:
 			holding_revive = true
 			revive_elapsed = 0.0
 			_send_action(2)
+		elif _target_at(local_hunter.head.global_position, -local_hunter.head.global_basis.z) == 3:
+			_open_loadout()
 		else:
 			_send_action(0)
 
@@ -391,14 +487,77 @@ func _unhandled_input(event: InputEvent) -> void:
 func _select_kit(slot: int) -> void:
 	if slot == kit:
 		return
+	if slot != 0 and not slot in loadout.get(multiplayer.get_unique_id(), []):
+		_show_notice("Você não pegou este item. Confiram o porta-malas.")
+		return
 	kit = slot
 	local_hunter.equipment_view.select_slot(kit)
-	_set_flashlight(kit == Equipment.FLASHLIGHT_SLOT)
+	_sync_hands()
+	if kit == Equipment.FLASHLIGHT_SLOT:
+		_set_flashlight(true)
 
 
 func _set_flashlight(on: bool) -> void:
 	local_hunter.lamp.visible = on
 	local_hunter.equipment_view.set_flashlight(on)
+
+
+func _open_loadout() -> void:
+	if outcome != 0 or local_hunter.downed:
+		return
+	hud.open_loadout(loadout.get(multiplayer.get_unique_id(), []), trunk_shells)
+	_sync_cursor()
+
+
+func _cancel_loadout() -> void:
+	hud.close_loadout()
+	_sync_cursor()
+
+
+func _confirm_loadout(slots: Array) -> void:
+	hud.close_loadout()
+	_sync_cursor()
+	if multiplayer.is_server():
+		_apply_loadout(1, slots)
+	else:
+		_request_loadout.rpc_id(1, slots)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_loadout(slots: Array) -> void:
+	if multiplayer.is_server():
+		_apply_loadout(multiplayer.get_remote_sender_id(), slots)
+
+
+func _apply_loadout(id: int, slots: Array) -> void:
+	if not hunters.has(id) or outcome != 0 or health[id] == 0:
+		return
+	var clean: Array = []
+	for slot in slots:
+		if slot is int and slot >= 1 and slot <= Equipment.ITEM_ASSETS.size() and not slot in clean:
+			clean.append(slot)
+	if clean.size() > LOADOUT_LIMIT:
+		_notify(id, "O porta-malas é apertado: no máximo %d itens por caçador." % LOADOUT_LIMIT)
+		return
+	loadout[id] = clean
+	var items: Array = supplies[id]
+	if 2 in clean:
+		var need: int = SHELLS_MAX - items[0]
+		var taken: int = mini(need, trunk_shells)
+		items[0] += taken
+		trunk_shells -= taken
+	if 4 in clean:
+		items[1] = maxi(items[1], 1)
+	if 5 in clean:
+		items[2] = maxi(items[2], 1)
+	_send_state()
+	var names := {"1": "leitor EMF", "2": "espingarda", "3": "barra de ferro", "4": "sal ritual", "5": "gasolina e isqueiro", "6": "lanterna"}
+	var picked := PackedStringArray()
+	for slot in clean:
+		picked.append(names[str(slot)])
+	_notify(id, "Porta-malas fechado: %s." % ("sem itens" if picked.is_empty() else ", ".join(picked)))
+	if 2 in clean and items[0] == 0:
+		_notify(id, "A caixa de cartuchos de sal secou.")
 
 
 func _send_action(kind: int) -> void:
@@ -463,7 +622,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 			_set_revive_pose.rpc(id, true)
 		return
 	if kind == 1:
-		if not (slot in [2, 3]) or cooldown[id] > 0.0:
+		if not (slot in [2, 3]) or cooldown[id] > 0.0 or not slot in loadout.get(id, []):
 			return
 		if slot == 2:
 			if items[0] <= 0:
@@ -498,20 +657,17 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 			if grave_stage == 0:
 				grave_stage = 1
 				_notify(id, RITUAL_LOG[1])
-			elif grave_stage == 1 and slot == 4 and items[1] > 0:
+			elif grave_stage == 1 and slot == 4 and items[1] > 0 and 4 in loadout.get(id, []):
 				items[1] -= 1
 				grave_stage = 2
 				_notify(id, RITUAL_LOG[2])
-			elif grave_stage == 2 and slot == 5 and items[2] > 0:
+			elif grave_stage == 2 and slot == 5 and items[2] > 0 and 5 in loadout.get(id, []):
 				items[2] -= 1
 				grave_stage = 3
 				outcome = 1
 			else:
 				_notify(id, "A ordem importa: sal, depois fogo. Se faltar material, voltem ao carro.")
 				return
-		3:
-			supplies[id] = [6, 1, 1]
-			_notify(id, "Suprimentos conferidos. O porta-malas não fornece agasalho.")
 		_:
 			return
 	_send_state()
@@ -764,6 +920,55 @@ func _play_attack(id: int, slot: int) -> void:
 	hunter.play_attack(slot)
 
 
+func _trigger_horror_event() -> void:
+	var alive: Array = []
+	for id in peer_ids:
+		if health[id] > 0:
+			alive.append(id)
+	if alive.is_empty():
+		return
+	var target: int = alive[randi() % alive.size()]
+	var hunter: Hunter = hunters[target]
+	var angle := randf() * TAU
+	var offset := Vector3(sin(angle), 0, cos(angle)) * randf_range(4.5, 7.5)
+	var at := hunter.position + offset
+	at.y = Farm.terrain_height(at.x, at.z)
+	var kind := randi() % 3
+	if kind == 0:
+		_horror_whisper.rpc_id(target, at)
+	elif kind == 1:
+		_horror_silhouette.rpc_id(target, at)
+	else:
+		_horror_car.rpc()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _horror_whisper(at: Vector3) -> void:
+	if outcome != 0 or horror_sound.stream == null:
+		return
+	horror_sound.position = at
+	horror_sound.pitch_scale = randf_range(0.45, 0.7)
+	horror_sound.play()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _horror_silhouette(at: Vector3) -> void:
+	if outcome != 0 or local_hunter == null:
+		return
+	silhouette.position = at + Vector3.UP * 0.95
+	var toward := local_hunter.position - at
+	silhouette.rotation.y = atan2(-toward.x, -toward.z)
+	silhouette_left = 1.7
+	silhouette.show()
+
+
+@rpc("authority", "call_local", "reliable")
+func _horror_car() -> void:
+	if outcome != 0:
+		return
+	car_flicker_left = 4.2
+
+
 func _update_revives(delta: float) -> void:
 	if outcome != 0:
 		return
@@ -814,8 +1019,8 @@ func _aims_at(origin: Vector3, aim: Vector3, at: Vector3, max_range: float, radi
 
 
 func _target_at(origin: Vector3, aim: Vector3) -> int:
-	for i in range(TARGETS.size()):
-		if _aims_at(origin, aim, TARGETS[i], 3.0, 0.72):
+	for i in range(targets.size()):
+		if _aims_at(origin, aim, targets[i], 3.0, 0.72):
 			return i
 	return -1
 
@@ -825,12 +1030,15 @@ func _grave_found() -> bool:
 
 
 func _send_state() -> void:
-	_apply_state.rpc(targets_checked, grave_stage, outcome, health, supplies)
-	_apply_state(targets_checked, grave_stage, outcome, health, supplies)
+	_apply_state.rpc(targets_checked, grave_stage, outcome, health, supplies, loadout, trunk_shells)
+	_apply_state(targets_checked, grave_stage, outcome, health, supplies, loadout, trunk_shells)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: Dictionary) -> void:
+func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: Dictionary, kits: Dictionary, reserve: int) -> void:
+	loadout = kits
+	trunk_shells = reserve
+	_sync_hands()
 	if _ritual_animation_slot != 0 and stage >= _ritual_animation_slot - 2:
 		var slot := _ritual_animation_slot
 		var id := multiplayer.get_unique_id()
@@ -847,6 +1055,7 @@ func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: 
 	health = hp
 	supplies = stock
 	farm.show_grave(stage)
+	hud.update_loadout(loadout.get(multiplayer.get_unique_id(), []))
 	for id in peer_ids:
 		var hunter: Hunter = hunters[id]
 		hunter.set_downed(health[id] == 0)
@@ -881,6 +1090,8 @@ func _build_hud() -> void:
 	hud.resume_requested.connect(_set_pause_open.bind(false))
 	hud.leave_requested.connect(func() -> void: leave_requested.emit())
 	hud.volume_changed.connect(_save_mix_volume)
+	hud.loadout_confirmed.connect(_confirm_loadout)
+	hud.loadout_canceled.connect(_cancel_loadout)
 	action = hud.action
 	journal = hud.journal
 	journal_panel = hud.journal_panel
@@ -906,9 +1117,9 @@ func _set_mix_volume(linear: float, bus: StringName) -> void:
 func _emf_level(at: Vector3) -> int:
 	var distance := INF
 	for i in range(CLUES.size()):
-		distance = minf(distance, at.distance_to(TARGETS[i]) + 1.0)
+		distance = minf(distance, at.distance_to(targets[i]) + 1.0)
 	if _grave_found():
-		distance = minf(distance, at.distance_to(Farm.GRAVE))
+		distance = minf(distance, at.distance_to(targets[2]))
 	return _reading(distance)
 
 
@@ -963,11 +1174,11 @@ func _update_hud() -> void:
 					prompt = GRAVE_LOCKED
 				elif grave_stage < 3:
 					prompt = RITUAL_PROMPTS[grave_stage]
-			3: prompt = "[E] Reabastecer no porta-malas"
+			3: prompt = "[E] Abrir o porta-malas"
 	hud.update_field(local_hunter.downed, partner_distance, bearing, revive_progress, prompt, notice if notice_time > 0.0 else "")
 	var clues := PackedStringArray()
 	if outcome == 0 and not _grave_found():
-		clues.append("Geada, de novo. Confiram o porta-malas. Investiguem o casarão e o celeiro.")
+		clues.append("Geada, de novo. Peguem o equipamento no porta-malas — cabem 3 itens por caçador. Investiguem o casarão e o celeiro.")
 	for i in range(CLUES.size()):
 		if targets_checked[i]:
 			clues.append(CLUES[i])

@@ -122,16 +122,18 @@ func _on_pair_ready(other: int) -> void:
 	if pilot != null:
 		return
 	var pair := PackedInt32Array([1, other])
-	_start_case.rpc_id(other, pair)
-	_start_case.call_deferred(pair)
+	var seed := randi()
+	_start_case.rpc_id(other, pair, seed)
+	_start_case.call_deferred(pair, seed)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _start_case(pair: PackedInt32Array) -> void:
+func _start_case(pair: PackedInt32Array, seed: int) -> void:
 	if pilot != null or pair.size() != 2 or not multiplayer.get_unique_id() in pair:
 		return
 	pilot = PilotScene.instantiate() as Pilot
 	pilot.peer_ids = pair
+	pilot.case_seed = seed
 	pilot.leave_requested.connect(_leave_case, CONNECT_DEFERRED)
 	add_child(pilot)
 	lobby.hide()

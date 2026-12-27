@@ -18,10 +18,12 @@ A fazenda combina modelos do Godot com modelos e materiais PBR CC0, neblina pesa
 | 1 | Leitor: EMF 1–5 (pistas) e temperatura (ameaça), independentes |
 | 2 / 3 + clique esquerdo | Dispersar temporariamente com a espingarda de sal / barra de ferro |
 | 4 / 5 + E | Salgar os ossos / concluir o ritual com gasolina e isqueiro |
-| E | Investigar, usar o porta-malas ou expor os ossos |
+| E | Investigar, abrir o porta-malas ou expor os ossos |
 | Segurar E perto do parceiro caído | Reanimar |
 | Tab / J | Diário das pistas compartilhadas |
 | Esc | Menu para liberar o cursor ou voltar ao lobby |
+
+Os caçadores chegam de mãos vazias no Maverick: abram o porta-malas **[E]** e montem o arsenal — no máximo **3 itens por caçador**, então a dupla precisa dividir leitor, armas e materiais do ritual. Os cartuchos de sal de rocha são contados numa reserva compartilhada do porta-malas; reabasteçam lá quando acabarem. As pistas e a cova sem nome mudam de lugar a cada caso, e nem toda aparição ou sussurro é vista pelos dois.
 
 ## Jogar pela internet (WebRTC P2P)
 
