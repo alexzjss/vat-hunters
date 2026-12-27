@@ -517,11 +517,21 @@ func _verify_character_and_wagon_art(pilot: Pilot) -> bool:
 		if not _verify_humanoid(figure):
 			_fail("O caçador não tem malha, rig, pose ou materiais PBR importados.")
 			return false
+		var standing := _posed_hunter_height_range(hunter)
+		if absf(standing.x) > 0.005 or absf(standing.y - 1.76) > 0.01:
+			_fail("O caçador em pé não está assentado no chão: %s." % str(standing))
+			return false
 		hunter.set_downed(true)
 		if not is_equal_approx(hunter.avatar.rotation.z, PI / 2.0) or not is_equal_approx(hunter.head.position.y, 0.48):
 			_fail("A aparência caída ou a altura da câmera não acompanha o caçador.")
 			return false
+		if _posed_hunter_height_range(hunter).x < -0.005:
+			_fail("A aparência caída atravessa o chão.")
+			return false
 		hunter.set_downed(false)
+		if absf(_posed_hunter_height_range(hunter).x) > 0.005:
+			_fail("O caçador não voltou ao chão ao se levantar.")
+			return false
 	var wagon := pilot.farm.get_node_or_null("StationWagon") as Pilot.Farm.StationWagon
 	var trunk_at := Pilot.Farm.TRUNK
 	var from := trunk_at + Vector3(0, 0.55, -1.7)
@@ -569,6 +579,35 @@ func _verify_humanoid(figure: Node3D) -> bool:
 	return visual.skin != null and rig.get_bone_count() >= 24 and material != null \
 		and material.albedo_texture != null and material.normal_texture != null \
 		and material.metallic_texture != null and material.roughness_texture != null
+
+
+func _posed_hunter_height_range(hunter: Pilot.Hunter) -> Vector2:
+	var visual := hunter.avatar.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var rig := visual.get_node(visual.skeleton) as Skeleton3D
+	var to_hunter := hunter.global_transform.affine_inverse() * visual.global_transform
+	var bind_transforms: Array[Transform3D] = []
+	for bind in range(visual.skin.get_bind_count()):
+		var bone := visual.skin.get_bind_bone(bind)
+		if visual.skin.get_bind_name(bind) != &"":
+			bone = rig.find_bone(visual.skin.get_bind_name(bind))
+		bind_transforms.append(rig.get_bone_global_pose(bone) * visual.skin.get_bind_pose(bind))
+	var bounds := Vector2(INF, -INF)
+	for surface in range(visual.mesh.get_surface_count()):
+		var arrays := visual.mesh.surface_get_arrays(surface)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		@warning_ignore("integer_division")
+		var stride := bones.size() / vertices.size()
+		for index in range(vertices.size()):
+			var posed := Vector3.ZERO
+			for influence in range(stride):
+				var slot := index * stride + influence
+				if weights[slot] > 0.0:
+					posed += (bind_transforms[bones[slot]] * vertices[index]) * weights[slot]
+			var height := (to_hunter * posed).y
+			bounds = Vector2(minf(bounds.x, height), maxf(bounds.y, height))
+	return bounds
 
 
 func _verify_reader(pilot: Pilot) -> bool:

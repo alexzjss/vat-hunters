@@ -192,5 +192,5 @@ func set_downed(value: bool) -> void:
 	if equipment_view != null:
 		equipment_view.visible = not value
 	head.position.y = 0.48 if value else EYE_HEIGHT
-	avatar.position.y = 0.36 if value else 0.88
+	avatar.position.y = 0.40 if value else 0.88
 	avatar.rotation.z = PI / 2.0 if value else 0.0
