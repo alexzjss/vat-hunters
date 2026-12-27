@@ -1,0 +1,7 @@
+name = "vat-hunters-signaling"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+[[kv_namespaces]]
+binding = "ROOMS"
+id = "SUBSTITUA_PELO_ID_DO_KV"

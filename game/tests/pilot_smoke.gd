@@ -1,0 +1,143 @@
+extends SceneTree
+
+const MainScene := preload("res://scenes/main.tscn")
+const Main := preload("res://scripts/main.gd")
+const Pilot := preload("res://scripts/pilot_case.gd")
+
+var game: Main
+var hosting := false
+var route := "win"
+var online := false
+var verified_outcome := false
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	hosting = "--host" in args
+	route = "loss" if "--loss" in args else "win"
+	online = "--online" in args
+	create_timer(55.0).timeout.connect(func() -> void: _fail("O teste excedeu o tempo limite."))
+	_run.call_deferred()
+
+
+func _run() -> void:
+	game = MainScene.instantiate() as Main
+	root.add_child(game)
+	if online:
+		var args := OS.get_cmdline_user_args()
+		var url := args[args.find("--online") + 1]
+		if hosting:
+			game.network.room_ready.connect(func(code: String) -> void: print("ROOM_CODE=", code))
+		game.network.start_online(url, "" if hosting else args[args.find("--code") + 1], hosting)
+	elif hosting:
+		game.network.host_lan()
+	else:
+		game.network.join_lan("127.0.0.1")
+	game.network.session_lost.connect(_on_session_lost)
+	while game.pilot == null:
+		await process_frame
+	var pilot := game.pilot
+	await physics_frame
+	if pilot.peer_ids.size() != 2 or pilot.local_hunter == null or not pilot.local_hunter.camera.current:
+		_fail("O caso não iniciou com dois caçadores e uma câmera local.")
+		return
+	if hosting:
+		await _host_scenario(pilot)
+	elif route == "win":
+		await _guest_scenario(pilot)
+	while pilot.outcome == 0:
+		await process_frame
+	var expected := 1 if route == "win" else -1
+	if pilot.outcome != expected or (expected == 1 and (pilot.grave_stage != 3 or not pilot._grave_found())):
+		_fail("O resultado do caso ou o diário não foi sincronizado.")
+		return
+	verified_outcome = true
+	print("PILOT PASS: ", "host" if hosting else "guest", " / ", route, " / ", "WebRTC" if online else "ENet")
+	if hosting:
+		await create_timer(0.6).timeout
+	quit()
+
+
+func _host_scenario(pilot: Pilot) -> void:
+	var guest_id := pilot.peer_ids[1]
+	var guest: Pilot.Hunter = pilot.hunters[guest_id]
+	if route == "loss":
+		pilot.health[1] = 25
+		pilot.health[guest_id] = 25
+		pilot.ghost.position = pilot.local_hunter.position + Vector3.UP * 1.2
+		pilot.attack_timer = 0.0
+		while pilot.health[1] > 0:
+			await physics_frame
+		pilot.ghost.position = guest.position + Vector3.UP * 1.2
+		pilot.attack_timer = 0.0
+		return
+
+	pilot.ghost.position = guest.position + Vector3.UP * 1.2
+	pilot.health[guest_id] = 25
+	pilot.attack_timer = 0.0
+	# O fantasma procura o caçador mais próximo; afaste-se antes do golpe.
+	pilot.local_hunter.position = Vector3(-5, 0.04, 12)
+	while pilot.health[guest_id] > 0:
+		await physics_frame
+	if pilot.outcome != 0:
+		_fail("Um único caçador derrubado não deve encerrar o caso.")
+		return
+	pilot.ghost.position = pilot.ghost_spawn
+	pilot.local_hunter.position = guest.position + Vector3.LEFT
+	await physics_frame
+	pilot._handle_action(1, 2, 1, Vector3.FORWARD)
+	await create_timer(Pilot.REVIVE_SECONDS + 0.2).timeout
+	if pilot.health[guest_id] != 50:
+		_fail("Reanimação não restaurou a vida do parceiro.")
+		return
+
+	var grave := Pilot.Farm.GRAVE
+	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 1)
+	if pilot.grave_stage != 0:
+		_fail("O túmulo foi aberto antes da investigação.")
+		return
+	await _interact_at(pilot, Pilot.Farm.HOUSE_CLUE, Vector3(-7, 0.04, 0.3), 1)
+	while not pilot.targets_checked[1]:
+		await physics_frame
+	if not pilot._grave_found():
+		_fail("Pistas dos dois caçadores não foram reunidas.")
+		return
+	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 1)
+	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 5)
+	if pilot.grave_stage != 1:
+		_fail("O fogo ignorou a etapa do sal.")
+		return
+	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 4)
+	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 5)
+
+
+func _guest_scenario(pilot: Pilot) -> void:
+	var id := pilot.peer_ids[1]
+	while not pilot.local_hunter.downed:
+		await physics_frame
+	while pilot.local_hunter.downed:
+		await physics_frame
+	if pilot.health[id] != 50:
+		_fail("O parceiro reanimado não recebeu o novo estado.")
+		return
+	pilot.local_hunter.position = Vector3(10, 0.04, -7.3)
+	await create_timer(0.22).timeout
+	var aim := pilot.local_hunter.head.global_position.direction_to(Pilot.Farm.BARN_CLUE)
+	pilot._request_action.rpc_id(1, 0, 1, aim)
+
+
+func _interact_at(pilot: Pilot, target: Vector3, at: Vector3, slot: int) -> void:
+	pilot.local_hunter.position = at
+	await physics_frame
+	var aim := pilot.local_hunter.head.global_position.direction_to(target)
+	pilot._handle_action(1, 0, slot, aim)
+
+
+func _fail(message: String) -> void:
+	push_error(message)
+	quit(1)
+
+
+func _on_session_lost(message: String) -> void:
+	if not verified_outcome:
+		_fail(message)
