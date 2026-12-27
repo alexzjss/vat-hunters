@@ -45,8 +45,6 @@ func _finalize() -> void:
 
 
 func _run() -> void:
-	if not online:
-		root.multiplayer.peer_connected.connect(_set_lan_smoke_timeout)
 	game = MainScene.instantiate() as Main
 	root.add_child(game)
 	lobby_probe = LobbyProbe.new()
@@ -71,6 +69,8 @@ func _run() -> void:
 		_fail("O caso não iniciou com dois caçadores e uma câmera local.")
 		return
 	if not _verify_opening(pilot):
+		return
+	if not await _verify_cursor(pilot):
 		return
 	var detail := pilot.farm.get_node("TerrainDetail") as Pilot.Farm.Detail
 	while not detail.scenery_populated:
@@ -158,12 +158,42 @@ func _run() -> void:
 	quit()
 
 
-func _set_lan_smoke_timeout(id: int) -> void:
-	var peer := root.multiplayer.multiplayer_peer as ENetMultiplayerPeer
-	if peer != null:
-		# Case startup builds the farm synchronously before polling ENet again.
-		var timeout_ms := int(SMOKE_TIMEOUT_SECONDS * 1000.0)
-		peer.get_peer(id).set_timeout(32, timeout_ms, timeout_ms)
+func _verify_cursor(pilot: Pilot) -> bool:
+	var headless := DisplayServer.get_name() == "headless"
+	if not headless and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		_fail("O caso não capturou o cursor ao iniciar.")
+		return false
+	if hosting:
+		pilot.holding_revive = true
+		pilot.revive_elapsed = 0.5
+	pilot.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	if Input.mouse_mode != Input.MOUSE_MODE_VISIBLE or pilot.holding_revive or pilot.revive_elapsed != 0.0:
+		_fail("Perder o foco deve liberar o cursor e interromper a reanimação.")
+		return false
+	pilot.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+	await process_frame
+	if not headless and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		_fail("Recuperar o foco deve capturar o cursor novamente.")
+		return false
+	pilot._set_pause_open(true)
+	pilot.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	await process_frame
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	pilot._unhandled_input(click)
+	if Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
+		_fail("O menu aberto deve manter o cursor livre.")
+		return false
+	pilot._set_pause_open(false)
+	pilot.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	pilot._unhandled_input(click)
+	if not headless and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		_fail("Clicar no jogo deve capturar o cursor novamente.")
+		return false
+	print("CURSOR PASS: focus loss cancels revive; pause leaves cursor visible" if headless else
+		"CURSOR PASS: startup, focus changes, pause overlay and click recapture")
+	return true
 
 
 func _verify_opening(pilot: Pilot) -> bool:

@@ -123,7 +123,7 @@ func _on_pair_ready(other: int) -> void:
 		return
 	var pair := PackedInt32Array([1, other])
 	_start_case.rpc_id(other, pair)
-	_start_case(pair)
+	_start_case.call_deferred(pair)
 
 
 @rpc("authority", "call_remote", "reliable")
