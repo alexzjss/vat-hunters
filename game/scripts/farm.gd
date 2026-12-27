@@ -23,6 +23,9 @@ const PORCH_ENERGY := 4.1
 const PORCH_SHAFT_ENERGY := 1.9
 const PORCH_SHAFT_OPACITY := 0.17
 const PORCH_SHAFT_FOG_ENERGY := 1.6
+const FLOOR_TOP := 0.009
+const WAINSCOT := Color("#65554a")
+const PLASTER := Color("#a79d89")
 const Audio := preload("res://scripts/case_audio.gd")
 const Detail := preload("res://scripts/farm_detail.gd")
 
@@ -46,7 +49,8 @@ var creak_sources: Array[AudioStreamPlayer3D] = []
 func _ready() -> void:
 	var atmosphere := Atmosphere.new()
 	add_child(atmosphere)
-	atmosphere.build(_texture("res://assets/textures/sky_overcast.hdr"))
+	var sky := _texture("res://assets/textures/sky_overcast.hdr")
+	atmosphere.build(sky)
 	var porch_light := grounded(Vector3(-6.59, 2.02, 5.55))
 	porch_shaft = atmosphere.add_shaft(porch_light, Vector3(-5.0, 0.06, 9.25), Color("#ffc58d"),
 		PORCH_SHAFT_ENERGY, 23.0, 5.5, PORCH_SHAFT_OPACITY)
@@ -56,9 +60,12 @@ func _ready() -> void:
 	var terrain := Terrain.new()
 	terrain.name = "SculptedGround"
 	add_child(terrain)
-	terrain.build(_texture("res://assets/textures/ground_albedo.jpg"), _texture("res://assets/textures/ground_normal.jpg"),
-		_texture("res://assets/textures/gravel_albedo.jpg"), _texture("res://assets/textures/gravel_normal.jpg"))
+	terrain.build(_texture("res://assets/textures/forest_floor_albedo.jpg"),
+		_texture("res://assets/textures/forest_floor_normal.jpg"), _texture("res://assets/textures/forest_floor_roughness.jpg"),
+		_texture("res://assets/textures/mud_road_albedo.jpg"), _texture("res://assets/textures/mud_road_normal.jpg"),
+		_texture("res://assets/textures/mud_road_roughness.jpg"))
 	wear = Wear.new()
+	wear.sky_reflection = sky
 	add_child(wear)
 	_wet_road()
 
@@ -76,7 +83,7 @@ func _ready() -> void:
 	if furnishings._place("wooden_table_02", table_at, 1.19, 1, 0.0) == null:
 		_table(grounded(table_at))
 	_box(HOUSE_CLUE, Vector3(0.55, 0.08, 0.35), CLUE)
-	_house_furniture(grounded(Vector3(-11.1, 0, 1.6)))
+	_house_furniture(grounded(Vector3(-11.1, 0, 1.6)), furnishings)
 	_table(grounded(Vector3(10, 0, -9.6)))
 	_box(BARN_CLUE, Vector3(0.42, 0.13, 0.34), CLUE)
 	_dress_interiors(furnishings)
@@ -257,7 +264,8 @@ func _building(center: Vector3, size: Vector2, height: float, barn: bool) -> voi
 	var color := BARN_WOOD if barn else WOOD
 	var rise := 2.0 if barn else 1.6
 	var floor_size := Vector3(size.x, 0.1, size.y)
-	_box(center - Vector3.UP * 0.041, floor_size, TRIM, false, "wood")
+	_box(center - Vector3.UP * 0.041, floor_size, TRIM if barn else Color("#938375"),
+		false, "wood" if barn else "wood_floor")
 	_box(center + Vector3(0, height / 2, -size.y / 2), Vector3(size.x, height, wall), color, true, "wood")
 	var wing := (size.x - door) / 2
 	var roof_span := size.x / 2 + 0.4
@@ -330,6 +338,13 @@ func _building(center: Vector3, size: Vector2, height: float, barn: bool) -> voi
 		_box(center + Vector3(0, height - 0.06, -1.48), Vector3(size.x, 0.17, 3.9), TRIM, true, "wood")
 		for x in [-3.65, -1.8, 1.8, 3.65]:
 			_box(center + Vector3(x, height - 0.21, -1.38), Vector3(0.19, 0.22, 4.1), TRIM, false, "wood")
+		for z in [-0.85, 2.75]:
+			_box(center + Vector3(0, height - 0.30, z), Vector3(size.x, 0.25, 0.22), WOOD, false, "wood")
+			_box(center + Vector3(0, height + rise * 0.36, z), Vector3(0.18, rise * 0.93, 0.18), TRIM, false, "wood")
+			for side in [-1.0, 1.0]:
+				var rafter := _box(center + Vector3(side * roof_span / 2, height + rise / 2 - 0.20, z),
+					Vector3(Vector2(roof_span, rise).length(), 0.20, 0.18), TRIM, false, "wood")
+				rafter.rotation.z = -side * tilt
 		var loft := center + Vector3(0, height + 0.53, size.y / 2 + 0.14)
 		_box(loft, Vector3(1.72, 0.93, 0.09), Color("#17171a"))
 		for x in [-0.88, 0.88]:
@@ -339,6 +354,7 @@ func _building(center: Vector3, size: Vector2, height: float, barn: bool) -> voi
 		_lantern(center + Vector3(-2.28, 2.8, size.y / 2 + 0.29), 2.4)
 	else:
 		_box(center + Vector3(0, height - 0.08, 0), Vector3(size.x, 0.15, size.y), ROOF, true, "wood")
+		_house_lining(center, size, height, wall, door, door_height)
 		var porch_z := size.y / 2 + 0.79
 		_box(center + Vector3(0, 0.034, porch_z), Vector3(7.8, 0.067, 1.66), TRIM, false, "wood")
 		for i in range(21):
@@ -358,6 +374,37 @@ func _building(center: Vector3, size: Vector2, height: float, barn: bool) -> voi
 		_box(chimney, Vector3(0.61, 2.5, 0.67), Color("#7e6056"), false, "brick")
 		_box(chimney + Vector3.UP * 1.28, Vector3(0.73, 0.16, 0.81), STONE, false, "stone")
 		_box(chimney + Vector3.UP * 1.42, Vector3(0.51, 0.12, 0.57), Color("#443a37"), false, "brick")
+
+
+func _house_lining(center: Vector3, size: Vector2, height: float, wall: float, door: float, door_height: float) -> void:
+	var interior := size - Vector2.ONE * wall
+	var wing := (interior.x - door) * 0.5
+	var front := center + Vector3.BACK * interior.y * 0.5
+	_house_wall(center + Vector3.FORWARD * interior.y * 0.5, interior.x, height, 0.0)
+	for side: float in [-1.0, 1.0]:
+		_house_wall(center + Vector3.RIGHT * side * interior.x * 0.5, interior.y, height, -side * PI * 0.5)
+		_house_wall(front + Vector3.RIGHT * side * (door + wing) * 0.5, wing, height, PI)
+	_box(front + Vector3(0, (height + door_height) * 0.5, -0.012),
+		Vector3(door, height - door_height, 0.024), PLASTER, false, "plaster")
+	for x in [-door * 0.5 - 0.055, door * 0.5 + 0.055]:
+		_box(front + Vector3(x, door_height * 0.5, -0.036), Vector3(0.11, door_height, 0.08), TRIM, false, "wood_floor")
+	for z in [-2.64, -0.95, 0.80, 2.59]:
+		_box(center + Vector3(0, height - 0.24, z), Vector3(interior.x, 0.24, 0.18), WAINSCOT, false, "wood")
+
+
+func _house_wall(at: Vector3, width: float, height: float, yaw: float) -> void:
+	const BAND := 1.1
+	var inward := Vector3.BACK.rotated(Vector3.UP, yaw)
+	var plaster := _box(at + inward * 0.012 + Vector3.UP * ((height + BAND) * 0.5),
+		Vector3(width, height - BAND, 0.024), PLASTER, false, "plaster")
+	plaster.rotation.y = yaw
+	var panels := _box(at + inward * 0.02 + Vector3.UP * (BAND * 0.5), Vector3(width, BAND, 0.04),
+		WAINSCOT, false, "wood_floor")
+	panels.rotation.y = yaw
+	for y: float in [0.069, BAND, height - 0.20]:
+		var trim := _box(at + inward * 0.044 + Vector3.UP * y, Vector3(width, 0.11 if y < 0.1 else 0.075, 0.05),
+			TRIM, false, "wood")
+		trim.rotation.y = yaw
 
 
 func _lantern(at: Vector3, energy: float, porch := false) -> OmniLight3D:
@@ -401,39 +448,38 @@ func _window(at: Vector3) -> void:
 	add_child(light)
 
 
-func _house_furniture(at: Vector3) -> void:
+func _house_furniture(at: Vector3, props: Detail) -> void:
 	_box(at + Vector3.UP * 0.78, Vector3(0.44, 1.54, 1.24), WOOD.darkened(0.12), true, "wood")
 	for z in [-0.30, 0.30]:
 		_box(at + Vector3(0.23, 0.78, z), Vector3(0.05, 1.32, 0.54), TRIM, false, "wood")
 		_cylinder(at + Vector3(0.27, 0.83, z * 0.44), 0.026, 0.033, 0.06, METAL, 8).rotation.z = PI / 2.0
+	props._place("rockingchair_01", Vector3(-10.16, FLOOR_TOP, 2.35), 1.07, 1, PI * 0.66)
+	props._place("wooden_bookshelf_worn", Vector3(-11.93, FLOOR_TOP, -0.47), 1.83, 1, PI * 0.5)
 
 
 func _dress_interiors(props: Detail) -> void:
 	props._place("painted_wooden_chair_01", Vector3(-8.15, 0.02, -1.38), 1.03, 1, 1.2)
 	props._place("painted_wooden_chair_01", Vector3(-5.9, 0.02, -1.64), 1.03, 1, -1.25)
-	props._place("wooden_crate_02", Vector3(-10.8, 0.02, -2.18), 0.85, 0, 0.25)
-	props._place("wooden_crate_02", Vector3(-10.87, 0.68, -2.19), 0.66, 0, -0.18)
+	var lower_crate := props._place("wooden_crate_02", Vector3(-10.8, 0.02, -2.18), 0.85, 0, 0.25)
+	var upper_crate := props._place("wooden_crate_02", Vector3(-10.87, 0.68, -2.19), 0.66, 0, -0.18)
+	props.seat_crate_stack(lower_crate, upper_crate, FLOOR_TOP - 0.02)
 	props._place("wooden_lantern_01", Vector3(-7.32, 1.19, -1.95), 0.32, 1, 0.3)
+	props._place("jug_01", Vector3(-7.79, 1.19, -1.84), 0.22, 1, -0.42)
 	_interior_light(grounded(Vector3(-7.30, 1.49, -1.84)), 3.1, 5.3)
 	for index in range(3):
-		var at := grounded(Vector3(-9.12 + index * 1.08, 1.8 + sin(index * 1.8) * 0.23, -2.855))
-		var portrait := Node3D.new()
-		add_child(portrait)
-		portrait.position = at
-		portrait.rotation.z = [0.11, -0.08, 0.04][index]
-		_box(Vector3.ZERO, Vector3(0.68, 0.84, 0.06), TRIM, false, "wood").reparent(portrait, false)
-		_box(Vector3(0, 0, 0.034), Vector3(0.54, 0.69, 0.011), Color("#6a6453")).reparent(portrait, false)
-		_box(Vector3(0, -0.09, 0.043), Vector3(0.37, 0.28, 0.01), Color("#3e4840"), false, "ground").reparent(portrait, false)
-	for level: float in [0.43, 0.92, 1.43]:
-		_box(grounded(Vector3(-11.98, level, -0.42)), Vector3(0.52, 0.085, 1.72), TRIM, false, "wood")
-		_box(grounded(Vector3(-11.9, level + 0.18, -0.72 + level * 0.4)), Vector3(0.30, 0.30, 0.38), WOOD, false, "wood")
+		var at := Vector3(-9.12 + index * 1.08, 1.44 + sin(index * 1.8) * 0.23, -2.822)
+		var portrait := props._place("fancy_picture_frame_01", at, [0.52, 0.63, 0.48][index], 1, 0.0)
+		if portrait != null:
+			portrait.rotation.z = [0.055, -0.032, 0.025][index]
 	_corner_web(grounded(Vector3(-12.29, 2.96, -2.81)), 1.0)
 	wear.stain(grounded(Vector3(-11.95, 0.54, -2.873)), Vector2(0.84, 0.94), Vector3.ZERO, Color("#342f27"), 7.0)
 
-	props._place("wooden_crate_02", Vector3(7.0, 0.02, -10.55), 1.08, 0, -0.19)
-	props._place("wooden_crate_02", Vector3(7.1, 0.86, -10.51), 0.68, 0, 0.37)
+	lower_crate = props._place("wooden_crate_02", Vector3(7.0, 0.02, -10.55), 1.08, 0, -0.19)
+	upper_crate = props._place("wooden_crate_02", Vector3(7.1, 0.86, -10.51), 0.68, 0, 0.37)
+	props.seat_crate_stack(lower_crate, upper_crate, FLOOR_TOP - 0.02)
 	props._place("wine_barrel_01", Vector3(12.83, 0.02, -6.72), 1.06, 1, 0.3)
 	props._place("wine_barrel_01", Vector3(13.53, 0.02, -7.58), 0.89, 1, 1.6)
+	props._place("wooden_bucket_01", Vector3(11.92, FLOOR_TOP, -8.79), 0.44, 1, 0.55)
 	props._place("wooden_lantern_01", Vector3(9.18, 2.37, -8.42), 0.43, 1, -0.2)
 	_timber(grounded(Vector3(9.18, 2.77, -8.42)), grounded(Vector3(9.18, 4.31, -8.42)), 0.013, 1.0, METAL, "metal")
 	_interior_light(grounded(Vector3(9.18, 2.44, -8.36)), 3.6, 6.7)
@@ -592,8 +638,10 @@ func _material(color: Color, texture := "") -> StandardMaterial3D:
 			material.normal_enabled = material.normal_texture != null
 			material.normal_scale = 0.68
 			match texture:
-				"wood", "bark":
+				"wood", "bark", "wood_floor":
 					Surface.set_roughness(material, roughness_map, 0.82, 0.92)
+				"plaster":
+					Surface.set_roughness(material, roughness_map, 0.75, 0.93)
 				"stone", "granite":
 					Surface.set_roughness(material, roughness_map, 0.78, 0.90)
 				"metal":
@@ -606,6 +654,8 @@ func _material(color: Color, texture := "") -> StandardMaterial3D:
 			material.uv1_triplanar = true
 			material.uv1_world_triplanar = true
 			material.uv1_scale = Vector3.ONE * (0.52 if texture == "ground" else 0.78)
+			if texture == "wood_floor":
+				material.uv1_scale = Vector3(0.58, 0.66, 0.86)
 		_materials[key] = material
 	return _materials[key]
 

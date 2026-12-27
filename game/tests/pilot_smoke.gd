@@ -187,10 +187,15 @@ func _verify_assets(pilot: Pilot) -> bool:
 	for child in detail.get_children():
 		if child.has_meta("asset") and child.get_child_count() > 0:
 			assets[child.get_meta("asset")] = true
-	if assets.size() != 5:
+	for asset in ["pine_sapling_small", "wooden_crate_02", "rock_09", "dry_branches_medium_01", "fern_02",
+			"rock_moss_set_01", "tree_stump_01", "shrub_04"]:
+		if not assets.has(asset):
+			_fail("Modelo GLB do exterior ausente: " + asset)
+			return false
+	if assets.size() != 8:
 		_fail("Os modelos GLB da fazenda não foram carregados.")
 		return false
-	print("TERRAIN PASS: instanced grass and five GLB assets")
+	print("TERRAIN PASS: instanced grass and eight GLB assets")
 	return true
 
 
@@ -366,13 +371,59 @@ func _verify_atmosphere(pilot: Pilot) -> bool:
 func _verify_art_pass(pilot: Pilot) -> bool:
 	var interior := pilot.farm.get_node("InteriorProps") as Pilot.Farm.Detail
 	var props := {}
+	var house_crates: Array[Node3D] = []
+	var barn_crates: Array[Node3D] = []
 	for child in interior.get_children():
-		props[child.get_meta("asset")] = true
+		var asset: String = child.get_meta("asset")
+		props[asset] = int(props.get(asset, 0)) + 1
+		if asset == "wooden_crate_02":
+			if child.position.x < 0.0:
+				house_crates.append(child)
+			else:
+				barn_crates.append(child)
+	for asset in ["wooden_table_02", "painted_wooden_chair_01", "wooden_crate_02", "wooden_lantern_01", "wine_barrel_01",
+			"wooden_bookshelf_worn", "rockingchair_01", "jug_01", "wooden_bucket_01"]:
+		if not props.has(asset):
+			_fail("Modelo GLB do interior ausente: " + asset)
+			return false
 	var missing := interior._place("does_not_exist", Vector3.ZERO, 1.0, 1)
-	if props.size() != 5 or missing != null or pilot.farm.wear.get_child_count() < 12:
+	if props.size() != 10 or props.get("fancy_picture_frame_01", 0) != 3 or house_crates.size() != 2 or barn_crates.size() != 2 \
+			or missing != null or pilot.farm.wear.get_child_count() < 12:
 		_fail("Os modelos, poças ou marcas de desgaste da fazenda não foram montados.")
 		return false
 	var farm := pilot.farm
+	for stack in [house_crates, barn_crates]:
+		var lower := interior._mesh_bounds(stack[0], Transform3D.IDENTITY)
+		var upper := interior._mesh_bounds(stack[1], Transform3D.IDENTITY)
+		var floor_y := Pilot.Farm.terrain_height(lower.get_center().x, lower.get_center().z) + Pilot.Farm.FLOOR_TOP
+		if not is_equal_approx(lower.position.y, floor_y) or not is_equal_approx(lower.end.y, upper.position.y):
+			_fail("Os caixotes do interior não estão apoiados.")
+			return false
+		for index in range(stack.size()):
+			var crate: Node3D = stack[index]
+			var shapes := crate.find_children("*", "CollisionShape3D", true, false)
+			if shapes.size() != 1:
+				_fail("O caixote do interior não tem uma única colisão.")
+				return false
+			var collider := shapes[0] as CollisionShape3D
+			var box := collider.shape as BoxShape3D
+			var visual := lower if index == 0 else upper
+			if box == null or collider.disabled or not is_equal_approx(box.size.y, visual.size.y) \
+					or not is_equal_approx(interior.to_local(collider.global_position).y, visual.get_center().y):
+				_fail("A colisão do caixote não acompanha a altura do modelo.")
+				return false
+	print("CRATE COLLISION PASS: both indoor stacks match their visible crates")
+	for texture in ["plaster", "wood_floor"]:
+		var material := farm._material(Color.WHITE, texture)
+		if material.albedo_texture == null or not material.normal_enabled or material.roughness_texture == null:
+			_fail("Material PBR do interior ausente: " + texture)
+			return false
+	var terrain := farm.get_node("SculptedGround").get_child(0) as MeshInstance3D
+	var ground := terrain.material_override as ShaderMaterial
+	for sampler in ["earth", "earth_normal", "earth_roughness", "mud", "mud_normal", "mud_roughness"]:
+		if ground.get_shader_parameter(sampler) == null:
+			_fail("Mapa PBR do terreno ausente: " + sampler)
+			return false
 	var drone_stream := farm.drone.stream as AudioStreamWAV
 	if drone_stream == null or drone_stream.loop_mode != AudioStreamWAV.LOOP_FORWARD or farm.creak_sources.size() != 4:
 		_fail("O drone em loop ou as origens espaciais dos rangidos estão ausentes.")
