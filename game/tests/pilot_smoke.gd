@@ -332,6 +332,77 @@ func _verify_equipment(pilot: Pilot) -> bool:
 		return false
 	local_view.set_flashlight(true)
 	print("EQUIPMENT PASS: slots, EMF, flashlight and both attack animations")
+	return _verify_animation(pilot, remote)
+
+
+func _verify_animation(pilot: Pilot, remote: Pilot.Hunter) -> bool:
+	var view := pilot.local_hunter.equipment_view
+	var support := view.support
+	var support_rest := support.position
+	view.select_slot(2)
+	view.transition.custom_step(0.25)
+	pilot.local_hunter.play_attack(2)
+	view.motion.custom_step(0.33)
+	var pumped := view.pump.position.z > view.pump_rest.z + 0.03 and support.position.z > support_rest.z + 0.03
+	var kicked := pilot.local_hunter.kick_speed.x > 1.0
+	view.select_slot(4)
+	if not pumped or not kicked or view.pump.position != view.pump_rest or not support.position.is_equal_approx(support_rest):
+		_fail("O recuo, o bombeamento ou a restauração da espingarda falhou.")
+		return false
+	view.transition.custom_step(0.25)
+	view.ritual(4)
+	if not view.motion.is_running():
+		_fail("O gesto de jogar sal não iniciou.")
+		return false
+	view.select_slot(5)
+	view.transition.custom_step(0.25)
+	view.ritual(5)
+	if view.fuel_flame.visible:
+		_fail("O isqueiro não começou apagado antes do riscar.")
+		return false
+	view.select_slot(1)
+	view.transition.custom_step(0.25)
+	view.set_reviving(true)
+	var hands: bool = view.revive_hands.visible and not view.items[0].visible
+	view.set_reviving(false)
+	if not hands or view.revive_hands.visible or not view.items[0].visible or not view.fuel_flame.visible:
+		_fail("O gesto de reanimação não alternou as mãos.")
+		return false
+	view.dread = 0.0
+	view.fear = 0.0
+	var start := view.breath_phase
+	view._process(0.1)
+	var calm := view.breath_phase - start
+	view.dread = 1.0
+	view._process(1.0)
+	start = view.breath_phase
+	view._process(0.1)
+	var afraid := view.breath_phase - start
+	view.dread = 0.0
+	view.fear = 0.0
+	if afraid <= calm * 2.0:
+		_fail("A respiração não acelerou com o fantasma próximo.")
+		return false
+	remote.play_attack(2)
+	var shot_seen: bool = remote.figure.flash.visible and remote.figure.gun.visible and remote.figure.rig.visible
+	remote.play_attack(3)
+	if not shot_seen or not remote.figure.bar.visible or remote.figure.flash.visible:
+		_fail("O parceiro não mostrou o clarão e a silhueta do ataque.")
+		return false
+	remote.figure.rest()
+	if remote.figure.rig.visible:
+		_fail("Os braços de ataque do parceiro não foram recolhidos.")
+		return false
+	var home := remote.position
+	remote.position += Vector3(0.5, 0, 0)
+	remote._process(0.016)
+	var drift := remote.figure.global_position.distance_to(remote.global_position)
+	remote.position = home
+	remote._process(1.0)
+	if drift < 0.1 or drift > 0.49:
+		_fail("A pose do parceiro não foi interpolada.")
+		return false
+	print("ANIMATION PASS: pump, camera kick, rituals, revive, breathing and partner pose")
 	return true
 
 
@@ -427,6 +498,13 @@ func _host_scenario(pilot: Pilot) -> void:
 	pilot.attack_timer = 0.0
 	# O fantasma procura o caçador mais próximo; afaste-se antes do golpe.
 	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(-5, 0.04, 12))
+	while pilot.windup_target != guest_id:
+		await physics_frame
+	await create_timer(Pilot.VengefulGhost.WINDUP * 0.5).timeout
+	if pilot.health[guest_id] != 25 or pilot.ghost.strike_clock < 0.0:
+		_fail("O golpe não foi telegrafado antes do dano.")
+		return
+	print("LUNGE PASS: telegraph precedes damage")
 	while pilot.health[guest_id] > 0:
 		await physics_frame
 	if pilot.outcome != 0:
@@ -482,12 +560,24 @@ func _host_scenario(pilot: Pilot) -> void:
 	if not pilot.notice.begins_with("A ordem importa: sal, depois fogo."):
 		_fail("A tentativa de usar fogo cedo não indicou a ordem do ritual.")
 		return
+	pilot.local_hunter.equipment_view.select_slot(4)
+	pilot.local_hunter.equipment_view.transition.custom_step(0.25)
 	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 4)
+	if not pilot.local_hunter.equipment_view.motion.is_running():
+		_fail("O ritual não animou as mãos do caçador.")
+		return
 	pilot._update_hud()
 	if not pilot.journal.text.ends_with("O frio atravessa o sal. Queimem os ossos [5] + [E]."):
 		_fail("O diário não indicou o fogo depois do sal.")
 		return
+	pilot.local_hunter.equipment_view.select_slot(5)
+	pilot.local_hunter.equipment_view.transition.custom_step(0.25)
 	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 5)
+	if not pilot.local_hunter.equipment_view.motion.is_running():
+		_fail("O ritual não animou as mãos do caçador.")
+		return
+	print("RITUAL PASS: salt and fire played from the synced supplies")
+
 
 
 func _guest_scenario(pilot: Pilot) -> void:

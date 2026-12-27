@@ -5,6 +5,7 @@ const FLASHLIGHT_ENERGY := 4.5
 const FLASHLIGHT_FOG_ENERGY := 2.1
 const FLASHLIGHT_BEAM_OPACITY := 0.105
 const EYE_HEIGHT := 1.65
+const Figure := preload("res://scripts/hunter_figure.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const EquipmentView := preload("res://scripts/equipment_view.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
@@ -26,6 +27,11 @@ var iron: AudioStreamOggVorbis
 var last_step_position := Vector3.ZERO
 var stride := 0.0
 var step := 0
+var figure: Figure
+var kick := Vector3.ZERO
+var kick_speed := Vector3.ZERO
+var strafe := 0.0
+var lamp_rest: Transform3D
 
 
 func _ready() -> void:
@@ -74,7 +80,16 @@ func _ready() -> void:
 	avatar.material_override = coat
 	avatar.position.y = 0.88
 	avatar.visible = not is_local
-	add_child(avatar)
+	figure = Figure.new()
+	figure.visible = not is_local
+	add_child(figure)
+	figure.setup(avatar, coat)
+	if not is_local:
+		lamp_rest = lamp.transform
+		figure.top_level = true
+		figure.global_transform = global_transform
+		lamp.top_level = true
+		lamp.global_transform = head.global_transform * lamp_rest
 	for i in range(1, 4):
 		var clip := Audio.clip("res://assets/audio/step_%d.ogg" % i)
 		if clip != null:
@@ -84,6 +99,38 @@ func _ready() -> void:
 	footstep = Audio.spatial(self, null, -15.0, 11.0, Vector3(0, 0.15, 0))
 	attack_sound = Audio.spatial(self, null, -7.0, 30.0, Vector3(0, 1.35, 0))
 	last_step_position = global_position
+
+
+func _process(delta: float) -> void:
+	if is_local:
+		_move_camera(delta)
+		return
+	var blend := 1.0 - exp(-16.0 * delta)
+	var aim := head.global_transform * lamp_rest
+	if figure.global_position.distance_to(global_position) > 3.0:
+		figure.global_transform = global_transform
+		lamp.global_transform = aim
+		return
+	figure.global_transform = figure.global_transform.interpolate_with(global_transform, blend)
+	lamp.global_transform = lamp.global_transform.interpolate_with(aim, blend)
+
+
+func _move_camera(delta: float) -> void:
+	if downed:
+		kick = Vector3.ZERO
+		kick_speed = Vector3.ZERO
+		camera.position = Vector3.ZERO
+		camera.rotation = Vector3.ZERO
+		return
+	var step_time := minf(delta, 1.0 / 30.0)
+	kick_speed += (-kick * 150.0 - kick_speed * 17.0) * step_time
+	kick += kick_speed * step_time
+	var walk := minf(equipment_view.pace, 1.0)
+	var phase := equipment_view.phase
+	var chest := sin(equipment_view.breath_phase) * lerpf(0.0012, 0.006, equipment_view.fear)
+	strafe = lerpf(strafe, (velocity * transform.basis).x / SPEED, 1.0 - exp(-8.0 * delta))
+	camera.position = Vector3(cos(phase) * 0.014, sin(phase * 2.0) * 0.022, 0) * walk
+	camera.rotation = kick + Vector3(chest, 0, cos(phase) * 0.008 * walk - strafe * 0.018)
 
 
 func _physics_process(delta: float) -> void:
@@ -123,6 +170,9 @@ func _update_steps() -> void:
 func play_attack(slot: int) -> void:
 	if equipment_view != null:
 		equipment_view.attack(slot)
+		kick_speed += Vector3(1.5, 0.12, -0.35) if slot == 2 else Vector3(-0.55, 0.35, 0.5)
+	else:
+		figure.attack(slot, head.rotation.x)
 	var clip := shot if slot == 2 else iron
 	if clip == null:
 		return
@@ -189,6 +239,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func set_downed(value: bool) -> void:
+	if value and not downed:
+		figure.rest()
 	downed = value
 	if equipment_view != null:
 		equipment_view.visible = not value

@@ -6,6 +6,7 @@ const ITEM_AT := Vector3(0.21, -0.17, -0.46)
 const LED_ON := Color("#8ffa80")
 const LED_OFF := Color("#263b28")
 const LOWERED := Vector3(0.015, -0.27, 0.065)
+const WEIGHT := [0.7, 1.35, 1.65, 0.9, 1.2]
 
 var items: Array[Node3D] = []
 var leds: Array[StandardMaterial3D] = []
@@ -23,6 +24,19 @@ var phase := 0.0
 var breath := 0.0
 var lag := Vector3.ZERO
 var look_delta := Vector2.ZERO
+var dread := 0.0
+var fear := 0.0
+var breath_phase := 0.0
+var bob_offset := Vector3.ZERO
+var pump: Node3D
+var pump_rest := Vector3.ZERO
+var support: Node3D
+var support_rest := Vector3.ZERO
+var salt_spray: CPUParticles3D
+var revive_hands: Node3D
+var reviving := false
+var revive_phase := 0.0
+var flame_boost := 1.0
 
 
 func _ready() -> void:
@@ -50,6 +64,13 @@ func _ready() -> void:
 	]
 	for i in range(items.size()):
 		_mount_arm(items[i], right_arm, &"RightArm", grips[i])
+	_curl_fingers(fuel.get_node("RightArm") as Skeleton3D, 0.65)
+	pump = shotgun.find_child("Ribbed sculpted walnut pump", true, false) as Node3D
+	pump_rest = pump.position
+	support = shotgun.get_node("LeftArm") as Node3D
+	support_rest = support.position
+	_salt_spray()
+	_revive_hands(left_arm, right_arm)
 	right_arm.free()
 	left_arm.free()
 	var fill := OmniLight3D.new()
@@ -84,6 +105,10 @@ func _cancel_motion() -> void:
 	if transition != null and transition.is_running():
 		transition.kill()
 	muzzle_flash.hide()
+	fuel_flame.show()
+	flame_boost = 1.0
+	pump.position = pump_rest
+	support.position = support_rest
 
 
 func _raise_slot(slot: int) -> void:
@@ -100,6 +125,7 @@ func _show_slot(slot: int) -> void:
 		item.visible = i == slot - 1
 	shown = slot
 	flashlight.visible = not slot in [2, 5]
+	_apply_revive()
 
 
 func feed_motion(speed_ratio: float, mouse_motion := Vector2.ZERO) -> void:
@@ -107,21 +133,54 @@ func feed_motion(speed_ratio: float, mouse_motion := Vector2.ZERO) -> void:
 	look_delta += mouse_motion
 
 
+func set_reviving(value: bool) -> void:
+	var busy := motion != null and motion.is_running()
+	value = value and not busy
+	if value == reviving:
+		return
+	reviving = value
+	revive_phase = 0.0
+	if reviving:
+		_apply_revive()
+	else:
+		revive_hands.hide()
+		_show_slot(selected)
+
+
+func _apply_revive() -> void:
+	revive_hands.visible = reviving
+	if reviving:
+		items[shown - 1].hide()
+		flashlight.hide()
+
+
 func _process(delta: float) -> void:
 	breath += delta
-	phase += delta * (4.0 + 5.0 * pace)
-	var bob := pace * 0.009
-	position = position.lerp(Vector3(cos(phase) * bob, sin(phase * 2.0) * bob * 0.55 + sin(breath * 2.0) * 0.004, 0), 1.0 - exp(-13.0 * delta))
+	phase += delta * 7.8 * maxf(pace, 0.5)
+	fear = lerpf(fear, dread, 1.0 - exp(-2.5 * delta))
+	breath_phase += delta * lerpf(1.6, 4.0, fear)
+	var weight: float = WEIGHT[shown - 1]
+	var bob := pace * 0.009 * (0.6 + 0.4 * weight)
+	var chest := sin(breath_phase) * lerpf(0.004, 0.009, fear)
+	bob_offset = bob_offset.lerp(Vector3(cos(phase) * bob, sin(phase * 2.0) * bob * 0.55 + chest, 0), 1.0 - exp(-13.0 / weight * delta))
 	# Angular impulse and damping adapted from GDQuest's MIT arms_view.gd.
-	lag += Vector3(look_delta.y, look_delta.x, look_delta.x * -0.38) * 0.001
+	lag += Vector3(look_delta.y, look_delta.x, look_delta.x * -0.38) * 0.001 * weight
 	look_delta = Vector2.ZERO
-	rotation = lag.clamp(Vector3(-0.14, -0.22, -0.10), Vector3(0.14, 0.22, 0.10))
-	lag = lag.lerp(Vector3.ZERO, 1.0 - exp(-10.0 * delta))
+	var limit := Vector3(0.14, 0.22, 0.10) * weight
+	lag = lag.clamp(-limit, limit)
+	rotation = lag
+	position = bob_offset + Vector3(-lag.y * 0.11, lag.x * 0.09, 0) * weight
+	lag = lag.lerp(Vector3.ZERO, 1.0 - exp(-10.0 / weight * delta))
 	var pulse := 0.75 + sin(breath * (4.0 + em_level * 1.6)) * 0.24
 	for i in mini(em_level, leds.size()):
 		leds[i].emission_energy_multiplier = pulse * (0.8 + em_level * 0.15)
 	if fuel_flame.visible:
-		fuel_flame.scale = Vector3(1.0, 0.88 + sin(breath * 25.0) * 0.12, 1.0)
+		fuel_flame.scale = Vector3(1.0, 0.88 + sin(breath * 25.0) * 0.12, 1.0) * flame_boost
+	if reviving:
+		revive_phase += delta
+		var press := pow(absf(sin(revive_phase * 5.5)), 2.0)
+		revive_hands.position = Vector3(0, -0.14 - press * 0.06, -0.44 - press * 0.03)
+		revive_hands.rotation.x = -0.25 - press * 0.12
 
 
 func set_emf(level: int) -> void:
@@ -141,21 +200,101 @@ func set_flashlight(on: bool) -> void:
 func attack(slot: int) -> void:
 	if not visible or slot != selected or not slot in [2, 3]:
 		return
+	_begin_action(slot)
+	var item := items[slot - 1]
+	if slot == 2:
+		var stroke := Vector3(0, 0, 0.085)
+		muzzle_flash.show()
+		_pose(item, Vector3(0.022, 0.05, 0.14), Vector3(0.42, 0.03, -0.07), 0.055)
+		motion.tween_callback(muzzle_flash.hide)
+		_pose(item, Vector3(0.0, -0.012, 0.025), Vector3(0.07, 0.0, 0.05), 0.19)
+		_pose(item, Vector3(-0.012, -0.022, 0.045), Vector3(0.04, 0.09, 0.2), 0.09)
+		motion.parallel().tween_property(pump, "position", pump_rest + stroke, 0.09)
+		motion.parallel().tween_property(support, "position", support_rest + stroke, 0.09)
+		_pose(item, Vector3.ZERO, Vector3(-0.035, 0.0, -0.02), 0.1)
+		motion.parallel().tween_property(pump, "position", pump_rest, 0.1)
+		motion.parallel().tween_property(support, "position", support_rest, 0.1)
+		_pose(item, Vector3.ZERO, Vector3.ZERO, 0.14)
+	else:
+		_pose(item, Vector3(0.07, 0.05, 0.09), Vector3(0.45, 0.2, -0.6), 0.12)
+		_pose(item, Vector3(-0.13, -0.03, -0.2), Vector3(-0.75, -0.55, 0.5), 0.1, Tween.EASE_IN)
+		motion.tween_interval(0.07)
+		_pose(item, Vector3.ZERO, Vector3.ZERO, 0.34, Tween.EASE_IN_OUT)
+
+
+func ritual(slot: int) -> void:
+	if not visible or slot != selected or not slot in [4, 5]:
+		return
+	_begin_action(slot)
+	var item := items[slot - 1]
+	if slot == 4:
+		_pose(item, Vector3(0.02, 0.04, 0.08), Vector3(0.4, 0.0, -0.25), 0.18)
+		for i in range(2):
+			_pose(item, Vector3(-0.14, 0.05, -0.14), Vector3(-1.25, 0.0, 0.35), 0.11, Tween.EASE_IN)
+			motion.tween_callback(salt_spray.restart)
+			_pose(item, Vector3(-0.02, 0.03, 0.01), Vector3(-0.2, 0.0, -0.1), 0.17)
+	else:
+		fuel_flame.hide()
+		_pose(item, Vector3(-0.08, 0.07, 0.03), Vector3(0.1, -0.2, -0.15), 0.18)
+		for i in range(2):
+			_pose(item, Vector3(-0.08, 0.045, 0.03), Vector3(-0.08, -0.2, -0.02), 0.06)
+			motion.tween_callback(fuel_flame.show)
+			_pose(item, Vector3(-0.08, 0.072, 0.03), Vector3(0.12, -0.2, -0.17), 0.08)
+			if i == 0:
+				motion.tween_callback(fuel_flame.hide)
+		motion.tween_property(self, "flame_boost", 1.6, 0.14)
+		_pose(item, Vector3(-0.12, -0.05, -0.24), Vector3(-0.8, 0.0, 0.2), 0.22, Tween.EASE_IN)
+		motion.tween_interval(0.18)
+		motion.tween_property(self, "flame_boost", 1.0, 0.1)
+	_pose(item, Vector3.ZERO, Vector3.ZERO, 0.28, Tween.EASE_IN_OUT)
+
+
+func _begin_action(slot: int) -> void:
+	if reviving:
+		reviving = false
+		revive_hands.hide()
 	_cancel_motion()
 	_show_slot(slot)
-	var item := items[slot - 1]
-	motion = create_tween()
-	if slot == 2:
-		muzzle_flash.show()
-		motion.tween_property(item, "position", ITEM_AT + Vector3(0.018, 0.012, 0.075), 0.055)
-		motion.parallel().tween_property(item, "rotation:x", 0.18, 0.055)
-		motion.tween_callback(muzzle_flash.hide)
-		motion.tween_property(item, "position", ITEM_AT, 0.22).set_trans(Tween.TRANS_QUAD)
-		motion.parallel().tween_property(item, "rotation:x", 0.0, 0.22)
-	else:
-		motion.tween_property(item, "rotation", Vector3(0.3, 0.15, -0.48), 0.08)
-		motion.tween_property(item, "rotation", Vector3(-0.42, -0.6, 0.44), 0.13)
-		motion.tween_property(item, "rotation", Vector3.ZERO, 0.22).set_trans(Tween.TRANS_QUAD)
+	motion = create_tween().set_trans(Tween.TRANS_QUAD)
+
+
+func _pose(item: Node3D, offset: Vector3, angle: Vector3, time: float, ease_type := Tween.EASE_OUT) -> void:
+	motion.tween_property(item, "position", ITEM_AT + offset, time).set_ease(ease_type)
+	motion.parallel().tween_property(item, "rotation", angle, time).set_ease(ease_type)
+
+
+func _salt_spray() -> void:
+	var grain := BoxMesh.new()
+	grain.size = Vector3.ONE * 0.007
+	var white := StandardMaterial3D.new()
+	white.albedo_color = Color("#efe8d4")
+	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	grain.material = white
+	salt_spray = CPUParticles3D.new()
+	salt_spray.position = Vector3(0.05, -0.07, -0.55)
+	salt_spray.mesh = grain
+	salt_spray.layers = 2
+	salt_spray.emitting = false
+	salt_spray.one_shot = true
+	salt_spray.explosiveness = 0.85
+	salt_spray.amount = 70
+	salt_spray.lifetime = 0.6
+	salt_spray.direction = Vector3(-0.2, 0.1, -1.0)
+	salt_spray.spread = 24.0
+	salt_spray.initial_velocity_min = 0.7
+	salt_spray.initial_velocity_max = 1.8
+	salt_spray.gravity = Vector3(0, -3.2, 0)
+	salt_spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(salt_spray)
+
+
+func _revive_hands(left_arm: Node3D, right_arm: Node3D) -> void:
+	revive_hands = Node3D.new()
+	revive_hands.name = "ReviveHands"
+	add_child(revive_hands)
+	_mount_arm(revive_hands, left_arm, &"LeftArm", Vector3(-0.012, 0.0, 0.0))
+	_mount_arm(revive_hands, right_arm, &"RightArm", Vector3(0.012, 0.045, 0.01))
+	revive_hands.hide()
 
 
 func _build_flashlight(left_arm: Node3D) -> void:
@@ -246,6 +385,16 @@ func _mount_arm(parent: Node3D, prototype: Node3D, arm_name: StringName, grip: V
 	arm.position += grip
 	parent.add_child(arm)
 	_configure_meshes(arm)
+
+
+func _curl_fingers(arm: Skeleton3D, angle: float) -> void:
+	var knuckles := Vector3(0.81, -0.03, -0.58).normalized()
+	for finger: String in ["index", "middle", "ring", "pinky"]:
+		for joint in range(1, 3):
+			var bone := arm.find_bone("%s_%d" % [finger, joint])
+			var axis := (arm.get_bone_global_rest(bone).basis.inverse() * knuckles).normalized()
+			var rest := arm.get_bone_rest(bone).basis.get_rotation_quaternion()
+			arm.set_bone_pose_rotation(bone, rest * Quaternion(axis, angle))
 
 
 func _configure_meshes(node: Node) -> void:

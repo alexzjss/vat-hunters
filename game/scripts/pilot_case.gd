@@ -1,6 +1,7 @@
 extends Node3D
 
 const AtmospherePost := preload("res://scripts/atmosphere_post.gd")
+const VengefulGhost := preload("res://scripts/vengeful_ghost.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 
 signal leave_requested
@@ -29,6 +30,8 @@ const VICTORY_HOOK := "O selo VF-17 aparece em registros de outros três vales."
 const DEFEAT := "Os dois caçadores caíram. A geada não cedeu."
 const REVIVE_SECONDS := 2.5
 const REVIVE_DISTANCE := 2.3
+const ATTACK_INTERVAL := 1.5
+const STRIKE_REACH := 1.8
 
 var peer_ids: PackedInt32Array
 var hunters: Dictionary = {}
@@ -40,7 +43,11 @@ var targets_checked := [false, false]
 var grave_stage := 0
 var outcome := 0
 var banished_for := 0.0
-var ghost: MeshInstance3D
+var ghost: VengefulGhost
+var ghost_velocity := Vector3.ZERO
+var windup_target := 0
+var windup := 0.0
+var seen_supplies: Dictionary = {}
 var ghost_spawn := Vector3(0, 1.2, -13)
 var farm: Farm
 var local_hunter: Hunter
@@ -70,17 +77,7 @@ func _ready() -> void:
 	farm = Farm.new()
 	add_child(farm)
 	ghost_spawn = Farm.grounded(ghost_spawn)
-	ghost = MeshInstance3D.new()
-	var body := CapsuleMesh.new()
-	body.height = 2.1
-	body.radius = 0.34
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#92b1c4")
-	material.emission_enabled = true
-	material.emission = Color("#537487")
-	material.emission_energy_multiplier = 0.65
-	ghost.material_override = material
-	ghost.mesh = body
+	ghost = VengefulGhost.new()
 	ghost.position = ghost_spawn
 	add_child(ghost)
 	ghost_sound = Audio.spatial(ghost, Audio.clip("res://assets/audio/ghost.ogg"), -12.0, 16.0)
@@ -100,6 +97,7 @@ func _ready() -> void:
 		add_child(hunter)
 		if hunter.is_local:
 			local_hunter = hunter
+	seen_supplies = supplies.duplicate(true)
 	_build_hud()
 	_show_notice("Vale Frio. Outra noite de geada. Confiram o porta-malas.")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -108,6 +106,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	var manifested := outcome == 0 and ghost.visible
 	atmosphere_post.advance(local_hunter.camera.global_position.distance_to(ghost.global_position), manifested and not local_hunter.downed, delta)
+	var ghost_gap := local_hunter.camera.global_position.distance_to(ghost.global_position)
+	local_hunter.equipment_view.dread = 1.0 - smoothstep(2.5, 13.0, ghost_gap) if manifested else 0.0
+	local_hunter.equipment_view.set_reviving(holding_revive and outcome == 0 and not local_hunter.downed and _downed_partner(multiplayer.get_unique_id()) != 0)
+	_aim_ghost()
 	flicker_phase += delta
 	farm.flicker_porch(flicker_phase, ghost.global_position, manifested)
 	for hunter: Hunter in hunters.values():
@@ -117,6 +119,17 @@ func _process(delta: float) -> void:
 		hunter.lamp_beam.set_shader_parameter(&"strength", Hunter.FLASHLIGHT_BEAM_OPACITY * power)
 		if hunter.is_local:
 			hunter.equipment_view.flashlight_lens.emission_energy_multiplier = power
+
+
+func _aim_ghost() -> void:
+	var gap := INF
+	for id in peer_ids:
+		var hunter: Hunter = hunters[id]
+		var distance := hunter.position.distance_to(ghost.position)
+		if health[id] > 0 and distance < gap:
+			gap = distance
+			ghost.focus = hunter.head.global_position
+	ghost.hunting = gap < (18.0 if _grave_found() else 7.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -177,7 +190,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _send_action(kind: int) -> void:
-	var aim := -local_hunter.camera.global_basis.z
+	var aim := -local_hunter.head.global_basis.z
 	if multiplayer.is_server():
 		_handle_action(1, kind, kit, aim)
 	else:
@@ -242,6 +255,8 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 		var distance := 11.0 if slot == 2 else 2.4
 		if ghost.visible and _aims_at(origin, aim, ghost.global_position, distance, 0.7):
 			banished_for = 8.0
+			windup_target = 0
+			ghost_velocity = Vector3.ZERO
 			_set_ghost_visibility.rpc(ghost.position, false)
 			_notify(id, "A aparição recuou. O frio ficou.")
 		elif slot == 2:
@@ -303,35 +318,73 @@ func _update_ghost(delta: float) -> void:
 		if dist < gap:
 			nearest = id
 			gap = dist
-	if nearest == 0:
-		return
-	var target: Hunter = hunters[nearest]
-	var stalking_range := 18.0 if _grave_found() else 7.0
-	if gap < stalking_range and gap > 0.9:
-		ghost.position = ghost.position.move_toward(target.position + Vector3.UP * 1.2, (3.0 if _grave_found() else 2.3) * delta)
-		ghost.position.y = Farm.terrain_height(ghost.position.x, ghost.position.z) + 1.2
-	if gap < 1.2 and attack_timer == 0.0:
-		attack_timer = 1.5
-		health[nearest] = maxi(0, health[nearest] - 25)
-		if health[nearest] == 0:
-			revive_time.erase(nearest)
-		if health[peer_ids[0]] == 0 and health[peer_ids[1]] == 0:
-			outcome = -1
-		_send_state()
+	if windup_target != 0:
+		_update_strike(delta)
+	elif nearest != 0:
+		_stalk(nearest, gap, delta)
 	ghost_timer += delta
 	if ghost_timer >= 0.08:
 		ghost_timer = 0.0
 		_update_ghost_position.rpc(ghost.position)
 
 
+func _stalk(nearest: int, gap: float, delta: float) -> void:
+	var target: Hunter = hunters[nearest]
+	var desired := Vector3.ZERO
+	if gap < (18.0 if _grave_found() else 7.0) and gap > 0.9:
+		var toward := target.position - ghost.position
+		toward.y = 0.0
+		desired = toward.normalized() * minf(3.0 if _grave_found() else 2.3, (gap - 0.7) * 4.0)
+	ghost_velocity = ghost_velocity.move_toward(desired, 6.0 * delta)
+	if not ghost_velocity.is_zero_approx():
+		ghost.position += ghost_velocity * delta
+		ghost.position.y = Farm.terrain_height(ghost.position.x, ghost.position.z) + 1.2
+	if gap < 1.2 and attack_timer == 0.0:
+		windup_target = nearest
+		windup = VengefulGhost.WINDUP
+		ghost_velocity = Vector3.ZERO
+		_telegraph_ghost.rpc()
+
+
+func _update_strike(delta: float) -> void:
+	if health[windup_target] == 0:
+		windup_target = 0
+		return
+	windup -= delta
+	if windup > 0.0:
+		return
+	var id := windup_target
+	var target: Hunter = hunters[id]
+	windup_target = 0
+	attack_timer = ATTACK_INTERVAL - VengefulGhost.WINDUP
+	if target.position.distance_to(ghost.position - Vector3.UP * 1.2) > STRIKE_REACH:
+		return
+	health[id] = maxi(0, health[id] - 25)
+	if health[id] == 0:
+		revive_time.erase(id)
+	if health[peer_ids[0]] == 0 and health[peer_ids[1]] == 0:
+		outcome = -1
+	_send_state()
+
+
+@rpc("authority", "call_local", "reliable")
+func _telegraph_ghost() -> void:
+	ghost.telegraph()
+	if ghost_sound.stream != null:
+		ghost_sound.pitch_scale = 1.35
+		ghost_sound.play()
+		whisper_cooldown = 9.0
+
+
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _update_ghost_position(at: Vector3) -> void:
-	ghost.position = at
+	ghost.follow(at)
 
 
 @rpc("authority", "call_local", "reliable")
 func _set_ghost_visibility(at: Vector3, seen: bool) -> void:
 	ghost.position = at
+	ghost.settle()
 	ghost.visible = seen and outcome == 0
 	if outcome == 0 and ghost_sound.stream != null:
 		ghost_sound.pitch_scale = 0.82 if seen else 1.20
@@ -406,6 +459,11 @@ func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: 
 	outcome = result
 	health = hp
 	supplies = stock
+	var me := multiplayer.get_unique_id()
+	for slot: int in [4, 5]:
+		if supplies[me][slot - 3] < seen_supplies[me][slot - 3]:
+			local_hunter.equipment_view.ritual(slot)
+	seen_supplies = supplies.duplicate(true)
 	farm.show_grave(stage)
 	for id in peer_ids:
 		var hunter: Hunter = hunters[id]
@@ -522,7 +580,7 @@ func _update_hud() -> void:
 	elif _downed_partner(id) != 0:
 		prompt = "Segure [E] para reanimar o parceiro." if not holding_revive else "Reanimando… mantenha [E] pressionado."
 	else:
-		match _target_at(local_hunter.head.global_position, -local_hunter.camera.global_basis.z):
+		match _target_at(local_hunter.head.global_position, -local_hunter.head.global_basis.z):
 			0: prompt = "[E] Registrar diário do casarão"
 			1: prompt = "[E] Registrar livro do celeiro"
 			2:
