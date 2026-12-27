@@ -13,6 +13,7 @@ const CharacterAnimator := preload("res://scripts/character_animator.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const GhostAI := preload("res://scripts/ghost_ai.gd")
 const PilotUI := preload("res://scripts/pilot_ui.gd")
+const CaseTransition := preload("res://scripts/case_transition.gd")
 const CASE_ID := "case_01_peao_sem_nome"
 const CASE_TITLE := "O Peão Sem Nome"
 const CASE_LOCATION := "Fazenda Vale Frio"
@@ -105,6 +106,8 @@ var _played_banish := false
 var emf_cooldown := 0.0
 var whisper_cooldown := 0.0
 var atmosphere_post: AtmospherePost
+var transition: CaseTransition
+var departure_started := false
 var flicker_phase := 0.0
 var hud: PilotUI
 var _recorded_clues := [false, false]
@@ -318,6 +321,8 @@ func _physics_process(delta: float) -> void:
 		ghost_sound.play()
 		whisper_cooldown = 9.0
 	_update_hud()
+	if departure_started and multiplayer.is_server() and transition != null and transition.playing and transition.elapsed >= CaseTransition.DURATION - 0.05:
+		_end_departure()
 
 
 func _input(event: InputEvent) -> void:
@@ -858,6 +863,73 @@ func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: 
 		_sync_cursor()
 
 
+func _on_leave_pressed() -> void:
+	if outcome == 1 and not departure_started:
+		finish.hide()
+		if multiplayer.is_server():
+			_begin_departure()
+		else:
+			_request_departure.rpc_id(1)
+		return
+	leave_requested.emit()
+
+
+func _begin_departure() -> void:
+	if outcome != 1 or departure_started:
+		return
+	departure_started = true
+	_start_transition.rpc(CaseTransition.valley_after(0))
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_departure() -> void:
+	if multiplayer.is_server():
+		_begin_departure()
+
+
+@rpc("authority", "call_local", "reliable")
+func _start_transition(next_valley: int) -> void:
+	if transition != null or outcome != 1:
+		return
+	departure_started = true
+	finish.hide()
+	pause_menu.hide()
+	journal_panel.hide()
+	hud.hide()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	transition = CaseTransition.new(next_valley)
+	transition.name = "CaseTransition"
+	add_child(transition)
+	transition.skip_requested.connect(_on_transition_skip)
+	transition.play()
+
+
+func _on_transition_skip() -> void:
+	if multiplayer.is_server():
+		_end_departure()
+	else:
+		_request_transition_skip.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_transition_skip() -> void:
+	if multiplayer.is_server():
+		_end_departure()
+
+
+func _end_departure() -> void:
+	if transition == null or transition.ended:
+		return
+	_finish_transition.rpc()
+
+
+@rpc("authority", "call_local", "reliable")
+func _finish_transition() -> void:
+	if transition != null:
+		transition.finish_now()
+	leave_requested.emit()
+
+
 func _notify(id: int, message: String) -> void:
 	if id == multiplayer.get_unique_id():
 		_show_notice(message)
@@ -879,7 +951,7 @@ func _build_hud() -> void:
 	add_child(hud)
 	hud.build(CASE_TITLE, CASE_LOCATION)
 	hud.resume_requested.connect(_set_pause_open.bind(false))
-	hud.leave_requested.connect(func() -> void: leave_requested.emit())
+	hud.leave_requested.connect(_on_leave_pressed)
 	hud.volume_changed.connect(_save_mix_volume)
 	action = hud.action
 	journal = hud.journal

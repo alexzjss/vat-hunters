@@ -306,6 +306,7 @@ func show_result(won: bool, message: String) -> void:
 	_stamp.text = "CASO ENCERRADO" if won else "BAIXA EM CAMPO"
 	_stamp.add_theme_color_override("font_color", UI.LIGHT_AMBER if won else Color("#F1A8A8"))
 	finish_back.theme_type_variation = &"PrimaryButton" if won else &"DangerButton"
+	finish_back.text = "Seguir para o próximo vale" if won else "Voltar ao lobby"
 	finish_message.text = message
 	finish.show()
 	_scrim.show()

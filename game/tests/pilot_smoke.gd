@@ -11,6 +11,7 @@ const SMOKE_TIMEOUT_SECONDS := 55.0
 
 class LobbyProbe extends Node:
 	var guest_saw_outcome := false
+	var guest_saw_transition := false
 	var valley_pose_seen := false
 
 	@rpc("any_peer", "call_remote", "reliable")
@@ -20,6 +21,10 @@ class LobbyProbe extends Node:
 	@rpc("authority", "call_remote", "reliable")
 	func confirm_valley_pose() -> void:
 		valley_pose_seen = true
+
+	@rpc("any_peer", "call_remote", "reliable")
+	func confirm_transition() -> void:
+		guest_saw_transition = true
 
 var game: Main
 var lobby_probe: LobbyProbe
@@ -146,6 +151,9 @@ func _run() -> void:
 		back.pressed.emit()
 	else:
 		lobby_probe.confirm_outcome.rpc_id(1)
+	if route == "win":
+		if not await _verify_transition_sync(pilot):
+			return
 	while game.pilot != null:
 		await process_frame
 	await process_frame
@@ -156,6 +164,60 @@ func _run() -> void:
 	print("LOBBY PASS: ", "host" if hosting else "guest", " / ", route)
 	await create_timer(0.25).timeout
 	quit()
+
+
+func _verify_transition_sync(pilot: Pilot) -> bool:
+	var wait := 0.0
+	while pilot.transition == null and wait < 8.0:
+		await process_frame
+		wait += 0.02
+	if pilot.transition == null or not pilot.transition.playing:
+		_fail("A transição cinematográfica não iniciou após o relatório de vitória.")
+		return false
+	var transition := pilot.transition
+	if transition.valley != 1 or transition.VALLEYS[transition.valley]["title"] != "Vale da Serraria":
+		_fail("A transição deve apontar para o próximo vale da campanha.")
+		return false
+	if transition.camera == null or not transition.camera.current or transition.car == null or transition.rain == null:
+		_fail("A transição precisa de câmera atual, Maverick e chuva.")
+		return false
+	if pilot.finish.visible or pilot.hud.visible:
+		_fail("O relatório e o HUD devem sair de cena durante a transição.")
+		return false
+	var z0: float = transition.car.position.z
+	await create_timer(0.6).timeout
+	if transition.car.position.z >= z0:
+		_fail("O Maverick não avança pela estrada durante a transição.")
+		return false
+	var shots := {}
+	for shot: Dictionary in transition.SHOTS:
+		shots[shot["kind"]] = true
+	for expected in ["wide", "low_front", "side", "chase", "arrival"]:
+		if not shots.has(expected):
+			_fail("Faltou o enquadramento %s na sequência de transição." % expected)
+			return false
+	if hosting:
+		var confirm_wait := 0.0
+		while not lobby_probe.guest_saw_transition and confirm_wait < 10.0:
+			await process_frame
+			confirm_wait += 0.02
+		if not lobby_probe.guest_saw_transition:
+			_fail("O convidado não acompanhou a transição sincronizada.")
+			return false
+		transition.skip_requested.emit()
+		print("TRANSITION PASS: cinematic plays toward Vale da Serraria with rain, Maverick and camera cuts")
+		return true
+	lobby_probe.confirm_transition.rpc_id(1)
+	var end_wait := 0.0
+	while is_instance_valid(transition) and not transition.ended and end_wait < 10.0:
+		await process_frame
+		end_wait += 0.02
+	if not is_instance_valid(transition) or not transition.ended:
+		if game.pilot != null:
+			_fail("O encerramento sincronizado da transição não chegou ao convidado.")
+			return false
+	print("TRANSITION PASS: guest followed the host skip in sync")
+	return true
 
 
 func _verify_cursor(pilot: Pilot) -> bool:
