@@ -1,6 +1,18 @@
 # Créditos de assets
 
-Todos os assets de terceiros nesta pasta foram publicados sob [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). O cenário combina esses assets com geometria, materiais e iluminação montados no Godot. Os modelos de itens em primeira pessoa são originais do projeto.
+Os assets de terceiros indicados como CC0 nesta página foram publicados sob [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). O cenário combina esses assets com geometria, materiais e iluminação montados no Godot. Os modelos gerados pelo Tripo Studio têm a atribuição e os termos indicados abaixo.
+
+## Modelos gerados pelo Tripo Studio
+
+Gerados e exportados para o VAT Hunters pelo [Tripo Studio](https://studio.tripo3d.ai/), sob os [termos do Tripo](https://www.tripo3d.ai/terms) aplicáveis à conta que os gerou. Não são atribuídos como CC0. A geometria foi descomprimida e desquantizada para importação no Godot 4.5.1; os materiais PBR e os rigs dos personagens foram preservados. O pingente do Maverick foi montado no Godot.
+
+| Arquivo em `models/` | ID do modelo no Tripo | ID do modelo com rig |
+| --- | --- | --- |
+| `characters/hunter_1.glb` | `01a2b923-e862-73a9-96a3-2592b974dab6` | `01a2b924-70b3-7397-bfc0-5ac4ca07f198` |
+| `characters/hunter_2.glb` | `01a2b926-4011-759f-a3dd-09b78accaa88` | `01a2b926-90db-7dae-a266-07c91c2a5d30` |
+| `characters/vengeful_ghost.glb` | `01a2b929-0455-7dfd-b285-f61835f6b216` | `01a2b929-5b9d-7e38-8359-4e35991c7bca` |
+| `vehicles/maverick_v8_gt.glb` | `01a2b92b-81c6-7a77-8dad-5fe89eb597af` | — |
+| `equipment/winchester_1200.glb` | `01a2b935-bbe5-797a-8b70-57de4170ad1e` | — |
 
 ## Texturas PBR
 

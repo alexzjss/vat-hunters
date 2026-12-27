@@ -57,6 +57,8 @@ func _run() -> void:
 		return
 	if not _verify_assets(pilot):
 		return
+	if not _verify_hero_models(pilot):
+		return
 	if not _verify_terrain(pilot):
 		return
 	if not _verify_prop_collisions(pilot):
@@ -305,6 +307,65 @@ func _verify_table_collision(pilot: Pilot) -> bool:
 		return true
 	_fail("A mesa GLB do casarão não tem colisão no tampo.")
 	return false
+
+
+func _verify_hero_models(pilot: Pilot) -> bool:
+	var models := Pilot.HeroModel
+	for i in pilot.peer_ids.size():
+		var hunter: Pilot.Hunter = pilot.hunters[pilot.peer_ids[i]]
+		var model := hunter.avatar.get_node_or_null("hunter_%d" % (i + 1)) as Node3D
+		if not _verify_rigged_model(model, 1.82, -0.88) or hunter.avatar.visible == hunter.is_local:
+			_fail("O modelo de caçador, rig ou visibilidade local está incorreto.")
+			return false
+	var ghost := pilot.ghost.get_node_or_null("vengeful_ghost") as Node3D
+	if not _verify_rigged_model(ghost, 1.88, -1.2) or pilot.ghost_sound.get_parent() != pilot.ghost:
+		_fail("O modelo do fantasma ou a âncora de áudio está incorreto.")
+		return false
+	var car := pilot.farm.get_node_or_null("maverick_v8_gt") as Node3D
+	if car == null or car.get_node_or_null("RearviewPentagram") == null:
+		_fail("O Maverick ou o pingente do retrovisor está ausente.")
+		return false
+	var car_bounds := models.mesh_bounds(car)
+	if not is_zero_approx(car_bounds.position.y) or not is_equal_approx(car_bounds.size.z, 4.6) \
+			or not car_bounds.get_center().slide(Vector3.UP).is_equal_approx(Pilot.Farm.CAR_ORIGIN):
+		_fail("O Maverick não está alinhado à estrada.")
+		return false
+	var view := pilot.local_hunter.equipment_view
+	var shotgun := view.items[1].get_node_or_null("winchester_1200") as Node3D
+	if shotgun == null or shotgun.find_children("*", "MeshInstance3D", true, false).is_empty() \
+			or not view.muzzle_flash.position.is_equal_approx(view.SHOTGUN_MUZZLE):
+		_fail("A Winchester ou o clarão do cano está ausente.")
+		return false
+	for mesh: MeshInstance3D in shotgun.find_children("*", "MeshInstance3D", true, false):
+		if mesh.layers != 2 or mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			_fail("A Winchester não está configurada na camada de primeira pessoa.")
+			return false
+	var empty := Node3D.new()
+	var invalid := models.fit(empty, 0.0, Vector3.AXIS_Y, 1.82, Vector3.ZERO)
+	empty.free()
+	if invalid or models.load_model("characters/does_not_exist") != null:
+		_fail("Modelos heróis vazios ou ausentes devem ser ignorados.")
+		return false
+	var fallback := Pilot.Hunter.new()
+	fallback.avatar_asset = "characters/does_not_exist"
+	pilot.add_child(fallback)
+	fallback.set_downed(true)
+	var capsule := fallback.avatar.get_child(0) as MeshInstance3D
+	var fallback_valid := capsule != null and capsule.mesh is CapsuleMesh \
+		and is_equal_approx(fallback.avatar.position.y, 0.36) and is_equal_approx(fallback.avatar.rotation.z, PI / 2.0)
+	fallback.free()
+	if not fallback_valid:
+		_fail("O caçador sem modelo não preservou a cápsula ou a pose caída.")
+		return false
+	print("HERO MODELS PASS: rigged hunters and ghost, grounded Maverick and pendant, first-person Winchester, fallback")
+	return true
+
+
+func _verify_rigged_model(model: Node3D, height: float, floor_y: float) -> bool:
+	if model == null or model.find_children("*", "Skeleton3D", true, false).is_empty():
+		return false
+	var bounds := Pilot.HeroModel.mesh_bounds(model)
+	return is_equal_approx(bounds.size.y, height) and is_equal_approx(bounds.position.y, floor_y)
 
 
 func _verify_equipment(pilot: Pilot) -> bool:

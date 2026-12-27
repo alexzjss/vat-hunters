@@ -7,6 +7,7 @@ signal leave_requested
 
 const Farm := preload("res://scripts/farm.gd")
 const Hunter := preload("res://scripts/hunter.gd")
+const HeroModel := preload("res://scripts/hero_model.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const CASE_ID := "case_01_peao_sem_nome"
 const CASE_TITLE := "O Peão Sem Nome"
@@ -44,7 +45,7 @@ var targets_checked := [false, false]
 var grave_stage := 0
 var outcome := 0
 var banished_for := 0.0
-var ghost: MeshInstance3D
+var ghost: Node3D
 var ghost_spawn := Vector3(0, 1.2, -13)
 var farm: Farm
 var local_hunter: Hunter
@@ -87,19 +88,11 @@ func _ready() -> void:
 	farm = Farm.new()
 	add_child(farm)
 	ghost_spawn = Farm.grounded(ghost_spawn)
-	ghost = MeshInstance3D.new()
-	var body := CapsuleMesh.new()
-	body.height = 2.1
-	body.radius = 0.34
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#92b1c4")
-	material.emission_enabled = true
-	material.emission = Color("#537487")
-	material.emission_energy_multiplier = 0.65
-	ghost.material_override = material
-	ghost.mesh = body
+	ghost = Node3D.new()
+	ghost.name = "Ghost"
 	ghost.position = ghost_spawn
 	add_child(ghost)
+	_build_ghost_visual()
 	ghost_sound = Audio.spatial(ghost, Audio.clip("res://assets/audio/ghost.ogg"), -4.0, 22.0,
 		Vector3.ZERO, &"Ghost", 0.0, 5.5)
 	emf_sound = _audio_player("emf", &"SFX", SILENT_DB)
@@ -115,6 +108,7 @@ func _ready() -> void:
 		var hunter := Hunter.new()
 		hunter.name = "Hunter_%d" % id
 		hunter.is_local = id == multiplayer.get_unique_id()
+		hunter.avatar_asset = "characters/hunter_%d" % (i + 1)
 		hunter.position = Farm.grounded(Vector3(i * 1.4, 0.05, 13.4))
 		hunters[id] = hunter
 		health[id] = 100
@@ -127,6 +121,28 @@ func _ready() -> void:
 	_build_hud()
 	_show_notice("Vale Frio. Outra noite de geada. Confiram o porta-malas.")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _build_ghost_visual() -> void:
+	var model := HeroModel.load_model("characters/vengeful_ghost")
+	if model != null:
+		if HeroModel.fit(model, PI / 2.0, Vector3.AXIS_Y, 1.88, Vector3.DOWN * 1.2):
+			model.name = "vengeful_ghost"
+			ghost.add_child(model)
+			return
+		model.free()
+	var fallback := MeshInstance3D.new()
+	var body := CapsuleMesh.new()
+	body.height = 2.1
+	body.radius = 0.34
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#92b1c4")
+	material.emission_enabled = true
+	material.emission = Color("#537487")
+	material.emission_energy_multiplier = 0.65
+	fallback.material_override = material
+	fallback.mesh = body
+	ghost.add_child(fallback)
 
 
 func _process(delta: float) -> void:
