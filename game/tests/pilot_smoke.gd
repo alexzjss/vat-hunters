@@ -66,6 +66,8 @@ func _run() -> void:
 		return
 	if not _verify_opening(pilot):
 		return
+	if not _verify_field_hud(pilot):
+		return
 	if not _verify_assets(pilot):
 		return
 	if not _verify_hero_models(pilot):
@@ -152,6 +154,41 @@ func _verify_opening(pilot: Pilot) -> bool:
 	if pilot.journal_panel.visible or pilot.pause_menu.visible or pilot.finish.visible:
 		_fail("Os painéis do dossiê devem iniciar fechados.")
 		return false
+	return true
+
+
+func _verify_field_hud(pilot: Pilot) -> bool:
+	var hud := pilot.hud
+	if hud._damage.visible or hud._slots.size() != 5 or hud._partner_bar.value != 100.0:
+		_fail("O HUD deve iniciar sem dano e mostrar cinco itens e a vida do parceiro.")
+		return false
+	for i in range(hud._slots.size()):
+		var contents := hud._slots[i].get_child(0) as VBoxContainer
+		var preview := contents.get_child(0) as TextureRect
+		var key := contents.get_child(1) as Label
+		var viewport := preview.get_child(0) as SubViewport
+		if contents.get_child_count() != 2 or key.text != str(i + 1) or preview.texture == null \
+				or not viewport.own_world_3d or not viewport.transparent_bg or viewport.get_camera_3d() == null:
+			_fail("Cada atalho deve mostrar apenas a tecla e a prévia 3D do equipamento.")
+			return false
+	var last_severity := 0.0
+	for hp: int in [75, 50, 25]:
+		hud.update_health(hp, 100)
+		var severity: float = hud._damage_material.get_shader_parameter(&"severity")
+		if not hud._damage.visible or severity <= last_severity:
+			_fail("A vinheta deve aumentar à medida que o caçador perde vida.")
+			return false
+		last_severity = severity
+	hud.update_health(0, 100)
+	hud.update_field(true, -1.0, 0.0, -1.0, "", "")
+	if hud._damage.visible or not hud._vignette.visible:
+		_fail("O caçador derrubado deve manter somente a vinheta fria.")
+		return false
+	pilot._update_hud()
+	if hud._damage.visible or hud._vignette.visible:
+		_fail("A vida restaurada deve limpar a vinheta.")
+		return false
+	print("FIELD HUD PASS: five model previews, progressive damage and cold downed vignette")
 	return true
 
 

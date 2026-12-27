@@ -5,7 +5,6 @@ const METAL := Color("#121A24")
 const RAISED := Color("#182330")
 const BORDER := Color("#344657")
 const PAPER := Color("#D8D2C5")
-const INK := Color("#22221F")
 const MUTED := Color("#A8B6C3")
 const AMBER := Color("#C89B54")
 const LIGHT_AMBER := Color("#E0B978")
@@ -32,8 +31,6 @@ static func shared() -> Theme:
 	_theme.default_font_size = 16
 	_theme.set_color("font_color", "Label", PAPER)
 	_theme.set_stylebox("panel", "PanelContainer", box(METAL, BORDER, 20, 16))
-	_theme.set_type_variation("Paper", "PanelContainer")
-	_theme.set_stylebox("panel", "Paper", box(PAPER, AMBER, 18, 14))
 	_theme.set_stylebox("separator", "HSeparator", box(BORDER))
 	_theme.set_constant("separation", "HSeparator", 1)
 	for type in ["Button", "PrimaryButton", "DangerButton"]:

@@ -2,6 +2,9 @@ extends Node3D
 
 const MODEL_DIR := "res://assets/models/equipment/"
 const HeroModel := preload("res://scripts/hero_model.gd")
+const ITEM_ASSETS := ["emf_reader", "winchester_1200", "iron_bar", "ritual_salt", "gas_can"]
+const SHOTGUN_FALLBACK := "salt_shotgun"
+const LIGHTER_ASSET := "lighter"
 const LIGHTER_AT := Vector3(-0.064, -0.069, 0.068)
 const ITEM_AT := Vector3(0.21, -0.17, -0.46)
 const LED_ON := Color("#8ffa80")
@@ -81,11 +84,11 @@ func _ready() -> void:
 	muzzle_flash = _flame(shotgun, SHOTGUN_MUZZLE, 0.090)
 	muzzle_flash.rotation.x = -PI / 2.0
 	muzzle_flash.hide()
-	_mount_model(_item("BarraDeFerro"), "iron_bar")
-	_mount_model(_item("Sal"), "ritual_salt")
+	_mount_model(_item("BarraDeFerro"), ITEM_ASSETS[2])
+	_mount_model(_item("Sal"), ITEM_ASSETS[3])
 	var fuel := _item("GasolinaIsqueiro")
-	_mount_model(fuel, "gas_can")
-	_mount_model(fuel, "lighter", LIGHTER_AT)
+	_mount_model(fuel, ITEM_ASSETS[4])
+	_mount_model(fuel, LIGHTER_ASSET, LIGHTER_AT)
 	_mount_arm(fuel, left_arm, &"LeftArm", LIGHTER_GRIP)
 	fuel_flame = _flame(fuel, LIGHTER_AT + Vector3(0.003, 0.054, 0), 0.044)
 	for i in range(items.size()):
@@ -221,7 +224,7 @@ func _build_flashlight(left_arm: Node3D) -> void:
 
 
 func _build_emf(item: Node3D) -> void:
-	var model := _mount_model(item, "emf_reader")
+	var model := _mount_model(item, ITEM_ASSETS[0])
 	for i in range(5):
 		var led := _emissive_material(model, "Led%d" % i, LED_ON)
 		led.albedo_color = LED_OFF
@@ -313,14 +316,14 @@ func _mount_model(parent: Node3D, asset: String, at := Vector3.ZERO) -> Node3D:
 
 
 func _mount_shotgun(parent: Node3D) -> void:
-	var model := HeroModel.load_model("equipment/winchester_1200")
+	var model := HeroModel.load_model("equipment/" + ITEM_ASSETS[1])
 	if model == null:
-		_mount_model(parent, "salt_shotgun")
+		_mount_model(parent, SHOTGUN_FALLBACK)
 		return
 	var fit_basis := Basis(Vector3.UP, PI).scaled(Vector3.ONE * 0.70)
 	var source_muzzle := Vector3(0, 0.244, 0.50)
 	model.transform = Transform3D(fit_basis, SHOTGUN_MUZZLE - fit_basis * source_muzzle) * model.transform
-	model.name = "winchester_1200"
+	model.name = ITEM_ASSETS[1]
 	parent.add_child(model)
 	_configure_meshes(model)
 

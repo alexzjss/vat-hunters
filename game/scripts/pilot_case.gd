@@ -13,7 +13,6 @@ const PilotUI := preload("res://scripts/pilot_ui.gd")
 const CASE_ID := "case_01_peao_sem_nome"
 const CASE_TITLE := "O Peão Sem Nome"
 const CASE_LOCATION := "Fazenda Vale Frio"
-const KITS := ["Leitor EMF + termômetro", "Espingarda de sal", "Barra de ferro", "Sal", "Gasolina + isqueiro"]
 const TARGETS := [Farm.HOUSE_CLUE, Farm.BARN_CLUE, Farm.GRAVE, Farm.TRUNK]
 const CLUES := [
 	"Casarão — diário: “O peão achou as contas verdadeiras. Os donos o mataram no celeiro, na geada. Toda geada ele volta.” Procure a cova sem nome no bosque atrás do celeiro.",
@@ -78,7 +77,6 @@ var flicker_phase := 0.0
 var hud: PilotUI
 var _recorded_clues := [false, false]
 
-var equipment: Label
 var meters: Label
 var action: Label
 var journal: Label
@@ -591,7 +589,6 @@ func _build_hud() -> void:
 	hud.resume_requested.connect(_set_pause_open.bind(false))
 	hud.leave_requested.connect(func() -> void: leave_requested.emit())
 	hud.volume_changed.connect(_save_mix_volume)
-	equipment = hud.equipment
 	meters = hud.meters
 	action = hud.action
 	journal = hud.journal
@@ -635,8 +632,8 @@ func _reading(distance: float) -> int:
 func _update_hud() -> void:
 	var id := multiplayer.get_unique_id()
 	var partner := peer_ids[1] if id == peer_ids[0] else peer_ids[0]
-	var items: Array = supplies[id]
-	hud.update_equipment(kit, KITS[kit - 1], items, local_hunter.lamp.visible, health[id], health[partner])
+	hud.update_health(health[id], health[partner])
+	hud.update_equipment(kit, local_hunter.lamp.visible)
 	if kit == 1:
 		var emf := _emf_level(local_hunter.position)
 		var cold := _cold_level(local_hunter.position)

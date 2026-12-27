@@ -2,7 +2,10 @@ extends CanvasLayer
 
 const UI := preload("res://scripts/ui_theme.gd")
 const Audio := preload("res://scripts/case_audio.gd")
-const SLOT_NAMES := ["Leitor", "Espingarda", "Ferro", "Sal", "Gasolina"]
+const ItemPreview := preload("res://scripts/ui_item_preview.gd")
+const DamageShader := preload("res://shaders/hud_damage.gdshader")
+const PaperShader := preload("res://shaders/journal_paper.gdshader")
+const INK := Color("#231C14")
 const JOURNAL_TABS := ["Pistas", "Dedução", "Ritual"]
 const BUS_LABELS := {
 	&"Master": "Geral", &"Music": "Música", &"Ambience": "Ambiente", &"SFX": "Efeitos",
@@ -14,7 +17,6 @@ signal leave_requested
 signal volume_changed(level: float, bus: StringName)
 
 var layout: Control
-var equipment: Label
 var meters: Label
 var action: Label
 var journal: Label
@@ -31,25 +33,25 @@ var _base: Control
 var _status: Label
 var _partner: Label
 var _flashlight_label: Label
-var _flashlight: Glyph
 var _crosshair: Label
 var _meters_panel: PanelContainer
 var _pips: Array[ColorRect] = []
 var _action_panel: PanelContainer
-var _vitals: Array[Label] = []
-var _bars: Array[ProgressBar] = []
+var _partner_health: Label
+var _partner_bar: ProgressBar
 var _slots: Array[PanelContainer] = []
-var _icons: Array[Glyph] = []
-var _counts: Array[Label] = []
+var _slot_keys: Array[Label] = []
 var _tabs: TabContainer
 var _pages: Array[Label] = []
 var _clue_badge: Label
 var _vignette: Vignette
+var _damage: ColorRect
+var _damage_material: ShaderMaterial
 var _revive: Ring
-var _bearing: Glyph
+var _bearing: Bearing
 var _clue_until := 0
 var _selected := -1
-var _critical := [false, false]
+var _partner_critical := false
 
 
 func build(case_title: String, case_location: String) -> void:
@@ -60,6 +62,14 @@ func build(case_title: String, case_location: String) -> void:
 	add_child(layout)
 	layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layout.resized.connect(_arrange)
+	_damage = ColorRect.new()
+	_damage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_damage_material = ShaderMaterial.new()
+	_damage_material.shader = DamageShader
+	_damage.material = _damage_material
+	layout.add_child(_damage)
+	_damage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_damage.hide()
 	_vignette = Vignette.new()
 	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layout.add_child(_vignette)
@@ -87,16 +97,13 @@ func _build_hud() -> void:
 	var panel := _hud_panel(left)
 	var vitals := UI.stack(panel, 5)
 	UI.label(vitals, "RÁDIO DE CAMPO  /  DUPLA", 12, UI.LIGHT_AMBER)
-	for label in ["PV", "Parceiro"]:
-		_vitals.append(UI.label(vitals, label, 14))
-		var bar := ProgressBar.new()
-		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bar.show_percentage = false
-		bar.custom_minimum_size = Vector2(186, 5)
-		if label == "Parceiro":
-			bar.add_theme_stylebox_override("fill", UI.track(UI.MUTED, 5))
-		vitals.add_child(bar)
-		_bars.append(bar)
+	_partner_health = UI.label(vitals, "Parceiro", 14)
+	_partner_bar = ProgressBar.new()
+	_partner_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_partner_bar.show_percentage = false
+	_partner_bar.custom_minimum_size = Vector2(186, 5)
+	_partner_bar.add_theme_stylebox_override("fill", UI.track(UI.MUTED, 5))
+	vitals.add_child(_partner_bar)
 	_meters_panel = _hud_panel(left)
 	var reader := UI.stack(_meters_panel, 4)
 	UI.label(reader, "LEITOR   /   EMF + TEMPERATURA", 11, UI.LIGHT_AMBER)
@@ -132,8 +139,7 @@ func _build_hud() -> void:
 	var marker := HBoxContainer.new()
 	marker.alignment = BoxContainer.ALIGNMENT_CENTER
 	bottom.add_child(marker)
-	_bearing = Glyph.new()
-	_bearing.kind = 6
+	_bearing = Bearing.new()
 	marker.add_child(_bearing)
 	_partner = UI.label(marker, "", 14, UI.LIGHT_AMBER)
 	_partner.add_theme_color_override("font_shadow_color", UI.SLATE)
@@ -147,57 +153,59 @@ func _build_hud() -> void:
 	_action_panel = _hud_panel(prompt_center)
 	action = UI.label(_action_panel, "", 15)
 	action.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var dock := _hud_panel(bottom)
-	var tray := UI.stack(dock, 5)
-	var header := HBoxContainer.new()
-	tray.add_child(header)
-	equipment = UI.label(header, "", 13, UI.LIGHT_AMBER)
-	equipment.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_flashlight = Glyph.new()
-	_flashlight.kind = 5
-	_flashlight.custom_minimum_size = Vector2(24, 20)
-	header.add_child(_flashlight)
-	_flashlight_label = UI.label(header, "", 12, UI.MUTED)
+	var hotbar := CenterContainer.new()
+	bottom.add_child(hotbar)
 	var slots := HBoxContainer.new()
-	slots.add_theme_constant_override("separation", 6)
-	tray.add_child(slots)
-	for i in range(SLOT_NAMES.size()):
+	slots.add_theme_constant_override("separation", 7)
+	hotbar.add_child(slots)
+	for i in range(ItemPreview.Equipment.ITEM_ASSETS.size()):
 		var slot := PanelContainer.new()
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slots.add_child(slot)
 		_slots.append(slot)
-		var slot_ui := UI.stack(slot, 2)
-		var number := UI.label(slot_ui, "%02d" % (i + 1), 10, UI.MUTED)
+		var slot_ui := UI.stack(slot, 0)
+		var preview := ItemPreview.new()
+		slot_ui.add_child(preview)
+		preview.build(i)
+		var number := UI.label(slot_ui, str(i + 1), 13, UI.PAPER)
 		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var icon := Glyph.new()
-		icon.kind = i
-		slot_ui.add_child(icon)
-		_icons.append(icon)
-		var count := UI.label(slot_ui, SLOT_NAMES[i], 12)
-		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_counts.append(count)
-	var keys := UI.label(tray, "[Tab / J] Diário   ·   [F] Lanterna   ·   [Esc] Menu", 12, UI.MUTED)
-	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_slot_keys.append(number)
+	_flashlight_label = UI.label(bottom, "", 12, UI.PAPER)
+	_flashlight_label.add_theme_color_override("font_shadow_color", UI.SLATE)
+	_flashlight_label.add_theme_constant_override("shadow_offset_y", 2)
+	_flashlight_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
 func _build_journal(case_title: String, case_location: String) -> void:
 	journal_panel = PanelContainer.new()
-	journal_panel.theme_type_variation = &"Paper"
+	journal_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	layout.add_child(journal_panel)
-	var body := UI.stack(journal_panel, 10)
+	var sheet := ColorRect.new()
+	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var paper := ShaderMaterial.new()
+	paper.shader = PaperShader
+	sheet.material = paper
+	journal_panel.add_child(sheet)
+	var inset := MarginContainer.new()
+	inset.add_theme_constant_override("margin_left", 23)
+	inset.add_theme_constant_override("margin_right", 21)
+	inset.add_theme_constant_override("margin_top", 17)
+	inset.add_theme_constant_override("margin_bottom", 17)
+	journal_panel.add_child(inset)
+	var body := UI.stack(inset, 10)
 	UI.label(body, "ARQUIVO FEDERAL  /  CADERNO COMPARTILHADO", 12, Color("#64563D"))
-	UI.label(body, "Diário de Campo", 28, UI.INK, true)
-	var case_label := UI.label(body, "%s • %s" % [case_title, case_location], 15, UI.INK, true)
+	_ink_label(body, "Diário de Campo", 28)
+	var case_label := _ink_label(body, "%s • %s" % [case_title, case_location], 15)
 	case_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tabs = TabContainer.new()
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_tabs.add_theme_stylebox_override("panel", UI.box(Color("#E4DFD4"), Color("#A99D85"), 9, 9))
-	_tabs.add_theme_stylebox_override("tab_selected", UI.box(UI.INK, UI.INK, 13, 7))
-	_tabs.add_theme_stylebox_override("tab_unselected", UI.box(Color("#C7BFB0"), Color("#A99D85"), 13, 7))
-	_tabs.add_theme_stylebox_override("tab_hovered", UI.box(Color("#B8AD9B"), Color("#A99D85"), 13, 7))
-	_tabs.add_theme_color_override("font_unselected_color", UI.INK)
-	_tabs.add_theme_color_override("font_hovered_color", UI.INK)
+	_tabs.add_theme_stylebox_override("panel", UI.box(Color("#F5E5BE19"), Color("#5B422B5A"), 9, 9))
+	_tabs.add_theme_stylebox_override("tab_selected", UI.box(Color("#4E3829DD"), Color("#3C2C21"), 13, 7))
+	_tabs.add_theme_stylebox_override("tab_unselected", UI.box(Color("#78543526"), Color("#6E4E385A"), 13, 7))
+	_tabs.add_theme_stylebox_override("tab_hovered", UI.box(Color("#78543543"), Color("#6E4E3870"), 13, 7))
+	_tabs.add_theme_color_override("font_unselected_color", INK)
+	_tabs.add_theme_color_override("font_hovered_color", INK)
 	body.add_child(_tabs)
 	for tab: String in JOURNAL_TABS:
 		var scroll := ScrollContainer.new()
@@ -205,14 +213,14 @@ func _build_journal(case_title: String, case_location: String) -> void:
 		scroll.follow_focus = true
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		_tabs.add_child(scroll)
-		var page := UI.label(scroll, "", 16, UI.INK, true)
+		var page := _ink_label(scroll, "", 16)
 		page.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		page.add_theme_constant_override("line_spacing", 5)
 		_pages.append(page)
 	var footer := HBoxContainer.new()
 	body.add_child(footer)
-	var shortcut := UI.label(footer, "[Tab / J] Fechar dossiê", 13, UI.INK)
+	var shortcut := _ink_label(footer, "[Tab / J] Fechar dossiê", 13)
 	shortcut.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_clue_badge = UI.label(footer, "●  Nova pista", 13, Color("#735118"))
 	_clue_badge.hide()
@@ -220,6 +228,14 @@ func _build_journal(case_title: String, case_location: String) -> void:
 	journal.hide()
 	journal_panel.add_child(journal)
 	journal_panel.hide()
+
+
+func _ink_label(parent: Control, value: String, size_px: int) -> Label:
+	var ink := UI.label(parent, value, size_px, INK, true)
+	ink.add_theme_color_override("font_shadow_color", Color("#61463156"))
+	ink.add_theme_constant_override("shadow_offset_x", 1)
+	ink.add_theme_constant_override("shadow_offset_y", 1)
+	return ink
 
 
 func _build_pause() -> void:
@@ -306,6 +322,7 @@ func show_result(won: bool, message: String) -> void:
 	set_pause_open(false)
 	_base.hide()
 	_vignette.hide()
+	_damage.hide()
 	_stamp.text = "CASO ENCERRADO" if won else "BAIXA EM CAMPO"
 	_stamp.add_theme_color_override("font_color", UI.LIGHT_AMBER if won else Color("#F1A8A8"))
 	finish_back.theme_type_variation = &"PrimaryButton" if won else &"DangerButton"
@@ -328,30 +345,29 @@ func flag_clue() -> void:
 	_clue_until = Time.get_ticks_msec() + 6500
 
 
-func update_equipment(slot: int, item_name: String, stock: Array, light_on: bool, hp: int, partner_hp: int) -> void:
-	_vitals[0].text = "PV   %d / 100" % hp
-	_vitals[1].text = "Parceiro   %d / 100" % partner_hp
-	for i in range(_bars.size()):
-		var amount := hp if i == 0 else partner_hp
-		_bars[i].value = amount
-		var critical := amount <= 35
-		if _critical[i] != critical:
-			_critical[i] = critical
-			_bars[i].add_theme_stylebox_override("fill", UI.track(UI.CRIMSON if critical else (UI.AMBER if i == 0 else UI.MUTED), 5))
-	equipment.text = "EQUIPAMENTO   /   %s" % item_name
-	_flashlight.tint = UI.LIGHT_AMBER if light_on else UI.MUTED
-	_flashlight.queue_redraw()
-	_flashlight_label.text = "[F] Ligada" if light_on else "[F] Desligada"
-	_counts[1].text = "Cartuchos %d" % stock[0]
-	_counts[3].text = "Sal %d" % stock[1]
-	_counts[4].text = "Gasolina %d" % stock[2]
+func update_health(hp: int, partner_hp: int) -> void:
+	_partner_health.text = "Parceiro   %d / 100" % partner_hp
+	_partner_bar.value = partner_hp
+	var critical := partner_hp <= 35
+	if _partner_critical != critical:
+		_partner_critical = critical
+		_partner_bar.add_theme_stylebox_override("fill", UI.track(UI.CRIMSON if critical else UI.MUTED, 5))
+	var severity := clampf(1.0 - hp / 100.0, 0.0, 1.0)
+	_damage.visible = hp > 0 and severity > 0.0 and not finish.visible
+	if _damage.visible:
+		_damage_material.set_shader_parameter(&"severity", severity)
+
+
+func update_equipment(slot: int, light_on: bool) -> void:
+	_flashlight_label.text = "[Tab / J] Diário   ·   [F] Lanterna %s   ·   [Esc] Menu" % (
+		"ligada" if light_on else "desligada")
 	if _selected != slot:
 		_selected = slot
 		for i in range(_slots.size()):
 			var active := i == slot - 1
-			_slots[i].add_theme_stylebox_override("panel", UI.box(UI.RAISED if active else UI.SLATE, UI.AMBER if active else UI.BORDER, 6, 5))
-			_icons[i].tint = UI.LIGHT_AMBER if active else UI.MUTED
-			_icons[i].queue_redraw()
+			var rim := Color("#C89B54B8") if active else Color("#A8B6C344")
+			_slots[i].add_theme_stylebox_override("panel", UI.box(Color("#0D131A35"), rim, 4, 2))
+			_slot_keys[i].add_theme_color_override("font_color", UI.LIGHT_AMBER if active else UI.PAPER)
 	_meters_panel.visible = slot == 1
 
 
@@ -421,9 +437,7 @@ func _percent(level: float) -> String:
 	return "%d%%" % roundi(level * 100.0)
 
 
-class Glyph extends Control:
-	var kind := 0
-	var tint := Color("#C89B54")
+class Bearing extends Control:
 	var angle := 0.0
 
 	func _init() -> void:
@@ -431,32 +445,8 @@ class Glyph extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
-		draw_set_transform(size * 0.5, angle if kind == 6 else 0.0)
-		match kind:
-			0:
-				draw_rect(Rect2(-6, -10, 12, 20), tint, false, 1.5)
-				draw_line(Vector2(-4, -3), Vector2(4, -3), tint, 1.5, true)
-				for x in [-3, 0, 3]:
-					draw_circle(Vector2(x, 2), 0.9, tint, true, -1.0, true)
-			1:
-				_path([Vector2(-15, 7), Vector2(-14, 1), Vector2(-5, -3), Vector2(14, -7), Vector2(15, -4), Vector2(-2, 1), Vector2(-9, 7), Vector2(-15, 7)])
-			2:
-				_path([Vector2(-12, 8), Vector2(10, -8), Vector2(13, -5)])
-				draw_line(Vector2(-9, 9), Vector2(10, -5), tint, 1.5, true)
-			3:
-				_path([Vector2(-7, -5), Vector2(-4, -9), Vector2(4, -9), Vector2(7, -5), Vector2(8, 9), Vector2(-8, 9), Vector2(-7, -5), Vector2(7, -5)])
-				for x in [-3, 0, 3]:
-					draw_circle(Vector2(x, 1), 1.0, tint, true, -1.0, true)
-			4:
-				_path([Vector2(-8, -6), Vector2(-3, -6), Vector2(-3, -9), Vector2(4, -9), Vector2(8, -4), Vector2(8, 9), Vector2(-8, 9), Vector2(-8, -6)])
-				_path([Vector2(-3, -2), Vector2(3, 5), Vector2(3, -2), Vector2(-3, 5)])
-			5:
-				_path([Vector2(-8, -2), Vector2(0, -2), Vector2(4, -5), Vector2(7, -5), Vector2(7, 5), Vector2(4, 5), Vector2(0, 2), Vector2(-8, 2), Vector2(-8, -2)])
-			6:
-				draw_colored_polygon(PackedVector2Array([Vector2(0, -9), Vector2(7, 7), Vector2(0, 3), Vector2(-7, 7)]), tint)
-
-	func _path(points: PackedVector2Array) -> void:
-		draw_polyline(points, tint, 1.6, true)
+		draw_set_transform(size * 0.5, angle)
+		draw_colored_polygon(PackedVector2Array([Vector2(0, -9), Vector2(7, 7), Vector2(0, 3), Vector2(-7, 7)]), UI.AMBER)
 
 
 class Ring extends Control:
