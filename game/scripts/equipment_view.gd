@@ -55,6 +55,55 @@ const FLASHLIGHT_GRIP := [
 	Vector3(-0.02465, -0.03968, 0.00916), Vector3(-0.2736, 1.4687, 0.1509),
 	[Vector3(-13.5, 5.5, 2.3), Vector3(10.4, -15.3, -9.8), Vector3(4.1, -37.3, 6.3), Vector3(-13.7, -17, 14.4), Vector3(-35.5, -60.3, -15.6)],
 ]
+
+## Character grips fitted to each Hunter's hand mesh so no skin or sleeve enters the item: contact,
+## inward normal, rail, clearance, thumb-to-pinky joint curls, thumb spread, shoulder and elbow pole.
+const CHARACTER_GRIPS := {
+	"characters/hunter_1": {
+		"LeitorEMF": [
+			Vector3(0.0691, -0.0285, -0.0044), Vector3(-0.8801, 0.4173, 0.2264), Vector3(0.4328, 0.9012, 0.0212), 0.0387,
+			[Vector3(21.2, 28.2, 29.5), Vector3(74.9, 73.1, 32.1), Vector3(65.6, 74.3, 32.8), Vector3(70.1, 70.8, 34.4), Vector3(55.7, 73.8, 35.4)],
+			Vector2(-1.1, 42.3), Vector3(0.1715, -0.33, -0.2083), Vector3(0.5135, -0.4944, -0.1202),
+		],
+		"EspingardaDeSal": [
+			Vector3(0.0112, -0.0406, 0.0773), Vector3(-0.8573, 0.5072, 0.088), Vector3(0.4497, 0.821, -0.3518), 0.0579,
+			[Vector3(23.8, 5.8, 25.2), Vector3(25.3, 10.5, 18.3), Vector3(37.9, 12.6, 54.1), Vector3(37.7, 49.5, 52.1), Vector3(27.2, 48.3, 54)],
+			Vector2(12.9, 33.4), Vector3(0.2956, -0.4753, -0.2495), Vector3(0.5625, -0.2746, -0.0908),
+		],
+		"Forend": [
+			Vector3(-0.0173, 0.0172, -0.2346), Vector3(-0.0609, 0.9564, -0.2858), Vector3(-0.5409, -0.2722, -0.7958), 0.088,
+			[Vector3(45.7, 45.2, 60), Vector3(51.6, 76.3, 39.1), Vector3(46.8, 64.5, 39.3), Vector3(49.7, 78.5, 5.8), Vector3(53.9, 72.5, 11.8)],
+			Vector2(-14.3, 45.7), Vector3(-0.1912, -0.6065, -0.0707), Vector3(-0.5318, -0.4715, -0.2567),
+		],
+		"Sal": [
+			Vector3(0.0079, -0.0012, 0.0016), Vector3(-0.8077, 0.426, 0.4076), Vector3(0.4218, 0.9006, -0.1055), 0.103,
+			[Vector3(6.6, 34.1, 34.2), Vector3(62.6, 54.5, 37.9), Vector3(51.1, 54, 42.9), Vector3(44.1, 63, 38.4), Vector3(17.2, 66.1, 38.2)],
+			Vector2(-22.1, 33.1), Vector3(0.4452, -0.4732, -0.1069), Vector3(0.5586, -0.4326, -0.2225),
+		],
+	},
+	"characters/hunter_2": {
+		"LeitorEMF": [
+			Vector3(0.0688, -0.0347, -0.0021), Vector3(-0.8717, 0.4778, 0.1087), Vector3(0.4872, 0.8687, 0.0896), 0.038,
+			[Vector3(17.6, 17.6, 22.8), Vector3(54.9, 73.2, 53.6), Vector3(58.5, 70.6, 50.6), Vector3(51.7, 68.2, 39.6), Vector3(38.7, 64.5, 40.7)],
+			Vector2(-16.1, 35.5), Vector3(0.1658, -0.3837, -0.2097), Vector3(0.474, -0.4553, -0.1014),
+		],
+		"EspingardaDeSal": [
+			Vector3(0.0126, -0.0414, 0.075), Vector3(-0.887, 0.4411, 0.1364), Vector3(0.3498, 0.835, -0.4248), 0.057,
+			[Vector3(22, 11.3, 24.6), Vector3(28.5, 4.2, 13.3), Vector3(33.9, 11.5, 49.5), Vector3(43.8, 46.6, 52.9), Vector3(25.5, 47.6, 55.9)],
+			Vector2(6.7, 34.9), Vector3(0.2713, -0.4292, -0.2346), Vector3(0.6256, -0.307, -0.0709),
+		],
+		"Forend": [
+			Vector3(-0.0129, 0.0047, -0.2085), Vector3(-0.5521, 0.8251, 0.12), Vector3(-0.4841, -0.2001, -0.8518), 0.0786,
+			[Vector3(30.6, 32.9, 55.8), Vector3(43.4, 17.8, 14), Vector3(39.4, 41.5, 34.2), Vector3(53.4, 25.9, 42.6), Vector3(49.5, 43.8, 39.9)],
+			Vector2(-34.7, 32), Vector3(-0.036, -0.4982, 0.0647), Vector3(-0.4941, -0.481, -0.1706),
+		],
+		"Sal": [
+			Vector3(0.0081, -0.0175, -0.0037), Vector3(-0.8367, 0.4134, 0.3593), Vector3(0.397, 0.9097, -0.122), 0.1011,
+			[Vector3(13.5, 17, 8.9), Vector3(48.8, 57.2, 49.3), Vector3(47.8, 57.1, 44.3), Vector3(35.7, 59.9, 36.6), Vector3(23.7, 48.7, 34.9)],
+			Vector2(-9.8, 23.7), Vector3(0.277, -0.4261, -0.1886), Vector3(0.5383, -0.4811, -0.1247),
+		],
+	},
+}
 const RIGHT_GRIPS := [EMF_GRIP, SHOTGUN_GRIP, IRON_GRIP, SALT_GRIP, GAS_GRIP]
 const MASS := [0.75, 1.55, 1.42, 0.8, 1.65, 0.7]
 
@@ -130,11 +179,11 @@ func _ready() -> void:
 	revive_hand = _pivot(self, "ReviveHand")
 	revive_hand.hide()
 	if has_character:
-		grips.append(runner.mount(emf, "Right", Vector3(0.054, -0.026, -0.006), Vector3.LEFT, Vector3.UP, 0.026, Vector3(37, 51, 32)))
-		grips.append(runner.mount(shotgun, "Right", Vector3(0, -0.045, 0.071), Vector3.LEFT, Vector3(0, 0.94, -0.34), 0.038, Vector3(43, 62, 43), 0.34))
-		grips.append(runner.mount(forend, "Left", Vector3(-0.030, 0.001, -0.209), Vector3.UP, Vector3(-0.45, 0, -1), 0.065, Vector3(45, 58, 34)))
+		_mount_fitted(runner, emf, "Right")
+		_mount_fitted(runner, shotgun, "Right")
+		_mount_fitted(runner, forend, "Left")
 		grips.append(runner.mount(iron, "Right", Vector3(-0.013, -0.094, 0.061), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.036, Vector3(49, 67, 48)))
-		grips.append(runner.mount(salt, "Right", Vector3(0, -0.014, 0), Vector3.LEFT, Vector3.UP, 0.072, Vector3(20, 35, 32)))
+		_mount_fitted(runner, salt, "Right")
 		grips.append(runner.mount(can_grip, "Right", Vector3(0.015, 0.111, -0.049), Vector3.DOWN, Vector3.LEFT, 0.023, Vector3(55, 70, 43)))
 		grips.append(runner.mount(lighter_grip, "Left", Vector3(0, -0.043, 0.033), Vector3.RIGHT, Vector3.UP, 0.046, Vector3(58, 66, 42)))
 		grips.append(runner.mount(flashlight, "Left", Vector3(0, 0, 0.067), Vector3.RIGHT, Vector3.FORWARD, 0.054, Vector3(36, 54, 40)))
@@ -162,6 +211,15 @@ func _ready() -> void:
 	set_emf(1)
 	set_cold(1, AMBIENT_CELSIUS)
 	set_flashlight(false)
+
+
+func _mount_fitted(runner: HunterRig, item: Node3D, side: String) -> void:
+	var fitted: Array = CHARACTER_GRIPS[arms_asset][String(item.name)]
+	var grip := runner.mount(item, side, fitted[0], fitted[1], fitted[2], fitted[3], Vector3.ZERO)
+	var curls: Array[Vector3] = []
+	curls.assign(fitted[4])
+	grip.fit(curls, fitted[5], fitted[6], fitted[7])
+	grips.append(grip)
 
 
 func select_slot(slot: int) -> void:
