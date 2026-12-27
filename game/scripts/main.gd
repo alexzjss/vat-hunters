@@ -3,6 +3,7 @@ extends Node
 const Network := preload("res://scripts/network/network_manager.gd")
 const Pilot := preload("res://scripts/pilot_case.gd")
 const PilotScene := preload("res://scenes/pilot_case.tscn")
+const DEFAULT_WORKER_URL := "https://vat-hunters-signaling.alexzjs.workers.dev"
 
 var network: Network
 var pilot: Pilot
@@ -60,6 +61,7 @@ func _build_lobby() -> void:
 	menu.add_child(HSeparator.new())
 	_label(menu, "ONLINE • WebRTC com código de seis caracteres")
 	worker = LineEdit.new()
+	worker.text = DEFAULT_WORKER_URL
 	worker.placeholder_text = "https://seu-worker.workers.dev"
 	menu.add_child(worker)
 	code = LineEdit.new()

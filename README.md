@@ -24,7 +24,9 @@ A fazenda combina modelos do Godot com modelos e materiais PBR CC0, neblina pesa
 
 ## Jogar pela internet (WebRTC P2P)
 
-**Configuração única para quem hospeda o serviço:**
+O lobby já vem preenchido com o Worker oficial: `https://vat-hunters-signaling.alexzjs.workers.dev`. Jogadores não precisam de conta Cloudflare nem de configuração adicional do serviço.
+
+**Configuração opcional para quem quer hospedar o próprio serviço:**
 
 1. Com Node.js 22+ e uma conta Cloudflare no plano **Workers Free**, entre em `signaling/` e execute `npm install` e `npx wrangler login`.
 2. Rode `npx wrangler kv namespace create ROOMS`. Copie o ID retornado para o campo `id` em `signaling/wrangler.toml`; mantenha o binding `ROOMS`.
@@ -32,9 +34,9 @@ A fazenda combina modelos do Godot com modelos e materiais PBR CC0, neblina pesa
 
 **Montagem do jogo para distribuir:** baixe [`godot-extension-webrtc_native.zip`](https://github.com/godotengine/webrtc-native/releases) e extraia `addons/webrtc_native/` dentro de `game/`. Reabra o projeto no editor para detectar a extensão antes de rodar ou exportar. Nas builds distribuídas com a extensão, **os jogadores não instalam nada além do jogo**. LAN não depende do plugin.
 
-Os dois caçadores informam a mesma URL no lobby. Um clica em **Criar sala online** e compartilha o código de seis caracteres; o outro preenche o código e clica em **Entrar na sala online**. Compartilhe o código só com o parceiro: ele dá acesso à oferta P2P da sala. O Worker guarda apenas os dados de negociação (SDP e candidatos ICE, que podem conter endereços de rede) por até uma hora; o tráfego do jogo segue entre os dois PCs.
+Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL alternativa. Um clica em **Criar sala online** e compartilha o código de seis caracteres; o outro preenche o código e clica em **Entrar na sala online**. Compartilhe o código só com o parceiro: ele dá acesso à oferta P2P da sala. O Worker guarda os dados da sala, incluindo SDP e candidatos ICE (que podem conter endereços de rede), por até uma hora; o tráfego do jogo segue entre os dois PCs.
 
-**Limites do modo gratuito:** não há servidor de jogo ou relay TURN. STUN permite conexão direta em muitas redes, mas NAT restritivo, CGNAT ou firewall podem impedi-la; nesse caso, tentem outra rede ou LAN quando estiverem na mesma rede. O plano gratuito tem teto de requisições, leituras, gravações e listagens KV: não é serviço ilimitado. O KV é eventualmente consistente, então a conexão pode levar um minuto ou mais. A pasta `signaling/` contém a configuração, não um serviço já publicado.
+**Limites do modo gratuito:** não há servidor de jogo ou relay TURN. STUN permite conexão direta em muitas redes, mas NAT restritivo, CGNAT ou firewall podem impedi-la; nesse caso, tentem outra rede ou LAN quando estiverem na mesma rede. O plano gratuito tem teto de requisições, leituras, gravações e listagens KV: não é serviço ilimitado. O KV é eventualmente consistente, então a conexão pode levar um minuto ou mais.
 
 ## Verificação
 
@@ -49,4 +51,4 @@ Os dois caçadores informam a mesma URL no lobby. Um clica em **Criar sala onlin
 
 ## Builds para Windows e Linux
 
-O workflow **Desktop builds** gera ZIPs x86-64 com jogo, pacote de recursos e extensão WebRTC. Baixe o artefato do sistema desejado no GitHub Actions e extraia todos os arquivos juntos antes de abrir o executável. Tags `v*` também anexam os ZIPs à release. O endereço do Worker continua sendo informado no lobby.
+O workflow **Desktop builds** gera ZIPs x86-64 com jogo, pacote de recursos e extensão WebRTC. Baixe o artefato do sistema desejado no GitHub Actions e extraia todos os arquivos juntos antes de abrir o executável. Tags `v*` também anexam os ZIPs à release.
