@@ -8,6 +8,7 @@ const EYE_HEIGHT := 1.65
 const Audio := preload("res://scripts/case_audio.gd")
 const EquipmentView := preload("res://scripts/equipment_view.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
+const PlanarReflection := preload("res://scripts/planar_reflection.gd")
 const GrassBody := preload("res://addons/open_grass/open_grass_body_3d.gd")
 
 var is_local := false
@@ -51,11 +52,13 @@ func _ready() -> void:
 	lamp = SpotLight3D.new()
 	lamp.light_color = Color("#ffd6a2")
 	lamp.light_energy = FLASHLIGHT_ENERGY
-	lamp.light_cull_mask = 1
+	lamp.light_cull_mask = 1 | PlanarReflection.PUDDLE_LAYER
 	lamp.light_volumetric_fog_energy = FLASHLIGHT_FOG_ENERGY
 	lamp.spot_range = 27
 	lamp.spot_angle = 23
 	lamp.shadow_enabled = true
+	lamp.light_size = 0.08
+	lamp.shadow_blur = 1.6
 	lamp.position = Vector3(0.18, -0.16, 0)
 	head.add_child(lamp)
 	lamp_beam = Atmosphere.add_beam(lamp, 10.0, FLASHLIGHT_BEAM_OPACITY)
@@ -174,9 +177,8 @@ func _add_dust() -> void:
 		Color(0.84, 0.76, 0.63, 0.18), Color(0.84, 0.76, 0.63, 0.0),
 	])
 	dust.color_ramp = fade
-	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	dust.mesh = mote
-	lamp.add_child(dust)
+	Atmosphere._add_drifting_particles(lamp, dust, 0.05)
 
 
 func _unhandled_input(event: InputEvent) -> void:

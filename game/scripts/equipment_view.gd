@@ -287,6 +287,24 @@ func _mount_arm(parent: Node3D, prototype: Node3D, arm_name: StringName, grip: V
 	arm.position += grip
 	parent.add_child(arm)
 	_configure_meshes(arm)
+	if DisplayServer.get_name() != "headless" and RenderingServer.get_current_rendering_method() == "forward_plus":
+		_enable_skin_scattering(arm)
+
+
+func _enable_skin_scattering(arm: Skeleton3D) -> void:
+	for child in arm.find_children("*", "MeshInstance3D", true, false):
+		var mesh := child as MeshInstance3D
+		if mesh.mesh == null:
+			continue
+		for surface in range(mesh.mesh.get_surface_count()):
+			var material := mesh.get_active_material(surface) as StandardMaterial3D
+			if material == null or not material.resource_name.containsn("skin"):
+				continue
+			var skin := material.duplicate() as StandardMaterial3D
+			skin.subsurf_scatter_enabled = true
+			skin.subsurf_scatter_skin_mode = true
+			skin.subsurf_scatter_strength = 0.45
+			mesh.set_surface_override_material(surface, skin)
 
 
 func _configure_meshes(node: Node) -> void:
