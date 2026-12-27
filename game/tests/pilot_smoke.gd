@@ -368,11 +368,35 @@ func _verify_atmosphere(pilot: Pilot) -> bool:
 	return true
 
 
+func _verify_furniture_collision(pilot: Pilot, interior: Pilot.Farm.Detail, prop: Node3D, asset: String) -> bool:
+	var bounds := interior._mesh_bounds(prop.get_node("Visual"), Transform3D.IDENTITY)
+	var shapes := prop.find_children("*", "CollisionShape3D", true, false)
+	if shapes.size() != 1:
+		_fail("A mobília não tem uma única colisão: " + asset)
+		return false
+	var collider := shapes[0] as CollisionShape3D
+	var box := collider.shape as BoxShape3D
+	var body := collider.get_parent() as StaticBody3D
+	if body == null or box == null or collider.disabled or not box.size.is_equal_approx(bounds.size) \
+			or not prop.to_local(collider.global_position).is_equal_approx(bounds.get_center()):
+		_fail("A colisão não acompanha os limites da mobília: " + asset)
+		return false
+	var query := PhysicsPointQueryParameters3D.new()
+	query.collision_mask = pilot.local_hunter.collision_mask
+	query.position = prop.to_global(bounds.get_center())
+	for hit in pilot.get_world_3d().direct_space_state.intersect_point(query):
+		if hit.collider == body:
+			return true
+	_fail("A colisão da mobília não está ativa para os caçadores: " + asset)
+	return false
+
+
 func _verify_art_pass(pilot: Pilot) -> bool:
 	var interior := pilot.farm.get_node("InteriorProps") as Pilot.Farm.Detail
 	var props := {}
 	var house_crates: Array[Node3D] = []
 	var barn_crates: Array[Node3D] = []
+	var furniture := ["rockingchair_01", "wooden_bookshelf_worn"]
 	for child in interior.get_children():
 		var asset: String = child.get_meta("asset")
 		props[asset] = int(props.get(asset, 0)) + 1
@@ -381,11 +405,14 @@ func _verify_art_pass(pilot: Pilot) -> bool:
 				house_crates.append(child)
 			else:
 				barn_crates.append(child)
+		if asset in furniture and not _verify_furniture_collision(pilot, interior, child, asset):
+			return false
 	for asset in ["wooden_table_02", "painted_wooden_chair_01", "wooden_crate_02", "wooden_lantern_01", "wine_barrel_01",
 			"wooden_bookshelf_worn", "rockingchair_01", "jug_01", "wooden_bucket_01"]:
 		if not props.has(asset):
 			_fail("Modelo GLB do interior ausente: " + asset)
 			return false
+	print("FURNITURE COLLISION PASS: rocking chair and bookcase match their GLB bounds")
 	var missing := interior._place("does_not_exist", Vector3.ZERO, 1.0, 1)
 	if props.size() != 10 or props.get("fancy_picture_frame_01", 0) != 3 or house_crates.size() != 2 or barn_crates.size() != 2 \
 			or missing != null or pilot.farm.wear.get_child_count() < 12:

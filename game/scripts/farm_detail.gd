@@ -158,10 +158,10 @@ func _place(asset_name: String, at: Vector3, size: float, height_axis: int, yaw 
 			trunk.radius = size * 0.025
 			trunk.height = minf(size, 2.4)
 			_add_collider(pivot, trunk, trunk.height * 0.5)
-		"wooden_crate_02", "wine_barrel_01":
-			var crate := BoxShape3D.new()
-			crate.size = bounds.size * model_scale
-			_add_collider(pivot, crate, crate.size.y * 0.5)
+		"wooden_crate_02", "wine_barrel_01", "rockingchair_01", "wooden_bookshelf_worn":
+			var box := BoxShape3D.new()
+			box.size = bounds.size * model_scale
+			_add_collider(pivot, box, box.size.y * 0.5)
 		"wooden_table_02":
 			var top := BoxShape3D.new()
 			top.size = Vector3(bounds.size.x, TABLETOP_THICKNESS, bounds.size.z) * model_scale
