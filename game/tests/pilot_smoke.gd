@@ -86,6 +86,8 @@ func _run() -> void:
 		return
 	if not _verify_valley(pilot):
 		return
+	if not _verify_scenery_volume(pilot):
+		return
 	if not await _verify_landmark_entries(pilot):
 		return
 	if not _verify_prop_collisions(pilot):
@@ -294,14 +296,14 @@ func _verify_assets(pilot: Pilot) -> bool:
 		if child.has_meta("asset") and child.get_child_count() > 0:
 			assets[child.get_meta("asset")] = true
 	for asset in ["pine_sapling_small", "wooden_crate_02", "rock_09", "dry_branches_medium_01", "fern_02",
-			"rock_moss_set_01", "tree_stump_01", "shrub_04"]:
+			"rock_moss_set_01", "tree_stump_01", "shrub_04", "dead_tree_trunk_02", "moss_01", "rock_moss_set_02"]:
 		if not assets.has(asset):
 			_fail("Modelo GLB do exterior ausente: " + asset)
 			return false
-	if assets.size() != 8:
+	if assets.size() != 11:
 		_fail("Os modelos GLB da fazenda não foram carregados.")
 		return false
-	print("TERRAIN PASS: instanced grass and eight GLB assets")
+	print("TERRAIN PASS: instanced grass and eleven GLB assets")
 	return true
 
 
@@ -379,6 +381,50 @@ func _verify_valley(pilot: Pilot) -> bool:
 		_fail("O portão aberto do cemitério está bloqueado.")
 		return false
 	print("VALLEY PASS: bridge, creek, terrain mask, fence, six tree batches and landmark collisions")
+	return true
+
+
+func _verify_scenery_volume(pilot: Pilot) -> bool:
+	var farm := pilot.farm
+	var detail := farm.get_node("TerrainDetail") as Pilot.Farm.Detail
+	var tufts := 0
+	var grass_variants := {}
+	for child in detail.get_children():
+		var cluster := child as MultiMeshInstance3D
+		if cluster != null and cluster.name.begins_with("Tufts_"):
+			tufts += cluster.multimesh.instance_count
+			var mesh := cluster.multimesh.mesh as ArrayMesh
+			grass_variants[mesh] = true
+	for mesh: ArrayMesh in grass_variants:
+		var material := mesh.surface_get_material(0) as ShaderMaterial
+		for map in ["albedo_map", "normal_map", "arm_map"]:
+			if material == null or material.get_shader_parameter(map) == null:
+				_fail("A vegetação importada perdeu seus mapas PBR.")
+				return false
+	var canopy := farm.get_node_or_null("Forest/DetailCanopy")
+	if grass_variants.size() < 6 or canopy == null or canopy.get_child_count() < 12:
+		_fail("As variantes CC0 de grama ou a copa detalhada não foram carregadas.")
+		return false
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7142
+	var samples := 0
+	for batch in detail._tuft_batches(Vector2(-10, 0), rng, 3):
+		samples += batch.size()
+		for transform: Transform3D in batch:
+			var at := transform.origin
+			if Pilot.Farm.Terrain.road_distance(at.x, at.z) < 2.09 or detail._in_clearing(Vector2(at.x, at.z)) \
+					or not is_equal_approx(at.y, Pilot.Farm.terrain_height(at.x, at.z) - 0.025):
+				_fail("Um tufo não acompanha o terreno ou invade a faixa de circulação.")
+				return false
+	var shingles := 0
+	for child in farm.get_children():
+		var course := child as MultiMeshInstance3D
+		if course != null and course.name.begins_with("RoofShingles_"):
+			shingles += course.multimesh.instance_count
+	if samples == 0 or tufts < 3000 or shingles < 400:
+		_fail("A fazenda não montou as camadas de tufos ou as telhas em relevo.")
+		return false
+	print("SCENERY PASS: terrain-aligned tufts outside paths and raised roof shingles")
 	return true
 
 
@@ -1162,6 +1208,9 @@ func _verify_renderer_setup(pilot: Pilot) -> bool:
 	if sky == null or not sky.get_shader_parameter(&"has_panorama") or sky.get_shader_parameter(&"cloud_steps") != (24 if forward else 8) \
 			or environment.ssr_enabled != forward or environment.volumetric_fog_enabled != forward:
 		_fail("Céu, reflexão de tela ou neblina não correspondem ao renderizador.")
+		return false
+	if root.use_taa != forward or root.msaa_3d != Viewport.MSAA_4X:
+		_fail("TAA ou MSAA não correspondem ao renderizador.")
 		return false
 	var dust := pilot.local_hunter.lamp.find_children("*", "GPUParticles3D" if forward else "CPUParticles3D", false, false)
 	var emitters := pilot.farm.find_children("*", "GPUParticles3D" if forward else "CPUParticles3D", true, false)
