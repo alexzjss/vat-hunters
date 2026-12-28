@@ -15,6 +15,8 @@ const BUS_LABELS := {
 signal resume_requested
 signal leave_requested
 signal volume_changed(level: float, bus: StringName)
+signal loadout_confirmed(slots: Array)
+signal loadout_canceled
 
 var layout: Control
 var action: Label
@@ -25,6 +27,12 @@ var volume_rows: VBoxContainer
 var finish: PanelContainer
 var finish_message: Label
 var finish_back: Button
+var loadout_panel: PanelContainer
+var loadout_buttons: Array[Button] = []
+var loadout_count: Label
+var loadout_confirm: Button
+var intro_panel: PanelContainer
+var _loadout_pick: Array = []
 var _resume: Button
 var _stamp: Label
 var _scrim: ColorRect
@@ -81,6 +89,8 @@ func build(case_title: String, case_location: String) -> void:
 	_build_pause()
 	_build_finish(case_title)
 	_build_journal(case_title, case_location)
+	_build_loadout()
+	_build_intro()
 	_arrange()
 
 
@@ -208,6 +218,118 @@ func _build_journal(case_title: String, case_location: String) -> void:
 	journal.hide()
 	journal_panel.add_child(journal)
 	journal_panel.hide()
+
+
+const ITEM_NAMES := ["Leitor EMF", "Espingarda de sal", "Barra de ferro", "Sal ritual", "Gasolina e isqueiro", "Lanterna"]
+const ITEM_BLURBS := [
+	"Mede vestígios estaticos e o frio da aparicao.",
+	"Cartuchos de sal de rocha. Dispersa a aparicao por pouco tempo.",
+	"Ferro frio. Curto alcance, sem municao.",
+	"Necessario para o ritual na cova.",
+	"Necessario para queimar os ossos.",
+	"Ilumina a nevoa; a aparicao odeia o feixe.",
+]
+
+
+func _build_loadout() -> void:
+	loadout_panel = _overlay_card()
+	loadout_panel.custom_minimum_size.x = 470
+	var body := UI.stack(loadout_panel, 9)
+	UI.label(body, "PORTA-MALAS DO MAVERICK   /   ALMOXARIFADO", 13, UI.LIGHT_AMBER)
+	UI.label(body, "Porta-malas", 28, UI.PAPER, true)
+	var hint := UI.label(body, "Escolham com cuidado: cabem 3 itens por caçador e o estoque de cartuchos é contado.", 14, UI.MUTED)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	loadout_count = UI.label(body, "", 15, UI.LIGHT_AMBER, true)
+	for i in range(ITEM_NAMES.size()):
+		var toggle := Button.new()
+		toggle.toggle_mode = true
+		toggle.focus_mode = Control.FOCUS_ALL
+		toggle.text = "%d  ·  %s — %s" % [i + 1, ITEM_NAMES[i], ITEM_BLURBS[i]]
+		toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		toggle.toggled.connect(func(on: bool) -> void: _toggle_loadout(i + 1, on))
+		body.add_child(toggle)
+		loadout_buttons.append(toggle)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	body.add_child(row)
+	loadout_confirm = UI.button(row, "Pegar itens e fechar", func() -> void: loadout_confirmed.emit(_loadout_pick.duplicate()), &"PrimaryButton")
+	UI.button(row, "Fechar sem mexer", func() -> void: loadout_canceled.emit())
+
+
+func _toggle_loadout(slot: int, on: bool) -> void:
+	if on:
+		if not slot in _loadout_pick:
+			_loadout_pick.append(slot)
+	else:
+		_loadout_pick.erase(slot)
+	if _loadout_pick.size() > 3:
+		_loadout_pick.erase(slot)
+		loadout_buttons[slot - 1].set_pressed_no_signal(false)
+	_refresh_loadout()
+
+
+func _refresh_loadout() -> void:
+	loadout_count.text = "%d / 3 itens escolhidos" % _loadout_pick.size()
+	loadout_confirm.disabled = _loadout_pick.is_empty()
+
+
+func open_loadout(owned: Array, reserve: int) -> void:
+	_loadout_pick = owned.duplicate()
+	for i in range(loadout_buttons.size()):
+		loadout_buttons[i].set_pressed_no_signal(i + 1 in owned)
+		loadout_buttons[i].tooltip_text = "Cartuchos no porta-malas: %d" % reserve if i == 1 else ITEM_BLURBS[i]
+	_refresh_loadout()
+	loadout_panel.show()
+	_scrim.show()
+	_arrange()
+	if not loadout_buttons.is_empty():
+		loadout_buttons[0].grab_focus()
+
+
+func close_loadout() -> void:
+	loadout_panel.hide()
+	_scrim.visible = pause_menu.visible or finish.visible
+	_arrange()
+
+
+func _build_intro() -> void:
+	intro_panel = PanelContainer.new()
+	intro_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var surface := UI.box(Color("#070C12F5"), Color("#070C12F5"), 0, 0)
+	intro_panel.add_theme_stylebox_override("panel", surface)
+	layout.add_child(intro_panel)
+	intro_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	intro_panel.add_child(center)
+	var card := VBoxContainer.new()
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_theme_constant_override("separation", 9)
+	center.add_child(card)
+	var title := UI.label(card, "", 34, UI.PAPER, true)
+	title.name = "IntroTitle"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var where := UI.label(card, "", 17, UI.LIGHT_AMBER)
+	where.name = "IntroWhere"
+	where.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var flavor := UI.label(card, "O Maverick apaga o motor na estrada de lama. O rádio continua ligado, mastigando estática.
+Faróis acesos, geada no capô. O casarão espera na névoa.", 15, UI.MUTED)
+	flavor.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	flavor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var skip := UI.label(card, "Pressione qualquer tecla para sair do carro", 13, UI.MUTED)
+	skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	intro_panel.hide()
+
+
+func show_intro(case_title: String, case_location: String) -> void:
+	(intro_panel.find_child("IntroTitle", true, false) as Label).text = case_title
+	(intro_panel.find_child("IntroWhere", true, false) as Label).text = case_location + "   ·   23h47"
+	intro_panel.show()
+
+
+func hide_intro() -> void:
+	intro_panel.hide()
 
 
 func _ink_label(parent: Control, value: String, size_px: int) -> Label:
@@ -341,6 +463,12 @@ func update_equipment(slot: int) -> void:
 			var rim := Color("#C89B54B8") if active else Color("#A8B6C344")
 			_slots[i].add_theme_stylebox_override("panel", UI.box(Color("#0D131A35"), rim, 4, 2))
 			_slot_keys[i].add_theme_color_override("font_color", UI.LIGHT_AMBER if active else UI.PAPER)
+
+
+func update_loadout(owned: Array) -> void:
+	for i in range(_slots.size()):
+		var has := i + 1 in owned
+		_slots[i].modulate = Color(1, 1, 1, 1) if has else Color(1, 1, 1, 0.24)
 
 
 func update_field(downed: bool, partner_distance: float, angle: float, revive_progress: float, prompt: String, notice: String) -> void:

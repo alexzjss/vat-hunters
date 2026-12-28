@@ -341,8 +341,6 @@ func set_downed(value: bool) -> void:
 	downed = value
 	if downed:
 		reviving = false
-	if equipment_view != null:
-		equipment_view.visible = not value
 	head.position.y = 0.48 if value else EYE_HEIGHT
 	avatar.position.y = _avatar_height()
 	avatar.rotation.z = PI / 2.0 if value and not animator.is_bound() else 0.0
