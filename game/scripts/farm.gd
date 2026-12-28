@@ -889,10 +889,10 @@ func _box(at: Vector3, size: Vector3, color: Color, solid := false, texture := "
 	return mesh
 
 
-func _collision(parent: Node3D, at: Vector3, size: Vector3) -> void:
+func _collision(parent: Node3D, at: Vector3, size: Vector3) -> StaticBody3D:
 	var box := BoxShape3D.new()
 	box.size = size
-	_shape_collision(parent, at, box)
+	return _shape_collision(parent, at, box)
 
 
 func _shape_collision(parent: Node3D, at: Vector3, shape: Shape3D) -> StaticBody3D:

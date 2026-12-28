@@ -165,7 +165,8 @@ func _log_stack(origin: Vector3, yaw: float) -> void:
 				var cap := _cylinder(cap_center, 0.176 - layer * 0.007, 0.176 - layer * 0.007, 0.026,
 					Color("#b69a78"), 12, "wood")
 				cap.quaternion = Quaternion(Vector3.UP, direction)
-	_collision(self, origin + Vector3.UP * 0.85, Vector3(3.1, 1.72, length + 0.35))
+	var collider := _collision(self, origin + Vector3.UP * 0.85, Vector3(3.1, 1.72, length + 0.35))
+	collider.rotation.y = yaw
 	for end_side: float in [-1.0, 1.0]:
 		var stop := origin + direction * end_side * (length * 0.52) + Vector3.UP * 0.42
 		_box(stop, Vector3(0.20, 0.84, 0.34), DARK_WOOD, false, "wood").rotation.y = yaw
