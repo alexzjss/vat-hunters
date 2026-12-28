@@ -155,7 +155,7 @@ func _add_case_file(parent: Control, number: String, location: String, detail: S
 		file.focus_mode = Control.FOCUS_ALL
 		case_files[case_id] = file
 		file.gui_input.connect(func(event: InputEvent) -> void:
-			var clicked := event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+			var clicked: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 			if clicked or event.is_action_pressed("ui_accept"):
 				selected_case = case_id
 				_refresh_case_files()
