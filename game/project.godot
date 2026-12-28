@@ -37,6 +37,7 @@ slot_6={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":54)]}
 slot_7={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":55)]}
 slot_8={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":56)]}
 slot_9={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":57)]}
+slot_10={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":48)]}
 
 [rendering]
 

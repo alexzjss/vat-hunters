@@ -3,13 +3,15 @@ extends Node3D
 const MODEL_DIR := "res://assets/models/equipment/"
 const HeroModel := preload("res://scripts/hero_model.gd")
 const HunterRig := preload("res://scripts/fp_hunter_rig.gd")
+const TapeRecorder := preload("res://scripts/tape_recorder.gd")
 const ItemProps := preload("res://scripts/item_props.gd")
 const FLASHLIGHT_SLOT := 6
 const UV_FLASHLIGHT_SLOT := 7
 const RITUAL_CHALK_SLOT := 8
 const FLARE_SLOT := 9
+const TAPE_RECORDER_SLOT := 10
 const BASE_SLOTS := 6
-const ITEM_ASSETS := ["emf_reader", "winchester_1200", "iron_bar", "ritual_salt", "gas_can", "flashlight", "uv_flashlight", "ritual_chalk", "flare"]
+const ITEM_ASSETS := ["emf_reader", "winchester_1200", "iron_bar", "ritual_salt", "gas_can", "flashlight", "uv_flashlight", "ritual_chalk", "flare", "tape_recorder"]
 const SHOTGUN_FALLBACK := "salt_shotgun"
 const LIGHTER_ASSET := "lighter"
 const LIGHTER_AT := Vector3(-0.36, -0.035, 0.04)
@@ -110,7 +112,7 @@ const CHARACTER_GRIPS := {
 	},
 }
 const RIGHT_GRIPS := [EMF_GRIP, SHOTGUN_GRIP, IRON_GRIP, SALT_GRIP, GAS_GRIP]
-const MASS := [0.75, 1.55, 1.42, 0.8, 1.65, 0.7, 0.72, 0.16, 0.62]
+const MASS := [0.75, 1.55, 1.42, 0.8, 1.65, 0.7, 0.72, 0.16, 0.62, 0.9]
 
 var slot_count := FLASHLIGHT_SLOT
 var avatar_asset := ""
@@ -191,6 +193,8 @@ func _ready() -> void:
 	var flare := _item("Sinalizador")
 	if flare_enabled:
 		_build_flare(flare)
+	var recorder := _item("GravadorDeFita")
+	_build_tape_recorder(recorder)
 	fuel_flame = _flame(lighter_grip, Vector3(0.003, 0.054, 0), 0.044)
 	fuel_flame.hide()
 	revive_hand = _pivot(self, "ReviveHand")
@@ -210,6 +214,7 @@ func _ready() -> void:
 			grips.append(runner.mount(chalk, "Right", Vector3(0.008, -0.036, -0.006), Vector3.LEFT, Vector3(0, 0.85, -0.52), 0.018, Vector3(42, 54, 38)))
 		if flare_enabled:
 			grips.append(runner.mount(flare, "Right", Vector3(0.004, -0.057, 0.035), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.030, Vector3(43, 58, 42)))
+		grips.append(runner.mount(recorder, "Right", Vector3(0, -0.01, 0.02), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.03, Vector3(38, 62, 40)))
 		revive_grip = runner.mount(revive_hand, "Right", Vector3(0.01, -0.20, -0.52), Vector3.DOWN, Vector3.LEFT, 0.014, Vector3(12, 19, 12))
 	else:
 		for i in range(4):
@@ -224,6 +229,7 @@ func _ready() -> void:
 			_mount_fallback_arm(chalk, right_arm, &"RightArm", SALT_GRIP)
 		if flare_enabled:
 			_mount_fallback_arm(flare, right_arm, &"RightArm", SALT_GRIP)
+		_mount_fallback_arm(recorder, right_arm, &"RightArm", SALT_GRIP)
 		_mount_fallback_arm(revive_hand, right_arm, &"RightArm", SALT_GRIP)
 		right_arm.free()
 		left_arm.free()
@@ -496,6 +502,13 @@ func play_ritual(slot: int) -> void:
 		motion.parallel().tween_property(lighter_grip, "transform", Transform3D(Basis.IDENTITY, LIGHTER_AT), 0.23)
 	motion.tween_property(item, "position", ITEM_AT, 0.23)
 	motion.parallel().tween_property(item, "rotation", Vector3.ZERO, 0.23)
+
+
+func _build_tape_recorder(recorder: Node3D) -> void:
+	var model := TapeRecorder.build()
+	TapeRecorder.configure_viewport(model)
+	model.rotation.y = -0.35
+	recorder.add_child(model)
 
 
 func _build_flashlight(flashlight: Node3D) -> void:

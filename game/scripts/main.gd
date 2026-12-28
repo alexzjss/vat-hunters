@@ -7,6 +7,8 @@ const Motel := preload("res://scripts/cases/motel_case.gd")
 const MotelScene := preload("res://scenes/motel_case.tscn")
 const SawmillCase := preload("res://scripts/sawmill_case.gd")
 const SawmillScene := preload("res://scenes/sawmill_case.tscn")
+const DamCase := preload("res://scripts/dam_case.gd")
+const DamScene := preload("res://scenes/dam_case.tscn")
 const CaseCatalog := preload("res://scripts/cases/case_catalog.gd")
 const UI := preload("res://scripts/ui_theme.gd")
 const Audio := preload("res://scripts/case_audio.gd")
@@ -76,7 +78,7 @@ func _build_lobby() -> void:
 	board.add_child(HSeparator.new())
 	_add_case_file(board, "01", "Fazenda Vale Frio", "O Peão Sem Nome", "CASO ATIVO", true)
 	_add_case_file(board, "02", "Vale da Serraria", "O Espreitador da Névoa", "DISPONÍVEL", true)
-	_add_case_file(board, "03", "Vale da Represa", "Registro lacrado", "EM APURAÇÃO", false)
+	_add_case_file(board, "03", "Vale da Represa", "A Sombra do Silêncio", "DISPONÍVEL", true)
 	_add_case_file(board, "04", "Vale do Motel", "O Colecionador de Espelhos", "DISPONÍVEL", true)
 	columns.add_child(VSeparator.new())
 	var menu := UI.stack(columns, 10)
@@ -222,6 +224,8 @@ func _start_case_instance(pair: PackedInt32Array, case_id: String, seed: int) ->
 		pilot = MotelScene.instantiate()
 	elif case_id == SawmillCase.CASE2_ID:
 		pilot = SawmillScene.instantiate()
+	elif case_id == DamCase.CASE_ID:
+		pilot = DamScene.instantiate()
 	else:
 		pilot = PilotScene.instantiate()
 	pilot.peer_ids = pair

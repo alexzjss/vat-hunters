@@ -69,6 +69,8 @@ Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL altern
   ```
   Passe `--loss` para os dois processos depois do `--` para verificar a derrota. O smoke do Caso 4 também aceita `--online <worker>` e `--code <código>` quando a extensão WebRTC está instalada.
 
+- Caso 3 (A Sombra do Silêncio), mesma sequência com `res://tests/dam_smoke.gd` no lugar de `pilot_smoke.gd`, também com `--loss` opcional.
+
 ## Builds para Windows e Linux
 
 O workflow **Desktop builds** gera ZIPs x86-64 com jogo, pacote de recursos e extensão WebRTC. Baixe o artefato do sistema desejado no GitHub Actions e extraia todos os arquivos juntos antes de abrir o executável. Cada push na `main` publica o ZIP do Windows (com o `.exe`) em uma release `build-<número>` na página [Releases](https://github.com/alexzjss/vat-hunters/releases). Tags `v*` anexam os ZIPs de Windows e Linux à release da tag.

@@ -57,7 +57,7 @@ func _run() -> void:
 	if pilot.farm == null or pilot.farm.find_child("SawmillFogBank_1", true, false) == null:
 		_fail("A serraria não criou a névoa densa.")
 		return
-	if pilot.local_hunter.equipment_view.items.size() != SawmillCase.FLARE_SLOT or pilot.hud.find_children("*", "Label", true, false).is_empty():
+	if pilot.local_hunter.equipment_view.items.size() < SawmillCase.FLARE_SLOT or pilot.hud.find_children("*", "Label", true, false).is_empty():
 		_fail("O equipamento do Caso 2 não inclui o slot do sinalizador.")
 		return
 	if SawmillCase.Equipment.ITEM_ASSETS[SawmillCase.FLARE_SLOT - 1] != "flare":
