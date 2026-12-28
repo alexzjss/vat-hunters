@@ -4,11 +4,12 @@ signal weapon_fired(slot: int)
 
 const SPEED := 4.1
 const SPRINT_SPEED := 6.15
-const FLASHLIGHT_ENERGY := 4.5
+const FLASHLIGHT_ENERGY := 8.0
 const FLASHLIGHT_FOG_ENERGY := 2.1
-const FLASHLIGHT_BEAM_OPACITY := 0.105
+const FLASHLIGHT_BEAM_OPACITY := 0.12
 const EYE_HEIGHT := 1.65
 const WEAPON_OFFSET := Vector3(0, 1.35, 0)
+const PlayerSettings := preload("res://scripts/player_settings.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const ShotgunAmmo := preload("res://scripts/shotgun_ammo.gd")
 const EquipmentView := preload("res://scripts/equipment_view.gd")
@@ -86,7 +87,7 @@ func _ready() -> void:
 	lamp.light_cull_mask = 1 | Wear.PUDDLE_LAYER
 	lamp.light_volumetric_fog_energy = FLASHLIGHT_FOG_ENERGY
 	lamp.spot_range = 27
-	lamp.spot_angle = 23
+	lamp.spot_angle = 27
 	lamp.shadow_enabled = true
 	lamp.light_size = 0.08
 	lamp.shadow_blur = 1.6
@@ -464,8 +465,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		equipment_view.feed_motion(equipment_view.pace, event.screen_relative)
 		# Atribuir o ângulo reconstrói a base; rotate_y acumularia erro e distorceria a mira.
-		rotation.y = wrapf(rotation.y - event.relative.x * 0.0025, -PI, PI)
-		head.rotation.x = clampf(head.rotation.x - event.relative.y * 0.0025, -1.42, 1.42)
+		rotation.y = wrapf(rotation.y - event.relative.x * PlayerSettings.look_speed(), -PI, PI)
+		head.rotation.x = clampf(head.rotation.x - event.relative.y * PlayerSettings.look_speed(), -1.42, 1.42)
 
 
 func set_downed(value: bool) -> void:

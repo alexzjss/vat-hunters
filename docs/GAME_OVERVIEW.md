@@ -80,7 +80,7 @@ preenchimento constante.
 | `E` | Registrar pista, abrir a etapa dos ossos ou reabastecer no porta-malas |
 | Segurar `E` perto de parceiro caído | Reanimar enquanto continuar ao alcance |
 | `Tab` / `J` | Mostrar ou ocultar o diário |
-| `Esc` | Abrir/recolher o menu e liberar/recapturar o mouse; não pausa a sessão |
+| `Esc` | Abrir/recolher o menu (volumes, brilho, sensibilidade do mouse, tela cheia) e liberar/recapturar o mouse; não pausa a sessão |
 
 A tela exibe os atalhos de equipamento, mira central, ação contextual e avisos
 temporários. Uma vinheta vermelha indica dano; quando o parceiro cai, um
@@ -91,7 +91,7 @@ mostra as evidências e as instruções de sepultura conforme o progresso.
 | Equipamento | Papel no caso |
 | --- | --- |
 | Lanterna | Visibilidade no escuro, só enquanto é o item em mãos; o outro jogador vê o estado do feixe. Atrai a aparição; o facho também a denuncia, e ela reage ao ser vista. |
-| Leitor EMF + termômetro | EMF de 1 a 5 (vestígios) e temperatura de 13 °C a −1 °C (aparição), calculados separadamente. Só o EMF gera bipes. |
+| Leitor EMF + termômetro | EMF de 1 a 5 (vestígios) e temperatura de 2 °C a −8 °C (aparição), calculados separadamente. Só o EMF gera bipes. |
 | Espingarda de sal | Alcance de jogo de até 11 m; consome um cartucho por disparo aceito mesmo quando erra. Não substitui o sal do ritual. |
 | Barra de ferro | Alcance de jogo de 2,4 m; não consome estoque. |
 | Sal | Uma porção inicial; vai nos ossos expostos, não na aparição. |

@@ -1134,7 +1134,7 @@ func _update_hud() -> void:
 	if kit == 1:
 		var emf := _emf_level(local_hunter.position)
 		var cold := _cold_level(local_hunter.position)
-		var celsius := roundi(lerpf(Equipment.AMBIENT_CELSIUS, -1.0, (cold - 1) / 4.0))
+		var celsius := roundi(lerpf(Equipment.AMBIENT_CELSIUS, Equipment.COLDEST_CELSIUS, (cold - 1) / 4.0))
 		var rose := emf > emf_level
 		emf_level = emf
 		local_hunter.equipment_view.set_emf(emf)

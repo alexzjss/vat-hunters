@@ -2,6 +2,8 @@ extends CanvasLayer
 
 const UI := preload("res://scripts/ui_theme.gd")
 const Audio := preload("res://scripts/case_audio.gd")
+const PlayerSettings := preload("res://scripts/player_settings.gd")
+const BrightnessShader := preload("res://shaders/brightness.gdshader")
 const Dossier := preload("res://scripts/ui/dossier.gd")
 const ItemWheel := preload("res://scripts/ui/item_wheel.gd")
 const DamageShader := preload("res://shaders/hud_damage.gdshader")
@@ -21,6 +23,9 @@ var journal: Label
 var journal_panel: PanelContainer
 var pause_menu: PanelContainer
 var volume_rows: VBoxContainer
+var option_sliders: Dictionary = {}
+var fullscreen_toggle: CheckButton
+var _brightness: ColorRect
 var finish: PanelContainer
 var finish_message: Label
 var finish_back: Button
@@ -57,6 +62,9 @@ var _wheel_current: Callable
 func build(case_title: String, case_location: String, slots := 6) -> void:
 	equipment_slots = slots
 	layer = 2
+	PlayerSettings.load_settings()
+	PlayerSettings.apply_window()
+	_build_brightness()
 	layout = Control.new()
 	layout.theme = UI.shared()
 	layout.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -94,6 +102,51 @@ func build(case_title: String, case_location: String, slots := 6) -> void:
 	_build_journal(case_title, case_location)
 	_build_intro()
 	_arrange()
+
+
+## Camada própria entre o mundo e a HUD: o brilho não lava o papel da interface.
+func _build_brightness() -> void:
+	var filter := CanvasLayer.new()
+	filter.layer = 1
+	add_child(filter)
+	_brightness = ColorRect.new()
+	_brightness.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var material := ShaderMaterial.new()
+	material.shader = BrightnessShader
+	_brightness.material = material
+	filter.add_child(_brightness)
+	_brightness.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_apply_brightness()
+
+
+func _apply_brightness() -> void:
+	(_brightness.material as ShaderMaterial).set_shader_parameter(&"gamma", PlayerSettings.brightness)
+	_brightness.visible = not is_equal_approx(PlayerSettings.brightness, 1.0)
+
+
+func _option_slider(parent: Control, title: String, key: String, limits: Vector2) -> HSlider:
+	var row := UI.row(parent, 12)
+	var label := UI.label(row, title, 14)
+	label.custom_minimum_size.x = 110
+	var slider := HSlider.new()
+	slider.focus_mode = Control.FOCUS_ALL
+	slider.min_value = limits.x
+	slider.max_value = limits.y
+	slider.step = 0.05
+	slider.value = PlayerSettings.value_of(key)
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.custom_minimum_size = Vector2(180, 18)
+	row.add_child(slider)
+	var percent := UI.label(row, _percent(slider.value), 13)
+	percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	percent.custom_minimum_size.x = 44
+	slider.value_changed.connect(func(value: float) -> void:
+		percent.text = _percent(value)
+		PlayerSettings.set_value(key, value)
+		_apply_brightness()
+		PlayerSettings.save_settings())
+	option_sliders[key] = slider
+	return slider
 
 
 func _build_hud() -> void:
@@ -220,7 +273,7 @@ func hide_intro() -> void:
 func _build_pause() -> void:
 	pause_menu = _overlay_card(Dossier.SHEET_TINT)
 	pause_menu.set_meta(&"width", 540.0)
-	var content := Dossier.body(pause_menu, 7)
+	var content := Dossier.body(pause_menu, 4)
 	var header := UI.row(content)
 	var heading := UI.label(header, "Menu da investigação", 24, UI.INK, true)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -231,10 +284,10 @@ func _build_pause() -> void:
 	UI.label(content, "GUIA RÁPIDO DE CAMPO", 13, UI.INK, true)
 	_guide = UI.label(content, "WASD mover · Shift correr · mouse olhar\nSegure Q: roda de equipamento (ou 1–6)\nF lanterna · clique usa/ataca com o item · R recarrega\nE investigar/usar · segurar E reanimar\n4/5+E ou clique salgam e queimam os ossos\nTab/J dossiê de campo · Esc abrir ou fechar este menu", 13)
 	_guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_guide.add_theme_constant_override("line_spacing", 3)
+	_guide.add_theme_constant_override("line_spacing", 0)
 	content.add_child(HSeparator.new())
 	UI.label(content, "ÁUDIO", 13, UI.INK, true)
-	volume_rows = UI.stack(content, 2)
+	volume_rows = UI.stack(content, 0)
 	var focus_chain: Array[Control] = []
 	for bus: StringName in Audio.BUSES:
 		var row := UI.row(volume_rows, 12)
@@ -246,7 +299,7 @@ func _build_pause() -> void:
 		slider.step = 0.01
 		slider.value = Audio.get_bus_linear(bus)
 		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		slider.custom_minimum_size = Vector2(180, 21)
+		slider.custom_minimum_size = Vector2(180, 18)
 		slider.tooltip_text = label.text
 		row.add_child(slider)
 		var percent := UI.label(row, _percent(slider.value), 13)
@@ -256,6 +309,23 @@ func _build_pause() -> void:
 			percent.text = _percent(level)
 			volume_changed.emit(level, bus))
 		focus_chain.append(slider)
+	content.add_child(HSeparator.new())
+	UI.label(content, "IMAGEM E CONTROLE", 13, UI.INK, true)
+	var options := UI.stack(content, 0)
+	focus_chain.append(_option_slider(options, "Brilho", "brightness", PlayerSettings.BRIGHTNESS_RANGE))
+	focus_chain.append(_option_slider(options, "Mouse", "sensitivity", PlayerSettings.SENSITIVITY_RANGE))
+	fullscreen_toggle = CheckButton.new()
+	fullscreen_toggle.text = "Tela cheia"
+	fullscreen_toggle.button_pressed = PlayerSettings.fullscreen
+	fullscreen_toggle.add_theme_font_size_override("font_size", 14)
+	for state: StringName in [&"font_color", &"font_pressed_color", &"font_hover_color", &"font_focus_color", &"font_hover_pressed_color"]:
+		fullscreen_toggle.add_theme_color_override(state, UI.INK)
+	fullscreen_toggle.toggled.connect(func(on: bool) -> void:
+		PlayerSettings.fullscreen = on
+		PlayerSettings.apply_window()
+		PlayerSettings.save_settings())
+	options.add_child(fullscreen_toggle)
+	focus_chain.append(fullscreen_toggle)
 	UI.label(content, "↑ / ↓ Selecionar   ·   ← / → Ajustar   ·   Esc Retomar", 11, UI.FADED_INK)
 	var buttons := UI.row(content, 10)
 	_resume = UI.button(buttons, "Retomar investigação", func() -> void: resume_requested.emit(), &"PrimaryButton")

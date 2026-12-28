@@ -1932,19 +1932,19 @@ func _verify_reader(pilot: Pilot) -> bool:
 	if not _reads(pilot, 1, 5):
 		_fail("A aparição deve baixar a temperatura sem alterar o EMF.")
 		return false
-	if not temperature.is_visible_in_tree() or temperature.text != "-1 °C":
-		_fail("O visor deve mostrar -1 °C junto à aparição.")
+	if not temperature.is_visible_in_tree() or temperature.text != "-8 °C":
+		_fail("O visor deve mostrar -8 °C junto à aparição.")
 		return false
 	pilot.ghost.position = away + Vector3.BACK * 4.0
 	pilot._update_hud()
-	if not _reads(pilot, 1, 3) or temperature.text != "6 °C":
+	if not _reads(pilot, 1, 3) or temperature.text != "-3 °C":
 		_fail("O visor deve acompanhar uma leitura intermediária.")
 		return false
 
 	pilot.ghost.hide()
 	pilot.ghost_dispersed = false
 	pilot._update_hud()
-	if not _reads(pilot, 1, Pilot.LURKING_COLD) or temperature.text != "6 °C":
+	if not _reads(pilot, 1, Pilot.LURKING_COLD) or temperature.text != "-3 °C":
 		_fail("A aparição oculta deve ser sentida pelo frio, mais fraco.")
 		return false
 	pilot.ghost_dispersed = true
@@ -1981,8 +1981,8 @@ func _verify_reader(pilot: Pilot) -> bool:
 			_fail("O diário ou o EMF do cemitério não respeitam as três etapas.")
 			return false
 
-	if temperature.text != "13 °C":
-		_fail("O visor deve voltar a 13 °C sem a aparição.")
+	if temperature.text != "2 °C":
+		_fail("O visor deve voltar a 2 °C sem a aparição.")
 		return false
 	pilot._select_kit(2)
 	view.transition.custom_step(0.25)
@@ -1991,7 +1991,7 @@ func _verify_reader(pilot: Pilot) -> bool:
 		return false
 	pilot._select_kit(1)
 	view.transition.custom_step(0.25)
-	print("TEMPERATURE PASS: 13 °C ambient, 6 °C intermediate, -1 °C near the ghost, hidden when stowed")
+	print("TEMPERATURE PASS: 2 °C ambient, -3 °C intermediate, -8 °C near the ghost, hidden when stowed")
 	hunter.position = original_at
 	pilot.ghost.position = original_ghost
 	pilot.ghost.visible = original_visibility
