@@ -289,12 +289,12 @@ func _mirrors() -> void:
 		quad.size = Vector2(0.42, 0.88)
 		figure.mesh = quad
 		figure.material_override = reflection_material
-		figure.position = Vector3(0.0, -0.03, -0.035)
+		figure.position = Vector3(0.0, -0.03, 0.032)
 		mirror.add_child(figure)
 		figure.hide()
 		reflection_nodes.append(figure)
 		var light := OmniLight3D.new()
-		light.position = Vector3(0, 0.0, -0.28)
+		light.position = Vector3(0, 0.0, 0.24)
 		light.light_color = Color("#8ccfff")
 		light.light_energy = 0.0
 		light.omni_range = 2.0
