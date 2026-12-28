@@ -49,9 +49,11 @@ var _damage_material: ShaderMaterial
 var _revive: Ring
 var _bearing: Bearing
 var _clue_until := 0
+var equipment_slots := 6
 
 
-func build(case_title: String, case_location: String) -> void:
+func build(case_title: String, case_location: String, slots := 6) -> void:
+	equipment_slots = slots
 	layer = 2
 	layout = Control.new()
 	layout.theme = UI.shared()
@@ -419,6 +421,10 @@ func update_health(hp: int) -> void:
 	_damage.visible = hp > 0 and severity > 0.0 and not finish.visible
 	if _damage.visible:
 		_damage_material.set_shader_parameter(&"severity", severity)
+
+
+func update_equipment(_slot: int) -> void:
+	pass
 
 
 func update_field(downed: bool, partner_distance: float, angle: float, revive_progress: float, prompt: String, notice: String) -> void:

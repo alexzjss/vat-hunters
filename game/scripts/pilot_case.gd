@@ -487,7 +487,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if local_hunter.downed:
 		return
-	for i in range(1, Equipment.ITEM_ASSETS.size() + 1):
+	for i in range(1, Equipment.FLASHLIGHT_SLOT + 1):
 		if event.is_action_pressed("slot_%d" % i):
 			_select_kit(i)
 	if event.is_action_pressed("flashlight"):

@@ -3,8 +3,11 @@ extends Node3D
 const MODEL_DIR := "res://assets/models/equipment/"
 const HeroModel := preload("res://scripts/hero_model.gd")
 const HunterRig := preload("res://scripts/fp_hunter_rig.gd")
+const ItemProps := preload("res://scripts/item_props.gd")
 const FLASHLIGHT_SLOT := 6
-const ITEM_ASSETS := ["emf_reader", "winchester_1200", "iron_bar", "ritual_salt", "gas_can", "flashlight"]
+const UV_FLASHLIGHT_SLOT := 7
+const RITUAL_CHALK_SLOT := 8
+const ITEM_ASSETS := ["emf_reader", "winchester_1200", "iron_bar", "ritual_salt", "gas_can", "flashlight", "uv_flashlight", "ritual_chalk"]
 const SHOTGUN_FALLBACK := "salt_shotgun"
 const LIGHTER_ASSET := "lighter"
 const LIGHTER_AT := Vector3(-0.36, -0.035, 0.04)
@@ -105,8 +108,9 @@ const CHARACTER_GRIPS := {
 	},
 }
 const RIGHT_GRIPS := [EMF_GRIP, SHOTGUN_GRIP, IRON_GRIP, SALT_GRIP, GAS_GRIP]
-const MASS := [0.75, 1.55, 1.42, 0.8, 1.65, 0.7]
+const MASS := [0.75, 1.55, 1.42, 0.8, 1.65, 0.7, 0.72, 0.16]
 
+var slot_count := FLASHLIGHT_SLOT
 var avatar_asset := ""
 var arms_asset := ""
 var grips: Array[HunterRig.Grip] = []
@@ -116,6 +120,7 @@ var leds: Array[StandardMaterial3D] = []
 var cold_leds: Array[StandardMaterial3D] = []
 var temperature_display: Label3D
 var flashlight_lens: StandardMaterial3D
+var uv_flashlight_lens: StandardMaterial3D
 var selected := 1
 var em_level := 0
 var cold_level := 0
@@ -174,6 +179,14 @@ func _ready() -> void:
 	_mount_model(lighter_grip, LIGHTER_ASSET)
 	var flashlight := _item("Lanterna")
 	_build_flashlight(flashlight)
+	var uv_flashlight: Node3D
+	var chalk: Node3D
+	if slot_count >= UV_FLASHLIGHT_SLOT:
+		uv_flashlight = _item("LanternaUV")
+		_build_uv_flashlight(uv_flashlight)
+	if slot_count >= RITUAL_CHALK_SLOT:
+		chalk = _item("GizDeCirculo")
+		_build_ritual_chalk(chalk)
 	fuel_flame = _flame(lighter_grip, Vector3(0.003, 0.054, 0), 0.044)
 	fuel_flame.hide()
 	revive_hand = _pivot(self, "ReviveHand")
@@ -187,6 +200,10 @@ func _ready() -> void:
 		grips.append(runner.mount(can_grip, "Right", Vector3(0.015, 0.111, -0.049), Vector3.DOWN, Vector3.LEFT, 0.023, Vector3(55, 70, 43)))
 		grips.append(runner.mount(lighter_grip, "Left", Vector3(0, -0.043, 0.033), Vector3.RIGHT, Vector3.UP, 0.046, Vector3(58, 66, 42)))
 		grips.append(runner.mount(flashlight, "Left", Vector3(0, 0, 0.067), Vector3.RIGHT, Vector3.FORWARD, 0.054, Vector3(36, 54, 40)))
+		if uv_flashlight != null:
+			grips.append(runner.mount(uv_flashlight, "Left", Vector3(0, 0, 0.067), Vector3.RIGHT, Vector3.FORWARD, 0.054, Vector3(36, 54, 40)))
+		if chalk != null:
+			grips.append(runner.mount(chalk, "Right", Vector3(0.008, -0.036, -0.006), Vector3.LEFT, Vector3(0, 0.85, -0.52), 0.018, Vector3(42, 54, 38)))
 		revive_grip = runner.mount(revive_hand, "Right", Vector3(0.01, -0.20, -0.52), Vector3.DOWN, Vector3.LEFT, 0.014, Vector3(12, 19, 12))
 	else:
 		for i in range(4):
@@ -195,6 +212,10 @@ func _ready() -> void:
 		_mount_fallback_arm(forend, left_arm, &"LeftArm", SHOTGUN_SUPPORT_GRIP)
 		_mount_fallback_arm(lighter_grip, left_arm, &"LeftArm", LIGHTER_GRIP)
 		_mount_fallback_arm(flashlight, left_arm, &"LeftArm", FLASHLIGHT_GRIP)
+		if uv_flashlight != null:
+			_mount_fallback_arm(uv_flashlight, left_arm, &"LeftArm", FLASHLIGHT_GRIP)
+		if chalk != null:
+			_mount_fallback_arm(chalk, right_arm, &"RightArm", SALT_GRIP)
 		_mount_fallback_arm(revive_hand, right_arm, &"RightArm", SALT_GRIP)
 		right_arm.free()
 		left_arm.free()
@@ -273,7 +294,7 @@ func _show_slot(slot: int) -> void:
 
 
 func _slot_position(slot: int) -> Vector3:
-	return FLASHLIGHT_AT if slot == FLASHLIGHT_SLOT else ITEM_AT
+	return FLASHLIGHT_AT if slot == FLASHLIGHT_SLOT or slot == UV_FLASHLIGHT_SLOT else ITEM_AT
 
 
 func feed_motion(speed_ratio: float, mouse_motion := Vector2.ZERO) -> void:
@@ -381,6 +402,13 @@ func set_flashlight(on: bool) -> void:
 	flashlight_lens.emission_enabled = on
 
 
+func set_uv_flashlight(on: bool) -> void:
+	if uv_flashlight_lens == null:
+		return
+	uv_flashlight_lens.emission_enabled = on
+	uv_flashlight_lens.emission_energy_multiplier = 1.35 if on else 0.35
+
+
 func attack(slot: int) -> void:
 	if not visible or _reviving or slot != selected or not slot in [2, 3]:
 		return
@@ -419,6 +447,20 @@ func _iron_followthrough() -> void:
 	_camera_shift = 0.009
 
 
+func play_chalk() -> void:
+	if not visible or _reviving or selected != RITUAL_CHALK_SLOT:
+		return
+	_cancel_motion()
+	_show_slot(RITUAL_CHALK_SLOT)
+	var item := items[RITUAL_CHALK_SLOT - 1]
+	motion = create_tween().set_trans(Tween.TRANS_SINE)
+	for i in range(3):
+		motion.tween_property(item, "position", ITEM_AT + Vector3(-0.11 + i * 0.09, -0.06, -0.13), 0.11)
+		motion.parallel().tween_property(item, "rotation", Vector3(-0.72, 0.18, -0.34 + i * 0.18), 0.11)
+	motion.tween_property(item, "position", ITEM_AT, 0.2)
+	motion.parallel().tween_property(item, "rotation", Vector3.ZERO, 0.2)
+
+
 func play_ritual(slot: int) -> void:
 	if not visible or _reviving or slot != selected or not slot in [4, 5]:
 		return
@@ -451,6 +493,20 @@ func play_ritual(slot: int) -> void:
 func _build_flashlight(flashlight: Node3D) -> void:
 	var model := _mount_model(flashlight, ITEM_ASSETS[FLASHLIGHT_SLOT - 1])
 	flashlight_lens = _emissive_material(model, &"Lens", Color("#ffd194"))
+
+
+func _build_uv_flashlight(flashlight: Node3D) -> void:
+	var model := ItemProps.uv_flashlight()
+	flashlight.add_child(model)
+	_configure_meshes(model)
+	var lens := model.find_child("Lens", true, false) as MeshInstance3D
+	uv_flashlight_lens = lens.material_override as StandardMaterial3D
+
+
+func _build_ritual_chalk(chalk: Node3D) -> void:
+	var model := ItemProps.ritual_chalk()
+	chalk.add_child(model)
+	_configure_meshes(model)
 
 
 func _build_emf(item: Node3D) -> void:

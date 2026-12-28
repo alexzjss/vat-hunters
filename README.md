@@ -1,6 +1,6 @@
 # VAT Hunters
 
-Protótipo cooperativo para **dois caçadores**, em primeira pessoa, feito em Godot 4.5 (Windows/Linux, renderizador Forward+). No caso piloto **Fantasma Vingativo**, vocês exploram uma fazenda isolada: investiguem o casarão e o celeiro, anotem as pistas no diário e procurem o túmulo no bosque. Exponham os ossos, usem o sal e concluam o ritual. Se um caçador cair, o parceiro ainda pode reanimá-lo; o caso só é perdido quando ambos caem.
+Protótipo cooperativo para **dois caçadores**, em primeira pessoa, feito em Godot 4.5 (Windows/Linux, renderizador Forward+). No caso piloto **Fantasma Vingativo**, vocês exploram uma fazenda isolada: investiguem o casarão e o celeiro, anotem as pistas no diário e procurem o túmulo no bosque. Exponham os ossos, usem o sal e concluam o ritual. O lobby também inclui o Caso 4, **O Colecionador de Espelhos (Vale do Motel)**: usem a lanterna UV para revelar o rastro, fechem o círculo de giz e prendam a criatura que viaja pelos espelhos antes do banimento. Se um caçador cair, o parceiro ainda pode reanimá-lo; o caso só é perdido quando ambos caem.
 
 A fazenda combina modelos do Godot com modelos e materiais PBR CC0, neblina pesada sem chuva, áudio espacial, luz ambiente fria e lanternas quentes. Veja [os créditos](game/assets/CREDITS.md) e o [guia de jogo e roteiro](docs/GAME_OVERVIEW.md). Não há download adicional de assets para jogar em LAN.
 
@@ -19,6 +19,8 @@ Clique em **Jogar Solo (1 Jogador)** no lobby para investigar o caso sozinho, se
 | WASD + mouse | Mover/olhar |
 | Segurar Shift | Correr |
 | 6 / F | Equipar a lanterna; F também liga ou desliga quando equipada |
+| 7 / F (Caso 4) | Equipar a lanterna UV; F também liga ou desliga quando equipada |
+| 8 + E (Caso 4) | Fechar trechos do círculo de giz ritual |
 | 1 | Leitor: EMF 1–5 (pistas) e temperatura (ameaça), independentes |
 | 2 / 3 + clique esquerdo | Dispersar temporariamente com a espingarda de sal / barra de ferro |
 | 4 / 5 + E | Salgar os ossos / concluir o ritual com gasolina e isqueiro |
@@ -60,6 +62,12 @@ Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL altern
   godot --headless --path game --script res://tests/solo_smoke.gd
   ```
   Passe `--loss` depois do `--` para verificar a derrota solo sem segundo fôlego.
+- Caso 4 em dois processos (execute o primeiro comando e depois o segundo em outro terminal):
+  ```sh
+  godot --headless --path game --script res://tests/case4_smoke.gd -- --host
+  godot --headless --path game --script res://tests/case4_smoke.gd
+  ```
+  Passe `--loss` para os dois processos depois do `--` para verificar a derrota. O smoke do Caso 4 também aceita `--online <worker>` e `--code <código>` quando a extensão WebRTC está instalada.
 
 ## Builds para Windows e Linux
 

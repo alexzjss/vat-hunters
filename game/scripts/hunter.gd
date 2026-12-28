@@ -19,11 +19,14 @@ const GrassBody := preload("res://addons/open_grass/open_grass_body_3d.gd")
 
 var is_local := false
 var avatar_asset := ""
+var equipment_slots := EquipmentView.FLASHLIGHT_SLOT
 var downed := false
 var reviving := false
 var camera: Camera3D
 var lamp: SpotLight3D
 var lamp_beam: ShaderMaterial
+var uv_lamp: SpotLight3D
+var uv_lamp_beam: ShaderMaterial
 var avatar: Node3D
 var equipment_view: EquipmentView
 var head: Node3D
@@ -43,6 +46,7 @@ var _visual_at := Vector3.ZERO
 var _visual_yaw := 0.0
 var _visual_pitch := 0.0
 var _lamp_rest: Transform3D
+var _uv_lamp_rest: Transform3D
 var _attack_flash: MeshInstance3D
 var _attack_light: OmniLight3D
 var _flash_time := 0.0
@@ -85,9 +89,26 @@ func _ready() -> void:
 	head.add_child(lamp)
 	_lamp_rest = lamp.transform
 	lamp_beam = Atmosphere.add_beam(lamp, 10.0, FLASHLIGHT_BEAM_OPACITY)
+	uv_lamp = SpotLight3D.new()
+	uv_lamp.light_color = Color("#7d58ff")
+	uv_lamp.light_energy = 2.9
+	uv_lamp.light_cull_mask = 1 | Wear.PUDDLE_LAYER
+	uv_lamp.light_volumetric_fog_energy = 1.4
+	uv_lamp.spot_range = 13
+	uv_lamp.spot_angle = 28
+	uv_lamp.shadow_enabled = true
+	uv_lamp.light_size = 0.06
+	uv_lamp.shadow_blur = 1.2
+	Atmosphere.fade_light(uv_lamp, 18.0)
+	uv_lamp.position = Vector3(-0.18, -0.16, 0)
+	uv_lamp.hide()
+	head.add_child(uv_lamp)
+	_uv_lamp_rest = uv_lamp.transform
+	uv_lamp_beam = Atmosphere.add_beam(uv_lamp, 7.5, 0.13)
 	if is_local:
 		_add_dust()
 		equipment_view = EquipmentView.new()
+		equipment_view.slot_count = equipment_slots
 		equipment_view.avatar_asset = avatar_asset
 		camera.add_child(equipment_view)
 
@@ -192,6 +213,7 @@ func _process(delta: float) -> void:
 	avatar.rotation.y = angle_difference(rotation.y, _visual_yaw)
 	var visual_head := Transform3D(Basis(Vector3.RIGHT, _visual_pitch), head.position)
 	lamp.transform = head.transform.affine_inverse() * delta_pose * visual_head * _lamp_rest
+	uv_lamp.transform = head.transform.affine_inverse() * delta_pose * visual_head * _uv_lamp_rest
 	var motion := _visual_at - previous
 	var speed := Vector2(motion.x, motion.z).length() / maxf(delta, 0.0001)
 	animator.update_hunter(delta, clampf(speed / SPEED, 0.0, SPRINT_SPEED / SPEED), _visual_pitch, downed, reviving)

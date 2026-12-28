@@ -3,18 +3,25 @@ extends Node
 const Network := preload("res://scripts/network/network_manager.gd")
 const Pilot := preload("res://scripts/pilot_case.gd")
 const PilotScene := preload("res://scenes/pilot_case.tscn")
+const Motel := preload("res://scripts/cases/motel_case.gd")
+const MotelScene := preload("res://scenes/motel_case.tscn")
+const CaseCatalog := preload("res://scripts/cases/case_catalog.gd")
 const UI := preload("res://scripts/ui_theme.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const DEFAULT_WORKER_URL := "https://vat-hunters-signaling.alexzjs.workers.dev"
 
 var network: Network
-var pilot: Pilot
+var pilot
 var lobby: CanvasLayer
 var address: LineEdit
 var worker: LineEdit
 var code: LineEdit
 var status: Label
 var room: LineEdit
+var selected_case := Pilot.CASE_ID
+var case_picker: OptionButton
+var case_label: Label
+var briefing_label: Label
 
 
 func _ready() -> void:
@@ -61,21 +68,31 @@ func _build_lobby() -> void:
 	board.custom_minimum_size.x = 330
 	UI.label(board, "ARQUIVO FEDERAL   /   SELO VF-17", 13, UI.LIGHT_AMBER)
 	UI.label(board, "Quadro de Casos", 31, UI.PAPER, true)
-	var board_note := UI.label(board, "Quatro vales sob a mesma geada. Apenas o caso piloto está liberado para investigação.", 14, UI.MUTED)
+	var board_note := UI.label(board, "Quatro vales sob a mesma geada. Escolha o caso no despacho de campo.", 14, UI.MUTED)
 	board_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	board.add_child(HSeparator.new())
 	_add_case_file(board, "01", "Fazenda Vale Frio", "O Peão Sem Nome", "CASO ATIVO", true)
 	_add_case_file(board, "02", "Vale da Serraria", "Registro lacrado", "EM APURAÇÃO", false)
 	_add_case_file(board, "03", "Vale da Represa", "Registro lacrado", "EM APURAÇÃO", false)
-	_add_case_file(board, "04", "Vale do Motel", "Registro lacrado", "EM APURAÇÃO", false)
+	_add_case_file(board, "04", "Vale do Motel", "O Colecionador de Espelhos", "DISPONÍVEL", true)
 	columns.add_child(VSeparator.new())
 	var menu := UI.stack(columns, 10)
 	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UI.label(menu, "ARQUIVO FEDERAL   /   CASO PILOTO", 14, UI.LIGHT_AMBER)
+	UI.label(menu, "ARQUIVO FEDERAL   /   CASOS VF-17", 14, UI.LIGHT_AMBER)
 	UI.label(menu, "VAT HUNTERS", 40, UI.PAPER, true)
-	UI.label(menu, "Caso piloto: %s • %s" % [Pilot.CASE_TITLE, Pilot.CASE_LOCATION], 17)
-	var briefing := UI.label(menu, "Outra fazenda isolada. Outra noite de geada. Confiram o porta-malas antes da neblina; comecem pelo casarão ou pelo celeiro.", 15, UI.MUTED)
-	briefing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	case_label = UI.label(menu, "Caso piloto: %s • %s" % [Pilot.CASE_TITLE, Pilot.CASE_LOCATION], 17)
+	briefing_label = UI.label(menu, CaseCatalog.CASES[0].briefing, 15, UI.MUTED)
+	briefing_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var case_row := HBoxContainer.new()
+	case_row.add_theme_constant_override("separation", 8)
+	menu.add_child(case_row)
+	UI.label(case_row, "Caso", 14, UI.MUTED)
+	case_picker = OptionButton.new()
+	case_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for entry: Dictionary in CaseCatalog.CASES:
+		case_picker.add_item("%s — %s" % [entry.title, entry.location])
+	case_picker.item_selected.connect(_select_case)
+	case_row.add_child(case_picker)
 	menu.add_child(HSeparator.new())
 	var tabs := TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -161,20 +178,29 @@ func _add_case_file(parent: Control, number: String, location: String, detail: S
 	stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 
+func _select_case(index: int) -> void:
+	index = clampi(index, 0, CaseCatalog.CASES.size() - 1)
+	case_picker.selected = index
+	var entry: Dictionary = CaseCatalog.CASES[index]
+	selected_case = entry.id
+	case_label.text = "%s: %s • %s" % ["Caso piloto" if index == 0 else "Caso %d" % (index + 1), entry.title, entry.location]
+	briefing_label.text = entry.briefing
+
+
 func _on_pair_ready(other: int) -> void:
 	if pilot != null:
 		return
 	var pair := PackedInt32Array([1, other])
 	var seed := randi()
-	_start_case.rpc_id(other, pair, seed)
-	_start_case.call_deferred(pair, seed)
+	_start_case.rpc_id(other, pair, selected_case, seed)
+	_start_case.call_deferred(pair, selected_case, seed)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _start_case(pair: PackedInt32Array, seed: int) -> void:
+func _start_case(pair: PackedInt32Array, case_id := Pilot.CASE_ID, seed := 0) -> void:
 	if pilot != null or pair.size() != 2 or not multiplayer.get_unique_id() in pair:
 		return
-	_start_pilot(pair)
+	_start_case_instance(pair, case_id, seed)
 
 
 func _start_solo() -> void:
@@ -182,13 +208,14 @@ func _start_solo() -> void:
 		return
 	network.stop()
 	room.hide()
-	_start_pilot(PackedInt32Array([multiplayer.get_unique_id()]))
+	_start_case_instance(PackedInt32Array([multiplayer.get_unique_id()]), selected_case, randi())
 
 
-func _start_pilot(pair: PackedInt32Array) -> void:
-	pilot = PilotScene.instantiate() as Pilot
+func _start_case_instance(pair: PackedInt32Array, case_id: String, seed: int) -> void:
+	pilot = MotelScene.instantiate() if case_id == Motel.CASE_ID else PilotScene.instantiate()
 	pilot.peer_ids = pair
-	pilot.case_seed = seed
+	if pilot is Pilot:
+		pilot.case_seed = seed
 	pilot.leave_requested.connect(_leave_case, CONNECT_DEFERRED)
 	add_child(pilot)
 	lobby.hide()

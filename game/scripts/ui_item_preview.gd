@@ -2,10 +2,12 @@ extends TextureRect
 
 const Equipment := preload("res://scripts/equipment_view.gd")
 const Models := preload("res://scripts/hero_model.gd")
+const ItemProps := preload("res://scripts/item_props.gd")
 const VIEW_SIZE := Vector2i(168, 100)
 const ITEM_ROTATIONS := [
 	Vector3(-12, -24, 9), Vector3(-10, 73, 5), Vector3(-15, 70, 13),
 	Vector3(-11, -24, -5), Vector3(-9, -18, 0), Vector3(-14, 65, -16),
+	Vector3(-14, 65, -16), Vector3(-18, -35, 62),
 ]
 
 
@@ -24,6 +26,10 @@ func build(slot: int) -> void:
 	var model := Models.load_model("equipment/" + Equipment.ITEM_ASSETS[slot])
 	if model == null and slot == 1:
 		model = Models.load_model("equipment/" + Equipment.SHOTGUN_FALLBACK)
+	if model == null and slot == Equipment.UV_FLASHLIGHT_SLOT - 1:
+		model = ItemProps.uv_flashlight()
+	if model == null and slot == Equipment.RITUAL_CHALK_SLOT - 1:
+		model = ItemProps.ritual_chalk()
 	if model == null:
 		return
 	var display := Node3D.new()

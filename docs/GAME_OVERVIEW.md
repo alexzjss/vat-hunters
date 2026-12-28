@@ -45,7 +45,7 @@ preenchimento constante.
    por código de seis caracteres. O caso começa ao conectar o segundo caçador.
 2. **Chegada.** Em primeira pessoa, os caçadores começam na entrada da fazenda, perto
    do carro. A área é contínua e pode ser explorada em qualquer ordem; a fazenda é
-   o único mapa do piloto. Não há um mapa-múndi ou seleção de outros casos ainda.
+   o mapa do piloto. O lobby também permite escolher o Caso 4, no Vale do Motel; não há campanha persistente ou mapa-múndi.
 3. **Investigação.** O leitor mostra dois sinais independentes. O **EMF** indica
    **pistas**: sobe perto dos vestígios do casarão e do celeiro (e do túmulo, depois
    das duas pistas). O **frio** indica **ameaça**: a temperatura cai só perto da
@@ -96,6 +96,13 @@ mostra as evidências e as instruções de sepultura conforme o progresso.
 | Sal | Uma porção inicial; vai nos ossos expostos, não na aparição. |
 | Gasolina + isqueiro | Uma carga inicial de gasolina; o isqueiro faz parte do slot, sem estoque separado. Conclui o ritual nos ossos salgados. |
 | Porta-malas do carro | Repõe o inventário do jogador que interage para 6 cartuchos, 1 sal e 1 gasolina, sem exigir retorno do parceiro. |
+
+
+### Caso 4 — O Colecionador de Espelhos
+
+No **Vale do Motel**, hóspedes desaparecem enquanto seus reflexos continuam nos quartos. A criatura é invisível no mundo, exceto quando fica sob luz UV; fora isso, sua posição só aparece como reflexo no espelho em que ela está ancorada. O host calcula os saltos entre cinco espelhos, o rastro UV, o estado corporal, os ataques, a prisão e o banimento, sincronizando tudo pela mesma camada RPC usada em LAN ENet e WebRTC.
+
+A investigação registra três pistas: o livro da recepção, o recado do quarto 7 e a ordem de reparo no letreiro. O porta-malas libera a **Lanterna UV** no slot `7` e o **Giz de Círculo** no slot `8`. A lanterna revela temporariamente marcas violeta próximas aos espelhos e expõe a criatura; o giz fecha dezesseis trechos de um círculo no pátio. Quando o Colecionador entra ou já está dentro do círculo completo, ele fica preso e corporal. O banimento exige mirar nele com a UV acesa e usar `E`. A derrota continua sendo os dois caçadores caídos.
 
 ### Fantasma Vingativo: mapa, evidências e ritmo
 
