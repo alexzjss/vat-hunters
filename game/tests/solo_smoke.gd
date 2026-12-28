@@ -65,6 +65,9 @@ func _run() -> void:
 		return
 	print("SOLO BOOT PASS: lobby button, single local hunter, no network peer")
 
+	if not _verify_drifted_aim(pilot):
+		return
+
 	if not await _verify_second_wind(pilot):
 		return
 	if route == "loss":
@@ -95,6 +98,34 @@ func _run() -> void:
 	print("LOBBY SOLO PASS")
 	await create_timer(0.25).timeout
 	quit()
+
+
+## Regressão: depois de muito olhar com o mouse, a base do caçador acumula erro e a
+## mira deixa de ter comprimento 1; o clique não pode parar de funcionar por isso.
+func _verify_drifted_aim(pilot: Pilot) -> bool:
+	var id := root.multiplayer.get_unique_id()
+	var hunter: Pilot.Hunter = pilot.local_hunter
+	var basis_before := hunter.head.basis
+	var bag: Array = pilot.loadout.get(id, []).duplicate()
+	var kit_before := pilot.kit
+	pilot.loadout[id] = [3]
+	pilot.kit = 3
+	pilot.cooldown[id] = 0.0
+	hunter.head.basis = basis_before.scaled(Vector3.ONE * 0.9999)
+	var swings := [0]
+	var count := func(_slot: int) -> void: swings[0] += 1
+	hunter.weapon_fired.connect(count)
+	pilot._send_action(1)
+	hunter.weapon_fired.disconnect(count)
+	hunter.head.basis = basis_before
+	pilot.loadout[id] = bag
+	pilot.kit = kit_before
+	pilot.cooldown[id] = 0.0
+	if swings[0] != 1:
+		_fail("Uma mira com erro de arredondamento não pode ser descartada.")
+		return false
+	print("SOLO AIM DRIFT PASS")
+	return true
 
 
 func _verify_second_wind(pilot: Pilot) -> bool:

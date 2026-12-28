@@ -742,8 +742,9 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 	if kind == 3:
 		_stop_reviving(id)
 		return
-	if health[id] == 0 or not aim.is_finite() or not is_equal_approx(aim.length_squared(), 1.0):
+	if health[id] == 0 or not aim.is_finite() or absf(aim.length_squared() - 1.0) > 0.01:
 		return
+	aim = aim.normalized()
 	var hunter: Hunter = hunters[id]
 	var origin := hunter.head.global_position
 	var items: Array = supplies[id]
