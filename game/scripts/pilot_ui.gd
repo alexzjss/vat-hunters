@@ -2,7 +2,6 @@ extends CanvasLayer
 
 const UI := preload("res://scripts/ui_theme.gd")
 const Audio := preload("res://scripts/case_audio.gd")
-const ItemPreview := preload("res://scripts/ui_item_preview.gd")
 const DamageShader := preload("res://shaders/hud_damage.gdshader")
 const PaperShader := preload("res://shaders/journal_paper.gdshader")
 const INK := Color("#231C14")
@@ -33,8 +32,6 @@ var _status: Label
 var _partner: Label
 var _crosshair: Label
 var _action_panel: PanelContainer
-var _slots: Array[PanelContainer] = []
-var _slot_keys: Array[Label] = []
 var _tabs: TabContainer
 var _pages: Array[Label] = []
 var _clue_badge: Label
@@ -44,10 +41,9 @@ var _damage_material: ShaderMaterial
 var _revive: Ring
 var _bearing: Bearing
 var _clue_until := 0
-var _selected := -1
 
 
-func build(case_title: String, case_location: String, equipment_count := ItemPreview.Equipment.BASE_SLOTS) -> void:
+func build(case_title: String, case_location: String) -> void:
 	layer = 2
 	layout = Control.new()
 	layout.theme = UI.shared()
@@ -72,7 +68,7 @@ func build(case_title: String, case_location: String, equipment_count := ItemPre
 	_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layout.add_child(_base)
 	_base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_build_hud(equipment_count)
+	_build_hud()
 	_scrim = ColorRect.new()
 	_scrim.color = Color("#0B141DE0")
 	layout.add_child(_scrim)
@@ -84,7 +80,7 @@ func build(case_title: String, case_location: String, equipment_count := ItemPre
 	_arrange()
 
 
-func _build_hud(equipment_count := ItemPreview.Equipment.BASE_SLOTS) -> void:
+func _build_hud() -> void:
 	_crosshair = UI.label(_base, "+", 17, Color("#D8D2C5B0"))
 	_crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_crosshair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -121,45 +117,6 @@ func _build_hud(equipment_count := ItemPreview.Equipment.BASE_SLOTS) -> void:
 	_action_panel = _hud_panel(prompt_center)
 	action = UI.label(_action_panel, "", 15)
 	action.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var hotbar := CenterContainer.new()
-	bottom.add_child(hotbar)
-	var slots := HBoxContainer.new()
-	slots.add_theme_constant_override("separation", 7)
-	hotbar.add_child(slots)
-	var previews: Array[ItemPreview] = []
-	for i in range(equipment_count):
-		var slot := PanelContainer.new()
-		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		slots.add_child(slot)
-		_slots.append(slot)
-		var slot_ui := UI.stack(slot, 0)
-		var preview := ItemPreview.new()
-		preview.custom_minimum_size = Vector2(ItemPreview.VIEW_SIZE) * 0.5
-		slot_ui.add_child(preview)
-		previews.append(preview)
-		var number := UI.label(slot_ui, str(i + 1), 13, UI.PAPER)
-		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_slot_keys.append(number)
-	var hint_text := "[Tab / J] Diário   ·   [Esc] Menu"
-	if equipment_count >= ItemPreview.Equipment.FLARE_SLOT:
-		hint_text = "[7] Sinalizador   ·   [Tab / J] Diário   ·   [Esc] Menu"
-	var hints := UI.label(bottom, hint_text, 12, UI.PAPER)
-	hints.add_theme_color_override("font_shadow_color", UI.SLATE)
-	hints.add_theme_constant_override("shadow_offset_y", 2)
-	hints.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_build_item_previews(previews)
-
-
-func _build_item_previews(previews: Array[ItemPreview]) -> void:
-	var graphical := DisplayServer.get_name() != "headless"
-	for i in range(previews.size()):
-		if graphical:
-			await RenderingServer.frame_post_draw
-			await get_tree().process_frame
-		previews[i].build(i)
-
-
 func _build_journal(case_title: String, case_location: String) -> void:
 	journal_panel = PanelContainer.new()
 	journal_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
@@ -229,6 +186,12 @@ func _build_pause() -> void:
 	var notice := UI.label(body, "Sessão cooperativa ativa — a partida não pausa.", 15, UI.LIGHT_AMBER)
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(HSeparator.new())
+	UI.label(body, "GUIA RÁPIDO DE CAMPO", 13, UI.LIGHT_AMBER)
+	var tutorial := UI.label(body, "WASD mover · Shift correr · mouse olhar\n1–6 equipar · F lanterna · clique atacar com 2/3\nE investigar/usar · segurar E reanimar\n4+E salgar os ossos · 5+E queimar os ossos\nTab/J dossiê de campo · Esc abrir ou fechar este menu", 14, UI.PAPER)
+	tutorial.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tutorial.add_theme_constant_override("line_spacing", 4)
+	body.add_child(HSeparator.new())
+	UI.label(body, "ÁUDIO", 13, UI.LIGHT_AMBER)
 	volume_rows = UI.stack(body, 4)
 	var focus_chain: Array[Control] = []
 	for bus: StringName in Audio.BUSES:
@@ -333,16 +296,6 @@ func update_health(hp: int) -> void:
 	_damage.visible = hp > 0 and severity > 0.0 and not finish.visible
 	if _damage.visible:
 		_damage_material.set_shader_parameter(&"severity", severity)
-
-
-func update_equipment(slot: int) -> void:
-	if _selected != slot:
-		_selected = slot
-		for i in range(_slots.size()):
-			var active := i == slot - 1
-			var rim := Color("#C89B54B8") if active else Color("#A8B6C344")
-			_slots[i].add_theme_stylebox_override("panel", UI.box(Color("#0D131A35"), rim, 4, 2))
-			_slot_keys[i].add_theme_color_override("font_color", UI.LIGHT_AMBER if active else UI.PAPER)
 
 
 func update_field(downed: bool, partner_distance: float, angle: float, revive_progress: float, prompt: String, notice: String) -> void:
