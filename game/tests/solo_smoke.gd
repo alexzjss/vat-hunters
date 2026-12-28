@@ -3,6 +3,7 @@ extends SceneTree
 const MainScene := preload("res://scenes/main.tscn")
 const Main := preload("res://scripts/main.gd")
 const Pilot := preload("res://scripts/pilot_case.gd")
+const Solver := preload("res://tests/sheet_solver.gd")
 const SMOKE_TIMEOUT_SECONDS := 55.0
 
 var game: Main
@@ -182,10 +183,12 @@ func _verify_investigation_and_ritual(pilot: Pilot) -> bool:
 		return false
 	for index in range(9):
 		await _interact_at(pilot, pilot.targets[index], _stand_for(pilot, index), 1)
+		if index % 3 == 2:
+			Solver.solve(pilot, root.multiplayer.get_unique_id(), index / 3 + 1)
 	if not pilot._grave_found() or not pilot.vale.gate_open[0] or not pilot.vale.gate_open[1]:
 		_fail("As três etapas solo não foram reunidas.")
 		return false
-	print("SOLO CLUES PASS: nine proofs recorded alone and both gates opened")
+	print("SOLO CLUES PASS: nine proofs read, three sheets checked and both gates opened")
 	pilot.hud.close_document()
 	var id := root.multiplayer.get_unique_id()
 	# O porta-malas monta a carga solo: leitor, sal e gasolina cabem no limite de três itens.

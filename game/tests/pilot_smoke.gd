@@ -3,6 +3,7 @@ extends SceneTree
 const MainScene := preload("res://scenes/main.tscn")
 const Main := preload("res://scripts/main.gd")
 const Pilot := preload("res://scripts/pilot_case.gd")
+const Solver := preload("res://tests/sheet_solver.gd")
 const GhostAI := preload("res://scripts/ghost_ai.gd")
 const EquipmentView := preload("res://scripts/equipment_view.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
@@ -1917,6 +1918,7 @@ func _verify_reader(pilot: Pilot) -> bool:
 	var original_ghost := pilot.ghost.position
 	var original_visibility := pilot.ghost.visible
 	var original_clues := pilot.targets_checked
+	var original_solved := pilot.solved
 	var original_dispersed := pilot.ghost_dispersed
 	var away := Pilot.Farm.grounded(Vector3(0, 0.05, 13.4))
 	var view := hunter.equipment_view
@@ -1974,6 +1976,7 @@ func _verify_reader(pilot: Pilot) -> bool:
 		for i in range(9):
 			checked.append(i < found)
 		pilot.targets_checked = checked
+		pilot.solved = [found >= 3, found >= 6, found >= 9]
 		pilot._update_hud()
 		var all: bool = found == 9
 		if pilot._emf_level(hunter.position) != 1 or pilot.journal.text.contains(Pilot.RITUAL_LOG[0]) != all or pilot._cold_level(hunter.position) != 1:
@@ -1995,6 +1998,7 @@ func _verify_reader(pilot: Pilot) -> bool:
 	pilot.ghost.position = original_ghost
 	pilot.ghost.visible = original_visibility
 	pilot.targets_checked = original_clues
+	pilot.solved = original_solved
 	pilot.ghost_dispersed = original_dispersed
 	pilot._update_hud()
 	pilot._select_kit(Pilot.Equipment.FLASHLIGHT_SLOT)
@@ -2182,7 +2186,7 @@ func _investigate(pilot: Pilot, guest_id: int) -> bool:
 		_fail("Uma prova da etapa 2 foi aceita antes de fechar a etapa 1.")
 		return false
 	await _collect(pilot, 0)
-	if not pilot.hud.reader.visible or not pilot.hud._reader_body.get_parsed_text().begins_with("um nome riscado"):
+	if not pilot.hud.reader.visible or not pilot.hud._reader_body.get_parsed_text().begins_with("Safra de 1978."):
 		_fail("Examinar uma prova deve abrir o documento para leitura.")
 		return false
 	pilot.hud.close_document()
@@ -2196,6 +2200,23 @@ func _investigate(pilot: Pilot, guest_id: int) -> bool:
 	var health: int = pilot.health[1]
 	_calm(pilot)
 	await _collect(pilot, 2)
+	if pilot.stage_done(1) or pilot.vale.gate_open[0]:
+		_fail("Achar as provas não pode fechar a etapa sozinho.")
+		return false
+	_calm(pilot)
+	pilot.moments_enabled = false
+	Solver.fill(pilot, 1, 1, {"nome": "Bento"})
+	pilot._apply_check(1, 1)
+	if pilot.stage_done(1) or pilot.notice != Pilot.SHEET_WRONG or pilot.sheet_cooldown <= 0.0:
+		_fail("Uma ficha errada deve ser recusada sem dizer o campo.")
+		return false
+	Solver.fill(pilot, 1, 1)
+	pilot._apply_check(1, 1)
+	if pilot.stage_done(1):
+		_fail("A ficha não pode ser conferida durante a pausa do erro.")
+		return false
+	pilot.moments_enabled = true
+	Solver.solve(pilot, 1, 1)
 	if not pilot.stage_done(1) or not pilot.vale.gate_open[0] or pilot.vale.gate_open[1]:
 		_fail("Fechar a etapa 1 deve abrir somente a primeira porteira.")
 		return false
@@ -2215,13 +2236,18 @@ func _investigate(pilot: Pilot, guest_id: int) -> bool:
 	pilot.moments_enabled = false
 	_calm(pilot)
 	await _collect(pilot, 4)
+	Solver.solve(pilot, 1, 2)
 	if not pilot.stage_done(2) or not pilot.vale.gate_open[1]:
 		_fail("Fechar a etapa 2 não abriu a porteira do bosque.")
 		return false
 	for index in [6, 7, 8]:
 		await _collect(pilot, index)
+	if pilot._grave_found():
+		_fail("As nove provas sem a última ficha não liberam o ritual.")
+		return false
+	Solver.solve(pilot, 1, 3)
 	if not pilot._grave_found():
-		_fail("As nove provas não revelaram a fraqueza.")
+		_fail("A ficha completa não liberou o ritual.")
 		return false
 	pilot._update_hud()
 	if not pilot.journal.text.contains(Pilot.RITUAL_LOG[0]) or pilot.journal.text.contains("Margaret Hargrove o enterrou"):

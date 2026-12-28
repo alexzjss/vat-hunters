@@ -48,9 +48,15 @@ preenchimento constante.
    o mapa do piloto. O lobby também permite escolher o Caso 4, no Vale do Motel; não há campanha persistente ou mapa-múndi.
 3. **Investigação em três etapas.** São nove provas, três por etapa: *Quem era?*
    (casarão, alojamento, poço), *Como morreu?* (celeiro, pátio de arrasto, oficina) e
-   *Onde está?* (capela e cemitério). Fechar uma etapa abre a porteira seguinte. Nada
+   *Onde está?* (capela e cemitério). Uma etapa fecha quando a ficha
+   dela confere, e abre a porteira seguinte. Nada
    aponta onde estão: o **EMF** e o **frio** reagem só à aparição. Com a mira
    sobre uma prova, `E` abre o documento na tela e o guarda no diário.
+   - **Ficha do caso.** Cada campo (quem era: nome, função, sinal; como morreu:
+     quem, onde, hora; onde está: quem enterrou) só aceita um trecho curto, de até
+     cinco palavras, que a dupla tenha grifado. Os documentos trazem pistas
+     falsas. Errar não diz qual campo, assusta quem conferiu e exige 30 s antes
+     de outra tentativa. Regras em `game/scripts/case_sheet_rules.gd`.
 4. **Diário compartilhado.** Guarda os documentos achados, os trechos que a
    dupla grifou e as três perguntas do caso. Não lista lugares, contadores nem conclusões. O texto completo da
    história está em [PROPOSTA_FAZENDA.md](PROPOSTA_FAZENDA.md).
@@ -130,6 +136,7 @@ caçadores em pé, prefere quem está com a lanterna acesa.
 | Entrar numa região | Um vulto parado por alguns segundos (janela do casarão, alto do silo, entre as covas). |
 | Achar uma prova-chave | Susto às costas de quem achou, sem dano. |
 | Fechar uma etapa | Vulto além da porteira que abriu. |
+| Ficha errada | Susto às costas de quem conferiu, sem dano. |
 | Cova errada | Investida com dano e perda de sal. |
 | Ritual na cova certa | A aparição caça de verdade: embosca, investe e causa dano. |
 

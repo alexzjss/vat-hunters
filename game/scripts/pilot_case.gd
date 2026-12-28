@@ -17,6 +17,7 @@ const Audio := preload("res://scripts/case_audio.gd")
 const GhostAI := preload("res://scripts/ghost_ai.gd")
 const PilotUI := preload("res://scripts/pilot_ui.gd")
 const MarkedText := preload("res://scripts/ui/marked_text.gd")
+const SheetRules := preload("res://scripts/case_sheet_rules.gd")
 const CaseTransition := preload("res://scripts/case_transition.gd")
 const TrunkCase := preload("res://scripts/trunk_case.gd")
 const CASE_ID := "case_01_peao_sem_nome"
@@ -48,23 +49,23 @@ const STAGE_OPENED := [
 ## Nove provas, três por etapa, na ordem de Farm.proof_points(). "key" provoca um susto.
 const PROOFS := [
 	{"name": "folha de pagamento", "key": false,
-		"text": "Casarão — folha de pagamento: um nome riscado com força, “T. Arruda — peão e livros”. Sem data de saída."},
+		"text": "Casarão — folha de pagamento: Safra de 1978. E. Moreira, tropeiro: pago. B. Salgado, ferrador: pago. T. Arruda, peão e guarda-livros: nome riscado com força, sem data de saída."},
 	{"name": "retrato rasgado", "key": false,
-		"text": "Alojamento — retrato dos peões: um dos rostos foi recortado. No verso: “Tomé, outubro de 1978”."},
+		"text": "Alojamento — retrato dos peões: Três homens, um deles com o rosto recortado. No verso: “Elias, de lenço vermelho. Bento, com a pena de gaio. O terceiro é o Tomé.”"},
 	{"name": "carta sem envio", "key": true,
-		"text": "Poço — carta de Tomé, nunca enviada: “O livro verdadeiro está comigo. Se me procurarem, sou o da sempre-viva no chapéu, como sempre.”"},
+		"text": "Poço — carta nunca enviada: “Irmã, o livro verdadeiro está comigo. Se vierem me procurar, diga que sou o da sempre-viva no chapéu, como sempre. — T.”"},
 	{"name": "recibo rasgado", "key": false,
-		"text": "Celeiro — recibo VF-17 rasgado: safra paga duas vezes e segurada contra uma geada que ainda não tinha vindo."},
+		"text": "Celeiro — recibo VF-17 rasgado: Safra paga duas vezes. Assina S. Hargrove. Rabisco no verso: “O T. refez as contas. Rourke resolve antes da geada.”"},
 	{"name": "marcas de arrasto", "key": false,
-		"text": "Atrás do celeiro — marcas de arrasto: alguém levou um corpo na direção do bosque."},
+		"text": "Atrás do celeiro — terra congelada: Dois sulcos de calcanhar começam na soleira do celeiro e somem entre as árvores do bosque."},
 	{"name": "relógio parado", "key": true,
-		"text": "Oficina — relógio de bolso de Tomé, parado às 3h07, com o vidro partido por um golpe. “R.” gravado no cabo que o quebrou."},
+		"text": "Oficina — relógio e bilhete do ferrador: Ponteiros parados às 3h07, vidro partido. No bilhete: “O gerador apagou à 1h15. O capataz trouxe o relho: cabo com um R, manchado. O patrão só volta no trem das 23h40 de sábado.”"},
 	{"name": "livro do coveiro", "key": false,
-		"text": "Capela — livro do coveiro: uma única noite de terra aberta sem registro, na semana de 14·XI·1978."},
+		"text": "Capela — livro do coveiro: Semana de 14·XI·1978, sem nome nem número: “Terra aberta de noite. Não fui eu. A patroa pagou para eu não perguntar.”"},
 	{"name": "diário de Margaret", "key": true,
-		"text": "Capela — diário de Margaret: “Não o deixei sem chão. Deixei-o onde o sino da capela ainda alcança.”"},
+		"text": "Capela — diário de Margaret: “Rourke diz que ele foi embora. Não o deixei sem chão: deitei-o onde o sino da capela ainda alcança.” Assinado: Margaret Hargrove."},
 	{"name": "observação das lápides", "key": false,
-		"text": "Cemitério — seis lápides em duas filas; a capela fica a leste. Três datas são daquela semana. Nenhuma traz o nome dele."},
+		"text": "Cemitério — as lápides: Seis lápides em duas filas. A capela fica a leste. Nenhuma traz o nome dele."},
 ]
 const FIRST_GRAVE_TARGET := 9
 const TRUNK_TARGET := 15
@@ -81,6 +82,9 @@ const VICTORY_HOOK := "O selo VF-17 aparece em registros de outros três vales."
 const DEFEAT := "Os dois caçadores caíram. A geada não cedeu."
 const DEFEAT_SOLO := "O caçador caiu. A geada não cedeu."
 const SECOND_WIND_NOTICE := "Segundo fôlego! Você se levanta cambaleando. É a última chance."
+## Pausa depois de um erro, para a ficha não virar tentativa e erro.
+const SHEET_COOLDOWN := 30.0
+const SHEET_WRONG := "Algo não fecha. E ele ouviu."
 const REVIVE_SECONDS := 2.5
 const REVIVE_DISTANCE := 2.3
 const SILENT_DB := -80.0
@@ -121,6 +125,10 @@ var targets_checked := [false, false, false, false, false, false, false, false, 
 var grave_stage := 0
 ## Palavras grifadas por documento; é da dupla e quem guarda é o anfitrião.
 var marks: Dictionary = {}
+## Ficha do caso: respostas escolhidas e etapas já conferidas, iguais para a dupla.
+var answers: Dictionary = {}
+var solved: Array = [false, false, false]
+var sheet_cooldown := 0.0
 var outcome := 0
 var banished_for := 0.0
 var ghost_dispersed := false
@@ -445,6 +453,7 @@ func _physics_process(delta: float) -> void:
 			horror_clock = randf_range(40.0, 70.0)
 			_trigger_horror_event()
 	notice_time = maxf(0, notice_time - delta)
+	sheet_cooldown = maxf(0.0, sheet_cooldown - delta)
 	whisper_cooldown = maxf(0, whisper_cooldown - delta)
 	_ritual_animation_wait = maxf(0.0, _ritual_animation_wait - delta)
 	if _ritual_animation_wait == 0.0:
@@ -830,15 +839,9 @@ func _collect_proof(id: int, index: int) -> bool:
 	targets_checked[index] = true
 	var proof: Dictionary = PROOFS[index]
 	_show_document.rpc_id(id, index)
-	if stage_done(stage):
-		_notify(id, STAGE_OPENED[stage - 1])
-		if stage < 3:
-			var gate: Vector2 = Farm.Terrain.GATE_ONE if stage == 1 else Farm.Terrain.GATE_TWO
-			show_moment(Farm.grounded(Vector3(gate.x, GHOST_EYE_HEIGHT, gate.y - 4.0)), 5.0)
-	else:
-		_notify(id, "Anotado no dossiê.")
-		if proof.key:
-			_scare_behind(id)
+	_notify(id, "Anotado no dossiê.")
+	if proof.key:
+		_scare_behind(id)
 	return true
 
 
@@ -903,6 +906,106 @@ func _sync_marks(document: int, words: Array) -> void:
 		hud.set_document_marks(words)
 
 
+## Trechos curtos grifados pela dupla: as únicas respostas que a ficha aceita.
+func sheet_options() -> PackedStringArray:
+	var options := PackedStringArray()
+	for i in range(PROOFS.size()):
+		for excerpt: String in MarkedText.excerpts(_document_text(i), marks.get(i, [])):
+			var option := SheetRules.option(excerpt)
+			if not option.is_empty() and not option in options:
+				options.append(option)
+	return options
+
+
+func _send_answer(field: String, text: String) -> void:
+	if multiplayer.is_server():
+		_apply_answer(1, field, text)
+	else:
+		_request_answer.rpc_id(1, field, text)
+
+
+func _send_check(stage: int) -> void:
+	if multiplayer.is_server():
+		_apply_check(1, stage)
+	else:
+		_request_check.rpc_id(1, stage)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_answer(field: String, text: String) -> void:
+	if multiplayer.is_server():
+		_apply_answer(multiplayer.get_remote_sender_id(), field, text)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_check(stage: int) -> void:
+	if multiplayer.is_server():
+		_apply_check(multiplayer.get_remote_sender_id(), stage)
+
+
+func _apply_answer(id: int, field: String, text: String) -> void:
+	if not hunters.has(id) or outcome != 0 or health[id] == 0:
+		return
+	var stage := SheetRules.stage_of(field)
+	if stage == 0 or stage > current_stage() or stage_done(stage) or not text in sheet_options():
+		return
+	var chosen := answers.duplicate()
+	chosen[field] = text
+	_sync_sheet.rpc(chosen, solved)
+
+
+## Confere a etapa inteira: nunca diz qual campo está errado.
+func _apply_check(id: int, stage: int) -> void:
+	if not hunters.has(id) or outcome != 0 or health[id] == 0:
+		return
+	if stage < 1 or stage > 3 or stage != current_stage() or stage_done(stage):
+		return
+	var fields: Array = SheetRules.STAGES[stage - 1]
+	var options := sheet_options()
+	for entry: Dictionary in fields:
+		if not answers.get(entry.id, "") in options:
+			_notify(id, "A ficha desta etapa está incompleta.")
+			return
+	if sheet_cooldown > 0.0:
+		_notify(id, "Respirem. Releiam antes de conferir de novo.")
+		return
+	for entry: Dictionary in fields:
+		if not SheetRules.correct(entry, answers[entry.id]):
+			sheet_cooldown = SHEET_COOLDOWN
+			_notify(id, SHEET_WRONG)
+			_scare_behind(id)
+			return
+	var closed := solved.duplicate()
+	closed[stage - 1] = true
+	_sync_sheet.rpc(answers, closed)
+	for peer in peer_ids:
+		_notify(peer, STAGE_OPENED[stage - 1])
+	if stage < 3:
+		var gate: Vector2 = Farm.Terrain.GATE_ONE if stage == 1 else Farm.Terrain.GATE_TWO
+		show_moment(Farm.grounded(Vector3(gate.x, GHOST_EYE_HEIGHT, gate.y - 4.0)), 5.0)
+	_send_state()
+
+
+@rpc("authority", "call_local", "reliable")
+func _sync_sheet(chosen: Dictionary, closed: Array) -> void:
+	answers = chosen.duplicate()
+	solved = closed.duplicate()
+	for number: int in [1, 2]:
+		vale.set_gate(number, stage_done(number))
+	ghost_ai.cover = vale.region_cover(current_stage())
+
+
+func _sheet_state() -> Dictionary:
+	var stages := []
+	for stage in range(1, 4):
+		var fields := []
+		for entry: Dictionary in SheetRules.STAGES[stage - 1]:
+			fields.append({"id": entry.id, "label": entry.label, "value": answers.get(entry.id, "")})
+		stages.append({"title": STAGE_TITLES[stage - 1], "solved": stage_done(stage),
+			"open": stage <= current_stage(), "fields": fields})
+	return {"stages": stages, "options": Array(sheet_options())}
+
+
 func _clue_page(intro: String) -> String:
 	var blocks := PackedStringArray()
 	if not intro.is_empty():
@@ -914,15 +1017,9 @@ func _clue_page(intro: String) -> String:
 	return "\n\n".join(blocks) if not blocks.is_empty() else "Nenhuma pista registrada."
 
 
-func _stage_count(stage: int) -> int:
-	var count := 0
-	for index in range((stage - 1) * 3, stage * 3):
-		count += 1 if _checked(index) else 0
-	return count
-
-
+## A etapa só fecha quando a ficha dela confere.
 func stage_done(stage: int) -> bool:
-	return _stage_count(stage) == 3
+	return solved[stage - 1]
 
 
 ## Etapa em aberto (1 a 3); 3 continua valendo depois de tudo reunido.
@@ -1591,6 +1688,9 @@ func _build_hud() -> void:
 	hud.mark_requested.connect(_send_mark)
 	hud.document_requested.connect(_open_from_journal)
 	hud.enable_documents()
+	hud.enable_sheet()
+	hud.case_sheet.answer_requested.connect(_send_answer)
+	hud.case_sheet.check_requested.connect(_send_check)
 	hud.bind_wheel(_wheel_entries, func() -> int: return kit, _select_kit)
 	action = hud.action
 	journal = hud.journal
@@ -1642,18 +1742,6 @@ func _reading(distance: float) -> int:
 
 func _checked(index: int) -> bool:
 	return index < targets_checked.size() and targets_checked[index]
-
-
-func _deduction_crosscheck() -> String:
-	var lines := PackedStringArray(["PERGUNTAS DO CASO", "\n".join(PackedStringArray(STAGE_TITLES)), "TRECHOS GRIFADOS"])
-	var any := false
-	for i in range(PROOFS.size()):
-		for excerpt: String in MarkedText.excerpts(_document_text(i), marks.get(i, [])):
-			lines.append("“%s”\n— %s" % [excerpt.lstrip("“").rstrip("”"), _document_title(i)])
-			any = true
-	if not any:
-		lines.append("Abram um documento e grifem o que parecer importante. As ligações são suas.")
-	return "\n\n".join(lines)
 
 
 func _grave_found() -> bool:
@@ -1722,7 +1810,6 @@ func _update_hud() -> void:
 			clues.append(PROOFS[i].text)
 	var entries := PackedStringArray(["DIÁRIO DE CAMPO\n%s • %s" % [CASE_TITLE, CASE_LOCATION]])
 	entries.append_array(clues)
-	var deduction := _deduction_crosscheck()
 	var ritual := "Local do ritual ainda não confirmado."
 	if outcome == 1:
 		ritual = VICTORY + " " + VICTORY_HOOK
@@ -1734,4 +1821,5 @@ func _update_hud() -> void:
 		ritual = RITUAL_LOG[grave_stage]
 		entries.append(ritual)
 	hud.set_clue_page(_clue_page(clues[0] if outcome == 0 and not _grave_found() else ""))
-	hud.update_journal("\n\n".join(entries), "\n\n".join(clues) if not clues.is_empty() else "Nenhuma pista registrada.", deduction, ritual)
+	hud.case_sheet.refresh(_sheet_state())
+	hud.update_journal("\n\n".join(entries), "\n\n".join(clues) if not clues.is_empty() else "Nenhuma pista registrada.", "", ritual)

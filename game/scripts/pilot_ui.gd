@@ -5,6 +5,7 @@ const Audio := preload("res://scripts/case_audio.gd")
 const PlayerSettings := preload("res://scripts/player_settings.gd")
 const BrightnessShader := preload("res://shaders/brightness.gdshader")
 const MarkedText := preload("res://scripts/ui/marked_text.gd")
+const CaseSheet := preload("res://scripts/ui/case_sheet.gd")
 const Dossier := preload("res://scripts/ui/dossier.gd")
 const ItemWheel := preload("res://scripts/ui/item_wheel.gd")
 const DamageShader := preload("res://shaders/hud_damage.gdshader")
@@ -46,6 +47,7 @@ var _painting := false
 var _paint_on := true
 var _clue_page: RichTextLabel
 var _clue_text := ""
+var case_sheet: CaseSheet
 var _health_seen := 100
 var _resume: Button
 var _stamp: Dossier.Stamp
@@ -243,7 +245,7 @@ func _build_journal(case_title: String, case_location: String) -> void:
 
 ## Caso com coleta na maleta: o guia do menu ESC explica a coleta e as teclas 1–3.
 func use_trunk_guide() -> void:
-	_guide.text = _guide.text.replace("(ou 1–6)", "(ou 1–3)\nClique pega/devolve na maleta · E reabastece") \
+	_guide.text = _guide.text.replace("(ou 1–6)", "(ou 1–3)\nClique pega/devolve na maleta · E reabastece\nGrifem os documentos e preencham a Ficha no dossiê") \
 		.replace("4/5+E ou clique salgam e queimam os ossos", "Sal e gasolina na mão + E ou clique fazem o ritual")
 
 
@@ -365,15 +367,27 @@ func _paint(word: int) -> void:
 
 ## Pistas clicáveis: troca a página de texto simples por uma com os documentos.
 func enable_documents() -> void:
-	var scroll: ScrollContainer = _pages[0].get_parent()
-	_pages[0].hide()
-	var box := UI.stack(scroll, 0)
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_pages[0].reparent(box)
-	_clue_page = _rich_text(box, 15)
+	_clue_page = _rich_text(_page_box(0), 15)
 	_clue_page.fit_content = true
 	_clue_page.scroll_active = false
 	_clue_page.meta_clicked.connect(func(meta: Variant) -> void: document_requested.emit(int(str(meta))))
+
+
+## A aba de dedução vira a ficha que a dupla preenche.
+func enable_sheet() -> void:
+	case_sheet = CaseSheet.new()
+	_page_box(1).add_child(case_sheet)
+	_tabs.set_tab_title(1, "Ficha")
+
+
+## Esconde o texto simples de uma aba e devolve uma coluna no lugar dele.
+func _page_box(index: int) -> VBoxContainer:
+	var scroll: ScrollContainer = _pages[index].get_parent()
+	var box := UI.stack(scroll, 0)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pages[index].reparent(box)
+	_pages[index].hide()
+	return box
 
 
 func set_clue_page(bbcode: String) -> void:
@@ -687,7 +701,7 @@ func _arrange() -> void:
 	var paper_width := minf(465.0, width * 0.40) if both else minf(465.0, width - 48.0)
 	var center_x := (width - paper_width - 24.0) * 0.5 if both else width * 0.5
 	journal_panel.position = Vector2(width - paper_width - 24, 22)
-	journal_panel.size = Vector2(paper_width, clampf(height - 154.0, 300, 520))
+	journal_panel.size = Vector2(paper_width, clampf(height - 60.0, 300, 660))
 	for card: PanelContainer in [pause_menu, finish, reader]:
 		if card == null:
 			continue

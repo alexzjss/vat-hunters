@@ -1,8 +1,9 @@
 extends SceneTree
-## Grifo compartilhado em dois processos: anfitrião com `-- --host`, convidado sem.
+## Grifo e ficha compartilhados em dois processos: anfitrião com `-- --host`, convidado sem.
 
 const MainScene := preload("res://scenes/main.tscn")
 const Pilot := preload("res://scripts/pilot_case.gd")
+const Solver := preload("res://tests/sheet_solver.gd")
 const MarkedText := preload("res://scripts/ui/marked_text.gd")
 
 var hosting := false
@@ -51,11 +52,19 @@ func _host(pilot: Pilot) -> void:
 		await process_frame
 	if not pilot.journal.text.is_empty():
 		pilot._update_hud()
-	if not pilot._deduction_crosscheck().contains("“nome riscado”"):
-		_fail("O trecho grifado pelo convidado não chegou ao dossiê do anfitrião.")
+	if not pilot.sheet_options().has("de 1978"):
+		_fail("O trecho grifado pelo convidado não virou opção no anfitrião.")
 		return
 	while pilot.marks.get(0, []) != [2]:
 		await process_frame
+	pilot._collect_proof(1, 1)
+	pilot._collect_proof(1, 2)
+	pilot._send_state()
+	while not pilot.stage_done(1):
+		await process_frame
+	if not pilot.vale.gate_open[0] or pilot.vale.gate_open[1] or pilot.answers.get("sinal", "") != "sempre-viva":
+		_fail("A ficha conferida pelo convidado deve abrir só a primeira porteira.")
+		return
 	print("MARKS HOST PASS")
 	await create_timer(1.0).timeout
 	quit(0)
@@ -77,6 +86,32 @@ func _guest(pilot: Pilot) -> void:
 		return
 	pilot.hud.mark_requested.emit(0, 1, false)
 	while pilot.marks.get(0, []) != [2]:
+		await process_frame
+	while not pilot.targets_checked[2]:
+		await process_frame
+	# Resposta que ninguém grifou é recusada.
+	pilot.hud.close_document()
+	pilot._send_answer("nome", "Tomé")
+	for entry: Dictionary in Pilot.SheetRules.STAGES[0]:
+		var phrase: String = Solver.RIGHT[entry.id]
+		var document := 2 if entry.id == "sinal" else 0
+		var words := MarkedText.words(pilot._document_text(document))
+		var wanted := MarkedText.words(phrase)
+		for start in range(words.size() - wanted.size() + 1):
+			if words[start].contains(wanted[0]):
+				for i in range(wanted.size()):
+					pilot._send_mark(document, start + i, true)
+				break
+		while not pilot.sheet_options().has(phrase):
+			await process_frame
+		pilot._send_answer(entry.id, phrase)
+	while pilot.answers.size() < 3:
+		await process_frame
+	if pilot.answers.nome != "T. Arruda":
+		_fail("A ficha aceitou uma resposta que ninguém grifou.")
+		return
+	pilot._send_check(1)
+	while not pilot.stage_done(1) or not pilot.vale.gate_open[0]:
 		await process_frame
 	print("MARKS GUEST PASS")
 	await create_timer(0.3).timeout
