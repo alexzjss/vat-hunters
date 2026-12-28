@@ -29,7 +29,7 @@ const CASES := [
 		"location": Wendigo.CASE_LOCATION,
 		"scene": "res://scenes/wendigo_case.tscn",
 		"briefing": "A neve fechou a mina de prata e três pessoas sumiram. Há vozes na mata que não soltam vapor. Levem fogo.",
-		"map": Vector2(0.2, 0.3),
+		"map": Vector2(0.41, 0.23),
 		"photo": "res://assets/ui/case_vale_do_corvo.jpg",
 		"format": "bilhete",
 		"headline": "",

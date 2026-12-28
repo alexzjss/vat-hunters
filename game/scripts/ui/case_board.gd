@@ -196,7 +196,8 @@ func _rebuild_pins() -> void:
 
 ## Sem o cache do editor o JPEG é lido direto do arquivo.
 static func _photo(path: String) -> Texture2D:
-	if ResourceLoader.exists(path) and DirAccess.dir_exists_absolute("res://.godot/imported"):
+	# No jogo exportado só existe o recurso importado, sem o JPEG de origem.
+	if ResourceLoader.exists(path) and (not FileAccess.file_exists(path) or DirAccess.dir_exists_absolute("res://.godot/imported")):
 		return load(path)
 	return ImageTexture.create_from_image(Image.load_from_file(path))
 

@@ -22,6 +22,11 @@ func _run() -> void:
 		game.network.host_lan()
 	else:
 		game.network.join_lan("127.0.0.1")
+	if hosting:
+		# No rádio o anfitrião escolhe no mapa e dá a partida.
+		while game.partner == 0:
+			await process_frame
+		game._start_hunt()
 	while game.pilot == null:
 		await process_frame
 	var pilot := game.pilot as Pilot
