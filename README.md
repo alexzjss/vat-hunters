@@ -24,7 +24,7 @@ Clique em **Jogar Solo (1 Jogador)** no lobby para investigar o caso sozinho, se
 | 8 + E ou clique esquerdo (Caso 4) | Fechar trechos do círculo de giz ritual |
 | 9 + clique esquerdo | (Caso 2) Arremessar o sinalizador de luz vermelha |
 | 0 + clique esquerdo | (Caso 3) Largar ou recolher o gravador de fita, a isca sonora |
-| 1 | Leitor: EMF 1–5 (pistas) e temperatura (ameaça), independentes |
+| 1 | Leitor: EMF 1–5 e temperatura reagem à aparição; não apontam provas |
 | 2 / 3 + clique esquerdo | Dispersar temporariamente com a espingarda de sal / barra de ferro |
 | 4 / 5 + E ou clique esquerdo | Salgar os ossos / concluir o ritual com gasolina e isqueiro |
 | Segurar Q + mouse | Roda de equipamento: aponte o item e solte para empunhar |
@@ -35,7 +35,7 @@ Clique em **Jogar Solo (1 Jogador)** no lobby para investigar o caso sozinho, se
 | Tab / J | Diário das pistas compartilhadas |
 | Esc | Menu para liberar o cursor ou voltar ao lobby |
 
-Os caçadores chegam de mãos vazias no Maverick: cliquem nos itens da maleta aberta no porta-malas — no máximo **3 itens por caçador**, equipados pela roda (Q) ou pelas teclas 1 a 3, na ordem de coleta. A maleta tem um só de cada: o que um pega some para o outro — então a dupla precisa dividir leitor, armas e materiais do ritual. Os cartuchos de sal de rocha são contados numa reserva compartilhada do porta-malas; cada caçador leva 6 na arma e 6 no bolso (**[R]** recarrega); reabasteçam lá quando acabarem. São três provas por etapa, registradas no diário. A cova certa muda a cada caso, e nem todo sussurro é ouvido pelos dois; abrir a cova errada gasta o sal e atrai o fantasma. Fora dos momentos marcados (entrar numa região, achar uma prova-chave, fechar uma etapa) e do ritual, ele não aparece.
+Os caçadores chegam de mãos vazias no Maverick: cliquem nos itens da maleta aberta no porta-malas — no máximo **3 itens por caçador**, equipados pela roda (Q) ou pelas teclas 1 a 3, na ordem de coleta. A maleta tem um só de cada: o que um pega some para o outro — então a dupla precisa dividir leitor, armas e materiais do ritual. Os cartuchos de sal de rocha são contados numa reserva compartilhada do porta-malas; cada caçador leva 6 na arma e 6 no bolso (**[R]** recarrega); reabasteçam lá quando acabarem. Nada aponta onde estão as provas: examinem o lugar, leiam cada documento e façam as ligações vocês mesmos. A cova certa muda a cada caso, e nem todo sussurro é ouvido pelos dois; abrir a cova errada gasta o sal e atrai o fantasma. Fora dos momentos marcados (entrar numa região, achar uma prova-chave, fechar uma etapa) e do ritual, ele não aparece.
 
 ## Jogar pela internet (WebRTC P2P)
 

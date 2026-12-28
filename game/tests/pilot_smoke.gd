@@ -314,7 +314,7 @@ func _verify_opening(pilot: Pilot) -> bool:
 		_fail("A abertura não apresenta o caso e o aviso de chegada esperados.")
 		return false
 	pilot._update_hud()
-	var opening := "DIÁRIO DE CAMPO\nO Peão Sem Nome • Fazenda Vale Frio\n\nGeada, de novo. Peguem o equipamento na maleta do porta-malas — cabem 3 itens por caçador. Objetivo: Quem era? (Casarão, alojamento e poço)."
+	var opening := "DIÁRIO DE CAMPO\nO Peão Sem Nome • Fazenda Vale Frio\n\nGeada, de novo. Peguem o equipamento na maleta do porta-malas — cabem 3 itens por caçador. Descubram quem era, como morreu e onde está."
 	if pilot.journal.text != opening:
 		_fail("O diário inicial não deve revelar pistas nem desfecho.")
 		return false
@@ -1924,20 +1924,20 @@ func _verify_reader(pilot: Pilot) -> bool:
 
 	pilot._select_kit(1)
 
-	# Ameaça sem pista: só a temperatura reage à aparição.
+	# Aparição à vista: leitor e termômetro reagem.
 	hunter.position = away
 	pilot.ghost.position = away + Vector3.UP * 1.2
 	pilot.ghost.show()
 	pilot._update_hud()
-	if not _reads(pilot, 1, 5):
-		_fail("A aparição deve baixar a temperatura sem alterar o EMF.")
+	if not _reads(pilot, 5, 5):
+		_fail("A aparição junto ao caçador deve subir o EMF e baixar a temperatura.")
 		return false
 	if not temperature.is_visible_in_tree() or temperature.text != "-8 °C":
 		_fail("O visor deve mostrar -8 °C junto à aparição.")
 		return false
 	pilot.ghost.position = away + Vector3.BACK * 4.0
 	pilot._update_hud()
-	if not _reads(pilot, 1, 3) or temperature.text != "-3 °C":
+	if not _reads(pilot, 3, 3) or temperature.text != "-3 °C":
 		_fail("O visor deve acompanhar uma leitura intermediária.")
 		return false
 
@@ -1949,24 +1949,23 @@ func _verify_reader(pilot: Pilot) -> bool:
 		return false
 	pilot.ghost_dispersed = true
 
-	# Pista sem ameaça: só o EMF reage ao vestígio, mesmo com a aparição dispersa em cima dele.
+	# Uma prova por perto não mexe no leitor: achar é com os olhos.
 	for clue: Vector3 in [pilot.targets[0], pilot.targets[1]]:
 		hunter.position = clue - Vector3.UP * 1.25
-		pilot.ghost.position = hunter.position + Vector3.UP * 1.2
-		pilot.ghost.hide()
 		pilot._update_hud()
-		if pilot._emf_level(hunter.position) < 4 or not _reads(pilot, pilot._emf_level(hunter.position), 1):
-			_fail("Um vestígio deve subir o EMF sem esfriar o ambiente.")
+		if pilot._emf_level(hunter.position) != 1:
+			_fail("O EMF não pode apontar onde está uma prova.")
 			return false
 
-	# Pista e ameaça juntas.
+	# Aparição à vista: EMF e frio sobem juntos.
+	pilot.ghost.position = hunter.position + Vector3.UP * 1.2
 	pilot.ghost.show()
 	pilot._update_hud()
-	if not _reads(pilot, pilot._emf_level(hunter.position), 5) or pilot._emf_level(hunter.position) < 4:
+	if pilot._emf_level(hunter.position) < 4 or not _reads(pilot, pilot._emf_level(hunter.position), 5):
 		_fail("EMF e frio devem ser lidos ao mesmo tempo.")
 		return false
 
-	# O cemitério só responde ao EMF e a fraqueza só aparece com as três etapas.
+	# O cemitério e a fraqueza só aparece com as três etapas.
 	pilot.ghost.hide()
 	var cemetery := Pilot.Farm.Terrain.VALE_CEMETERY
 	hunter.position = Pilot.Farm.grounded(Vector3(cemetery.x, 0.04, cemetery.y))
@@ -1977,7 +1976,7 @@ func _verify_reader(pilot: Pilot) -> bool:
 		pilot.targets_checked = checked
 		pilot._update_hud()
 		var all: bool = found == 9
-		if (pilot._emf_level(hunter.position) > 1) != (found >= 6) or pilot.journal.text.contains(Pilot.RITUAL_LOG[0]) != all or pilot._cold_level(hunter.position) != 1:
+		if pilot._emf_level(hunter.position) != 1 or pilot.journal.text.contains(Pilot.RITUAL_LOG[0]) != all or pilot._cold_level(hunter.position) != 1:
 			_fail("O diário ou o EMF do cemitério não respeitam as três etapas.")
 			return false
 
@@ -1999,7 +1998,7 @@ func _verify_reader(pilot: Pilot) -> bool:
 	pilot.ghost_dispersed = original_dispersed
 	pilot._update_hud()
 	pilot._select_kit(Pilot.Equipment.FLASHLIGHT_SLOT)
-	print("READER PASS: independent EMF clues and cold threat, journal deduction in either order")
+	print("READER PASS: EMF and cold follow the apparition only; proofs stay silent")
 	return true
 
 
@@ -2182,6 +2181,10 @@ func _investigate(pilot: Pilot, guest_id: int) -> bool:
 		_fail("Uma prova da etapa 2 foi aceita antes de fechar a etapa 1.")
 		return false
 	await _collect(pilot, 0)
+	if not pilot.hud.reader.visible or not pilot.hud._reader_body.text.begins_with("um nome riscado"):
+		_fail("Examinar uma prova deve abrir o documento para leitura.")
+		return false
+	pilot.hud.close_document()
 	pilot._update_hud()
 	if not pilot.journal.text.contains("Casarão — folha de pagamento") or pilot.journal.text.contains("Alojamento — retrato"):
 		_fail("A primeira prova não entrou sozinha no diário.")

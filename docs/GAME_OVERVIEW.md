@@ -48,11 +48,11 @@ preenchimento constante.
    o mapa do piloto. O lobby também permite escolher o Caso 4, no Vale do Motel; não há campanha persistente ou mapa-múndi.
 3. **Investigação em três etapas.** São nove provas, três por etapa: *Quem era?*
    (casarão, alojamento, poço), *Como morreu?* (celeiro, pátio de arrasto, oficina) e
-   *Onde está?* (capela e cemitério). Fechar uma etapa abre a porteira seguinte. O
-   **EMF** sobe perto das provas pendentes da etapa atual; o **frio** indica
-   **ameaça**. Com a mira sobre uma prova, `E` a registra.
-4. **Diário compartilhado.** Mostra cada etapa com o contador (n/3), o que já foi
-   achado. O diário não escreve conclusões: ligar as provas é com os jogadores. As provas são da dupla. O texto completo da
+   *Onde está?* (capela e cemitério). Fechar uma etapa abre a porteira seguinte. Nada
+   aponta onde estão: o **EMF** e o **frio** reagem só à aparição. Com a mira
+   sobre uma prova, `E` abre o documento na tela e o guarda no diário.
+4. **Diário compartilhado.** Guarda os documentos achados e as três perguntas
+   do caso. Não lista lugares, contadores nem conclusões. O texto completo da
    história está em [PROPOSTA_FAZENDA.md](PROPOSTA_FAZENDA.md).
 5. **Defesa.** Quando a aparição se aproxima, os jogadores podem dispersá-la com
    um disparo de sal ou um golpe de ferro. Isso compra tempo, não resolve o caso.
@@ -91,7 +91,7 @@ mostra as evidências e as instruções de sepultura conforme o progresso.
 | Equipamento | Papel no caso |
 | --- | --- |
 | Lanterna | Visibilidade no escuro, só enquanto é o item em mãos; o outro jogador vê o estado do feixe. Atrai a aparição; o facho também a denuncia, e ela reage ao ser vista. |
-| Leitor EMF + termômetro | EMF de 1 a 5 (vestígios) e temperatura de 2 °C a −8 °C (aparição), calculados separadamente. Só o EMF gera bipes. |
+| Leitor EMF + termômetro | EMF de 1 a 5 e temperatura de 2 °C a −8 °C, ambos ligados à aparição. Só o EMF gera bipes. |
 | Espingarda de sal | Alcance de jogo de até 11 m; consome um cartucho por disparo aceito mesmo quando erra. Não substitui o sal do ritual. |
 | Barra de ferro | Alcance de jogo de 2,4 m; não consome estoque. |
 | Sal | Uma porção inicial; vai nos ossos expostos, não na aparição. |

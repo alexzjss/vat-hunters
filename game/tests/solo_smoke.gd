@@ -186,6 +186,7 @@ func _verify_investigation_and_ritual(pilot: Pilot) -> bool:
 		_fail("As três etapas solo não foram reunidas.")
 		return false
 	print("SOLO CLUES PASS: nine proofs recorded alone and both gates opened")
+	pilot.hud.close_document()
 	var id := root.multiplayer.get_unique_id()
 	# O porta-malas monta a carga solo: leitor, sal e gasolina cabem no limite de três itens.
 	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(Pilot.Farm.TRUNK.x, 0.04, Pilot.Farm.TRUNK.z + 1.4))

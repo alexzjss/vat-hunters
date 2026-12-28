@@ -26,7 +26,7 @@ const LURKING_COLD := 3
 const LOADOUT_LIMIT := 3
 const ITEM_LABELS := ["leitor EMF", "espingarda", "barra de ferro", "sal ritual", "gasolina e isqueiro", "lanterna"]
 const ITEM_HINTS := [
-	"Mede vestígios e o frio da aparição",
+	"Mede a atividade e o frio da aparição",
 	"Sal de rocha, dispersa a aparição por pouco tempo",
 	"Ferro frio, curto alcance, sem munição",
 	"Necessário para o ritual na cova",
@@ -38,7 +38,6 @@ const SHELLS_MAX := 6
 const INTRO_SECONDS := 9.0
 const HORROR_FIRST_SECONDS := 45.0
 const STAGE_TITLES := ["Quem era?", "Como morreu?", "Onde está?"]
-const STAGE_PLACES := ["Casarão, alojamento e poço", "Celeiro, estábulo e oficina", "Capela e cemitério"]
 ## Avisos de etapa dizem só o que aconteceu no mundo; concluir é com os jogadores.
 const STAGE_OPENED := [
 	"A porteira do curral se abriu.",
@@ -819,24 +818,34 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 
 func _collect_proof(id: int, index: int) -> bool:
 	if _checked(index):
-		_notify(id, "Prova já registrada no dossiê.")
+		_show_document.rpc_id(id, index)
 		return false
 	var stage := index / 3 + 1
 	if stage > current_stage():
-		_notify(id, "Isto ainda não faz sentido. Fechem a etapa anterior.")
+		_notify(id, "Isto ainda não faz sentido.")
 		return false
 	targets_checked[index] = true
 	var proof: Dictionary = PROOFS[index]
+	_show_document.rpc_id(id, index)
 	if stage_done(stage):
 		_notify(id, STAGE_OPENED[stage - 1])
 		if stage < 3:
 			var gate: Vector2 = Farm.Terrain.GATE_ONE if stage == 1 else Farm.Terrain.GATE_TWO
 			show_moment(Farm.grounded(Vector3(gate.x, GHOST_EYE_HEIGHT, gate.y - 4.0)), 5.0)
 	else:
-		_notify(id, "Registrado: %s (%d/3 — %s)" % [proof.name, _stage_count(stage), STAGE_TITLES[stage - 1]])
+		_notify(id, "Anotado no dossiê.")
 		if proof.key:
 			_scare_behind(id)
 	return true
+
+
+## Abre o documento na tela de quem o examinou; o parceiro o lê pelo diário.
+@rpc("authority", "call_local", "reliable")
+func _show_document(index: int) -> void:
+	if index < 0 or index >= PROOFS.size():
+		return
+	var parts: PackedStringArray = (PROOFS[index].text as String).split(": ", true, 1)
+	hud.show_document(parts[0], parts[parts.size() - 1])
 
 
 func _stage_count(stage: int) -> int:
@@ -1546,16 +1555,9 @@ func _set_mix_volume(linear: float, bus: StringName) -> void:
 		Audio.set_bus_linear(bus, linear)
 
 
+## Só a aparição mexe no ponteiro: achar as provas é com os olhos dos caçadores.
 func _emf_level(at: Vector3) -> int:
-	var stage := current_stage()
-	var distance := INF
-	for index in range((stage - 1) * 3, stage * 3):
-		if not _checked(index):
-			distance = minf(distance, at.distance_to(targets[index]) + 1.0)
-	if _grave_found():
-		var center := Farm.Terrain.VALE_CEMETERY
-		distance = at.distance_to(Farm.grounded(Vector3(center.x, 1.0, center.y)))
-	return _reading(distance)
+	return _reading(at.distance_to(ghost.position)) if ghost.visible else 1
 
 
 func _cold_level(at: Vector3) -> int:
@@ -1573,20 +1575,8 @@ func _checked(index: int) -> bool:
 
 
 func _deduction_crosscheck() -> String:
-	var lines := PackedStringArray()
-	for stage in range(1, 4):
-		if stage > current_stage():
-			lines.append("ETAPA %d — trancada" % stage)
-			lines.append("")
-			continue
-		lines.append("ETAPA %d — %s  (%d/3)%s" % [stage, STAGE_TITLES[stage - 1].to_upper(), _stage_count(stage),
-			"  ■ ENCERRADA" if stage_done(stage) else ""])
-		lines.append(STAGE_PLACES[stage - 1])
-		for index in range((stage - 1) * 3, stage * 3):
-			lines.append("☑ " + PROOFS[index].name if _checked(index) else "☐ Prova ainda não registrada.")
-		lines.append("")
-	return "\n".join(lines)
-
+	return "PERGUNTAS DO CASO\n\n%s\n\nO diário guarda o que vocês encontraram. As ligações são suas." \
+		% "\n\n".join(PackedStringArray(STAGE_TITLES))
 
 func _grave_found() -> bool:
 	return stage_done(1) and stage_done(2) and stage_done(3)
@@ -1628,8 +1618,7 @@ func _update_hud() -> void:
 	elif not local_hunter.downed:
 		var seen := _target_at(local_hunter.head.global_position, -local_hunter.head.global_basis.z)
 		if seen >= 0 and seen < PROOFS.size():
-			if not _checked(seen):
-				prompt = "[E] Registrar " + PROOFS[seen].name
+			prompt = "[E] Reler" if _checked(seen) else "[E] Examinar"
 		elif seen >= FIRST_GRAVE_TARGET and seen < TRUNK_TARGET:
 			if not _grave_found():
 				prompt = GRAVE_LOCKED
@@ -1649,8 +1638,7 @@ func _update_hud() -> void:
 	hud.update_ammo(kit == 2 and not local_hunter.downed, supplies[id][0], supplies[id][ammo_pocket])
 	var clues := PackedStringArray()
 	if outcome == 0 and not _grave_found():
-		clues.append("Geada, de novo. Peguem o equipamento na maleta do porta-malas — cabem 3 itens por caçador. Objetivo: %s (%s)." \
-			% [STAGE_TITLES[current_stage() - 1], STAGE_PLACES[current_stage() - 1]])
+		clues.append("Geada, de novo. Peguem o equipamento na maleta do porta-malas — cabem 3 itens por caçador. Descubram quem era, como morreu e onde está.")
 	for i in range(PROOFS.size()):
 		if _checked(i):
 			clues.append(PROOFS[i].text)
@@ -1666,6 +1654,5 @@ func _update_hud() -> void:
 		entries.append(ritual)
 	elif _grave_found():
 		ritual = RITUAL_LOG[grave_stage]
-		entries.append(deduction)
 		entries.append(ritual)
 	hud.update_journal("\n\n".join(entries), "\n\n".join(clues) if not clues.is_empty() else "Nenhuma pista registrada.", deduction, ritual)

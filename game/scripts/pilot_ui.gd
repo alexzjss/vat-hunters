@@ -30,6 +30,10 @@ var finish: PanelContainer
 var finish_message: Label
 var finish_back: Button
 var intro_panel: PanelContainer
+var reader: PanelContainer
+var _reader_title: Label
+var _reader_body: Label
+var _health_seen := 100
 var _resume: Button
 var _stamp: Dossier.Stamp
 var _scrim: ColorRect
@@ -101,6 +105,7 @@ func build(case_title: String, case_location: String, slots := 6) -> void:
 	_build_finish(case_title)
 	_build_journal(case_title, case_location)
 	_build_intro()
+	_build_reader()
 	_arrange()
 
 
@@ -270,6 +275,41 @@ func hide_intro() -> void:
 	intro_panel.hide()
 
 
+## Documento aberto em tamanho de leitura; fecha com E, Esc ou clique, sem pausar.
+func _build_reader() -> void:
+	reader = _overlay_card(Dossier.SHEET_TINT)
+	reader.set_meta(&"width", 640.0)
+	reader.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var content := Dossier.body(reader, 12)
+	UI.label(content, "PEÇA RECOLHIDA EM CAMPO", 11, UI.FADED_INK)
+	_reader_title = UI.label(content, "", 22, UI.STAMP_RED, true)
+	_reader_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(HSeparator.new())
+	_reader_body = UI.label(content, "", 21)
+	_reader_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_reader_body.add_theme_constant_override("line_spacing", 9)
+	UI.label(content, "[E] Guardar", 12, UI.FADED_INK).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+
+func show_document(title: String, text: String) -> void:
+	if finish.visible or pause_menu.visible:
+		return
+	close_wheel(false)
+	journal_panel.hide()
+	_reader_title.text = title
+	_reader_body.text = text
+	reader.show()
+	_crosshair.hide()
+	_arrange()
+
+
+func close_document() -> void:
+	if reader == null or not reader.visible:
+		return
+	reader.hide()
+	_crosshair.visible = _base.visible
+
+
 func _build_pause() -> void:
 	pause_menu = _overlay_card(Dossier.SHEET_TINT)
 	pause_menu.set_meta(&"width", 540.0)
@@ -408,13 +448,20 @@ func close_wheel(commit: bool) -> void:
 func _wheel_allowed() -> bool:
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or DisplayServer.get_name() == "headless"
 	return visible and _base.visible and captured and not _vignette.visible and not (journal_panel.visible
-		or pause_menu.visible or finish.visible or intro_panel.visible)
+		or pause_menu.visible or finish.visible or intro_panel.visible or reader.visible)
 
 
 ## A HUD recebe a entrada antes do caçador, então a roda segura o olhar e os cliques.
 func _input(event: InputEvent) -> void:
 	if wheel == null:
 		return
+	if reader.visible:
+		if event.is_action_pressed("interact") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("defend"):
+			close_document()
+			get_viewport().set_input_as_handled()
+			return
+		if event.is_action_pressed("journal"):
+			close_document()
 	if not wheel.visible:
 		if event.is_action_pressed("item_wheel") and _wheel_allowed():
 			open_wheel(_wheel_current.call() if _wheel_current.is_valid() else 0)
@@ -440,6 +487,7 @@ func _notification(what: int) -> void:
 func set_journal_open(open: bool) -> void:
 	if open:
 		close_wheel(false)
+		close_document()
 	journal_panel.visible = open
 	_arrange()
 	if open and not pause_menu.visible:
@@ -454,6 +502,7 @@ func set_journal_open(open: bool) -> void:
 func set_pause_open(open: bool) -> void:
 	if open:
 		close_wheel(false)
+		close_document()
 	pause_menu.visible = open
 	_scrim.visible = open or finish.visible
 	_arrange()
@@ -466,6 +515,7 @@ func set_pause_open(open: bool) -> void:
 func show_result(won: bool, message: String) -> void:
 	set_pause_open(false)
 	close_wheel(false)
+	close_document()
 	_base.hide()
 	_vignette.hide()
 	_damage.hide()
@@ -493,6 +543,10 @@ func flag_clue() -> void:
 
 
 func update_health(hp: int) -> void:
+	# Um golpe tira o papel da frente.
+	if hp < _health_seen:
+		close_document()
+	_health_seen = hp
 	var severity := clampf(1.0 - hp / 100.0, 0.0, 1.0)
 	_damage.visible = hp > 0 and severity > 0.0 and not finish.visible
 	if _damage.visible:
@@ -555,7 +609,9 @@ func _arrange() -> void:
 	var center_x := (width - paper_width - 24.0) * 0.5 if both else width * 0.5
 	journal_panel.position = Vector2(width - paper_width - 24, 22)
 	journal_panel.size = Vector2(paper_width, clampf(height - 154.0, 300, 520))
-	for card: PanelContainer in [pause_menu, finish]:
+	for card: PanelContainer in [pause_menu, finish, reader]:
+		if card == null:
+			continue
 		var wanted: float = card.get_meta(&"width", 500.0)
 		var card_width := minf(wanted, center_x * 2.0 - 36.0)
 		card.size = Vector2(card_width, 0)
