@@ -45,9 +45,11 @@ var _revive: Ring
 var _bearing: Bearing
 var _clue_until := 0
 var _selected := -1
+var equipment_slots := 6
 
 
-func build(case_title: String, case_location: String) -> void:
+func build(case_title: String, case_location: String, slots := 6) -> void:
+	equipment_slots = slots
 	layer = 2
 	layout = Control.new()
 	layout.theme = UI.shared()
@@ -127,7 +129,7 @@ func _build_hud() -> void:
 	slots.add_theme_constant_override("separation", 7)
 	hotbar.add_child(slots)
 	var previews: Array[ItemPreview] = []
-	for i in range(ItemPreview.Equipment.ITEM_ASSETS.size()):
+	for i in range(equipment_slots):
 		var slot := PanelContainer.new()
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL

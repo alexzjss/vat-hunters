@@ -3,18 +3,25 @@ extends Node
 const Network := preload("res://scripts/network/network_manager.gd")
 const Pilot := preload("res://scripts/pilot_case.gd")
 const PilotScene := preload("res://scenes/pilot_case.tscn")
+const Motel := preload("res://scripts/cases/motel_case.gd")
+const MotelScene := preload("res://scenes/motel_case.tscn")
+const CaseCatalog := preload("res://scripts/cases/case_catalog.gd")
 const UI := preload("res://scripts/ui_theme.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const DEFAULT_WORKER_URL := "https://vat-hunters-signaling.alexzjs.workers.dev"
 
 var network: Network
-var pilot: Pilot
+var pilot
 var lobby: CanvasLayer
 var address: LineEdit
 var worker: LineEdit
 var code: LineEdit
 var status: Label
 var room: LineEdit
+var selected_case := Pilot.CASE_ID
+var case_picker: OptionButton
+var case_label: Label
+var briefing_label: Label
 
 
 func _ready() -> void:
@@ -51,11 +58,21 @@ func _build_lobby() -> void:
 	card.add_theme_stylebox_override("panel", surface)
 	center.add_child(card)
 	var menu := UI.stack(card, 11)
-	UI.label(menu, "ARQUIVO FEDERAL   /   CASO PILOTO", 14, UI.LIGHT_AMBER)
+	UI.label(menu, "ARQUIVO FEDERAL   /   CASOS VF-17", 14, UI.LIGHT_AMBER)
 	UI.label(menu, "VAT HUNTERS", 42, UI.PAPER, true)
-	UI.label(menu, "Caso piloto: %s • %s" % [Pilot.CASE_TITLE, Pilot.CASE_LOCATION], 17)
-	var briefing := UI.label(menu, "Outra fazenda isolada. Outra noite de geada. Confiram o porta-malas antes da neblina; comecem pelo casarão ou pelo celeiro.", 15, UI.MUTED)
-	briefing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	case_label = UI.label(menu, "Caso piloto: %s • %s" % [Pilot.CASE_TITLE, Pilot.CASE_LOCATION], 17)
+	briefing_label = UI.label(menu, CaseCatalog.CASES[0].briefing, 15, UI.MUTED)
+	briefing_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var case_row := HBoxContainer.new()
+	case_row.add_theme_constant_override("separation", 8)
+	menu.add_child(case_row)
+	UI.label(case_row, "Caso", 14, UI.MUTED)
+	case_picker = OptionButton.new()
+	case_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for entry: Dictionary in CaseCatalog.CASES:
+		case_picker.add_item("%s — %s" % [entry.title, entry.location])
+	case_picker.item_selected.connect(_select_case)
+	case_row.add_child(case_picker)
 	menu.add_child(HSeparator.new())
 	var tabs := TabContainer.new()
 	menu.add_child(tabs)
@@ -118,19 +135,30 @@ func _build_lobby() -> void:
 		_return_to_lobby("Conexão cancelada."))
 
 
+func _select_case(index: int) -> void:
+	index = clampi(index, 0, CaseCatalog.CASES.size() - 1)
+	case_picker.selected = index
+	var entry: Dictionary = CaseCatalog.CASES[index]
+	selected_case = entry.id
+	var prefix := "Caso piloto" if index == 0 else "Caso 4"
+	case_label.text = "%s: %s • %s" % [prefix, entry.title, entry.location]
+	briefing_label.text = entry.briefing
+
+
 func _on_pair_ready(other: int) -> void:
 	if pilot != null:
 		return
 	var pair := PackedInt32Array([1, other])
-	_start_case.rpc_id(other, pair)
-	_start_case.call_deferred(pair)
+	_start_case.rpc_id(other, pair, selected_case)
+	_start_case.call_deferred(pair, selected_case)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _start_case(pair: PackedInt32Array) -> void:
+func _start_case(pair: PackedInt32Array, case_id := Pilot.CASE_ID) -> void:
 	if pilot != null or pair.size() != 2 or not multiplayer.get_unique_id() in pair:
 		return
-	pilot = PilotScene.instantiate() as Pilot
+	selected_case = case_id
+	pilot = MotelScene.instantiate() if case_id == Motel.CASE_ID else PilotScene.instantiate()
 	pilot.peer_ids = pair
 	pilot.leave_requested.connect(_leave_case, CONNECT_DEFERRED)
 	add_child(pilot)
