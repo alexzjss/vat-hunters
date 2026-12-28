@@ -46,19 +46,19 @@ preenchimento constante.
 2. **Chegada.** Em primeira pessoa, os caçadores começam na entrada da fazenda, perto
    do carro. A área é contínua e pode ser explorada em qualquer ordem; a fazenda é
    o mapa do piloto. O lobby também permite escolher o Caso 4, no Vale do Motel; não há campanha persistente ou mapa-múndi.
-3. **Investigação.** O leitor mostra dois sinais independentes. O **EMF** indica
-   **pistas**: sobe perto dos vestígios do casarão e do celeiro (e do túmulo, depois
-   das duas pistas). O **frio** indica **ameaça**: a temperatura cai só perto da
-   aparição manifestada. Com a mira sobre uma pista próxima, `E` registra a evidência.
-4. **Diário compartilhado.** Cada jogador abre seu painel localmente, mas as pistas
-   coletadas são da dupla. Os textos devem funcionar mesmo se forem encontrados
-   em ordem inversa. Com as duas, o diário registra a dedução que liga o frio e a
-   sepultura sem nome ao local do ritual no bosque, e destrava a etapa do túmulo.
+3. **Investigação em três etapas.** São nove provas, três por etapa: *Quem era?*
+   (casarão, alojamento, poço), *Como morreu?* (celeiro, pátio de arrasto, oficina) e
+   *Onde está?* (capela e cemitério). Fechar uma etapa abre a porteira seguinte. O
+   **EMF** sobe perto das provas pendentes da etapa atual; o **frio** indica
+   **ameaça**. Com a mira sobre uma prova, `E` a registra.
+4. **Diário compartilhado.** Mostra cada etapa com o contador (n/3), o que já foi
+   achado e a conclusão da etapa. As provas são da dupla. O texto completo da
+   história está em [PROPOSTA_FAZENDA.md](PROPOSTA_FAZENDA.md).
 5. **Defesa.** Quando a aparição se aproxima, os jogadores podem dispersá-la com
    um disparo de sal ou um golpe de ferro. Isso compra tempo, não resolve o caso.
    Se um caçador cair, o outro pode socorrê-lo.
 6. **Fraqueza e ritual.** Expor os ossos, salgá-los e então usar o conjunto
-   gasolina/isqueiro. A assombração escala com as cinco pistas do piloto (nenhuma: só sinais; 1–2: vultos ao longe; 3–4: sustos; 5 ou cova exposta: ataques), de modo
+   gasolina/isqueiro. O cemitério tem seis covas: cruzem as datas das lápides, o diário de Margaret (a fila que o sino alcança) e a sempre-viva. A cova errada gasta o sal e provoca uma investida. O fantasma só ataca por conta própria depois da cova certa aberta, de modo
    que um jogador pode ganhar tempo enquanto o outro conclui a última etapa.
 7. **Desfecho.** A conclusão do ritual bane o fantasma; cair os dois encerra o caso
    em derrota. A tela de resultado oferece **Voltar ao lobby**. Sair pelo menu
@@ -107,18 +107,17 @@ A investigação registra três pistas: o livro da recepção, o recado do quart
 
 ### Fantasma Vingativo: mapa, evidências e ritmo
 
-| Local | O que existe no piloto | Função no roteiro |
-| --- | --- | --- |
-| Carro na entrada | Ponto de chegada, faróis e porta-malas de suprimentos. | Briefing, preparação, pausa tensa para reabastecer. |
-| Casarão | Diário em uma mesa. Texto: “Casarão — diário: as aparições voltam quando o frio chega.” | Associar o frio a aparições recorrentes; deixar marcas da vida de quem morou ali. |
-| Celeiro | Registro em uma mesa. Texto: “Celeiro — registro: a sepultura sem nome fica no bosque atrás do celeiro.” | Dar a direção espacial para encontrar o túmulo. Não depende de ter lido o diário. |
-| Bosque | Árvores e neblina atrás das construções. | Afastar a dupla da segurança visual do carro e transformar o deslocamento em tensão. |
-| Túmulo escondido | Lápide, terra e ossos; bloqueado até as duas pistas. | Revelação e sequência expor → salgar → queimar. O ritual dá a vitória à dupla. |
+| Região (sul → norte) | Locais e provas |
+| --- | --- |
+| Chegada | Estrada, ponte, placa e o Maverick com o porta-malas de suprimentos. |
+| Etapa 1 — Quem era? | Casarão (folha de pagamento), alojamento (retrato recortado), poço e horta (carta de Tomé, prova-chave). |
+| Porteira 1 | Abre quando a etapa 1 fecha. |
+| Etapa 2 — Como morreu? | Celeiro (recibo VF-17), atrás dele (marcas de arrasto), estábulo e oficina (relógio parado às 3h07, prova-chave). |
+| Porteira 2 | Abre quando a etapa 2 fecha. |
+| Etapa 3 — Onde está? | Capela (livro do coveiro; diário de Margaret, prova-chave) e cemitério com seis covas. |
 
-A identidade do morto, a causa da morte, os donos da fazenda e a razão da
-vingança **não estão definidas** no código. O roteiro pode propor respostas e
-indícios para elas, mas objetos, diálogos, rádio, cutscenes e ramificações novos
-devem ser descritos como conteúdo a implementar.
+Os locais estão em `game/scripts/vale_frio.gd`. A Serraria continua usando a
+planta antiga de `farm.gd` / `farm_terrain.gd`.
 
 **Comportamento do fantasma.** O host calcula tudo (`game/scripts/ghost_ai.gd`).
 A aparição passa a maior parte do tempo invisível, rondando quinas, vãos de porta
@@ -126,11 +125,13 @@ e a beira do bosque. Escondida, sussurra de tempos em tempos e ainda esfria o
 ambiente (no máximo 6 °C no leitor). Ela só espia dessas coberturas e, entre os
 caçadores em pé, prefere quem está com a lanterna acesa.
 
-| Fase | Comportamento |
+| Momento | O que acontece |
 | --- | --- |
-| Sem pistas | Vislumbres raros e distantes (12–26 m); some ao ser vista ou quando alguém chega a 10 m. Não ataca. |
-| Uma pista | Espia mais de perto (7–18 m); embosca de portas e árvores, às vezes surge pelas costas e faz investidas curtas. |
-| Duas pistas / ritual | Volta em poucos segundos, investe ao ser vista, embosca de qualquer cobertura e surge pelas costas com mais frequência. |
+| Entrar numa região | Um vulto parado por alguns segundos (janela do casarão, alto do silo, entre as covas). |
+| Achar uma prova-chave | Susto às costas de quem achou, sem dano. |
+| Fechar uma etapa | Vulto além da porteira que abriu. |
+| Cova errada | Investida com dano e perda de sal. |
+| Ritual na cova certa | A aparição caça de verdade: embosca, investe e causa dano. |
 
 Toda investida começa com um grito. Antes do golpe a aparição arma o bote; a
 menos de 1,2 m, e sem parede no caminho, ele tira 25 PV e a aparição some. Sal ou ferro precisam atingir a mira e ter linha livre; dispersam a
@@ -192,8 +193,8 @@ elemento como existente, adaptação ou novo recurso:
 | Área de implementação | Onde consultar |
 | --- | --- |
 | Lobby, conexão e retorno | `game/scripts/main.gd`, `game/scripts/network/network_manager.gd` |
-| Mapa e posições das interações | `game/scripts/farm.gd`, `farm_detail.gd` |
-| Ações, pistas, diário, fantasma, revive e desfecho | `game/scripts/pilot_case.gd`: `CLUES`, `TARGETS`, `_handle_action`, `_update_ghost`, `_apply_state`, `_update_hud` |
+| Mapa e posições das interações | `game/scripts/vale_frio.gd`, `farm.gd`, `farm_detail.gd` |
+| Ações, pistas, diário, fantasma, revive e desfecho | `game/scripts/pilot_case.gd`: `PROOFS`, `targets`, `_handle_action`, `_update_ghost`, `_apply_state`, `_update_hud` |
 | Movimento, câmera e modelos dos itens | `game/scripts/hunter.gd`, `equipment_view.gd` |
 | Signaling WebRTC | `signaling/src/index.js` |
 | Teste automatizado de dupla | `game/tests/pilot_smoke.gd` |

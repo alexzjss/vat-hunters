@@ -7,12 +7,7 @@ const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 const Wear := preload("res://scripts/farm_wear.gd")
 const Surface := preload("res://scripts/farm_surface.gd")
 const Evidence := preload("res://scripts/farm_evidence.gd")
-const HOUSE_CLUE := Vector3(-7, 1.25 + Terrain.HOUSE_PAD, -1.4)
-const BARN_CLUE := Vector3(10, 1.25 + Terrain.BARN_PAD, -9)
-const GRAVE := Vector3(13, 0.4 + Terrain.GRAVE_FLOOR, -21)
 const TRUNK := Vector3(-3, 1, 14.3)
-const DRAG_FROM := Vector2(10.6, -11.6)
-const DRAG_TO := Vector2(12.3, -18.2)
 
 const WOOD := Color("#786b61")
 const ROOF := Color("#464952")
@@ -35,9 +30,9 @@ const HeroModel := preload("res://scripts/hero_model.gd")
 const CAR_ORIGIN := Vector3(-3, 0, 16.5)
 
 var case_seed := 0
-var house_clue_at := HOUSE_CLUE
-var barn_clue_at := BARN_CLUE
-var grave_at: Vector3 = GRAVE
+var house_clue_at := Vector3.ZERO
+var barn_clue_at := Vector3.ZERO
+var grave_at := Vector3.ZERO
 var headlights: Array[SpotLight3D] = []
 var headlight_energy := 6.2
 var grave_cover: MeshInstance3D
@@ -61,176 +56,9 @@ var creak_sources: Array[AudioStreamPlayer3D] = []
 var micro_points: Dictionary = {}
 
 
-const HOUSE_CLUE_VARIANTS := [
-	Vector3(-7, 1.25 + Terrain.HOUSE_PAD, -1.4),
-	Vector3(-11.1, 1.58 + Terrain.HOUSE_PAD, 1.6),
-	Vector3(-7.32, 1.30 + Terrain.HOUSE_PAD, -1.95),
-]
-const BARN_CLUE_VARIANTS := [
-	Vector3(10, 1.25 + Terrain.BARN_PAD, -9),
-	Vector3(12.83, 1.10 + Terrain.BARN_PAD, -6.72),
-	Vector3(7.1, 1.16 + Terrain.BARN_PAD, -10.5),
-]
-const GRAVE_VARIANTS := [
-	Vector3.ZERO,
-	Vector3(1.55, 0, -1.15),
-	Vector3(-1.45, 0, -1.55),
-]
-
-func _ready() -> void:
-	var variants := RandomNumberGenerator.new()
-	variants.seed = case_seed * 7919 + 17 if case_seed != 0 else 23
-	house_clue_at = HOUSE_CLUE_VARIANTS[variants.randi() % HOUSE_CLUE_VARIANTS.size()]
-	barn_clue_at = BARN_CLUE_VARIANTS[variants.randi() % BARN_CLUE_VARIANTS.size()]
-	grave_at = GRAVE + GRAVE_VARIANTS[variants.randi() % GRAVE_VARIANTS.size()]
-	var atmosphere := Atmosphere.new()
-	add_child(atmosphere)
-	var sky := _texture("res://assets/textures/sky_overcast.hdr")
-	atmosphere.build(sky)
-	var porch_light := grounded(Vector3(-6.59, 2.02, 5.55))
-	porch_shaft = atmosphere.add_shaft(porch_light, Vector3(-5.0, 0.06, 9.25), Color("#ffc58d"),
-		PORCH_SHAFT_ENERGY, 23.0, 5.5, PORCH_SHAFT_OPACITY)
-	porch_shaft.light_volumetric_fog_energy = PORCH_SHAFT_FOG_ENERGY
-	porch_beam = (porch_shaft.get_child(0) as MeshInstance3D).material_override as ShaderMaterial
-
-	var terrain := Terrain.new()
-	terrain.name = "SculptedGround"
-	add_child(terrain)
-	terrain.build(_texture("res://assets/textures/forest_floor_albedo.jpg"),
-		_texture("res://assets/textures/forest_floor_normal.jpg"), _texture("res://assets/textures/forest_floor_roughness.jpg"),
-		_texture("res://assets/textures/mud_road_albedo.jpg"), _texture("res://assets/textures/mud_road_normal.jpg"),
-		_texture("res://assets/textures/mud_road_roughness.jpg"))
-	wear = Wear.new()
-	wear.sky_reflection = sky
-	add_child(wear)
-	_wet_road()
-
-	var house := grounded(Vector3(-8, 0, 1))
-	var house_size := Vector2(9, 8)
-	var house_height := 3.4
-	_building(house, house_size, house_height, false)
-	atmosphere.clear_indoor_fog(house + Vector3.UP * (house_height * 0.5),
-		Vector3(house_size.x - 0.24, house_height - 0.14, house_size.y - 0.24))
-	_building(grounded(Vector3(10, 0, -8)), Vector2(9, 7), 4.3, true)
-	var furnishings := Detail.new()
-	furnishings.name = "InteriorProps"
-	add_child(furnishings)
-	var table_at := Vector3(-7, 0, -1.74)
-	if furnishings._place("wooden_table_02", table_at, 1.19, 1, 0.0) == null:
-		_table(grounded(table_at))
-	add_child(Evidence.ledger(house_clue_at, false))
-	var receipt_at := Vector3(house_clue_at.x + 0.46, house_clue_at.y + 0.001, house_clue_at.z + 0.22)
-	add_child(Evidence.torn_receipt(receipt_at))
-	micro_points[&"receipt"] = receipt_at
-	_house_furniture(grounded(Vector3(-11.1, 0, 1.6)), furnishings)
-	_table(grounded(Vector3(10, 0, -9.6)))
-	add_child(Evidence.ledger(barn_clue_at, true))
-	_place_micro_clues()
-	_dress_interiors(furnishings)
-	furnishings.release_models()
-	_creek_bridge()
-	_generator_shed(atmosphere)
-	_stable_and_silo()
-	_family_graveyard(atmosphere)
-	for at: Vector3 in [Vector3(12.75, 0.35, -10.25), Vector3(12.60, 0.35, -9.2), Vector3(12.70, 0.98, -9.55)]:
-		var offset := grounded(at)
-		_box(offset, Vector3(1.04, 0.63, 0.94), Color("#8c7947"), false, "ground")
-		for x in [-0.3, 0.3]:
-			_box(offset + Vector3(x, 0.01, 0.48), Vector3(0.025, 0.63, 0.02), TRIM)
-
-	_car()
-	_entrance_sign()
-	_power_line()
-	_box(grave_at + Vector3(0, -0.29, -1.25), Vector3(0.92, 0.22, 0.55), STONE, true, "granite")
-	var headstone := _box(grave_at + Vector3(0, 0.12, -1.25), Vector3(0.63, 0.83, 0.24), STONE, true, "granite")
-	headstone.rotation_degrees.z = -7
-	_grave_markers()
-	_box(grave_at + Vector3(0, 0.24, -1.11), Vector3(0.31, 0.17, 0.02), Color("#4b4d50"), false, "granite")
-	grave_cover = _grave_mound()
-	_box(grave_at + Vector3(0, -0.38, 0), Vector3(1.05, 0.04, 1.85), Color("#201a1a"))
-	bones = Node3D.new()
-	bones.name = "Bones"
-	add_child(bones)
-	Evidence.scatter_bones(bones, grave_at + Vector3.DOWN * 0.32)
-	for side in [-1.0, 1.0]:
-		for i in range(4):
-			_mesh(SphereMesh.new(), grave_at + Vector3(side * 0.63, -0.38, i * 0.55 - 0.8), STONE, "stone").scale = Vector3(0.28, 0.14, 0.36)
-	bones.hide()
-	ember = _box(grave_at + Vector3(0, -0.24, 0), Vector3(0.85, 0.12, 1.3), Color("#f38738"))
-	ember.material_override = _material(Color("#f38738")).duplicate()
-	var ember_material := ember.material_override as StandardMaterial3D
-	ember_material.emission_enabled = true
-	ember_material.emission = Color("#f96f18")
-	ember.hide()
-	flame = OmniLight3D.new()
-	flame.position = grave_at + Vector3.UP * 0.45
-	flame.light_color = Color("#ff742d")
-	flame.omni_range = 8
-	flame.light_energy = 2.6
-	flame.hide()
-	add_child(flame)
-
-	var forest := Forest.new()
-	forest.name = "Forest"
-	add_child(forest)
-	forest.populate(_material(Color("#675750"), "bark"))
-	var landscape := Landscape.new()
-	landscape.name = "MountainLandscape"
-	add_child(landscape)
-	landscape.build(_texture("res://assets/textures/granite_albedo.jpg"),
-		_texture("res://assets/textures/granite_normal.jpg"), _texture("res://assets/textures/ground_albedo.jpg"))
-	_fallen_timber()
-	var valley := Terrain.VALLEY
-	for x: float in [valley.position.x, valley.end.x]:
-		_fence(Vector3(x, 0, valley.position.y), Vector3(x, 0, valley.end.y))
-	for z: float in [valley.position.y, valley.end.y]:
-		_fence(Vector3(valley.position.x, 0, z), Vector3(valley.end.x, 0, z))
-	_add_ambience(forest.perimeter_perches)
-	var detail := Detail.new()
-	detail.name = "TerrainDetail"
-	add_child(detail)
-	detail.populate()
-
-
-func _grave_mound() -> MeshInstance3D:
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const SIDES := 26
-	for ring in range(8):
-		var t := ring / 7.0
-		for i in range(SIDES):
-			var angle := TAU * i / float(SIDES)
-			var edge := 1.0 + 0.10 * cos(angle * 3.0) + 0.072 * sin(angle * 7.0)
-			var x := sin(angle) * 0.68 * t * edge
-			var z := cos(angle) * 1.10 * t * edge
-			var y := 0.225 * (1.0 - t * t) - 0.022 + t * (1.0 - t) * 0.185 * sin(angle * 6.0)
-			surface.add_vertex(grave_at + Vector3(x, y - 0.4, z))
-	for ring in range(7):
-		for i in range(SIDES):
-			var a := ring * SIDES + i
-			var b := ring * SIDES + ((i + 1) % SIDES)
-			for index in [a, b + SIDES, a + SIDES]:
-				surface.add_index(index)
-			if ring > 0:
-				for index in [a, b, b + SIDES]:
-					surface.add_index(index)
-	surface.generate_normals()
-	var mound := MeshInstance3D.new()
-	mound.mesh = surface.commit()
-	mound.material_override = _material(Color("#766250"), "ground")
-	add_child(mound)
-	return mound
-
-
-func _place_micro_clues() -> void:
-	var drag_from := grounded(Vector3(DRAG_FROM.x, 0, DRAG_FROM.y))
-	var drag_to := grounded(Vector3(DRAG_TO.x, 0, DRAG_TO.y))
-	Evidence.drag_marks(self, drag_from, drag_to)
-	var drag_mid := drag_from.lerp(drag_to, 0.35)
-	micro_points[&"drag"] = grounded(Vector3(drag_mid.x, 0, drag_mid.z)) + Vector3.UP * 0.12
-	var watch_at := grounded(Vector3(12.55, 0, -18.9)) + Vector3.UP * 0.01
-	add_child(Evidence.stopped_watch(watch_at))
-	micro_points[&"watch"] = watch_at + Vector3.UP * 0.06
+## Cada planta escolhe o relevo antes de se montar; a Serraria usa a antiga.
+func _enter_tree() -> void:
+	Terrain.use_layout(false)
 
 
 static func terrain_height(x: float, z: float) -> float:
@@ -282,8 +110,8 @@ func _add_ambience(owl_perches: Array[Vector3]) -> void:
 	drone.play()
 	fire_sound = Audio.spatial(self, Audio.loop(Audio.clip("res://assets/audio/fire.ogg")), -8.0, 13.0, grave_at, &"Ambience")
 	radio_sound = _ambience_loop("radio_am", -10.0, 16.0, Vector3(-3.0, 1.15, 15.6), 3.0)
-	_ambience_loop("power_hum", -16.0, 14.0, Vector3(3.3, 3.8, 10.9), 2.5)
-	_ambience_loop("power_hum", -16.0, 14.0, Vector3(16.8, 3.8, -0.9), 2.5)
+	for pole: Vector3 in _hum_points():
+		_ambience_loop("power_hum", -16.0, 14.0, pole, 2.5)
 	if not owl_perches.is_empty():
 		var owl := Audio.spatial(self, Audio.clip("res://assets/audio/owl.ogg"), -12.0, 45.0, owl_perches[0], &"Ambience")
 		_repeat_sound(owl, 18.0, 38.0, _position_owl.bind(owl, owl_perches))
@@ -293,14 +121,21 @@ func _add_ambience(owl_perches: Array[Vector3]) -> void:
 	var creak := Audio.clip("res://assets/audio/creak.ogg")
 	if creak == null:
 		return
-	for at: Vector3 in [Vector3(-8.5, 1.4, 4.0), Vector3(-11.4, 2.6, -1.3),
-			Vector3(10.0, 2.6, -5.3), Vector3(13.7, 3.65, -9.9)]:
+	for at: Vector3 in _creak_points():
 		creak_sources.append(Audio.spatial(self, creak, -10.0, 14.0, at, &"Ambience"))
 	creak_clock = Timer.new()
 	creak_clock.one_shot = true
 	creak_clock.timeout.connect(_play_creak)
 	add_child(creak_clock)
 	creak_clock.start(randf_range(8.0, 19.0))
+
+
+func _hum_points() -> Array[Vector3]:
+	return [Vector3(3.3, 3.8, 10.9), Vector3(16.8, 3.8, -0.9)]
+
+
+func _creak_points() -> Array[Vector3]:
+	return [Vector3(-8.5, 1.4, 4.0), Vector3(-11.4, 2.6, -1.3), Vector3(10.0, 2.6, -5.3), Vector3(13.7, 3.65, -9.9)]
 
 
 func _ambience_loop(clip_name: String, volume: float, reach: float, at: Vector3, unit_size: float) -> AudioStreamPlayer3D:
@@ -1024,7 +859,7 @@ func _gable(at: Vector3, half_width: float, depth: float, eave: float, rise: flo
 
 
 func _generator_shed(atmosphere: Atmosphere) -> void:
-	var center := Terrain.GENERATOR_CENTER
+	var center := Terrain.VALE_SHED if Terrain.vale_frio else Terrain.GENERATOR_CENTER
 	var at := grounded(Vector3(center.x, 0, center.y))
 	var floor_size := Vector3(4.7, 0.16, 3.9)
 	_box(at + Vector3.UP * (FLOOR_TOP - floor_size.y * 0.5), floor_size,
@@ -1087,7 +922,7 @@ func _generator_shed(atmosphere: Atmosphere) -> void:
 
 
 func _stable_and_silo() -> void:
-	var center := Terrain.STABLE_CENTER
+	var center := Terrain.VALE_STABLE if Terrain.vale_frio else Terrain.STABLE_CENTER
 	var at := grounded(Vector3(center.x, 0, center.y))
 	var stable := at + Vector3(-2.38, 0, 0)
 	var floor_size := Vector3(8.12, 0.15, 6.65)
@@ -1150,47 +985,6 @@ func _stable_and_silo() -> void:
 	for i in range(25):
 		_box(silo + Vector3(0, 0.90 + 0.30 * i, 2.34), Vector3(0.63, 0.047, 0.051), ROOF, false, "metal")
 	_moon_bounce(at + Vector3(1.3, 7.0, 6.5), 18.0, 1.85)
-
-
-func _family_graveyard(atmosphere: Atmosphere) -> void:
-	var center := Terrain.GRAVEYARD_CENTER
-	var at := grounded(Vector3(center.x, 0, center.y))
-	var corners: Array[Vector3] = [Vector3(-1.28, 0, 4.71), Vector3(-5.35, 0, 4.71),
-		Vector3(-5.35, 0, -4.58), Vector3(5.35, 0, -4.58), Vector3(5.35, 0, 4.71), Vector3(1.28, 0, 4.71)]
-	for i in range(1, corners.size()):
-		_graveyard_fence(Vector3(at.x, 0, at.z) + corners[i - 1], Vector3(at.x, 0, at.z) + corners[i])
-	var gate := grounded(Vector3(at.x, 0, at.z + 4.71))
-	for x: float in [-1.24, 1.24]:
-		_box(gate + Vector3(x, 0.12, 0), Vector3(0.64, 0.35, 0.65), STONE.darkened(0.20), true, "stone")
-		for course in range(6):
-			_box(gate + Vector3(x, 0.39 + course * 0.25, 0), Vector3(0.49, 0.241, 0.52),
-				STONE.darkened(0.07 * (course % 3)), true, "granite")
-		_box(gate + Vector3(x, 1.82, 0), Vector3(0.64, 0.12, 0.64), STONE, true, "granite")
-		for i in range(6):
-			var z := -(i + 0.35) * 0.17
-			_box(gate + Vector3(x, 0.59, z), Vector3(0.044, 1.02, 0.034), METAL, false, "metal")
-		for y: float in [0.25, 1.04]:
-			_box(gate + Vector3(x, y, -0.45), Vector3(0.055, 0.055, 1.03), METAL, true, "metal")
-	for i in range(13):
-		var angle := (i + 0.5) * PI / 13.0
-		var stone := _box(gate + Vector3(1.235 * cos(angle), 1.79 + 0.63 * sin(angle), 0),
-			Vector3(0.29, 0.25, 0.36), STONE.darkened(0.08 * (i % 3)), true, "granite")
-		stone.rotation.z = atan2(0.63 * cos(angle), -1.235 * sin(angle))
-	var names: Array[String] = ["E. ALMEIDA", "M. ALMEIDA", "R. ALMEIDA", "J. ALMEIDA", "C. ALMEIDA", "L. ALMEIDA"]
-	for i in range(names.size()):
-		var marker := grounded(Vector3(at.x + (i % 3 - 1) * 2.80, 0, at.z + (0.72 if i < 3 else -2.47)))
-		_family_marker(marker, i, names[i])
-	var bench := grounded(Vector3(at.x + 3.91, 0, at.z + 2.68))
-	for x: float in [-0.49, 0.49]:
-		_box(bench + Vector3(x, 0.19, 0), Vector3(0.22, 0.42, 0.39), STONE, true, "granite")
-	_box(bench + Vector3.UP * 0.46, Vector3(1.37, 0.13, 0.45), STONE.darkened(0.13), true, "granite")
-	var urn := grounded(Vector3(at.x - 4.27, 0, at.z - 1.07))
-	_cylinder(urn + Vector3.UP * 0.105, 0.18, 0.24, 0.23, STONE, 10, "granite")
-	_cylinder(urn + Vector3.UP * 0.36, 0.25, 0.13, 0.29, STONE, 12, "granite")
-	_cylinder(urn + Vector3.UP * 0.52, 0.29, 0.23, 0.087, STONE.darkened(0.16), 12, "granite")
-	_moon_bounce(at + Vector3(-1.9, 4.9, 5.25), 16.0, 1.65)
-	atmosphere.add_shaft(at + Vector3(-3.8, 6.6, -4.5), at + Vector3(0, 0.35, -0.5),
-		Color("#adbfde"), 0.62, 19.0, 9.0, 0.072)
 
 
 func _moon_bounce(at: Vector3, reach: float, energy: float) -> void:
@@ -1273,12 +1067,14 @@ func _family_marker(at: Vector3, index: int, inscription: String) -> void:
 	marker.rotation = Vector3(0.026 * (index % 3 - 1), 0.052 * (index % 3 - 1), 0.028 * (index - 2))
 
 
-func _power_line() -> void:
-	var poles: Array[Vector3] = [
-		Vector3(-15, 0, 73), Vector3(-5, 0, 59), Vector3(10.5, 0, 54.6),
+func _power_poles() -> Array[Vector3]:
+	return [Vector3(-15, 0, 73), Vector3(-5, 0, 59), Vector3(10.5, 0, 54.6),
 		Vector3(10.5, 0, 38.5), Vector3(5.2, 0, 25.8), Vector3(3.3, 0, 10.9),
-		Vector3(16.8, 0, -0.9), Vector3(27.7, 0, 13.5),
-	]
+		Vector3(16.8, 0, -0.9), Vector3(27.7, 0, 13.5)]
+
+
+func _power_line() -> void:
+	var poles := _power_poles()
 	for i in range(poles.size()):
 		poles[i] = grounded(poles[i])
 	for at in poles:
@@ -1322,36 +1118,6 @@ func _entrance_sign() -> void:
 	add_child(lettering)
 
 
-func _grave_markers() -> void:
-	var at := grounded(Vector3(grave_at.x - 2.2, -0.03, grave_at.z - 2.1))
-	var upright := _box(at + Vector3.UP * 0.34, Vector3(0.16, 0.68, 0.17), STONE, false, "stone")
-	upright.rotation_degrees.z = -9
-	var arm := _box(at + Vector3(-0.035, 0.48, 0), Vector3(0.51, 0.13, 0.14), STONE, false, "stone")
-	arm.rotation_degrees.z = -9
-	var iron := Color("#534540")
-	for i in range(13):
-		if i in [2, 8]:
-			continue
-		var picket := grounded(Vector3(grave_at.x + (i - 5) * 0.35, 0.0, grave_at.z - 2.53))
-		_box(picket + Vector3.UP * 0.43, Vector3(0.047, 0.86, 0.047), iron, false, "metal")
-		_cylinder(picket + Vector3.UP * 0.92, 0.006, 0.06, 0.13, iron, 4, "metal")
-	for y in [0.27, 0.65]:
-		var fence := _box(grounded(Vector3(grave_at.x + 0.35, y, grave_at.z - 2.53)), Vector3(4.26, 0.047, 0.058), iron, false, "metal")
-		fence.rotation.z = 0.028
-	for offset: Vector2 in [Vector2(-2.25, 0.72), Vector2(2.45, -0.27), Vector2(2.92, -1.59)]:
-		var base := grounded(Vector3(grave_at.x + offset.x, 0.0, grave_at.z + offset.y))
-		var stone := _box(base + Vector3.UP * 0.32, Vector3(0.51, 0.66, 0.20), STONE.darkened(0.13), false, "granite")
-		stone.rotation.z = offset.x * 0.051
-		wear.stain(stone.position + Vector3(0.0, -0.15, 0.103), Vector2(0.41, 0.32),
-			stone.rotation, Color("#596243"), offset.x)
-		var cap := _cylinder(base + Vector3(-offset.x * 0.016, 0.65, 0), 0.25, 0.25, 0.21, STONE.darkened(0.13), 14, "granite")
-		cap.rotation.x = PI / 2.0
-	var obelisk := grounded(Vector3(grave_at.x + 1.93, 0, grave_at.z - 1.66))
-	_box(obelisk + Vector3.UP * 0.15, Vector3(0.67, 0.28, 0.59), STONE, false, "stone")
-	_cylinder(obelisk + Vector3.UP * 0.85, 0.11, 0.25, 1.19, STONE.darkened(0.2), 4, "granite")
-	_cylinder(obelisk + Vector3.UP * 1.53, 0.008, 0.13, 0.17, STONE.darkened(0.2), 4, "granite")
-
-
 func _wet_road() -> void:
 	wear.puddle(Vector2(-2.24, 20.75), Vector2(1.38, 2.55), 1.0)
 	wear.puddle(Vector2(-3.25, 22.45), Vector2(0.74, 1.28), 4.5)
@@ -1372,10 +1138,14 @@ func _wet_road() -> void:
 	wear.puddle(Terrain.BRIDGE_CENTER, Vector2(15.0, 1.7), 25.0, Terrain.road_grade(Terrain.BRIDGE_CENTER.y) - 0.65)
 
 
+func _fallen_timber_spans() -> Array[Vector4]:
+	return [Vector4(5.4, 8.6, 8.2, 6.9), Vector4(-15.2, 8.3, -17.6, 6.5),
+		Vector4(10.9, -17.5, 7.8, -16.6), Vector4(17.4, -24.2, 19.5, -22.3),
+		Vector4(-19.1, -49.7, -21.7, -53.1)]
+
+
 func _fallen_timber() -> void:
-	for pair: Vector4 in [Vector4(5.4, 8.6, 8.2, 6.9), Vector4(-15.2, 8.3, -17.6, 6.5),
-			Vector4(10.9, -17.5, 7.8, -16.6), Vector4(17.4, -24.2, 19.5, -22.3),
-			Vector4(-19.1, -49.7, -21.7, -53.1)]:
+	for pair: Vector4 in _fallen_timber_spans():
 		var root := grounded(Vector3(pair.x, 0.23, pair.y))
 		var end := grounded(Vector3(pair.z, 0.12, pair.w))
 		var axis := root.direction_to(end)

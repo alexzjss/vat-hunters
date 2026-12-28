@@ -55,6 +55,7 @@ func _run() -> void:
 		_fail("O solo depois da LAN precisa restaurar a autoridade local offline.")
 		return
 	pilot._end_intro()
+	pilot.moments_enabled = false
 	pilot._update_hud()
 	if pilot.hud.finish.visible or pilot.journal_panel.visible or pilot.pause_menu.visible:
 		_fail("Os painéis do dossiê devem iniciar fechados no solo.")
@@ -141,18 +142,19 @@ func _verify_solo_defeat(pilot: Pilot) -> bool:
 
 
 func _verify_investigation_and_ritual(pilot: Pilot) -> bool:
-	var grave: Vector3 = pilot.farm.grave_at
-	var grave_stand := _near_target(grave, 0.0, 1.7)
+	var right: int = pilot.FIRST_GRAVE_TARGET + pilot.vale.layout.correct
+	var grave: Vector3 = pilot.targets[right]
+	var grave_stand := _stand_for(pilot, right)
 	await _interact_at(pilot, grave, grave_stand, 1)
-	if pilot.grave_stage != 0 or pilot.notice != "Faltam provas. Investiguem o casarão e o celeiro.":
+	if pilot.grave_stage != 0 or pilot.notice != pilot.GRAVE_LOCKED:
 		_fail("A cova solo deve continuar trancada antes das provas.")
 		return false
-	await _interact_at(pilot, pilot.farm.house_clue_at, _near_target(pilot.farm.house_clue_at, 0.0, 1.7), 1)
-	await _interact_at(pilot, pilot.farm.barn_clue_at, _near_target(pilot.farm.barn_clue_at, 0.0, 1.7), 1)
-	if not pilot._grave_found():
-		_fail("As duas pistas solo não foram reunidas.")
+	for index in range(9):
+		await _interact_at(pilot, pilot.targets[index], _stand_for(pilot, index), 1)
+	if not pilot._grave_found() or not pilot.vale.gate_open[0] or not pilot.vale.gate_open[1]:
+		_fail("As três etapas solo não foram reunidas.")
 		return false
-	print("SOLO CLUES PASS: house and barn journals recorded alone")
+	print("SOLO CLUES PASS: nine proofs recorded alone and both gates opened")
 	var id := root.multiplayer.get_unique_id()
 	# O porta-malas monta a carga solo: leitor, sal e gasolina cabem no limite de três itens.
 	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(Pilot.Farm.TRUNK.x, 0.04, Pilot.Farm.TRUNK.z + 1.4))
@@ -189,6 +191,30 @@ func _verify_investigation_and_ritual(pilot: Pilot) -> bool:
 		return false
 	print("SOLO RITUAL PASS: salt then fire at the grave")
 	return true
+
+
+## Ponto livre de onde o alvo é selecionado pela mira.
+func _stand_for(pilot: Pilot, index: int) -> Vector3:
+	var target: Vector3 = pilot.targets[index]
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.34
+	capsule.height = 1.5
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = capsule
+	query.collision_mask = 1
+	for radius: float in [1.5, 1.2, 1.8, 2.1, 0.9]:
+		for i in range(16):
+			var angle := PI * 0.5 - i * TAU / 16.0 if i % 2 == 0 else PI * 0.5 + i * TAU / 16.0
+			var at := Vector3(target.x + cos(angle) * radius, 0.04, target.z + sin(angle) * radius)
+			var ground := Pilot.Farm.terrain_height(at.x, at.z)
+			query.transform.origin = Vector3(at.x, ground + 1.15, at.z)
+			if not pilot.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+				continue
+			var eye := Vector3(at.x, ground + 0.04 + Pilot.Hunter.EYE_HEIGHT, at.z)
+			if pilot._target_at(eye, eye.direction_to(target)) == index:
+				return at
+	_fail("Sem posição para interagir com o alvo %d." % index)
+	return Vector3(target.x, 0.04, target.z + 1.7)
 
 
 func _near_target(target: Vector3, x_offset: float, z_offset: float) -> Vector3:

@@ -11,7 +11,7 @@ const CASES := [
 		"title": Pilot.CASE_TITLE,
 		"location": Pilot.CASE_LOCATION,
 		"scene": "res://scenes/pilot_case.tscn",
-		"briefing": "Outra fazenda isolada. Outra noite de geada. Confiram o porta-malas antes da neblina; comecem pelo casarão ou pelo celeiro.",
+		"briefing": "Outra fazenda isolada. Outra noite de geada. Descubram quem ele era, como morreu e em qual cova está. Comecem pelo casarão.",
 	},
 	{
 		"id": Sawmill.CASE2_ID,
