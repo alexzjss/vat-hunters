@@ -64,7 +64,7 @@ func _run() -> void:
 		_fail("A seleção do lobby não abriu o Caso 4.")
 		return
 	await physics_frame
-	if not _verify_boot(case):
+	if not await _verify_boot(case):
 		return
 	if hosting:
 		if route == "win":
@@ -121,6 +121,19 @@ func _verify_boot(case: Motel) -> bool:
 	if not case.journal.text.contains("O Colecionador de Espelhos") or not case.journal.text.contains("porta-malas"):
 		_fail("O diário inicial do motel não apresenta o caso e o objetivo.")
 		return false
+	if root.multiplayer.is_server():
+		var id := root.multiplayer.get_unique_id()
+		var health_before: int = case.health[id]
+		case.collector_ai.teleport_left = 99.0
+		case.collector_ai.state = Motel.CollectorAI.State.LURKING
+		case.collector.position = case.local_hunter.position + Vector3(1.4, 0, 0)
+		for frame in range(5):
+			await physics_frame
+		if case.collector_ai.state == Motel.CollectorAI.State.MANIFEST or case.health[id] != health_before:
+			_fail("O Colecionador não pode perseguir nem causar dano antes das pistas.")
+			return false
+		case.collector_ai.teleport_left = 0.2
+		case.collector.position = MotelEnvironment.MIRROR_ANCHORS[case.collector_ai.mirror_index]
 	return true
 
 
@@ -212,7 +225,18 @@ func _interact_at(case: Motel, target: Vector3, slot: int) -> void:
 	var aim := (target - origin).normalized()
 	if hunter.is_local:
 		case._select_kit(slot)
-	case._handle_action(1, 0, slot, aim)
+		hunter.rotation.y = atan2(-aim.x, -aim.z)
+		hunter.head.rotation.x = asin(clampf(aim.y, -1.0, 1.0))
+		await physics_frame
+		if slot in [Equipment.RITUAL_CHALK_SLOT, Equipment.UV_FLASHLIGHT_SLOT]:
+			var click := InputEventMouseButton.new()
+			click.button_index = MOUSE_BUTTON_LEFT
+			click.pressed = true
+			case._unhandled_input(click)
+		else:
+			case._handle_action(1, 0, slot, aim)
+	else:
+		case._handle_action(1, 0, slot, aim)
 	await process_frame
 
 

@@ -108,11 +108,13 @@ func _build_hud() -> void:
 	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	bottom.offset_bottom = -18
 	var center := CenterContainer.new()
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.add_child(center)
 	_status = UI.label(center, "DERRUBADO — AGUARDE O PARCEIRO", 18, Color("#D2E7F6"))
 	_status.add_theme_color_override("font_shadow_color", UI.SLATE)
 	_status.add_theme_constant_override("shadow_offset_y", 2)
 	var marker := HBoxContainer.new()
+	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	marker.alignment = BoxContainer.ALIGNMENT_CENTER
 	bottom.add_child(marker)
 	_bearing = Bearing.new()
@@ -121,10 +123,12 @@ func _build_hud() -> void:
 	_partner.add_theme_color_override("font_shadow_color", UI.SLATE)
 	_partner.add_theme_constant_override("shadow_offset_y", 2)
 	var revive_center := CenterContainer.new()
+	revive_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.add_child(revive_center)
 	_revive = Ring.new()
 	revive_center.add_child(_revive)
 	var prompt_center := CenterContainer.new()
+	prompt_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.add_child(prompt_center)
 	_action_panel = _hud_panel(prompt_center)
 	action = UI.label(_action_panel, "", 15)
@@ -311,7 +315,7 @@ func _build_pause() -> void:
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(HSeparator.new())
 	UI.label(body, "GUIA RÁPIDO DE CAMPO", 13, UI.LIGHT_AMBER)
-	var tutorial := UI.label(body, "WASD mover · Shift correr · mouse olhar\n1–6 equipar · F lanterna · clique atacar com 2/3\nE investigar/usar · segurar E reanimar\n4+E salgar os ossos · 5+E queimar os ossos\nTab/J dossiê de campo · Esc abrir ou fechar este menu", 14, UI.PAPER)
+	var tutorial := UI.label(body, "WASD mover · Shift correr · mouse olhar\n1–6 equipar · F lanterna · clique usa/ataca com o item\nE investigar/usar · segurar E reanimar\n4/5+E ou clique salgam e queimam os ossos\nTab/J dossiê de campo · Esc abrir ou fechar este menu", 14, UI.PAPER)
 	tutorial.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tutorial.add_theme_constant_override("line_spacing", 4)
 	body.add_child(HSeparator.new())

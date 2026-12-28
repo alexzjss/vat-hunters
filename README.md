@@ -20,12 +20,12 @@ Clique em **Jogar Solo (1 Jogador)** no lobby para investigar o caso sozinho, se
 | Segurar Shift | Correr |
 | 6 / F | Equipar a lanterna; F também liga ou desliga quando equipada |
 | 7 / F (Caso 4) | Equipar a lanterna UV; F também liga ou desliga quando equipada |
-| 8 + E (Caso 4) | Fechar trechos do círculo de giz ritual |
+| 8 + E ou clique esquerdo (Caso 4) | Fechar trechos do círculo de giz ritual |
 | 9 + clique esquerdo | (Caso 2) Arremessar o sinalizador de luz vermelha |
 | 0 + clique esquerdo | (Caso 3) Largar ou recolher o gravador de fita, a isca sonora |
 | 1 | Leitor: EMF 1–5 (pistas) e temperatura (ameaça), independentes |
 | 2 / 3 + clique esquerdo | Dispersar temporariamente com a espingarda de sal / barra de ferro |
-| 4 / 5 + E | Salgar os ossos / concluir o ritual com gasolina e isqueiro |
+| 4 / 5 + E ou clique esquerdo | Salgar os ossos / concluir o ritual com gasolina e isqueiro |
 | E | Investigar, abrir o porta-malas (montar carga) ou expor os ossos |
 | Segurar E perto do parceiro caído | Reanimar |
 | Tab / J | Diário das pistas compartilhadas |

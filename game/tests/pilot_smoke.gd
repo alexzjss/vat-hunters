@@ -99,6 +99,8 @@ func _run() -> void:
 		return
 	if not await _verify_loadout(pilot):
 		return
+	if not await _verify_primary_click(pilot):
+		return
 	if not _verify_terrain(pilot):
 		return
 	if not _verify_valley(pilot):
@@ -263,6 +265,13 @@ func _verify_cursor(pilot: Pilot) -> bool:
 			guide = true
 	if not guide:
 		_fail("O menu Esc deve conter o tutorial conciso em português.")
+		return false
+	var click_blockers := PackedStringArray()
+	for control: Control in pilot.hud._base.find_children("*", "Control", true, false):
+		if control.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+			click_blockers.append(control.name)
+	if not click_blockers.is_empty():
+		_fail("O HUD não pode engolir cliques: %s" % ", ".join(click_blockers))
 		return false
 	pilot.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	await process_frame
@@ -821,7 +830,13 @@ func _verify_character_animation(pilot: Pilot) -> bool:
 	missing.update_hunter(0.1, 0.0, 0.0, false, false)
 	missing.update_ghost(0.1, animator_type.GhostPose.FLOAT, 0.0, 0.0)
 	var remote: Pilot.Hunter = pilot.hunters[pilot.peer_ids[1] if hosting else pilot.peer_ids[0]]
+	remote.set_process(false)
 	var animator := remote.animator
+	animator._time = 0.0
+	animator._cycle = 0.0
+	animator._movement = 0.0
+	animator._attack_slot = 0
+	animator._attack_time = 0.0
 	var rig := animator.skeleton
 	var hips := rig.find_bone("mixamorig_Hips")
 	var hand := rig.find_bone("mixamorig_RightHand")
@@ -953,6 +968,7 @@ func _verify_character_animation(pilot: Pilot) -> bool:
 		if pilot.ghost.position.distance_to(sample) >= ghost_at.distance_to(sample):
 			_fail("O convidado deve acompanhar o fantasma escondido.")
 			return false
+	remote.set_process(true)
 	print("SKELETAL PASS: relaxed idle, gait, sprint, head tracking, revive, downed, attack and ghost lunge")
 	print("3P HANDS PASS: inward hunter palms, relaxed and sprint curls, and ghost claws")
 	return true
@@ -1329,9 +1345,14 @@ func _verify_ghost_ai() -> bool:
 		if ai.state != GhostAI.State.CHARGE or ai.cue != GhostAI.Cue.CHARGE:
 			_fail("Porta e bosque devem esconder uma emboscada na fase intermediária.")
 			return false
+		var gap_before := Vector2(at.x - close[0].at.x, at.z - close[0].at.z).length()
 		var rush := ai.advance(0.1, at, GhostAI.Phase.MID, close, _open_sight)
+		var gap_after := Vector2(rush.x - close[0].at.x, rush.z - close[0].at.z).length()
 		if not is_equal_approx(rush.distance_to(at), 0.3):
-			_fail("A emboscada não investiu contra o caçador.")
+			_fail("A emboscada não se moveu para assustar o caçador.")
+			return false
+		if ai.attack_enabled or gap_after < gap_before - 0.01:
+			_fail("O susto intermediário não pode avançar direto nem virar ataque.")
 			return false
 		ai.advance(GhostAI.PHASES[GhostAI.Phase.MID].charge, rush, GhostAI.Phase.MID, close, _open_sight)
 		ai.advance(0.1, rush, GhostAI.Phase.MID, close, _open_sight)
@@ -2096,7 +2117,7 @@ func _host_scenario(pilot: Pilot) -> void:
 		return
 	await _interact_at(pilot, grave, _clue_stand(grave), 1)
 	pilot._update_hud()
-	if not pilot.journal.text.ends_with("O frio sobe da cova. Salguem os ossos [4] + [E]."):
+	if not pilot.journal.text.ends_with("O frio sobe da cova. Salguem os ossos [4] + [E/Clique]."):
 		_fail("O diário não indicou o sal depois de expor os ossos.")
 		return
 	await _interact_at(pilot, grave, _clue_stand(grave), 5)
@@ -2119,7 +2140,7 @@ func _host_scenario(pilot: Pilot) -> void:
 		_fail("O gesto não inclinou o recipiente de sal.")
 		return
 	pilot._update_hud()
-	if not pilot.journal.text.ends_with("O frio atravessa o sal. Queimem os ossos [5] + [E]."):
+	if not pilot.journal.text.ends_with("O frio atravessa o sal. Queimem os ossos [5] + [E/Clique]."):
 		_fail("O diário não indicou o fogo depois do sal.")
 		return
 	await _interact_at(pilot, grave, _clue_stand(grave), 5)
@@ -2233,6 +2254,25 @@ func _verify_loadout(pilot: Pilot) -> bool:
 	return true
 
 
+func _verify_primary_click(pilot: Pilot) -> bool:
+	var id: int = root.multiplayer.get_unique_id()
+	pilot._select_kit(2)
+	pilot.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	var shells_before: int = pilot.supplies[id][0]
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	pilot._unhandled_input(click)
+	var limit := Time.get_ticks_msec() + 2500
+	while pilot.supplies[id][0] == shells_before and Time.get_ticks_msec() < limit:
+		await process_frame
+	if pilot.supplies[id][0] != shells_before - 1:
+		_fail("O clique que recaptura o mouse deve disparar a espingarda no mesmo clique.")
+		return false
+	print("PRIMARY CLICK PASS: recapture click fires the equipped shotgun")
+	return true
+
+
 func _charge_from(pilot: Pilot, at: Vector3) -> void:
 	pilot.ghost.position = at
 	pilot.attack_timer = 0.0
@@ -2249,7 +2289,10 @@ func _interact_at(pilot: Pilot, target: Vector3, at: Vector3, slot: int) -> void
 		pilot.local_hunter.equipment_view.select_slot(slot)
 		pilot.local_hunter.rotation.y = atan2(-aim.x, -aim.z)
 		pilot.local_hunter.head.rotation.x = asin(aim.y)
-		pilot._send_action(0)
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		pilot._unhandled_input(click)
 	else:
 		pilot._handle_action(1, 0, slot, aim)
 

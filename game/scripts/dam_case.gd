@@ -26,11 +26,11 @@ const CLUES := [
 ]
 const DEDUCTION := "Dedução: a Sombra é cega e caça pelo som; o afogado está preso na grade de saída. Isca sonora afasta, silêncio esconde. O ritual é lá."
 const GRAVE_LOCKED := "Faltam provas. Investiguem a estação do guarda e a sala de controle."
-const RITUAL_PROMPTS := ["[E] Abrir a grade e expor os ossos", "[4] + [E] Salgar os ossos", "[5] + [E] Queimar os ossos"]
+const RITUAL_PROMPTS := ["[E] Abrir a grade e expor os ossos", "[4] + [E/Clique] Salgar os ossos", "[5] + [E/Clique] Queimar os ossos"]
 const RITUAL_LOG := [
 	"Grade de saída confirmada. Ela ouviu. Exponham os ossos.",
-	"A água parada vibra. Salguem os ossos [4] + [E].",
-	"O sal não silenciou. Queimem os ossos [5] + [E]."
+	"A água parada vibra. Salguem os ossos [4] + [E/Clique].",
+	"O sal não silenciou. Queimem os ossos [5] + [E/Clique]."
 ]
 const VICTORY := "A Sombra se desfez. O vale ficou em silêncio de verdade."
 const VICTORY_HOOK := "O selo VF-17 aparece na concessão da represa e em outros três vales."
@@ -143,6 +143,7 @@ func _ready() -> void:
 	_ghost_visual_at = ghost_spawn
 	add_child(ghost)
 	_build_ghost_visual()
+	ghost.hide()
 	ghost_sound = Audio.spatial(ghost, Audio.clip("res://assets/audio/ghost.ogg"), -4.0, 22.0,
 		Vector3.ZERO, &"Ghost", 0.0, 5.5)
 	emf_sound = _audio_player("emf", &"SFX", SILENT_DB)
@@ -243,6 +244,14 @@ func _audio_player(clip_name: String, bus: StringName, volume: float, looped := 
 	player.volume_db = volume
 	add_child(player)
 	return player
+
+
+func _ghost_threat_level() -> int:
+	if grave_stage > 0:
+		return 2
+	if targets_checked[0] or targets_checked[1]:
+		return 1
+	return 0
 
 
 func _stalking_range() -> float:
@@ -374,11 +383,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_released("interact"):
 		_stop_revive()
+	var recapture_click := false
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		if event is InputEventMouseButton and event.pressed and not _has_overlay():
 			_sync_cursor()
-			get_viewport().set_input_as_handled()
-		return
+			recapture_click = event.is_action_pressed("defend")
+			if not recapture_click:
+				get_viewport().set_input_as_handled()
+				return
+		else:
+			return
 	if local_hunter.downed:
 		return
 	for i in range(1, Equipment.ITEM_ASSETS.size() + 1):
@@ -389,8 +403,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_flashlight(not local_hunter.lamp.visible)
 		else:
 			_select_kit(Equipment.FLASHLIGHT_SLOT)
-	if event.is_action_pressed("defend") and kit in [2, 3, Equipment.TAPE_RECORDER_SLOT]:
-		_send_action(1)
+	if event.is_action_pressed("defend"):
+		_primary_use()
 	if event.is_action_pressed("interact"):
 		if _downed_partner(multiplayer.get_unique_id()) != 0:
 			holding_revive = true
@@ -398,6 +412,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			_send_action(2)
 		else:
 			_send_action(0)
+
+
+func _primary_use() -> void:
+	if kit in [2, 3, Equipment.TAPE_RECORDER_SLOT]:
+		_send_action(1)
+	elif kit in [4, 5]:
+		_send_action(0)
+	elif kit == Equipment.FLASHLIGHT_SLOT:
+		_set_flashlight(not local_hunter.lamp.visible)
 
 
 func _select_kit(slot: int) -> void:
@@ -642,6 +665,7 @@ func _update_ghost(delta: float) -> void:
 			return
 		_sync_apparition()
 	attack_timer = maxf(0.0, attack_timer - delta)
+	ghost_ai.threat_level = _ghost_threat_level()
 	# --- ruído: passos, tiros e iscas alimentam a criatura cega ---
 	var shots_left: Array = []
 	for event: Dictionary in shot_noise:
@@ -652,6 +676,8 @@ func _update_ghost(delta: float) -> void:
 	shot_noise = shots_left
 	var hunter_close := INF
 	var hunter_at := Vector3.ZERO
+	var stalk_close := INF
+	var stalk_at := Vector3.ZERO
 	audible.clear()
 	var now := Time.get_ticks_msec() / 1000.0
 	for id in peer_ids:
@@ -674,19 +700,23 @@ func _update_ghost(delta: float) -> void:
 			base = SPRINT_NOISE
 		elif speed > 0.45:
 			base = WALK_NOISE * clampf(speed / Hunter.SPEED, 0.4, 1.0)
+		var hunter_gap := hunter.position.distance_to(ghost.position)
+		if hunter_gap < stalk_close:
+			stalk_close = hunter_gap
+			stalk_at = hunter.position
 		if base <= 0.0:
 			continue
 		var loudness := _noise_at(hunter.position, base)
 		if loudness >= StalkerAI.HEARING_FLOOR:
 			audible[id] = true
 			_feed_noise(hunter.position, base)
-			var gap := hunter.position.distance_to(ghost.position)
-			if gap < hunter_close:
-				hunter_close = gap
+			if hunter_gap < hunter_close:
+				hunter_close = hunter_gap
 				hunter_at = hunter.position
 	for id in decoy_at:
 		_feed_noise(decoy_at[id], DECOY_NOISE)
-	var at := ghost_ai.advance(delta, ghost.position, hunter_close, hunter_at)
+	var pursuit_at := hunter_at if hunter_close != INF else stalk_at
+	var at := ghost_ai.advance(delta, ghost.position, hunter_close, pursuit_at)
 	at.y = Valley.terrain_height(at.x, at.z) + GHOST_EYE_HEIGHT
 	ghost.position = at
 	if ghost.visible != ghost_ai.shown():
@@ -704,7 +734,7 @@ func _update_ghost(delta: float) -> void:
 	var nearest := _reachable_ghost_target()
 	if _ghost_pose == windup and health.get(_ghost_attack_target, 0) == 0:
 		_set_ghost_attack_pose.rpc(idle, 0)
-	if _ghost_pose == idle and ghost_ai.state == StalkerAI.State.CHARGE and nearest != 0 \
+	if _ghost_pose == idle and ghost_ai.state == StalkerAI.State.CHARGE and ghost_ai.attack_enabled and nearest != 0 \
 			and _ghost_gap(hunters[nearest]) < GHOST_WINDUP_RANGE and attack_timer == 0.0:
 		_ghost_phase_left = GHOST_WINDUP_SECONDS
 		_set_ghost_attack_pose.rpc(windup, nearest)
@@ -1075,9 +1105,9 @@ func _update_hud() -> void:
 	if prompt.is_empty() and kit == Equipment.TAPE_RECORDER_SLOT and not local_hunter.downed:
 		var aim_head := -local_hunter.head.global_basis.z
 		if _aims_at_decoy(local_hunter.head.global_position, aim_head) != 0:
-			prompt = "[E] Recolher a isca sonora"
+			prompt = "[Clique] Recolher a isca sonora"
 		elif not decoy_at.has(multiplayer.get_unique_id()):
-			prompt = "[E] Largar o gravador e ligar a isca"
+			prompt = "[Clique] Largar o gravador e ligar a isca"
 		else:
 			prompt = "Sua isca já está ligada no vale."
 	hud.update_field(local_hunter.downed, partner_distance, bearing, revive_progress, prompt, notice if notice_time > 0.0 else "")
