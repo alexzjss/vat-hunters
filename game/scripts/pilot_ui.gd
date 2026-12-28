@@ -4,6 +4,7 @@ const UI := preload("res://scripts/ui_theme.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const PlayerSettings := preload("res://scripts/player_settings.gd")
 const BrightnessShader := preload("res://shaders/brightness.gdshader")
+const MarkedText := preload("res://scripts/ui/marked_text.gd")
 const Dossier := preload("res://scripts/ui/dossier.gd")
 const ItemWheel := preload("res://scripts/ui/item_wheel.gd")
 const DamageShader := preload("res://shaders/hud_damage.gdshader")
@@ -16,6 +17,10 @@ const BUS_LABELS := {
 signal resume_requested
 signal leave_requested
 signal volume_changed(level: float, bus: StringName)
+## O leitor precisa do cursor: o caso solta ou recaptura o mouse.
+signal reader_toggled
+signal mark_requested(document: int, word: int, on: bool)
+signal document_requested(document: int)
 
 var layout: Control
 var action: Label
@@ -32,7 +37,15 @@ var finish_back: Button
 var intro_panel: PanelContainer
 var reader: PanelContainer
 var _reader_title: Label
-var _reader_body: Label
+var reader_document := -1
+var _reader_body: RichTextLabel
+var _reader_text := ""
+var _reader_marks: Array = []
+var _hovered_word := -1
+var _painting := false
+var _paint_on := true
+var _clue_page: RichTextLabel
+var _clue_text := ""
 var _health_seen := 100
 var _resume: Button
 var _stamp: Dossier.Stamp
@@ -285,29 +298,88 @@ func _build_reader() -> void:
 	_reader_title = UI.label(content, "", 22, UI.STAMP_RED, true)
 	_reader_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(HSeparator.new())
-	_reader_body = UI.label(content, "", 21)
-	_reader_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_reader_body.add_theme_constant_override("line_spacing", 9)
-	UI.label(content, "[E] Guardar", 12, UI.FADED_INK).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_reader_body = _rich_text(content, 21)
+	_reader_body.fit_content = true
+	_reader_body.scroll_active = false
+	_reader_body.meta_hover_started.connect(func(meta: Variant) -> void:
+		_hovered_word = int(str(meta))
+		if _painting:
+			_paint(_hovered_word))
+	_reader_body.meta_hover_ended.connect(func(_meta: Variant) -> void: _hovered_word = -1)
+	var footer := UI.row(content, 10)
+	var hint := UI.label(footer, "Clique ou arraste para grifar", 12, UI.FADED_INK)
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UI.button(footer, "[E] Guardar", close_document)
 
 
-func show_document(title: String, text: String) -> void:
+func _rich_text(parent: Control, size_px: int) -> RichTextLabel:
+	var text := RichTextLabel.new()
+	text.bbcode_enabled = true
+	text.meta_underlined = false
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.add_theme_color_override("default_color", UI.INK)
+	text.add_theme_font_size_override("normal_font_size", size_px)
+	text.add_theme_constant_override("line_separation", 8)
+	parent.add_child(text)
+	return text
+
+
+func show_document(index: int, title: String, text: String, marks: Array) -> void:
 	if finish.visible or pause_menu.visible:
 		return
 	close_wheel(false)
 	journal_panel.hide()
+	reader_document = index
+	_reader_text = text
 	_reader_title.text = title
-	_reader_body.text = text
+	_painting = false
+	_hovered_word = -1
+	set_document_marks(marks)
 	reader.show()
 	_crosshair.hide()
 	_arrange()
+	reader_toggled.emit()
+
+
+func set_document_marks(marks: Array) -> void:
+	_reader_marks = marks.duplicate()
+	_reader_body.text = MarkedText.bbcode(_reader_text, _reader_marks, true)
 
 
 func close_document() -> void:
 	if reader == null or not reader.visible:
 		return
 	reader.hide()
+	reader_document = -1
+	_painting = false
 	_crosshair.visible = _base.visible
+	reader_toggled.emit()
+
+
+## Pinta (ou apaga) uma palavra; quem decide o estado final é o anfitrião.
+func _paint(word: int) -> void:
+	if word >= 0 and (word in _reader_marks) != _paint_on:
+		mark_requested.emit(reader_document, word, _paint_on)
+
+
+## Pistas clicáveis: troca a página de texto simples por uma com os documentos.
+func enable_documents() -> void:
+	var scroll: ScrollContainer = _pages[0].get_parent()
+	_pages[0].hide()
+	var box := UI.stack(scroll, 0)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pages[0].reparent(box)
+	_clue_page = _rich_text(box, 15)
+	_clue_page.fit_content = true
+	_clue_page.scroll_active = false
+	_clue_page.meta_clicked.connect(func(meta: Variant) -> void: document_requested.emit(int(str(meta))))
+
+
+func set_clue_page(bbcode: String) -> void:
+	if _clue_page != null and bbcode != _clue_text:
+		_clue_text = bbcode
+		_clue_page.text = bbcode
 
 
 func _build_pause() -> void:
@@ -456,12 +528,19 @@ func _input(event: InputEvent) -> void:
 	if wheel == null:
 		return
 	if reader.visible:
-		if event.is_action_pressed("interact") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("defend"):
+		if event.is_action_pressed("interact") or event.is_action_pressed("ui_cancel"):
 			close_document()
 			get_viewport().set_input_as_handled()
 			return
 		if event.is_action_pressed("journal"):
 			close_document()
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			# A primeira palavra define se o arrasto grifa ou apaga.
+			_painting = event.pressed
+			if _painting and _hovered_word >= 0:
+				_paint_on = not _hovered_word in _reader_marks
+				_paint(_hovered_word)
+		return
 	if not wheel.visible:
 		if event.is_action_pressed("item_wheel") and _wheel_allowed():
 			open_wheel(_wheel_current.call() if _wheel_current.is_valid() else 0)

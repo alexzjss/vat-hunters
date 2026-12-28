@@ -32,7 +32,8 @@ Clique em **Jogar Solo (1 Jogador)** no lobby para investigar o caso sozinho, se
 | 1 / 2 / 3 (Caso 1) | Equipar os itens na ordem em que foram pegos (substitui as teclas por tipo acima) |
 | E | Investigar, reabastecer na maleta ou expor os ossos |
 | Segurar E perto do parceiro caído | Reanimar |
-| Tab / J | Diário das pistas compartilhadas |
+| Clique ou arraste no documento aberto | Grifar ou apagar trechos (os dois veem) |
+| Tab / J | Diário das pistas compartilhadas; clique no título para reabrir um documento |
 | Esc | Menu para liberar o cursor ou voltar ao lobby |
 
 Os caçadores chegam de mãos vazias no Maverick: cliquem nos itens da maleta aberta no porta-malas — no máximo **3 itens por caçador**, equipados pela roda (Q) ou pelas teclas 1 a 3, na ordem de coleta. A maleta tem um só de cada: o que um pega some para o outro — então a dupla precisa dividir leitor, armas e materiais do ritual. Os cartuchos de sal de rocha são contados numa reserva compartilhada do porta-malas; cada caçador leva 6 na arma e 6 no bolso (**[R]** recarrega); reabasteçam lá quando acabarem. Nada aponta onde estão as provas: examinem o lugar, leiam cada documento e façam as ligações vocês mesmos. A cova certa muda a cada caso, e nem todo sussurro é ouvido pelos dois; abrir a cova errada gasta o sal e atrai o fantasma. Fora dos momentos marcados (entrar numa região, achar uma prova-chave, fechar uma etapa) e do ritual, ele não aparece.
@@ -56,6 +57,7 @@ Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL altern
 ## Verificação
 
 - Projeto: `godot --headless --path game --quit`.
+- Grifo compartilhado em dois processos, com `res://tests/marks_smoke.gd` no lugar de `pilot_smoke.gd`.
 - Worker: `npm --prefix signaling run check` (sintaxe e testes sem conta Cloudflare).
 - Coop em dois processos (execute o primeiro comando e depois o segundo em outro terminal):
   ```sh

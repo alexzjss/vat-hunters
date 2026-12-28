@@ -2119,6 +2119,7 @@ func _host_scenario(pilot: Pilot) -> void:
 
 	if not await _investigate(pilot, guest_id):
 		return
+	pilot.hud.close_document()
 	var correct: int = pilot.FIRST_GRAVE_TARGET + pilot.vale.layout.correct
 	var grave: Vector3 = pilot.targets[correct]
 	var stand := _stand_for(pilot, correct)
@@ -2181,7 +2182,7 @@ func _investigate(pilot: Pilot, guest_id: int) -> bool:
 		_fail("Uma prova da etapa 2 foi aceita antes de fechar a etapa 1.")
 		return false
 	await _collect(pilot, 0)
-	if not pilot.hud.reader.visible or not pilot.hud._reader_body.text.begins_with("um nome riscado"):
+	if not pilot.hud.reader.visible or not pilot.hud._reader_body.get_parsed_text().begins_with("um nome riscado"):
 		_fail("Examinar uma prova deve abrir o documento para leitura.")
 		return false
 	pilot.hud.close_document()

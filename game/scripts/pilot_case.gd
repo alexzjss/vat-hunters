@@ -16,6 +16,7 @@ const CharacterAnimator := preload("res://scripts/character_animator.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const GhostAI := preload("res://scripts/ghost_ai.gd")
 const PilotUI := preload("res://scripts/pilot_ui.gd")
+const MarkedText := preload("res://scripts/ui/marked_text.gd")
 const CaseTransition := preload("res://scripts/case_transition.gd")
 const TrunkCase := preload("res://scripts/trunk_case.gd")
 const CASE_ID := "case_01_peao_sem_nome"
@@ -118,6 +119,8 @@ var cooldown: Dictionary = {}
 var ammo_pocket := 3
 var targets_checked := [false, false, false, false, false, false, false, false, false]
 var grave_stage := 0
+## Palavras grifadas por documento; é da dupla e quem guarda é o anfitrião.
+var marks: Dictionary = {}
 var outcome := 0
 var banished_for := 0.0
 var ghost_dispersed := false
@@ -480,7 +483,7 @@ func _set_pause_open(open: bool) -> void:
 
 
 func _has_overlay() -> bool:
-	return journal_panel.visible or pause_menu.visible or finish.visible or intro_left > 0.0
+	return journal_panel.visible or pause_menu.visible or finish.visible or intro_left > 0.0 or hud.reader.visible
 
 
 func _sync_cursor() -> void:
@@ -844,8 +847,71 @@ func _collect_proof(id: int, index: int) -> bool:
 func _show_document(index: int) -> void:
 	if index < 0 or index >= PROOFS.size():
 		return
-	var parts: PackedStringArray = (PROOFS[index].text as String).split(": ", true, 1)
-	hud.show_document(parts[0], parts[parts.size() - 1])
+	hud.show_document(index, _document_title(index), _document_text(index), marks.get(index, []))
+
+
+func _document_title(index: int) -> String:
+	return (PROOFS[index].text as String).get_slice(": ", 0)
+
+
+func _document_text(index: int) -> String:
+	var text: String = PROOFS[index].text
+	return text.substr(text.find(": ") + 2)
+
+
+## Reabre pelo dossiê um documento que a dupla já achou.
+func _open_from_journal(index: int) -> void:
+	if outcome == 0 and not local_hunter.downed and index >= 0 and index < PROOFS.size() and _checked(index):
+		_set_journal_open(false)
+		_show_document(index)
+
+
+func _send_mark(document: int, word: int, on: bool) -> void:
+	if multiplayer.is_server():
+		_apply_mark(1, document, word, on)
+	else:
+		_request_mark.rpc_id(1, document, word, on)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_mark(document: int, word: int, on: bool) -> void:
+	if multiplayer.is_server():
+		_apply_mark(multiplayer.get_remote_sender_id(), document, word, on)
+
+
+func _apply_mark(id: int, document: int, word: int, on: bool) -> void:
+	if not hunters.has(id) or outcome != 0 or health[id] == 0:
+		return
+	if document < 0 or document >= PROOFS.size() or not _checked(document) \
+			or word < 0 or word >= MarkedText.words(_document_text(document)).size():
+		return
+	var words: Array = (marks.get(document, []) as Array).duplicate()
+	if on == (word in words):
+		return
+	if on:
+		words.append(word)
+		words.sort()
+	else:
+		words.erase(word)
+	_sync_marks.rpc(document, words)
+
+
+@rpc("authority", "call_local", "reliable")
+func _sync_marks(document: int, words: Array) -> void:
+	marks[document] = words
+	if hud.reader_document == document:
+		hud.set_document_marks(words)
+
+
+func _clue_page(intro: String) -> String:
+	var blocks := PackedStringArray()
+	if not intro.is_empty():
+		blocks.append(intro)
+	for i in range(PROOFS.size()):
+		if _checked(i):
+			blocks.append("[url=%d][color=#%s]%s  ▸ abrir[/color][/url]\n%s" % [i, PilotUI.UI.STAMP_RED.to_html(false),
+				_document_title(i), MarkedText.bbcode(_document_text(i), marks.get(i, []))])
+	return "\n\n".join(blocks) if not blocks.is_empty() else "Nenhuma pista registrada."
 
 
 func _stage_count(stage: int) -> int:
@@ -1521,6 +1587,10 @@ func _build_hud() -> void:
 	hud.resume_requested.connect(_set_pause_open.bind(false))
 	hud.leave_requested.connect(_on_leave_pressed)
 	hud.volume_changed.connect(_save_mix_volume)
+	hud.reader_toggled.connect(_sync_cursor)
+	hud.mark_requested.connect(_send_mark)
+	hud.document_requested.connect(_open_from_journal)
+	hud.enable_documents()
 	hud.bind_wheel(_wheel_entries, func() -> int: return kit, _select_kit)
 	action = hud.action
 	journal = hud.journal
@@ -1575,8 +1645,16 @@ func _checked(index: int) -> bool:
 
 
 func _deduction_crosscheck() -> String:
-	return "PERGUNTAS DO CASO\n\n%s\n\nO diário guarda o que vocês encontraram. As ligações são suas." \
-		% "\n\n".join(PackedStringArray(STAGE_TITLES))
+	var lines := PackedStringArray(["PERGUNTAS DO CASO", "\n".join(PackedStringArray(STAGE_TITLES)), "TRECHOS GRIFADOS"])
+	var any := false
+	for i in range(PROOFS.size()):
+		for excerpt: String in MarkedText.excerpts(_document_text(i), marks.get(i, [])):
+			lines.append("“%s”\n— %s" % [excerpt.lstrip("“").rstrip("”"), _document_title(i)])
+			any = true
+	if not any:
+		lines.append("Abram um documento e grifem o que parecer importante. As ligações são suas.")
+	return "\n\n".join(lines)
+
 
 func _grave_found() -> bool:
 	return stage_done(1) and stage_done(2) and stage_done(3)
@@ -1655,4 +1733,5 @@ func _update_hud() -> void:
 	elif _grave_found():
 		ritual = RITUAL_LOG[grave_stage]
 		entries.append(ritual)
+	hud.set_clue_page(_clue_page(clues[0] if outcome == 0 and not _grave_found() else ""))
 	hud.update_journal("\n\n".join(entries), "\n\n".join(clues) if not clues.is_empty() else "Nenhuma pista registrada.", deduction, ritual)

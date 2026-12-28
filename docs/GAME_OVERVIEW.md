@@ -51,8 +51,8 @@ preenchimento constante.
    *Onde está?* (capela e cemitério). Fechar uma etapa abre a porteira seguinte. Nada
    aponta onde estão: o **EMF** e o **frio** reagem só à aparição. Com a mira
    sobre uma prova, `E` abre o documento na tela e o guarda no diário.
-4. **Diário compartilhado.** Guarda os documentos achados e as três perguntas
-   do caso. Não lista lugares, contadores nem conclusões. O texto completo da
+4. **Diário compartilhado.** Guarda os documentos achados, os trechos que a
+   dupla grifou e as três perguntas do caso. Não lista lugares, contadores nem conclusões. O texto completo da
    história está em [PROPOSTA_FAZENDA.md](PROPOSTA_FAZENDA.md).
 5. **Defesa.** Quando a aparição se aproxima, os jogadores podem dispersá-la com
    um disparo de sal ou um golpe de ferro. Isso compra tempo, não resolve o caso.
