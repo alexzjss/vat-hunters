@@ -7,7 +7,9 @@ const ItemProps := preload("res://scripts/item_props.gd")
 const FLASHLIGHT_SLOT := 6
 const UV_FLASHLIGHT_SLOT := 7
 const RITUAL_CHALK_SLOT := 8
-const ITEM_ASSETS := ["emf_reader", "winchester_1200", "iron_bar", "ritual_salt", "gas_can", "flashlight", "uv_flashlight", "ritual_chalk"]
+const FLARE_SLOT := 9
+const BASE_SLOTS := 6
+const ITEM_ASSETS := ["emf_reader", "winchester_1200", "iron_bar", "ritual_salt", "gas_can", "flashlight", "uv_flashlight", "ritual_chalk", "flare"]
 const SHOTGUN_FALLBACK := "salt_shotgun"
 const LIGHTER_ASSET := "lighter"
 const LIGHTER_AT := Vector3(-0.36, -0.035, 0.04)
@@ -108,10 +110,11 @@ const CHARACTER_GRIPS := {
 	},
 }
 const RIGHT_GRIPS := [EMF_GRIP, SHOTGUN_GRIP, IRON_GRIP, SALT_GRIP, GAS_GRIP]
-const MASS := [0.75, 1.55, 1.42, 0.8, 1.65, 0.7, 0.72, 0.16]
+const MASS := [0.75, 1.55, 1.42, 0.8, 1.65, 0.7, 0.72, 0.16, 0.62]
 
 var slot_count := FLASHLIGHT_SLOT
 var avatar_asset := ""
+var flare_enabled := false
 var arms_asset := ""
 var grips: Array[HunterRig.Grip] = []
 var revive_grip: HunterRig.Grip
@@ -179,14 +182,15 @@ func _ready() -> void:
 	_mount_model(lighter_grip, LIGHTER_ASSET)
 	var flashlight := _item("Lanterna")
 	_build_flashlight(flashlight)
-	var uv_flashlight: Node3D
-	var chalk: Node3D
+	var uv_flashlight := _item("LanternaUV")
 	if slot_count >= UV_FLASHLIGHT_SLOT:
-		uv_flashlight = _item("LanternaUV")
 		_build_uv_flashlight(uv_flashlight)
+	var chalk := _item("GizDeCirculo")
 	if slot_count >= RITUAL_CHALK_SLOT:
-		chalk = _item("GizDeCirculo")
 		_build_ritual_chalk(chalk)
+	var flare := _item("Sinalizador")
+	if flare_enabled:
+		_build_flare(flare)
 	fuel_flame = _flame(lighter_grip, Vector3(0.003, 0.054, 0), 0.044)
 	fuel_flame.hide()
 	revive_hand = _pivot(self, "ReviveHand")
@@ -200,10 +204,12 @@ func _ready() -> void:
 		grips.append(runner.mount(can_grip, "Right", Vector3(0.015, 0.111, -0.049), Vector3.DOWN, Vector3.LEFT, 0.023, Vector3(55, 70, 43)))
 		grips.append(runner.mount(lighter_grip, "Left", Vector3(0, -0.043, 0.033), Vector3.RIGHT, Vector3.UP, 0.046, Vector3(58, 66, 42)))
 		grips.append(runner.mount(flashlight, "Left", Vector3(0, 0, 0.067), Vector3.RIGHT, Vector3.FORWARD, 0.054, Vector3(36, 54, 40)))
-		if uv_flashlight != null:
+		if slot_count >= UV_FLASHLIGHT_SLOT:
 			grips.append(runner.mount(uv_flashlight, "Left", Vector3(0, 0, 0.067), Vector3.RIGHT, Vector3.FORWARD, 0.054, Vector3(36, 54, 40)))
-		if chalk != null:
+		if slot_count >= RITUAL_CHALK_SLOT:
 			grips.append(runner.mount(chalk, "Right", Vector3(0.008, -0.036, -0.006), Vector3.LEFT, Vector3(0, 0.85, -0.52), 0.018, Vector3(42, 54, 38)))
+		if flare_enabled:
+			grips.append(runner.mount(flare, "Right", Vector3(0.004, -0.057, 0.035), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.030, Vector3(43, 58, 42)))
 		revive_grip = runner.mount(revive_hand, "Right", Vector3(0.01, -0.20, -0.52), Vector3.DOWN, Vector3.LEFT, 0.014, Vector3(12, 19, 12))
 	else:
 		for i in range(4):
@@ -212,10 +218,12 @@ func _ready() -> void:
 		_mount_fallback_arm(forend, left_arm, &"LeftArm", SHOTGUN_SUPPORT_GRIP)
 		_mount_fallback_arm(lighter_grip, left_arm, &"LeftArm", LIGHTER_GRIP)
 		_mount_fallback_arm(flashlight, left_arm, &"LeftArm", FLASHLIGHT_GRIP)
-		if uv_flashlight != null:
+		if slot_count >= UV_FLASHLIGHT_SLOT:
 			_mount_fallback_arm(uv_flashlight, left_arm, &"LeftArm", FLASHLIGHT_GRIP)
-		if chalk != null:
+		if slot_count >= RITUAL_CHALK_SLOT:
 			_mount_fallback_arm(chalk, right_arm, &"RightArm", SALT_GRIP)
+		if flare_enabled:
+			_mount_fallback_arm(flare, right_arm, &"RightArm", SALT_GRIP)
 		_mount_fallback_arm(revive_hand, right_arm, &"RightArm", SALT_GRIP)
 		right_arm.free()
 		left_arm.free()
@@ -507,6 +515,36 @@ func _build_ritual_chalk(chalk: Node3D) -> void:
 	var model := ItemProps.ritual_chalk()
 	chalk.add_child(model)
 	_configure_meshes(model)
+
+
+func _build_flare(flare: Node3D) -> void:
+	var model := _mount_model(flare, ITEM_ASSETS[FLARE_SLOT - 1])
+	model.rotation_degrees = Vector3(72, -12, 8)
+	model.position = Vector3(-0.015, -0.045, 0.035)
+	var ember := _flame(flare, Vector3(-0.015, 0.005, -0.07), 0.036)
+	for child in ember.find_children("*", "MeshInstance3D", true, false):
+		var mesh := child as MeshInstance3D
+		var material := mesh.material_override as StandardMaterial3D
+		if material != null:
+			material.albedo_color = Color("#ff2f20")
+			material.emission = Color("#ff170d")
+	for node in ember.find_children("*", "OmniLight3D", true, false):
+		(node as OmniLight3D).light_color = Color("#ff3226")
+
+
+func throw_flare() -> void:
+	if not visible or _reviving or FLARE_SLOT != selected:
+		return
+	_cancel_motion()
+	_show_slot(FLARE_SLOT)
+	var item := items[FLARE_SLOT - 1]
+	motion = create_tween().set_trans(Tween.TRANS_CUBIC)
+	motion.tween_property(item, "position", ITEM_AT + Vector3(-0.12, 0.09, 0.10), 0.12).set_ease(Tween.EASE_OUT)
+	motion.parallel().tween_property(item, "rotation", Vector3(-0.72, -0.32, 0.58), 0.12)
+	motion.tween_property(item, "position", ITEM_AT + Vector3(0.10, -0.02, -0.20), 0.13).set_ease(Tween.EASE_IN)
+	motion.parallel().tween_property(item, "rotation", Vector3(0.55, 0.24, -0.64), 0.13)
+	motion.tween_property(item, "position", ITEM_AT, 0.24)
+	motion.parallel().tween_property(item, "rotation", Vector3.ZERO, 0.24)
 
 
 func _build_emf(item: Node3D) -> void:

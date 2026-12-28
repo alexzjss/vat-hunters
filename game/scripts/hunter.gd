@@ -20,6 +20,7 @@ const GrassBody := preload("res://addons/open_grass/open_grass_body_3d.gd")
 var is_local := false
 var avatar_asset := ""
 var equipment_slots := EquipmentView.FLASHLIGHT_SLOT
+var flare_enabled := false
 var downed := false
 var reviving := false
 var camera: Camera3D
@@ -110,6 +111,7 @@ func _ready() -> void:
 		equipment_view = EquipmentView.new()
 		equipment_view.slot_count = equipment_slots
 		equipment_view.avatar_asset = avatar_asset
+		equipment_view.flare_enabled = flare_enabled
 		camera.add_child(equipment_view)
 
 	_build_avatar()

@@ -2,6 +2,7 @@ extends RefCounted
 
 const Pilot := preload("res://scripts/pilot_case.gd")
 const Motel := preload("res://scripts/cases/motel_case.gd")
+const Sawmill := preload("res://scripts/sawmill_case.gd")
 
 const CASES := [
 	{
@@ -10,6 +11,13 @@ const CASES := [
 		"location": Pilot.CASE_LOCATION,
 		"scene": "res://scenes/pilot_case.tscn",
 		"briefing": "Outra fazenda isolada. Outra noite de geada. Confiram o porta-malas antes da neblina; comecem pelo casarão ou pelo celeiro.",
+	},
+	{
+		"id": Sawmill.CASE2_ID,
+		"title": Sawmill.CASE2_TITLE,
+		"location": Sawmill.CASE2_LOCATION,
+		"scene": "res://scenes/sawmill_case.tscn",
+		"briefing": "A serraria parou na névoa, mas a lâmina-mãe ainda corta de noite. Sinalizadores vermelhos revelam o que anda dentro da fumaça.",
 	},
 	{
 		"id": Motel.CASE_ID,

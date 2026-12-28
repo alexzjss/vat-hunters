@@ -98,6 +98,7 @@ var local_hunter: Hunter
 var kit := 1
 var ghost_ai := GhostAI.new()
 var pose_timer := 0.0
+var pose_sync_enabled := true
 var ghost_timer := 0.0
 var attack_timer := 0.0
 var ghost_animator := CharacterAnimator.new()
@@ -395,7 +396,9 @@ func _physics_process(delta: float) -> void:
 		pose_timer += delta
 		if pose_timer >= 0.05:
 			pose_timer = 0.0
-			if multiplayer.is_server():
+			if not pose_sync_enabled:
+				pass
+			elif multiplayer.is_server():
 				_apply_pose.rpc(1, local_hunter.position, local_hunter.rotation.y, local_hunter.head.rotation.x, local_hunter.lamp.visible)
 			else:
 				_receive_pose.rpc_id(1, local_hunter.position, local_hunter.rotation.y, local_hunter.head.rotation.x, local_hunter.lamp.visible)

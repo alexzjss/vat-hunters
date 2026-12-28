@@ -5,6 +5,8 @@ const Pilot := preload("res://scripts/pilot_case.gd")
 const PilotScene := preload("res://scenes/pilot_case.tscn")
 const Motel := preload("res://scripts/cases/motel_case.gd")
 const MotelScene := preload("res://scenes/motel_case.tscn")
+const SawmillCase := preload("res://scripts/sawmill_case.gd")
+const SawmillScene := preload("res://scenes/sawmill_case.tscn")
 const CaseCatalog := preload("res://scripts/cases/case_catalog.gd")
 const UI := preload("res://scripts/ui_theme.gd")
 const Audio := preload("res://scripts/case_audio.gd")
@@ -20,6 +22,7 @@ var status: Label
 var room: LineEdit
 var selected_case := Pilot.CASE_ID
 var case_picker: OptionButton
+var case_selector: OptionButton
 var case_label: Label
 var briefing_label: Label
 
@@ -72,7 +75,7 @@ func _build_lobby() -> void:
 	board_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	board.add_child(HSeparator.new())
 	_add_case_file(board, "01", "Fazenda Vale Frio", "O Peão Sem Nome", "CASO ATIVO", true)
-	_add_case_file(board, "02", "Vale da Serraria", "Registro lacrado", "EM APURAÇÃO", false)
+	_add_case_file(board, "02", "Vale da Serraria", "O Espreitador da Névoa", "DISPONÍVEL", true)
 	_add_case_file(board, "03", "Vale da Represa", "Registro lacrado", "EM APURAÇÃO", false)
 	_add_case_file(board, "04", "Vale do Motel", "O Colecionador de Espelhos", "DISPONÍVEL", true)
 	columns.add_child(VSeparator.new())
@@ -92,6 +95,7 @@ func _build_lobby() -> void:
 	for entry: Dictionary in CaseCatalog.CASES:
 		case_picker.add_item("%s — %s" % [entry.title, entry.location])
 	case_picker.item_selected.connect(_select_case)
+	case_selector = case_picker
 	case_row.add_child(case_picker)
 	menu.add_child(HSeparator.new())
 	var tabs := TabContainer.new()
@@ -190,6 +194,7 @@ func _select_case(index: int) -> void:
 func _on_pair_ready(other: int) -> void:
 	if pilot != null:
 		return
+	_select_case(case_picker.selected)
 	var pair := PackedInt32Array([1, other])
 	var seed := randi()
 	_start_case.rpc_id(other, pair, selected_case, seed)
@@ -206,13 +211,19 @@ func _start_case(pair: PackedInt32Array, case_id := Pilot.CASE_ID, seed := 0) ->
 func _start_solo() -> void:
 	if pilot != null:
 		return
+	_select_case(case_picker.selected)
 	network.stop()
 	room.hide()
 	_start_case_instance(PackedInt32Array([multiplayer.get_unique_id()]), selected_case, randi())
 
 
 func _start_case_instance(pair: PackedInt32Array, case_id: String, seed: int) -> void:
-	pilot = MotelScene.instantiate() if case_id == Motel.CASE_ID else PilotScene.instantiate()
+	if case_id == Motel.CASE_ID:
+		pilot = MotelScene.instantiate()
+	elif case_id == SawmillCase.CASE2_ID:
+		pilot = SawmillScene.instantiate()
+	else:
+		pilot = PilotScene.instantiate()
 	pilot.peer_ids = pair
 	if pilot is Pilot:
 		pilot.case_seed = seed
