@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 signal weapon_fired(slot: int)
 
+const Settings := preload("res://scripts/game_settings.gd")
 const SPEED := 4.1
 const SPRINT_SPEED := 6.15
 const FLASHLIGHT_ENERGY := 4.5
@@ -464,8 +465,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		equipment_view.feed_motion(equipment_view.pace, event.screen_relative)
 		# Atribuir o ângulo reconstrói a base; rotate_y acumularia erro e distorceria a mira.
-		rotation.y = wrapf(rotation.y - event.relative.x * 0.0025, -PI, PI)
-		head.rotation.x = clampf(head.rotation.x - event.relative.y * 0.0025, -1.42, 1.42)
+		var look: Vector2 = event.relative * 0.0025 * float(Settings.get_value("sensitivity"))
+		if Settings.get_value("invert_y"):
+			look.y = -look.y
+		rotation.y = wrapf(rotation.y - look.x, -PI, PI)
+		head.rotation.x = clampf(head.rotation.x - look.y, -1.42, 1.42)
 
 
 func set_downed(value: bool) -> void:

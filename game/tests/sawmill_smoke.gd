@@ -86,6 +86,9 @@ func _run() -> void:
 	if pilot._target_at(pilot.local_hunter.head.global_position, Vector3.FORWARD) != -1:
 		_fail("O detector de alvos aceitou uma direção vazia.")
 		return
+	# O passeio do convidado é local: sem isto, a posição enviada por ele desfaz a que o host testa.
+	if not hosting:
+		pilot.pose_sync_enabled = false
 	if not await _walks_into_office(pilot):
 		_fail("O caçador não consegue entrar no escritório andando.")
 		return
@@ -95,7 +98,6 @@ func _run() -> void:
 		else:
 			await _host_win(pilot)
 	else:
-		pilot.pose_sync_enabled = false
 		await _guest_verify(pilot)
 	var expected := 1 if route == "win" else -1
 	if pilot.outcome != expected or not pilot.finish.visible or (expected == 1 and pilot.grave_stage != 3):

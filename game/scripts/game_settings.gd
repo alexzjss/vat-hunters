@@ -1,0 +1,92 @@
+extends RefCounted
+
+## Ajustes de tela e controles (o volume fica em case_audio.gd).
+
+const PATH := "user://game_settings.cfg"
+const ACTIONS := [
+	["move_forward", "Andar para a frente"], ["move_back", "Andar para trás"],
+	["move_left", "Andar para a esquerda"], ["move_right", "Andar para a direita"],
+	["sprint", "Correr"], ["interact", "Investigar / usar"], ["reload", "Recarregar"],
+	["flashlight", "Lanterna"], ["journal", "Diário"], ["item_wheel", "Roda de equipamento"],
+]
+const DEFAULTS := {
+	"sensitivity": 1.0, "invert_y": false, "fullscreen": false, "vsync": true,
+	"max_fps": 0, "render_scale": 1.0, "ui_scale": 1.0, "calm_menu": false,
+}
+
+static var path := PATH
+static var values: Dictionary = DEFAULTS.duplicate()
+
+
+static func get_value(key: String) -> Variant:
+	return values.get(key, DEFAULTS[key])
+
+
+static func set_value(key: String, value: Variant, root: Window) -> void:
+	values[key] = value
+	apply(root)
+	_store("game", key, value)
+
+
+static func load_settings(root: Window) -> void:
+	values = DEFAULTS.duplicate()
+	var config := ConfigFile.new()
+	if config.load(path) == OK:
+		for key: String in DEFAULTS:
+			var saved: Variant = config.get_value("game", key, DEFAULTS[key])
+			if typeof(saved) == typeof(DEFAULTS[key]):
+				values[key] = saved
+		for entry: Array in ACTIONS:
+			var code: Variant = config.get_value("keys", entry[0], 0)
+			if code is int and code != 0:
+				_bind(entry[0], code)
+	apply(root)
+
+
+static func apply(root: Window) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	if bool(get_value("fullscreen")) != full:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if get_value("fullscreen") else DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if get_value("vsync") else DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = int(get_value("max_fps"))
+	root.scaling_3d_scale = float(get_value("render_scale"))
+	root.content_scale_factor = float(get_value("ui_scale"))
+
+
+static func key_name(action: String) -> String:
+	for event in InputMap.action_get_events(action):
+		if event is InputEventKey:
+			var code: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
+			return OS.get_keycode_string(code)
+	return "—"
+
+
+static func rebind(action: String, code: int) -> void:
+	_bind(action, code)
+	_store("keys", action, code)
+
+
+static func reset_keys() -> void:
+	InputMap.load_from_project_settings()
+	var config := ConfigFile.new()
+	if config.load(path) == OK and config.has_section("keys"):
+		config.erase_section("keys")
+		config.save(path)
+
+
+static func _bind(action: String, code: int) -> void:
+	for event in InputMap.action_get_events(action):
+		if event is InputEventKey:
+			InputMap.action_erase_event(action, event)
+	var key := InputEventKey.new()
+	key.physical_keycode = code as Key
+	InputMap.action_add_event(action, key)
+
+
+static func _store(section: String, key: String, value: Variant) -> void:
+	var config := ConfigFile.new()
+	config.load(path)
+	config.set_value(section, key, value)
+	config.save(path)

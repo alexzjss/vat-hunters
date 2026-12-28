@@ -12,6 +12,7 @@ const DamScene := preload("res://scenes/dam_case.tscn")
 const CaseCatalog := preload("res://scripts/cases/case_catalog.gd")
 const MainMenu := preload("res://scripts/ui/main_menu.gd")
 const Audio := preload("res://scripts/case_audio.gd")
+const Settings := preload("res://scripts/game_settings.gd")
 const DEFAULT_WORKER_URL := "https://vat-hunters-signaling.alexzjs.workers.dev"
 
 var network: Network
@@ -31,6 +32,7 @@ var briefing_label: Label
 
 func _ready() -> void:
 	Audio.load_settings()
+	Settings.load_settings(get_tree().root)
 	network = Network.new()
 	network.name = "Network"
 	add_child(network)
