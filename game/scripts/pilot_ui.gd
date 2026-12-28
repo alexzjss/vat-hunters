@@ -2,7 +2,6 @@ extends CanvasLayer
 
 const UI := preload("res://scripts/ui_theme.gd")
 const Audio := preload("res://scripts/case_audio.gd")
-const ItemPreview := preload("res://scripts/ui_item_preview.gd")
 const DamageShader := preload("res://shaders/hud_damage.gdshader")
 const PaperShader := preload("res://shaders/journal_paper.gdshader")
 const INK := Color("#231C14")
@@ -34,8 +33,6 @@ var _status: Label
 var _partner: Label
 var _crosshair: Label
 var _action_panel: PanelContainer
-var _slots: Array[PanelContainer] = []
-var _slot_keys: Array[Label] = []
 var _tabs: TabContainer
 var _pages: Array[Label] = []
 var _clue_badge: Label
@@ -45,7 +42,6 @@ var _damage_material: ShaderMaterial
 var _revive: Ring
 var _bearing: Bearing
 var _clue_until := 0
-var _selected := -1
 var loadout_panel: PanelContainer
 var _loadout_rows: Array[PanelContainer] = []
 var _loadout_labels: Array[Label] = []
@@ -91,11 +87,6 @@ func build(case_title: String, case_location: String) -> void:
 	_arrange()
 
 
-func set_loadout_names(names: Array) -> void:
-	_loadout_names = names
-	_build_loadout()
-
-
 func _build_hud() -> void:
 	_crosshair = UI.label(_base, "+", 17, Color("#D8D2C5B0"))
 	_crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -133,42 +124,6 @@ func _build_hud() -> void:
 	_action_panel = _hud_panel(prompt_center)
 	action = UI.label(_action_panel, "", 15)
 	action.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var hotbar := CenterContainer.new()
-	bottom.add_child(hotbar)
-	var slots := HBoxContainer.new()
-	slots.add_theme_constant_override("separation", 7)
-	hotbar.add_child(slots)
-	var previews: Array[ItemPreview] = []
-	for i in range(ItemPreview.Equipment.ITEM_ASSETS.size()):
-		var slot := PanelContainer.new()
-		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		slots.add_child(slot)
-		_slots.append(slot)
-		var slot_ui := UI.stack(slot, 0)
-		var preview := ItemPreview.new()
-		preview.custom_minimum_size = Vector2(ItemPreview.VIEW_SIZE) * 0.5
-		slot_ui.add_child(preview)
-		previews.append(preview)
-		var number := UI.label(slot_ui, str(i + 1), 13, UI.PAPER)
-		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_slot_keys.append(number)
-	var hints := UI.label(bottom, "[Tab / J] Diário   ·   [Esc] Menu", 12, UI.PAPER)
-	hints.add_theme_color_override("font_shadow_color", UI.SLATE)
-	hints.add_theme_constant_override("shadow_offset_y", 2)
-	hints.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_build_item_previews(previews)
-
-
-func _build_item_previews(previews: Array[ItemPreview]) -> void:
-	var graphical := DisplayServer.get_name() != "headless"
-	for i in range(previews.size()):
-		if graphical:
-			await RenderingServer.frame_post_draw
-			await get_tree().process_frame
-		previews[i].build(i)
-
-
 func _build_journal(case_title: String, case_location: String) -> void:
 	journal_panel = PanelContainer.new()
 	journal_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
@@ -238,6 +193,12 @@ func _build_pause() -> void:
 	var notice := UI.label(body, "Sessão cooperativa ativa — a partida não pausa.", 15, UI.LIGHT_AMBER)
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(HSeparator.new())
+	UI.label(body, "GUIA RÁPIDO DE CAMPO", 13, UI.LIGHT_AMBER)
+	var tutorial := UI.label(body, "WASD mover · Shift correr · mouse olhar\n1–6 equipar · F lanterna · clique atacar com 2/3\nE investigar/usar · segurar E reanimar\n4+E salgar os ossos · 5+E queimar os ossos\nTab/J dossiê de campo · Esc abrir ou fechar este menu", 14, UI.PAPER)
+	tutorial.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tutorial.add_theme_constant_override("line_spacing", 4)
+	body.add_child(HSeparator.new())
+	UI.label(body, "ÁUDIO", 13, UI.LIGHT_AMBER)
 	volume_rows = UI.stack(body, 4)
 	var focus_chain: Array[Control] = []
 	for bus: StringName in Audio.BUSES:
@@ -344,14 +305,26 @@ func update_health(hp: int) -> void:
 		_damage_material.set_shader_parameter(&"severity", severity)
 
 
-func update_equipment(slot: int, loadout: Array = []) -> void:
-	for i in range(_slots.size()):
-		var active := i == slot - 1
-		var carried := i + 1 in loadout
-		var rim := Color("#C89B54B8") if active else Color("#A8B6C344") if carried else Color("#A8B6C318")
-		_slots[i].add_theme_stylebox_override("panel", UI.box(Color("#0D131A35") if carried else Color("#0D131A14"), rim, 4, 2))
-		_slot_keys[i].add_theme_color_override("font_color", UI.LIGHT_AMBER if active else UI.PAPER if carried else UI.MUTED)
-	_selected = slot
+func update_field(downed: bool, partner_distance: float, angle: float, revive_progress: float, prompt: String, notice: String) -> void:
+	if finish.visible:
+		return
+	_vignette.visible = downed
+	_status.visible = downed
+	_crosshair.visible = not downed and not journal_panel.visible and not pause_menu.visible
+	_bearing.get_parent().visible = partner_distance >= 0.0
+	_bearing.angle = angle
+	_bearing.queue_redraw()
+	_partner.text = "PARCEIRO DERRUBADO   /   %.1f m" % partner_distance
+	_revive.get_parent().visible = revive_progress >= 0.0
+	_revive.progress = revive_progress
+	_revive.queue_redraw()
+	action.text = notice + ("\n" if not notice.is_empty() and not prompt.is_empty() else "") + prompt
+	_action_panel.get_parent().visible = not action.text.is_empty()
+
+
+func set_loadout_names(names: Array) -> void:
+	_loadout_names = names
+	_build_loadout()
 
 
 func _build_loadout() -> void:
@@ -367,7 +340,7 @@ func _build_loadout() -> void:
 	loadout_panel.add_theme_stylebox_override("panel", surface)
 	layout.add_child(loadout_panel)
 	var body := UI.stack(loadout_panel, 6)
-	UI.label(body, "PORTA-MALAS   /   CARGA DE CAMPO — ATÉ %d ITENS" % 3, 12, UI.LIGHT_AMBER)
+	UI.label(body, "PORTA-MALAS   /   CARGA DE CAMPO — ATÉ 3 ITENS", 12, UI.LIGHT_AMBER)
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 6)
@@ -414,7 +387,7 @@ func _refresh_loadout_rows() -> void:
 		_loadout_rows[i].add_theme_stylebox_override("panel", UI.box(Color("#22303DB8") if picked else Color("#0D131A66"), rim, 7, 5))
 		_loadout_labels[i].add_theme_color_override("font_color", UI.LIGHT_AMBER if picked else UI.PAPER)
 	if _loadout_count != null:
-		_loadout_count.text = "%d / %d escolhidos" % [_loadout_pick.size(), 3]
+		_loadout_count.text = "%d / 3 escolhidos" % _loadout_pick.size()
 
 
 func set_loadout_open(open: bool, current: Array = []) -> void:
@@ -423,23 +396,6 @@ func set_loadout_open(open: bool, current: Array = []) -> void:
 		_refresh_loadout_rows()
 	loadout_panel.visible = open
 	_arrange()
-
-
-func update_field(downed: bool, partner_distance: float, angle: float, revive_progress: float, prompt: String, notice: String) -> void:
-	if finish.visible:
-		return
-	_vignette.visible = downed
-	_status.visible = downed
-	_crosshair.visible = not downed and not journal_panel.visible and not pause_menu.visible
-	_bearing.get_parent().visible = partner_distance >= 0.0
-	_bearing.angle = angle
-	_bearing.queue_redraw()
-	_partner.text = "PARCEIRO DERRUBADO   /   %.1f m" % partner_distance
-	_revive.get_parent().visible = revive_progress >= 0.0
-	_revive.progress = revive_progress
-	_revive.queue_redraw()
-	action.text = notice + ("\n" if not notice.is_empty() and not prompt.is_empty() else "") + prompt
-	_action_panel.get_parent().visible = not action.text.is_empty()
 
 
 func _arrange() -> void:
