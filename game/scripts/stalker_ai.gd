@@ -40,7 +40,7 @@ func hear(at: Vector3, strength: float) -> void:
 	if strength >= focus_strength or focus_left <= 0.0:
 		focus = at
 		focus_strength = strength
-	focus_left = MEMORY_SECONDS
+		focus_left = MEMORY_SECONDS
 
 
 ## Avança a criatura. `hunter_close` é a distância do caçador mais próximo que
