@@ -21,7 +21,7 @@ const CASE2_RITUAL_LOG := [
 	"O sal prende a névoa. Um caçador mantém o sinalizador no Espreitador; o outro queima o coração [5] + [E/Clique].",
 ]
 const CASE2_VICTORY := "Espreitador banido. A névoa recuou para o rio."
-const CASE2_GUIDE := "WASD mover · Shift correr · mouse olhar\n1–6 equipar · 9 sinalizador · F lanterna\nClique usa o item (9 arremessa o sinalizador)\nE investigar/usar · segurar E reanimar\nA luz vermelha do sinalizador revela o Espreitador\n4/5+E ou clique salgam e queimam o coração de névoa\nTab/J dossiê de campo · Esc abrir ou fechar este menu"
+const CASE2_GUIDE := "WASD mover · Shift correr · mouse olhar\nSegure Q: roda de equipamento (ou 1–6 e 9)\nF lanterna\nClique usa o item (9 arremessa o sinalizador)\nE investigar/usar · segurar E reanimar\nA luz vermelha do sinalizador revela o Espreitador\n4/5+E ou clique salgam e queimam o coração de névoa\nTab/J dossiê de campo · Esc abrir ou fechar este menu"
 const CASE2_HOOK := "A lâmina-mãe tinha o selo VF-17 gravado sob a ferrugem."
 const CASE2_DEFEAT := "Os dois caçadores caíram. A serraria voltou a serrar sozinha na névoa."
 const SAWMILL_COVER: Array[Dictionary] = [
@@ -107,6 +107,7 @@ func _build_hud() -> void:
 	hud.resume_requested.connect(_set_pause_open.bind(false))
 	hud.leave_requested.connect(func() -> void: leave_requested.emit())
 	hud.volume_changed.connect(_save_mix_volume)
+	hud.bind_wheel(_wheel_entries, func() -> int: return kit, _select_kit)
 	action = hud.action
 	journal = hud.journal
 	journal_panel = hud.journal_panel
@@ -533,3 +534,9 @@ func _play_flare_throw(id: int) -> void:
 	var hunter: Hunter = hunters[id]
 	if hunter.is_local:
 		hunter.equipment_view.throw_flare()
+
+
+func _wheel_entries() -> Array:
+	var slots := range(1, Equipment.FLASHLIGHT_SLOT + 1)
+	slots.append_array([FLARE_SLOT])
+	return PilotUI.wheel_entries(slots, supplies.get(multiplayer.get_unique_id(), []))

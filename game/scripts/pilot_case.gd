@@ -1354,12 +1354,24 @@ func _build_hud() -> void:
 	hud.resume_requested.connect(_set_pause_open.bind(false))
 	hud.leave_requested.connect(_on_leave_pressed)
 	hud.volume_changed.connect(_save_mix_volume)
+	hud.bind_wheel(_wheel_entries, func() -> int: return kit, _select_kit)
 	action = hud.action
 	journal = hud.journal
 	journal_panel = hud.journal_panel
 	pause_menu = hud.pause_menu
 	finish = hud.finish
 	finish_message = hud.finish_message
+
+
+func _wheel_entries() -> Array:
+	var id := multiplayer.get_unique_id()
+	var bag: Array = loadout.get(id, [])
+	var entries := PilotUI.wheel_entries(bag, supplies.get(id, []))
+	# Na maleta, a roda segue a mesma ordem e numeração dos cartões (teclas 1–3).
+	for entry: Dictionary in entries:
+		entry["key"] = bag.find(entry.slot) + 1
+	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.key < b.key)
+	return entries
 
 
 func _save_mix_volume(linear: float, bus: StringName) -> void:

@@ -26,6 +26,7 @@ Clique em **Jogar Solo (1 Jogador)** no lobby para investigar o caso sozinho, se
 | 1 | Leitor: EMF 1–5 (pistas) e temperatura (ameaça), independentes |
 | 2 / 3 + clique esquerdo | Dispersar temporariamente com a espingarda de sal / barra de ferro |
 | 4 / 5 + E ou clique esquerdo | Salgar os ossos / concluir o ritual com gasolina e isqueiro |
+| Segurar Q + mouse | Roda de equipamento: aponte o item e solte para empunhar |
 | Clique esquerdo na maleta (Caso 1) | Pegar o item sob a mira; no berço vazio, devolver |
 | 1 / 2 / 3 (Caso 1) | Equipar os itens na ordem em que foram pegos (substitui as teclas por tipo acima) |
 | E | Investigar, reabastecer na maleta ou expor os ossos |
