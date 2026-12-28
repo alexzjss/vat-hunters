@@ -335,6 +335,7 @@ func _set_journal_open(open: bool) -> void:
 
 
 func _set_pause_open(open: bool) -> void:
+	get_tree().paused = false
 	hud.set_pause_open(open)
 	_sync_cursor()
 
@@ -926,7 +927,6 @@ func _update_hud() -> void:
 	var id := multiplayer.get_unique_id()
 	var partner := peer_ids[1] if id == peer_ids[0] else peer_ids[0]
 	hud.update_health(health[id])
-	hud.update_equipment(kit)
 	if kit == 1:
 		var emf := _emf_level(local_hunter.position)
 		var cold := _cold_level(local_hunter.position)

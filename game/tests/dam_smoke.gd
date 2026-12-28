@@ -35,8 +35,7 @@ func _run() -> void:
 	game = MainScene.instantiate() as Main
 	root.add_child(game)
 	if hosting:
-		game.case_picker.select(1)
-		game.case_picker.item_selected.emit(1)
+		game.selected_case = "dam"
 		game.network.host_lan()
 	else:
 		game.network.join_lan("127.0.0.1")
