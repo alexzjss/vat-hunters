@@ -15,7 +15,7 @@ const CIRCLE_RADIUS := 2.25
 const TARGETS := [RECEPTION_CLUE, ROOM7_CLUE, SIGN_CLUE, TRUNK, CIRCLE_CENTER]
 const MIRROR_ANCHORS: Array[Vector3] = [
 	Vector3(-9.25, 0.08, -6.35), Vector3(-1.25, 0.08, -9.85), Vector3(7.1, 0.08, -9.65),
-	Vector3(12.0, 0.08, -4.0), Vector3(-4.8, 0.08, -1.55),
+	Vector3(12.35, 0.08, -2.15), Vector3(-4.8, 0.08, -1.55),
 ]
 const MIRROR_NAMES := ["Recepção", "Quarto 3", "Quarto 7", "Banheiro de serviço", "Espelho do escritório"]
 
@@ -255,7 +255,7 @@ func _car_and_trunk() -> void:
 func _mirrors() -> void:
 	var specs := [
 		[Vector3(-10.05, 1.55, -6.25), 90.0], [Vector3(-1.25, 1.55, -11.30), 0.0],
-		[Vector3(7.1, 1.55, -11.30), 0.0], [Vector3(13.58, 1.55, -4.0), -90.0],
+		[Vector3(7.1, 1.55, -11.30), 0.0], [Vector3(13.58, 1.55, -2.15), -90.0],
 		[Vector3(-4.8, 1.55, -3.58), 0.0],
 	]
 	for i in range(specs.size()):
