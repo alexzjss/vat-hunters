@@ -1,6 +1,8 @@
 extends Node3D
 
 const AtmospherePost := preload("res://scripts/atmosphere_post.gd")
+const ShotgunAmmo := preload("res://scripts/shotgun_ammo.gd")
+const SpiritBurst := preload("res://scripts/spirit_burst.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 
 signal leave_requested
@@ -71,6 +73,8 @@ var noise_windows := {}
 var audible := {}
 var revive_time: Dictionary = {}
 var cooldown: Dictionary = {}
+## Posição dos cartuchos do bolso dentro de supplies.
+var ammo_pocket := 3
 var targets_checked := [false, false]
 var grave_stage := 0
 var outcome := 0
@@ -163,7 +167,7 @@ func _ready() -> void:
 		hunter.position = Valley.grounded(Vector3(Valley.Terrain.SPAWN.x - 1.0 + i * 1.5, 0.05, Valley.Terrain.SPAWN.y - 3.5))
 		hunters[id] = hunter
 		health[id] = 100
-		supplies[id] = [6, 1, 1]
+		supplies[id] = [6, 1, 1, ShotgunAmmo.POCKET]
 		cooldown[id] = 0.0
 		add_child(hunter)
 		hunter.weapon_fired.connect(_duck_music.bind(hunter))
@@ -403,7 +407,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_flashlight(not local_hunter.lamp.visible)
 		else:
 			_select_kit(Equipment.FLASHLIGHT_SLOT)
+	if event.is_action_pressed("reload") and kit == 2:
+		_send_action(5)
 	if event.is_action_pressed("defend"):
+		if kit == 2 and supplies[multiplayer.get_unique_id()][0] == 0:
+			local_hunter.play_dry_fire()
 		_primary_use()
 	if event.is_action_pressed("interact"):
 		if _downed_partner(multiplayer.get_unique_id()) != 0:
@@ -494,6 +502,12 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 	var hunter: Hunter = hunters[id]
 	var origin := hunter.head.global_position
 	var items: Array = supplies[id]
+	if kind == 5:
+		if slot == 2 and cooldown[id] <= 0.0 and ShotgunAmmo.chamber_shells(items, ammo_pocket):
+			cooldown[id] = ShotgunAmmo.RELOAD_SECONDS
+			_play_reload.rpc(id)
+			_send_state()
+		return
 	if kind == 2:
 		if _downed_partner(id) != 0 and not revive_time.has(id):
 			revive_time[id] = 0.0
@@ -507,14 +521,15 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 			return
 		if slot == 2:
 			if items[0] <= 0:
-				_notify(id, "Sem cartuchos. O almoxarifado está no acampamento, junto à estrada.")
+				_notify(id, "Sem cartuchos. O almoxarifado está no acampamento, junto à estrada." if items[ammo_pocket] == 0 else "Arma vazia. [R] recarrega.")
 				return
 			items[0] -= 1
 		cooldown[id] = 0.85 if slot == 2 else 0.6
 		_play_attack.rpc(id, slot)
 		shot_noise.append({"at": hunter.position, "left": SHOT_NOISE_SECONDS if slot == 2 else 0.5})
-		var distance := 11.0 if slot == 2 else 2.4
+		var distance := 11.0 if slot == 2 else 2.8
 		if _ghost_in_weapon_sight(origin, aim, distance, slot == 2 and not hunter.is_local):
+			_spirit_hit.rpc(ghost.global_position, id)
 			banished_for = 8.0
 			ghost_ai.vanish()
 			_sync_apparition()
@@ -552,7 +567,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 				_notify(id, "A ordem importa: sal, depois fogo. Se faltar material, voltem ao acampamento.")
 				return
 		3:
-			supplies[id] = [6, 1, 1]
+			supplies[id] = [6, 1, 1, ShotgunAmmo.POCKET]
 			_notify(id, "Suprimentos conferidos. Façam pouco barulho na volta.")
 		_:
 			return
@@ -639,15 +654,23 @@ func _build_decoy_prop() -> Node3D:
 func _ghost_in_weapon_sight(origin: Vector3, aim: Vector3, distance: float, allow_history: bool) -> bool:
 	if not ghost.visible:
 		return false
-	if _aims_at(origin, aim, ghost.global_position, distance, 0.7):
+	if _aims_at_body(origin, aim, ghost.global_position, distance):
 		return true
 	if allow_history:
 		var cutoff := Time.get_ticks_msec() - GUEST_SHOT_GRACE_MS
 		for sample in _ghost_shot_history:
-			if sample.timestamp_ms >= cutoff and _aims_at(origin, aim, sample.at, distance, 0.7):
+			if sample.timestamp_ms >= cutoff and _aims_at_body(origin, aim, sample.at, distance):
 				return true
 	return false
 
+
+
+## O corpo tem quase 1,9 m: cabeça, peito e pernas contam como acerto.
+func _aims_at_body(origin: Vector3, aim: Vector3, center: Vector3, distance: float) -> bool:
+	for height: float in [0.0, 0.45, -0.65]:
+		if _aims_at(origin, aim, center + Vector3.UP * height, distance, 0.7):
+			return true
+	return false
 
 func _remember_ghost_position() -> void:
 	var now := Time.get_ticks_msec()
@@ -897,6 +920,19 @@ func _play_ghost(pitch: float) -> void:
 
 
 @rpc("authority", "call_local", "reliable")
+func _play_reload(id: int) -> void:
+	var hunter: Hunter = hunters[id]
+	hunter.play_reload()
+
+
+@rpc("authority", "call_local", "reliable")
+func _spirit_hit(at: Vector3, shooter: int) -> void:
+	SpiritBurst.spawn(self, at)
+	if shooter == multiplayer.get_unique_id():
+		hud.hit_marker()
+
+
+@rpc("authority", "call_local", "reliable")
 func _play_attack(id: int, slot: int) -> void:
 	var hunter: Hunter = hunters[id]
 	hunter.play_attack(slot)
@@ -1111,6 +1147,7 @@ func _update_hud() -> void:
 		else:
 			prompt = "Sua isca já está ligada no vale."
 	hud.update_field(local_hunter.downed, partner_distance, bearing, revive_progress, prompt, notice if notice_time > 0.0 else "")
+	hud.update_ammo(kit == 2 and not local_hunter.downed, supplies[id][0], supplies[id][ammo_pocket])
 	var clues := PackedStringArray()
 	if outcome == 0 and not _grave_found():
 		clues.append("Ela caça pelo som. Confiram o almoxarifado. Investiguem a estação do guarda e a sala de controle.")

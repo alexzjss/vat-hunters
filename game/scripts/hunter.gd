@@ -10,6 +10,7 @@ const FLASHLIGHT_BEAM_OPACITY := 0.105
 const EYE_HEIGHT := 1.65
 const WEAPON_OFFSET := Vector3(0, 1.35, 0)
 const Audio := preload("res://scripts/case_audio.gd")
+const ShotgunAmmo := preload("res://scripts/shotgun_ammo.gd")
 const EquipmentView := preload("res://scripts/equipment_view.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 const Wear := preload("res://scripts/farm_wear.gd")
@@ -258,6 +259,32 @@ func play_attack(slot: int) -> void:
 			_flash_time = 0.08 if slot == 2 else 0.24
 			_update_attack_flash(0.0)
 	weapon_fired.emit(slot)
+
+
+## Clique seco (arma vazia) ou a sequência de cartuchos entrando na recarga.
+func play_shell_sound(shells: int) -> void:
+	var player: Node = AudioStreamPlayer.new() if is_local else AudioStreamPlayer3D.new()
+	player.set(&"stream", ShotgunAmmo.click_stream())
+	player.set(&"bus", &"SFX")
+	add_child(player)
+	for i in range(shells):
+		player.call(&"play")
+		await get_tree().create_timer(0.28).timeout
+		if not is_instance_valid(player):
+			return
+	player.queue_free()
+
+
+func play_reload() -> void:
+	if equipment_view != null:
+		equipment_view.reload()
+	play_shell_sound(3)
+
+
+func play_dry_fire() -> void:
+	if equipment_view != null:
+		equipment_view.dry_fire()
+	play_shell_sound(1)
 
 
 func _build_attack_flash() -> void:

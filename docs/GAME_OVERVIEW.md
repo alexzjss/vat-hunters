@@ -58,7 +58,7 @@ preenchimento constante.
    um disparo de sal ou um golpe de ferro. Isso compra tempo, não resolve o caso.
    Se um caçador cair, o outro pode socorrê-lo.
 6. **Fraqueza e ritual.** Expor os ossos, salgá-los e então usar o conjunto
-   gasolina/isqueiro. O fantasma fica mais agressivo após as duas pistas, de modo
+   gasolina/isqueiro. A assombração escala com as cinco pistas do piloto (nenhuma: só sinais; 1–2: vultos ao longe; 3–4: sustos; 5 ou cova exposta: ataques), de modo
    que um jogador pode ganhar tempo enquanto o outro conclui a última etapa.
 7. **Desfecho.** A conclusão do ritual bane o fantasma; cair os dois encerra o caso
    em derrota. A tela de resultado oferece **Voltar ao lobby**. Sair pelo menu
@@ -70,6 +70,7 @@ preenchimento constante.
 | Controle | Ação |
 | --- | --- |
 | `W A S D` / mouse | Andar / olhar e mirar |
+| `R` | Recarregar a espingarda (6 na arma, 6 no bolso) |
 | `6` / `F` | Equipar a lanterna; `F` também liga ou desliga quando equipada |
 | `1` | Equipar leitor EMF e termômetro |
 | `2` + clique esquerdo | Equipar e disparar a espingarda de sal |
@@ -95,7 +96,7 @@ mostra as evidências e as instruções de sepultura conforme o progresso.
 | Barra de ferro | Alcance de jogo de 2,4 m; não consome estoque. |
 | Sal | Uma porção inicial; vai nos ossos expostos, não na aparição. |
 | Gasolina + isqueiro | Uma carga inicial de gasolina; o isqueiro faz parte do slot, sem estoque separado. Conclui o ritual nos ossos salgados. |
-| Porta-malas do carro | Repõe o inventário do jogador que interage para 6 cartuchos, 1 sal e 1 gasolina, sem exigir retorno do parceiro. |
+| Porta-malas do carro | Repõe o inventário do jogador que interage para 6 cartuchos na arma e 6 no bolso, 1 sal e 1 gasolina, sem exigir retorno do parceiro. |
 
 
 ### Caso 4 — O Colecionador de Espelhos

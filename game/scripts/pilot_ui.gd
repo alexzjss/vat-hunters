@@ -50,6 +50,10 @@ var _revive: Ring
 var _bearing: Bearing
 var _clue_until := 0
 var equipment_slots := 6
+var _ammo: Label
+var _ammo_seen := Vector2i(-1, -1)
+var _ammo_until := 0
+var _hit_until := 0
 
 
 func build(case_title: String, case_location: String, slots := 6) -> void:
@@ -101,6 +105,16 @@ func _build_hud() -> void:
 	_crosshair.offset_right = 10
 	_crosshair.offset_top = -12
 	_crosshair.offset_bottom = 12
+	_ammo = UI.label(_base, "", 14, UI.LIGHT_AMBER)
+	_ammo.add_theme_color_override("font_shadow_color", UI.SLATE)
+	_ammo.add_theme_constant_override("shadow_offset_y", 2)
+	_ammo.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_ammo.offset_left = -330
+	_ammo.offset_right = -28
+	_ammo.offset_top = -52
+	_ammo.offset_bottom = -26
+	_ammo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_ammo.hide()
 	var bottom := UI.stack(_base, 7)
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	bottom.offset_left = -290
@@ -315,7 +329,7 @@ func _build_pause() -> void:
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(HSeparator.new())
 	UI.label(body, "GUIA RÁPIDO DE CAMPO", 13, UI.LIGHT_AMBER)
-	var tutorial := UI.label(body, "WASD mover · Shift correr · mouse olhar\n1–6 equipar · F lanterna · clique usa/ataca com o item\nE investigar/usar · segurar E reanimar\n4/5+E ou clique salgam e queimam os ossos\nTab/J dossiê de campo · Esc abrir ou fechar este menu", 14, UI.PAPER)
+	var tutorial := UI.label(body, "WASD mover · Shift correr · mouse olhar\n1–6 equipar · F lanterna · clique usa/ataca com o item · R recarrega\nE investigar/usar · segurar E reanimar\n4/5+E ou clique salgam e queimam os ossos\nTab/J dossiê de campo · Esc abrir ou fechar este menu", 14, UI.PAPER)
 	tutorial.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tutorial.add_theme_constant_override("line_spacing", 4)
 	body.add_child(HSeparator.new())
@@ -425,6 +439,28 @@ func update_health(hp: int) -> void:
 	_damage.visible = hp > 0 and severity > 0.0 and not finish.visible
 	if _damage.visible:
 		_damage_material.set_shader_parameter(&"severity", severity)
+
+
+## Contador discreto: aparece ao atirar ou recarregar e fica fixo com a arma vazia.
+func update_ammo(holding_shotgun: bool, loaded: int, pocket: int) -> void:
+	var now := Time.get_ticks_msec()
+	var reading := Vector2i(loaded, pocket)
+	if reading != _ammo_seen or not holding_shotgun:
+		_ammo_until = now + 2800 if holding_shotgun else 0
+		_ammo_seen = reading if holding_shotgun else Vector2i(-1, -1)
+	var empty := loaded == 0
+	_ammo.visible = holding_shotgun and (empty or now < _ammo_until)
+	if empty:
+		_ammo.text = "ARMA VAZIA — [R] recarregar" if pocket > 0 else "SEM CARTUCHOS"
+	else:
+		_ammo.text = "Cartuchos %d  ·  bolso %d" % [loaded, pocket]
+	var hit := now < _hit_until
+	_crosshair.text = "✕" if hit else "+"
+	_crosshair.modulate = Color("#ffcf7a") if hit else Color.WHITE
+
+
+func hit_marker() -> void:
+	_hit_until = Time.get_ticks_msec() + 450
 
 
 func update_equipment(_slot: int) -> void:

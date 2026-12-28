@@ -3,6 +3,8 @@ extends Node3D
 signal leave_requested
 
 const AtmospherePost := preload("res://scripts/atmosphere_post.gd")
+const ShotgunAmmo := preload("res://scripts/shotgun_ammo.gd")
+const SpiritBurst := preload("res://scripts/spirit_burst.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 const MotelEnvironment := preload("res://scripts/cases/motel_environment.gd")
 const Hunter := preload("res://scripts/hunter.gd")
@@ -54,6 +56,8 @@ var health: Dictionary = {}
 var supplies: Dictionary = {}
 var revive_time: Dictionary = {}
 var cooldown: Dictionary = {}
+## Posição dos cartuchos do bolso dentro de supplies.
+var ammo_pocket := 3
 var light_modes: Dictionary = {}
 var clues_checked := [false, false, false]
 var gear_unlocked := false
@@ -145,7 +149,7 @@ func _ready() -> void:
 		hunter.rotation.y = 0.0
 		hunters[id] = hunter
 		health[id] = 100
-		supplies[id] = [6, 1, 1]
+		supplies[id] = [6, 1, 1, ShotgunAmmo.POCKET]
 		cooldown[id] = 0.0
 		light_modes[id] = LIGHT_OFF
 		add_child(hunter)
@@ -308,7 +312,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_light_mode(LIGHT_OFF if local_hunter.uv_lamp.visible else LIGHT_UV)
 		else:
 			_select_kit(Equipment.FLASHLIGHT_SLOT)
+	if event.is_action_pressed("reload") and kit == 2:
+		_send_action(5)
 	if event.is_action_pressed("defend"):
+		if kit == 2 and supplies[multiplayer.get_unique_id()][0] == 0:
+			local_hunter.play_dry_fire()
 		_primary_use()
 	if event.is_action_pressed("interact"):
 		if _downed_partner(multiplayer.get_unique_id()) != 0:
@@ -419,6 +427,12 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 	var hunter: Hunter = hunters[id]
 	var origin := hunter.head.global_position
 	var items: Array = supplies[id]
+	if kind == 5:
+		if slot == 2 and cooldown[id] <= 0.0 and ShotgunAmmo.chamber_shells(items, ammo_pocket):
+			cooldown[id] = ShotgunAmmo.RELOAD_SECONDS
+			_play_reload.rpc(id)
+			_send_state()
+		return
 	if kind == 2:
 		if _downed_partner(id) != 0 and not revive_time.has(id):
 			revive_time[id] = 0.0
@@ -429,13 +443,14 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 			return
 		if slot == 2:
 			if items[0] <= 0:
-				_notify(id, "Sem cartuchos. O porta-malas ainda é o almoxarifado.")
+				_notify(id, ShotgunAmmo.DRY_NOTICE if items[ammo_pocket] == 0 else "Arma vazia. [R] recarrega.")
 				return
 			items[0] -= 1
 		cooldown[id] = 0.85 if slot == 2 else 0.6
 		_play_attack.rpc(id, slot)
-		var distance := 10.0 if slot == 2 else 2.4
+		var distance := 10.0 if slot == 2 else 2.8
 		if collector_corporeal and _aims_at(origin, aim, collector.global_position + Vector3.UP * 0.65, distance, 0.72):
+			_spirit_hit.rpc(collector.global_position + Vector3.UP * 0.65, id)
 			collector_ai.disperse()
 			_notify(id, "O corpo se desfez em vidro. Ele ainda corre pelos espelhos.")
 			_play_collector.rpc(1.24)
@@ -451,7 +466,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 			clues_checked[target] = true
 		_notify(id, ["Livro da recepção registrado.", "Recado do quarto 7 registrado.", "Ordem de reparo do letreiro registrada."][target])
 	elif target == 3:
-		supplies[id] = [6, 1, 1]
+		supplies[id] = [6, 1, 1, ShotgunAmmo.POCKET]
 		if not gear_unlocked:
 			gear_unlocked = true
 			motel.pickup_case_gear()
@@ -634,6 +649,19 @@ func _set_collector(at: Vector3, mirror: int, state: int, corporeal: bool) -> vo
 func _apply_trail_mask(mask: int) -> void:
 	trail_mask = mask
 	motel.set_trail_mask(mask)
+
+
+@rpc("authority", "call_local", "reliable")
+func _play_reload(id: int) -> void:
+	var hunter: Hunter = hunters[id]
+	hunter.play_reload()
+
+
+@rpc("authority", "call_local", "reliable")
+func _spirit_hit(at: Vector3, shooter: int) -> void:
+	SpiritBurst.spawn(self, at)
+	if shooter == multiplayer.get_unique_id():
+		hud.hit_marker()
 
 
 @rpc("authority", "call_local", "reliable")
@@ -910,6 +938,7 @@ func _update_hud() -> void:
 			5:
 				prompt = "[7] UV acesa + [E/Clique] Banir o Colecionador" if collector_ai.state == CollectorAI.State.TRAPPED else "Ele não está preso no círculo."
 	hud.update_field(local_hunter.downed, partner_distance, bearing, revive_progress, prompt, notice if notice_time > 0.0 else "")
+	hud.update_ammo(kit == 2 and not local_hunter.downed, supplies[id][0], supplies[id][ammo_pocket])
 	var entries := PackedStringArray(["DIÁRIO DE CAMPO\n%s • %s" % [CASE_TITLE, CASE_LOCATION]])
 	var clues := PackedStringArray()
 	if outcome == 0 and not _clues_complete():

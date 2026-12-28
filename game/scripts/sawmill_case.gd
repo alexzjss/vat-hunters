@@ -49,6 +49,7 @@ var camouflage := 1.0
 
 
 func _ready() -> void:
+	ammo_pocket = 4
 	Audio.ensure_buses()
 	_music_level = Audio.get_bus_linear(&"Music")
 	farm = Sawmill.new()
@@ -83,7 +84,7 @@ func _ready() -> void:
 		hunter.position = Sawmill.grounded(Vector3(-3.2 + i * 1.4, 0.05, 13.4))
 		hunters[id] = hunter
 		health[id] = 100
-		supplies[id] = [6, 1, 1, FLARE_STOCK]
+		supplies[id] = [6, 1, 1, FLARE_STOCK, ShotgunAmmo.POCKET]
 		cooldown[id] = 0.0
 		add_child(hunter)
 		hunter.weapon_fired.connect(_duck_music.bind(hunter))
@@ -93,6 +94,13 @@ func _ready() -> void:
 	_build_hud()
 	_show_notice("Vale da Serraria. A névoa está parada. Confiram o porta-malas e levem sinalizadores.")
 	_sync_cursor()
+
+
+## A serraria tem só duas provas: mantém a escalada própria deste caso.
+func _ghost_phase() -> GhostAI.Phase:
+	if _grave_found() or grave_stage > 0:
+		return GhostAI.Phase.LATE
+	return GhostAI.Phase.MID if _checked(0) or _checked(1) else GhostAI.Phase.EARLY
 
 
 func _build_hud() -> void:
@@ -213,7 +221,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_flashlight(not local_hunter.lamp.visible)
 		else:
 			_select_kit(Equipment.FLASHLIGHT_SLOT)
+	if event.is_action_pressed("reload") and kit == 2:
+		_send_action(5)
 	if event.is_action_pressed("defend"):
+		if kit == 2 and supplies[multiplayer.get_unique_id()][0] == 0:
+			local_hunter.play_dry_fire()
 		_primary_use()
 	if event.is_action_pressed("interact"):
 		if _downed_partner(multiplayer.get_unique_id()) != 0:
@@ -265,6 +277,12 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 	var hunter: Hunter = hunters[id]
 	var origin := hunter.head.global_position
 	var items: Array = supplies[id]
+	if kind == 5:
+		if slot == 2 and cooldown[id] <= 0.0 and ShotgunAmmo.chamber_shells(items, ammo_pocket):
+			cooldown[id] = ShotgunAmmo.RELOAD_SECONDS
+			_play_reload.rpc(id)
+			_send_state()
+		return
 	if kind == 4:
 		if slot != FLARE_SLOT:
 			return
@@ -288,12 +306,12 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 			return
 		if slot == 2:
 			if items[0] <= 0:
-				_notify(id, "Sem cartuchos. O porta-malas ainda é o almoxarifado.")
+				_notify(id, ShotgunAmmo.DRY_NOTICE if items[ammo_pocket] == 0 else "Arma vazia. [R] recarrega.")
 				return
 			items[0] -= 1
 		cooldown[id] = 0.85 if slot == 2 else 0.6
 		_play_attack.rpc(id, slot)
-		var distance := 11.0 if slot == 2 else 2.4
+		var distance := 11.0 if slot == 2 else 2.8
 		if _ghost_in_weapon_sight(origin, aim, distance, slot == 2 and not hunter.is_local):
 			var flare := _flare_lighting_stalker()
 			if flare == null:
@@ -301,6 +319,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 			elif flare.owner_id == id:
 				_notify(id, "O sinalizador precisa ficar com um caçador enquanto o outro ataca.")
 			else:
+				_spirit_hit.rpc(ghost.global_position, id)
 				banished_for = 8.0
 				ghost_ai.vanish()
 				_sync_apparition()
@@ -344,7 +363,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 				_notify(id, "A ordem importa: expor, salgar, depois queimar sob a luz vermelha.")
 				return
 		3:
-			supplies[id] = [6, 1, 1, FLARE_STOCK]
+			supplies[id] = [6, 1, 1, FLARE_STOCK, ShotgunAmmo.POCKET]
 			_notify(id, "Suprimentos conferidos: sal, gasolina e sinalizadores.")
 		_:
 			return
@@ -475,6 +494,7 @@ func _update_hud() -> void:
 		var stock: Array = supplies[id]
 		prompt = "[Clique] Arremessar sinalizador (%d)" % (stock[3] if stock.size() > 3 else 0)
 	hud.update_field(local_hunter.downed, partner_distance, bearing, revive_progress, prompt, notice if notice_time > 0.0 else "")
+	hud.update_ammo(kit == 2 and not local_hunter.downed, supplies[id][0], supplies[id][ammo_pocket])
 	var clues := PackedStringArray()
 	if outcome == 0 and not _grave_found():
 		clues.append("A névoa cobriu a serraria. Confiram o porta-malas. Investigem o escritório e o galpão da serra.")

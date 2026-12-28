@@ -456,6 +456,28 @@ func attack(slot: int) -> void:
 		motion.parallel().tween_property(item, "rotation", Vector3.ZERO, 0.29)
 
 
+func reload() -> void:
+	if not visible or _reviving or selected != 2:
+		return
+	_cancel_motion()
+	_show_slot(2)
+	var item := items[1]
+	motion = create_tween().set_trans(Tween.TRANS_SINE)
+	motion.tween_property(item, "position", ITEM_AT + Vector3(-0.05, -0.08, 0.03), 0.22)
+	motion.parallel().tween_property(item, "rotation", Vector3(-0.18, 0.26, 0.55), 0.22)
+	for i in range(3):
+		motion.tween_property(forend, "position:z", 0.058, 0.13)
+		motion.tween_property(forend, "position:z", 0.0, 0.15)
+	motion.tween_property(item, "position", ITEM_AT, 0.22)
+	motion.parallel().tween_property(item, "rotation", Vector3(0, 0.26, 0), 0.22)
+
+
+func dry_fire() -> void:
+	if not visible or _reviving or selected != 2:
+		return
+	_camera_kick += Vector3(0.006, 0, 0)
+
+
 func _iron_followthrough() -> void:
 	_camera_kick += Vector3(-0.025, 0.032, 0.049)
 	_camera_shift = 0.009

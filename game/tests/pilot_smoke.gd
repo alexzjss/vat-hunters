@@ -138,8 +138,8 @@ func _run() -> void:
 	if hosting:
 		pilot.loadout[1] = [2, 4, 5]
 		pilot.loadout[pilot.peer_ids[1]] = [1, 2, 3]
-		pilot.supplies[1] = [6, 1, 1]
-		pilot.supplies[pilot.peer_ids[1]] = [6, 1, 1]
+		pilot.supplies[1] = [6, 1, 1, 6]
+		pilot.supplies[pilot.peer_ids[1]] = [6, 1, 1, 6]
 		pilot._send_state()
 		if route == "win" and not _verify_guest_shot_history(pilot):
 			return
@@ -1384,17 +1384,26 @@ func _verify_ghost_ai() -> bool:
 
 
 func _verify_ghost_stage(pilot: Pilot) -> bool:
-	if pilot.ghost.visible or pilot.ghost_dispersed or pilot._ghost_phase() != GhostAI.Phase.EARLY:
+	if pilot.ghost.visible or pilot.ghost_dispersed or pilot._ghost_phase() != GhostAI.Phase.DORMANT:
 		_fail("O caso deve começar sem aparição à vista.")
 		return false
 	var clues := pilot.targets_checked
 	var phases := []
-	for found: Array in [[true, false, false, false, false, false, false], [false, true, false, false, false, false, false], [true, true, false, false, false, false, false]]:
-		pilot.targets_checked = found
+	for found: Array in [[0], [0, 1], [0, 1, 4], [0, 1, 4, 5], [0, 1, 4, 5, 6]]:
+		var checked := [false, false, false, false, false, false, false]
+		for index: int in found:
+			checked[index] = true
+		pilot.targets_checked = checked
 		phases.append(pilot._ghost_phase())
 	pilot.targets_checked = clues
-	if phases != [GhostAI.Phase.MID, GhostAI.Phase.MID, GhostAI.Phase.LATE]:
+	if phases != [GhostAI.Phase.EARLY, GhostAI.Phase.EARLY, GhostAI.Phase.MID, GhostAI.Phase.MID, GhostAI.Phase.LATE]:
 		_fail("A fase do fantasma não acompanha as pistas.")
+		return false
+	var dormant := GhostAI.new()
+	for step in 600:
+		dormant.advance(0.5, Vector3.ZERO, GhostAI.Phase.DORMANT, _prey(Vector3(0, 0, 8)), _open_sight)
+	if dormant.shown():
+		_fail("Sem pistas, o fantasma não pode se mostrar.")
 		return false
 	var sphere := SphereShape3D.new()
 	sphere.radius = 0.25
@@ -2194,7 +2203,7 @@ func _clue_stand(target: Vector3) -> Vector3:
 
 func _verify_loadout(pilot: Pilot) -> bool:
 	var id: int = root.multiplayer.get_unique_id()
-	if not pilot.loadout[id].is_empty() or pilot.supplies[id] != [0, 0, 0]:
+	if not pilot.loadout[id].is_empty() or pilot.supplies[id] != [0, 0, 0, 0]:
 		_fail("Os caçadores devem começar de mãos vazias.")
 		return false
 	pilot._select_kit(2)
@@ -2233,12 +2242,12 @@ func _verify_loadout(pilot: Pilot) -> bool:
 	var limit := Time.get_ticks_msec() + 4000
 	while pilot.loadout[id].is_empty() and Time.get_ticks_msec() < limit:
 		await process_frame
-	if pilot.loadout[id] != [2, 4, 5] or pilot.supplies[id] != [6, 1, 1]:
+	if pilot.loadout[id] != [2, 4, 5] or pilot.supplies[id] != [6, 1, 1, 6]:
 		_fail("O arsenal confirmado não chegou com munição, sal e gasolina.")
 		return false
 	if hosting:
 		var spent := reserve_before - pilot.trunk_shells
-		if spent < 6 or spent > 12:
+		if spent < 12 or spent > 24:
 			_fail("Os cartuchos devem sair da reserva contada do porta-malas.")
 			return false
 	pilot._select_kit(2)
@@ -2270,6 +2279,17 @@ func _verify_primary_click(pilot: Pilot) -> bool:
 		_fail("O clique que recaptura o mouse deve disparar a espingarda no mesmo clique.")
 		return false
 	print("PRIMARY CLICK PASS: recapture click fires the equipped shotgun")
+	await create_timer(1.0).timeout
+	var spare: int = pilot.supplies[id][3]
+	pilot._send_action(5)
+	limit = Time.get_ticks_msec() + 2500
+	while pilot.supplies[id][0] != 6 and Time.get_ticks_msec() < limit:
+		await process_frame
+	if pilot.supplies[id][0] != 6 or pilot.supplies[id][3] != spare - 1:
+		_fail("Recarregar deve passar cartuchos do bolso para a arma.")
+		return false
+	await create_timer(1.7).timeout
+	print("RELOAD PASS: pocket shells refill the shotgun")
 	return true
 
 
