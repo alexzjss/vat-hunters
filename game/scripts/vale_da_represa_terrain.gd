@@ -27,7 +27,7 @@ static func _lane_distance(point: Vector2, lane: Array[Vector2]) -> float:
 
 static func road_distance(x: float, z: float) -> float:
 	var point := Vector2(x, z)
-	return minf(_lane_distance(point, ACCESS_ROAD), _lane_distance(point, SERVICE_PATH) + 0.42)
+	return _lane_distance(point, ACCESS_ROAD)
 
 
 static func dam_clearing(point: Vector2) -> bool:

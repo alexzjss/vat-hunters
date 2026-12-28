@@ -215,14 +215,14 @@ func _water_sheet(x: float, dam_z: float) -> void:
 		var offset := lerpf(-width * 0.42, width * 0.42, stream_index / 6.0)
 		var top := Vector3(x + offset, 2.72, dam_z + 2.72)
 		var bottom := Vector3(x + offset * 1.16, Terrain.RIVER_LEVEL + 0.25, dam_z + 10.15)
-		var stream := _beam_between(top, bottom, 0.20 + 0.055 * (stream_index % 3), Color("#a9c4c8"))
+		var stream := _beam_between(top, bottom, 0.12 + 0.035 * (stream_index % 3), Color("#a9c4c8"))
 		stream.material_override = foam_material
 		stream.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for stream_index in range(7):
 		var offset := lerpf(-width * 0.43, width * 0.43, stream_index / 6.0)
 		var height := 6.4 + 1.7 * sin(stream_index * 1.9 + x)
 		var strip := _box(Vector3(x + offset, 2.35 - height * 0.5, dam_z + 5.08 + 0.05 * (stream_index % 2)),
-			Vector3(0.16 + 0.05 * (stream_index % 3), height, 0.028), Color("#a9c4c8"))
+			Vector3(0.11 + 0.04 * (stream_index % 3), height, 0.028), Color("#a9c4c8"))
 		strip.material_override = foam_material
 		strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for burst in [-0.9, 0.0, 0.9]:
@@ -243,10 +243,10 @@ func _foam_material() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(0.78, 0.90, 0.92, 0.72)
+	material.albedo_color = Color(0.43, 0.60, 0.64, 0.42)
 	material.emission_enabled = true
-	material.emission = Color("#6f9097")
-	material.emission_energy_multiplier = 2.1
+	material.emission = Color("#557b84")
+	material.emission_energy_multiplier = 0.78
 	return material
 
 
@@ -376,8 +376,8 @@ func _add_ambience() -> void:
 	add_child(wind)
 	if wind.stream != null:
 		wind.play()
-	var water := Audio.spatial(self, Audio.loop(Audio.clip("res://assets/audio/rain.ogg")), -15.5, 38.0,
-		Vector3(0, -2.0, -7.0), &"Ambience", 0.0, 8.0)
+	var water := Audio.spatial(self, Audio.loop(Audio.clip("res://assets/audio/rain.ogg")), -15.5, 52.0,
+		Vector3(0, Terrain.RESERVOIR_LEVEL + 0.2, -42.0), &"Ambience", 0.0, 10.0)
 	if water.stream != null:
 		water.pitch_scale = 0.58
 		water.play()
