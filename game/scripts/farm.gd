@@ -214,6 +214,8 @@ func _fence(from: Vector3, to: Vector3) -> void:
 
 func show_grave(stage: int) -> void:
 	grave_cover.visible = stage == 0
+	for node in grave_cover.find_children("*", "CollisionShape3D", true, false):
+		(node as CollisionShape3D).disabled = stage != 0
 	bones.visible = stage == 1 or stage == 2
 	ember.visible = stage == 3
 	flame.visible = stage == 3

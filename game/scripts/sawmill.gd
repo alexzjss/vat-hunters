@@ -197,7 +197,7 @@ func _build_ritual_pit() -> void:
 	for angle in range(8):
 		var direction := Vector3(cos(angle * TAU / 8.0), 0, sin(angle * TAU / 8.0))
 		_cylinder(at + direction * 1.05 + Vector3.UP * -0.28, 0.10, 0.13, 0.48, STONE, 8, "stone")
-	grave_cover = _box(at + Vector3(0, -0.20, 0), Vector3(1.35, 0.12, 1.35), OLD_IRON, false, "metal")
+	grave_cover = _box(at + Vector3(0, -0.20, 0), Vector3(1.35, 0.12, 1.35), OLD_IRON, true, "metal")
 	grave_cover.rotation_degrees.y = 11
 	bones = Node3D.new()
 	bones.name = "FogHeart"

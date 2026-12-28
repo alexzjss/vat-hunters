@@ -72,12 +72,6 @@ func _run() -> void:
 	if pilot._target_at(pilot.local_hunter.head.global_position, Vector3.FORWARD) != -1:
 		_fail("O detector de alvos aceitou uma direção vazia.")
 		return
-	var cover_has_body := false
-	for child in pilot.farm.grave_cover.get_children():
-		cover_has_body = cover_has_body or child is StaticBody3D
-	if cover_has_body:
-		_fail("A tampa do poço mantém colisão invisível depois de aberta.")
-		return
 	var wall_eye := Sawmill.grounded(Vector3(26.5, SawmillCase.Hunter.EYE_HEIGHT, -16.4))
 	var wall_spawn := pilot._flare_spawn_point(wall_eye, Vector3.BACK)
 	if wall_spawn.z >= -16.24:
@@ -195,6 +189,9 @@ func _host_win(pilot: SawmillCase) -> void:
 	if pilot.grave_stage != 1:
 		_fail("A tampa da lâmina-mãe não abriu após as pistas.")
 		return
+	if not _cover_collision_disabled(pilot):
+		_fail("A tampa do poço mantém colisão invisível depois de aberta.")
+		return
 	await _interact(pilot, Sawmill.ritual_heart(), _stand_near(Sawmill.ritual_heart(), 1.2, 1.2), 5)
 	if pilot.grave_stage != 1:
 		_fail("O fogo ignorou a etapa do sal no Caso 2.")
@@ -261,6 +258,13 @@ func _guest_verify(pilot: SawmillCase) -> void:
 		return
 	while pilot.outcome == 0:
 		await process_frame
+
+
+func _cover_collision_disabled(pilot: SawmillCase) -> bool:
+	for node in pilot.farm.grave_cover.find_children("*", "CollisionShape3D", true, false):
+		if not (node as CollisionShape3D).disabled:
+			return false
+	return true
 
 
 func _flare_from(pilot: SawmillCase, owner_id: int) -> Flare:
