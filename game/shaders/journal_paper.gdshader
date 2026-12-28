@@ -1,6 +1,9 @@
 shader_type canvas_item;
 render_mode unshaded;
 
+// Multiplica o papel: branco = folha de arquivo, ocre = pasta kraft.
+uniform vec3 tint : source_color = vec3(1.0);
+
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.x, p.y, p.x) * 0.1031);
 	q += dot(q, q.yzx + 33.33);
@@ -49,5 +52,5 @@ void fragment() {
 	vec3 patina = vec3(0.33, 0.219, 0.116);
 	paper = mix(paper, patina, clamp(worn * 0.54 + tea * 0.23 + foxing * 0.35, 0.0, 0.78));
 	float deckle = smoothstep(0.0006, 0.0030, margin - noise(grain_uv * 0.24) * 0.004);
-	COLOR = vec4(paper, deckle);
+	COLOR = vec4(paper * tint, deckle);
 }

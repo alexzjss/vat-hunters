@@ -1055,6 +1055,7 @@ func _build_hud() -> void:
 	hud.resume_requested.connect(_set_pause_open.bind(false))
 	hud.leave_requested.connect(func() -> void: leave_requested.emit())
 	hud.volume_changed.connect(_save_mix_volume)
+	hud.bind_wheel(_wheel_entries, func() -> int: return kit, _select_kit)
 	action = hud.action
 	journal = hud.journal
 	journal_panel = hud.journal_panel
@@ -1169,3 +1170,9 @@ func _update_hud() -> void:
 		entries.append(deduction)
 		entries.append(ritual)
 	hud.update_journal("\n\n".join(entries), "\n\n".join(clues) if not clues.is_empty() else "Nenhuma pista registrada.", deduction, ritual)
+
+
+func _wheel_entries() -> Array:
+	var slots := range(1, Equipment.FLASHLIGHT_SLOT + 1)
+	slots.append_array([Equipment.TAPE_RECORDER_SLOT])
+	return PilotUI.wheel_entries(slots, supplies.get(multiplayer.get_unique_id(), []))

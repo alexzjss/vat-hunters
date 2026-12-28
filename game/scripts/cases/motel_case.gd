@@ -813,6 +813,7 @@ func _build_hud() -> void:
 	hud.resume_requested.connect(_set_pause_open.bind(false))
 	hud.leave_requested.connect(func() -> void: leave_requested.emit())
 	hud.volume_changed.connect(_save_mix_volume)
+	hud.bind_wheel(_wheel_entries, func() -> int: return kit, _select_kit)
 	action = hud.action
 	journal = hud.journal
 	journal_panel = hud.journal_panel
@@ -992,3 +993,10 @@ func _stop_revive() -> void:
 		holding_revive = false
 		revive_elapsed = 0.0
 		_send_action(3)
+
+
+func _wheel_entries() -> Array:
+	var slots := range(1, Equipment.FLASHLIGHT_SLOT + 1)
+	if gear_unlocked:
+		slots.append_array([Equipment.UV_FLASHLIGHT_SLOT, Equipment.RITUAL_CHALK_SLOT])
+	return PilotUI.wheel_entries(slots, supplies.get(multiplayer.get_unique_id(), []))

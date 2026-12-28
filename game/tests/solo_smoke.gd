@@ -164,6 +164,8 @@ func _verify_investigation_and_ritual(pilot: Pilot) -> bool:
 		_fail("O porta-malas não montou a carga solo.")
 		return false
 	print("SOLO TRUNK PASS: solo loadout carries salt and fuel")
+	if not _verify_item_wheel(pilot):
+		return false
 	await _interact_at(pilot, grave, grave_stand, 1)
 	if pilot.grave_stage != 1:
 		_fail("Expor os ossos falhou no solo.")
@@ -191,6 +193,48 @@ func _verify_investigation_and_ritual(pilot: Pilot) -> bool:
 		return false
 	print("SOLO RITUAL PASS: salt then fire at the grave")
 	return true
+
+
+## Segurar Q, apontar e soltar empunha o item; cancelar não troca nada.
+func _verify_item_wheel(pilot: Pilot) -> bool:
+	var wheel = pilot.hud.wheel
+	if wheel.visible or pilot.kit != 1:
+		_fail("A roda deve começar fechada com o primeiro item na mão.")
+		return false
+	_wheel_key(true)
+	if not wheel.visible or wheel.entries.size() != 3:
+		_fail("Segurar Q deve abrir a roda com os três itens da carga.")
+		return false
+	var yaw := pilot.local_hunter.rotation.y
+	var motion := InputEventMouseMotion.new()
+	motion.relative = Vector2(70, 40)
+	root.push_input(motion, true)
+	if pilot.local_hunter.rotation.y != yaw or wheel.selected_slot() != 4:
+		_fail("Com a roda aberta o mouse escolhe o item sem girar o caçador.")
+		return false
+	_wheel_key(false)
+	if wheel.visible or pilot.kit != 4:
+		_fail("Soltar Q deve empunhar o item apontado.")
+		return false
+	_wheel_key(true)
+	var cancel := InputEventAction.new()
+	cancel.action = &"journal"
+	cancel.pressed = true
+	root.push_input(cancel, true)
+	if wheel.visible or pilot.kit != 4 or not pilot.journal_panel.visible:
+		_fail("Abrir o diário deve fechar a roda sem trocar de item.")
+		return false
+	pilot._set_journal_open(false)
+	print("ITEM WHEEL PASS: hold Q, point, release; journal cancels")
+	return true
+
+
+func _wheel_key(pressed: bool) -> void:
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_Q
+	key.keycode = KEY_Q
+	key.pressed = pressed
+	root.push_input(key, true)
 
 
 ## Ponto livre de onde o alvo é selecionado pela mira.
