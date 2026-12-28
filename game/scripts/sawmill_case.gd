@@ -12,7 +12,7 @@ const CASE2_CLUES := [
 	"Escritório — livro-caixa: “A serra parou na noite do nevoeiro. O mestre de obras vendeu a mata ao consórcio VF-17 e nunca saiu do galpão.” Procurem o registro da serra.",
 	"Galpão — registro de manutenção: “A lâmina-mãe manchou a névoa de vermelho. Ele anda dentro dela; só aparece quando a luz vermelha corta a fumaça.” Acendam sinalizadores antes do ataque.",
 ]
-const CASE2_DEDUCTION := "Dedução: o Espreitador é a névoa que cobre o crime da serraria. O coração de névoa está sob a lâmina-mãe; sal, fogo e luz vermelha quebram o vínculo."
+const CASE2_DEDUCTION := "Dedução: o Espreitador é a névoa que cobre o crime da serraria. O coração de névoa está no poço diante da lâmina-mãe; sal, fogo e luz vermelha quebram o vínculo."
 const HEART_LOCKED := "Faltam provas. Investiguem o escritório e o galpão da serra."
 const CASE2_RITUAL_PROMPTS := ["[E] Abrir o poço da lâmina-mãe", "[4] + [E] Salgar o coração de névoa", "[5] + [E] Queimar o coração sob a luz do sinalizador"]
 const CASE2_RITUAL_LOG := [
