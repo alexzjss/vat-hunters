@@ -205,7 +205,7 @@ func _build_horror_nodes() -> void:
 
 
 func _end_intro() -> void:
-	if intro_left <= 0.0:
+	if intro_left <= 0.0 and not hud.intro_panel.visible:
 		return
 	intro_left = 0.0
 	hud.hide_intro()
@@ -531,6 +531,11 @@ func _request_loadout(slots: Array) -> void:
 
 func _apply_loadout(id: int, slots: Array) -> void:
 	if not hunters.has(id) or outcome != 0 or health[id] == 0:
+		return
+	var hunter: Hunter = hunters[id]
+	var gap := Vector2(hunter.position.x - Farm.TRUNK.x, hunter.position.z - Farm.TRUNK.z).length()
+	if gap > 5.5:
+		_notify(id, "O porta-malas fica na traseira do Maverick.")
 		return
 	var clean: Array = []
 	for slot in slots:
@@ -934,10 +939,17 @@ func _trigger_horror_event() -> void:
 	var at := hunter.position + offset
 	at.y = Farm.terrain_height(at.x, at.z)
 	var kind := randi() % 3
+	var local := target == multiplayer.get_unique_id()
 	if kind == 0:
-		_horror_whisper.rpc_id(target, at)
+		if local:
+			_horror_whisper(at)
+		else:
+			_horror_whisper.rpc_id(target, at)
 	elif kind == 1:
-		_horror_silhouette.rpc_id(target, at)
+		if local:
+			_horror_silhouette(at)
+		else:
+			_horror_silhouette.rpc_id(target, at)
 	else:
 		_horror_car.rpc()
 
@@ -1038,6 +1050,9 @@ func _send_state() -> void:
 func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: Dictionary, kits: Dictionary, reserve: int) -> void:
 	loadout = kits
 	trunk_shells = reserve
+	for id in peer_ids:
+		var hunter: Hunter = hunters[id]
+		hunter.set_downed(hp[id] == 0)
 	_sync_hands()
 	if _ritual_animation_slot != 0 and stage >= _ritual_animation_slot - 2:
 		var slot := _ritual_animation_slot
@@ -1056,9 +1071,6 @@ func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: 
 	supplies = stock
 	farm.show_grave(stage)
 	hud.update_loadout(loadout.get(multiplayer.get_unique_id(), []))
-	for id in peer_ids:
-		var hunter: Hunter = hunters[id]
-		hunter.set_downed(health[id] == 0)
 	if result != 0:
 		ghost.hide()
 		for hunter: Hunter in hunters.values():
