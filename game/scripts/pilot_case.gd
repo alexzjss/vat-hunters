@@ -896,6 +896,10 @@ func _start_transition(next_valley: int) -> void:
 	pause_menu.hide()
 	journal_panel.hide()
 	hud.hide()
+	farm.hide()
+	ghost.hide()
+	for hunter: Hunter in hunters.values():
+		hunter.hide()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	transition = CaseTransition.new(next_valley)
 	transition.name = "CaseTransition"
