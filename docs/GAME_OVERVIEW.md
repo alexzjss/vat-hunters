@@ -48,18 +48,34 @@ preenchimento constante.
    o mapa do piloto. O lobby também permite escolher o Caso 4, no Vale do Motel; não há campanha persistente ou mapa-múndi.
 3. **Investigação em três etapas.** São nove provas, três por etapa: *Quem era?*
    (casarão, alojamento, poço), *Como morreu?* (celeiro, pátio de arrasto, oficina) e
-   *Onde está?* (capela e cemitério). Fechar uma etapa abre a porteira seguinte. O
-   **EMF** sobe perto das provas pendentes da etapa atual; o **frio** indica
-   **ameaça**. Com a mira sobre uma prova, `E` a registra.
-4. **Diário compartilhado.** Mostra cada etapa com o contador (n/3), o que já foi
-   achado e a conclusão da etapa. As provas são da dupla. O texto completo da
+   *Onde está?* (capela e cemitério). Uma etapa fecha quando a ficha
+   dela confere, e abre a porteira seguinte. Nada
+   aponta onde estão: o **EMF** e o **frio** reagem só à aparição. Com a mira
+   sobre uma prova, `E` abre o documento na tela e o guarda no diário.
+   - **Ficha do caso.** Cada campo (quem era: nome, função, sinal; como morreu:
+     quem, onde, hora; onde está: quem enterrou) só aceita um trecho curto, de até
+     cinco palavras, que a dupla tenha grifado. Os documentos trazem pistas
+     falsas. Errar não diz qual campo, assusta quem conferiu e exige 30 s antes
+     de outra tentativa. Regras em `game/scripts/case_sheet_rules.gd`.
+   - **Papéis.** Cada documento usa a letra e o papel de quem o escreveu
+     (`HANDS` em `pilot_ui.gd`); o menu ESC amplia o texto da interface até 130%.
+4. **Diário compartilhado.** Guarda os documentos achados, os trechos que a
+   dupla grifou e as três perguntas do caso. Não lista lugares, contadores nem conclusões. O texto completo da
    história está em [PROPOSTA_FAZENDA.md](PROPOSTA_FAZENDA.md).
 5. **Defesa.** Quando a aparição se aproxima, os jogadores podem dispersá-la com
    um disparo de sal ou um golpe de ferro. Isso compra tempo, não resolve o caso.
    Se um caçador cair, o outro pode socorrê-lo.
-6. **Fraqueza e ritual.** Expor os ossos, salgá-los e então usar o conjunto
-   gasolina/isqueiro. O cemitério tem seis covas: cruzem as datas das lápides, o diário de Margaret (a fila que o sino alcança) e a sempre-viva. A cova errada gasta o sal e provoca uma investida. O fantasma só ataca por conta própria depois da cova certa aberta, de modo
-   que um jogador pode ganhar tempo enquanto o outro conclui a última etapa.
+6. **Fraqueza e ritual.** O cemitério tem seis covas: cruzem as datas das lápides,
+   o diário de Margaret (a fila que o sino alcança) e a sempre-viva. A cova errada
+   gasta o sal e provoca uma investida. Na certa, segurem o botão para cavar
+   (4 s), salgar (3 s) e acender (2 s); apanhar ou soltar recomeça o passo.
+   - **Cerco.** Os ossos queimam por 45 s. O fantasma vem em ondas até a cova:
+     sal da espingarda e ferro o afastam por pouco tempo. Se alcançar o fogo, ele
+     apaga; a gasolina volta a quem acendeu e o que já queimou fica, com 10 s de
+     acréscimo.
+   - **Círculo de sal.** Com o sal na mão, clique no chão: por 12 s a aparição não
+     entra num raio de 2 m, e quem está dentro não é ferido. A maleta dá 3 cargas
+     e a última fica reservada para os ossos.
 7. **Desfecho.** A conclusão do ritual bane o fantasma; cair os dois encerra o caso
    em derrota. A tela de resultado oferece **Voltar ao lobby**. Sair pelo menu
    também encerra a sessão para a dupla. O progresso é da sessão, não uma
@@ -75,12 +91,13 @@ preenchimento constante.
 | `1` | Equipar leitor EMF e termômetro |
 | `2` + clique esquerdo | Equipar e disparar a espingarda de sal |
 | `3` + clique esquerdo | Equipar e golpear com a barra de ferro |
-| `4` + `E` ou clique no túmulo | Usar o sal ritual nos ossos expostos |
-| `5` + `E` ou clique no túmulo | Usar gasolina e isqueiro depois do sal |
+| `4` + segurar `E` ou clique no túmulo | Salgar os ossos expostos |
+| `4` + clique no chão | Riscar um círculo de sal |
+| `5` + segurar `E` ou clique no túmulo | Acender depois do sal |
 | `E` | Registrar pista, abrir a etapa dos ossos ou reabastecer no porta-malas |
 | Segurar `E` perto de parceiro caído | Reanimar enquanto continuar ao alcance |
 | `Tab` / `J` | Mostrar ou ocultar o diário |
-| `Esc` | Abrir/recolher o menu e liberar/recapturar o mouse; não pausa a sessão |
+| `Esc` | Abrir/recolher o menu (volumes, brilho, sensibilidade do mouse, tela cheia) e liberar/recapturar o mouse; não pausa a sessão |
 
 A tela exibe os atalhos de equipamento, mira central, ação contextual e avisos
 temporários. Uma vinheta vermelha indica dano; quando o parceiro cai, um
@@ -91,12 +108,12 @@ mostra as evidências e as instruções de sepultura conforme o progresso.
 | Equipamento | Papel no caso |
 | --- | --- |
 | Lanterna | Visibilidade no escuro, só enquanto é o item em mãos; o outro jogador vê o estado do feixe. Atrai a aparição; o facho também a denuncia, e ela reage ao ser vista. |
-| Leitor EMF + termômetro | EMF de 1 a 5 (vestígios) e temperatura de 13 °C a −1 °C (aparição), calculados separadamente. Só o EMF gera bipes. |
+| Leitor EMF + termômetro | EMF de 1 a 5 e temperatura de 2 °C a −8 °C, ambos ligados à aparição. Só o EMF gera bipes. |
 | Espingarda de sal | Alcance de jogo de até 11 m; consome um cartucho por disparo aceito mesmo quando erra. Não substitui o sal do ritual. |
 | Barra de ferro | Alcance de jogo de 2,4 m; não consome estoque. |
 | Sal | Uma porção inicial; vai nos ossos expostos, não na aparição. |
 | Gasolina + isqueiro | Uma carga inicial de gasolina; o isqueiro faz parte do slot, sem estoque separado. Conclui o ritual nos ossos salgados. |
-| Porta-malas do carro | Repõe o inventário do jogador que interage para 6 cartuchos na arma e 6 no bolso, 1 sal e 1 gasolina, sem exigir retorno do parceiro. |
+| Porta-malas do carro | Repõe o inventário do jogador que interage para 6 cartuchos na arma e 6 no bolso, 3 cargas de sal e 1 gasolina, sem exigir retorno do parceiro. |
 
 
 ### Caso 4 — O Colecionador de Espelhos
@@ -130,8 +147,11 @@ caçadores em pé, prefere quem está com a lanterna acesa.
 | Entrar numa região | Um vulto parado por alguns segundos (janela do casarão, alto do silo, entre as covas). |
 | Achar uma prova-chave | Susto às costas de quem achou, sem dano. |
 | Fechar uma etapa | Vulto além da porteira que abriu. |
+| Ficha errada | Susto às costas de quem conferiu, sem dano. |
 | Cova errada | Investida com dano e perda de sal. |
+| Investigação, após a 1ª prova | Etapa 1 espreita; etapa 2 embosca e assusta; etapa 3 já fere, com intervalos longos. |
 | Ritual na cova certa | A aparição caça de verdade: embosca, investe e causa dano. |
+| Fogo aceso | Ondas em linha reta até a cova. |
 
 Toda investida começa com um grito. Antes do golpe a aparição arma o bote; a
 menos de 1,2 m, e sem parede no caminho, ele tira 25 PV e a aparição some. Sal ou ferro precisam atingir a mira e ter linha livre; dispersam a

@@ -125,3 +125,15 @@ O drone grave é sintetizado pelo jogo; não é um asset de terceiros.
 
 `ui/case_vale_frio.jpg`, `ui/case_vale_do_corvo.jpg`, `ui/case_sao_lazaro.jpg` e
 `ui/case_porto_amaro.jpg` são capturas do próprio jogo (CC0-1.0).
+
+## Fontes
+
+Manuscritos dos documentos e inscrições das lápides, obtidas dos pacotes `@fontsource` (subconjunto latino), sob **SIL Open Font License 1.1** (aviso de cada uma em `game/assets/fonts/LICENSE-*.txt`). São livres, mas não CC0.
+
+- [Caveat](https://github.com/googlefonts/caveat), de The Caveat Project Authors.
+- [Reenie Beanie](https://fonts.google.com/specimen/Reenie+Beanie), de James Grieshaber.
+- [La Belle Aurore](https://fonts.google.com/specimen/La+Belle+Aurore), de Kimberly Geswein.
+- [IM Fell English](https://fonts.google.com/specimen/IM+Fell+English), de Igino Marini.
+- [Cinzel](https://github.com/NDISCOVER/Cinzel), de The Cinzel Project Authors.
+
+O rótulo do pote de sal (`ritual_salt.glb`) teve as letras enroladas em volta da lata.

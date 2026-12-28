@@ -1,6 +1,6 @@
 # VAT Hunters
 
-Protótipo cooperativo para **dois caçadores**, em primeira pessoa, feito em Godot 4.5 (Windows/Linux, renderizador Forward+). No caso piloto **Fantasma Vingativo**, vocês investigam a morte de um peão em novembro de 1978, numa fazenda isolada, em três etapas (**Quem era?**, **Como morreu?**, **Onde está?**). Cada etapa fechada abre uma porteira. No fim, cruzem as provas para escolher a cova certa entre seis, exponham os ossos, usem o sal e concluam o ritual. Os outros casos da campanha VF-17 estão sendo refeitos e voltam em versões novas. Se um caçador cair, o parceiro ainda pode reanimá-lo; o caso só é perdido quando ambos caem.
+Protótipo cooperativo para **dois caçadores**, em primeira pessoa, feito em Godot 4.5 (Windows/Linux, renderizador Forward+). No caso piloto **Fantasma Vingativo**, vocês investigam a morte de um peão em novembro de 1978, numa fazenda isolada, em três etapas (**Quem era?**, **Como morreu?**, **Onde está?**). Vocês grifam trechos dos documentos e preenchem a **ficha do caso**; cada etapa que confere abre uma porteira. No fim, cruzem as provas para escolher a cova certa entre seis, cavem, salguem e queimem os ossos, e defendam o fogo até o fim. O mapa rodoviário traz ainda o Caso 2, **A Galeria Fechada** (Wendigo, Vale do Corvo), o Caso 3, **O Cabeça-Crua** (Hospital São Lázaro), e o Caso 4, **Sem Rosto** (Metamorfo, Porto Amaro), detalhados em [docs/casos](docs/casos/). Se um caçador cair, o parceiro ainda pode reanimá-lo; o caso só é perdido quando ambos caem.
 
 A fazenda combina modelos do Godot com modelos e materiais PBR CC0, neblina pesada sem chuva, áudio espacial, luz ambiente fria e lanternas quentes. Veja [os créditos](game/assets/CREDITS.md) e o [guia de jogo e roteiro](docs/GAME_OVERVIEW.md). Não há download adicional de assets para jogar em LAN.
 
@@ -22,18 +22,23 @@ A vitória fica salva em cada computador da sala, e o quadro marca o caso como r
 | Segurar Shift | Correr |
 | R | Recarregar a espingarda com os cartuchos do bolso |
 | 6 / F | Equipar a lanterna; F também liga ou desliga quando equipada |
-| 1 | Leitor: EMF 1–5 (pistas) e temperatura (ameaça), independentes |
+| 1 | Leitor: EMF 1–5 e temperatura reagem à aparição; não apontam provas |
+| Segurar Ctrl (Caso 3) | Andar sem fazer barulho na água |
 | 2 / 3 + clique esquerdo | Dispersar temporariamente com a espingarda de sal / barra de ferro |
-| 4 / 5 + E ou clique esquerdo | Salgar os ossos / concluir o ritual com gasolina e isqueiro |
+| Segurar E ou clique na cova | Cavar; com 4 na mão salgar; com 5 acender |
+| 4 + clique esquerdo no chão (piloto) | Riscar um círculo de sal que a aparição não cruza |
 | Segurar Q + mouse | Roda de equipamento: aponte o item e solte para empunhar |
 | Clique esquerdo na maleta (Caso 1) | Pegar o item sob a mira; no berço vazio, devolver |
 | 1 / 2 / 3 (Caso 1) | Equipar os itens na ordem em que foram pegos (substitui as teclas por tipo acima) |
 | E | Investigar, reabastecer na maleta ou expor os ossos |
 | Segurar E perto do parceiro caído | Reanimar |
-| Tab / J | Diário das pistas compartilhadas |
+| Clique ou arraste no documento aberto | Grifar ou apagar trechos (os dois veem) |
+| Aba **Ficha** do diário | Escolher um campo, preencher com um trecho grifado e conferir |
+| ESC → Imagem e controle | Brilho, mouse, tamanho do texto e tela cheia |
+| Tab / J | Diário das pistas compartilhadas; clique no título para reabrir um documento |
 | Esc | Menu para liberar o cursor ou voltar ao lobby |
 
-Os caçadores chegam de mãos vazias no Maverick: cliquem nos itens da maleta aberta no porta-malas — no máximo **3 itens por caçador**, equipados pela roda (Q) ou pelas teclas 1 a 3, na ordem de coleta. A maleta tem um só de cada: o que um pega some para o outro — então a dupla precisa dividir leitor, armas e materiais do ritual. Os cartuchos de sal de rocha são contados numa reserva compartilhada do porta-malas; cada caçador leva 6 na arma e 6 no bolso (**[R]** recarrega); reabasteçam lá quando acabarem. São três provas por etapa, registradas no diário. A cova certa muda a cada caso, e nem todo sussurro é ouvido pelos dois; abrir a cova errada gasta o sal e atrai o fantasma. Fora dos momentos marcados (entrar numa região, achar uma prova-chave, fechar uma etapa) e do ritual, ele não aparece.
+Os caçadores chegam de mãos vazias no Maverick: cliquem nos itens da maleta aberta no porta-malas — no máximo **3 itens por caçador**, equipados pela roda (Q) ou pelas teclas 1 a 3, na ordem de coleta. A maleta tem um só de cada: o que um pega some para o outro — então a dupla precisa dividir leitor, armas e materiais do ritual. Os cartuchos de sal de rocha são contados numa reserva compartilhada do porta-malas; cada caçador leva 6 na arma e 6 no bolso (**[R]** recarrega); reabasteçam lá quando acabarem. Nada aponta onde estão as provas: examinem o lugar, leiam cada documento e façam as ligações vocês mesmos. A cova certa muda a cada caso, e nem todo sussurro é ouvido pelos dois; abrir a cova errada gasta o sal e atrai o fantasma. Fora dos momentos marcados (entrar numa região, achar uma prova-chave, fechar uma etapa), de uma ficha errada e do ritual, a assombração cresce com a investigação: depois da primeira prova ele espreita, na segunda etapa assusta e na terceira já pode ferir.
 
 ## Jogar pela internet (WebRTC P2P)
 
@@ -54,6 +59,8 @@ Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL altern
 ## Verificação
 
 - Projeto: `godot --headless --path game --quit`.
+- Clímax (segurar, cerco ao fogo e círculo de sal) com `res://tests/climax_smoke.gd`, em um processo.
+- Grifo compartilhado em dois processos, com `res://tests/marks_smoke.gd` no lugar de `pilot_smoke.gd`.
 - Worker: `npm --prefix signaling run check` (sintaxe e testes sem conta Cloudflare).
 - Coop em dois processos (execute o primeiro comando e depois o segundo em outro terminal):
   ```sh

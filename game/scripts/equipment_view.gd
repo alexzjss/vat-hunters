@@ -33,7 +33,9 @@ const LED_ON := Color("#8ffa80")
 const LED_OFF := Color("#263b28")
 const COLD_ON := Color("#7fc8ff")
 const COLD_OFF := Color("#233241")
-const AMBIENT_CELSIUS := 13
+## Noite de geada: perto de zero no ar parado, bem abaixo junto da aparição.
+const AMBIENT_CELSIUS := 2
+const COLDEST_CELSIUS := -8
 const LOWERED := Vector3(0.015, -0.27, 0.065)
 const SHOTGUN_MUZZLE := Vector3(0, 0.027, -0.465)
 const FINGER_BONES := [
