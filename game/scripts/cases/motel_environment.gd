@@ -100,6 +100,13 @@ func _ground() -> void:
 	ground.size = Vector3(46, 0.1, 42)
 	var mesh := _mesh(ground, Vector3(0, -0.05, 0), Color("#485044"), "ground")
 	_collision(mesh, Vector3.ZERO, ground.size)
+	var bounds := Node3D.new()
+	bounds.name = "MotelBounds"
+	add_child(bounds)
+	_collision(bounds, Vector3(0, 2.0, -20.8), Vector3(46, 4.0, 0.4))
+	_collision(bounds, Vector3(0, 2.0, 20.8), Vector3(46, 4.0, 0.4))
+	_collision(bounds, Vector3(-22.8, 2.0, 0), Vector3(0.4, 4.0, 42))
+	_collision(bounds, Vector3(22.8, 2.0, 0), Vector3(0.4, 4.0, 42))
 	var asphalt := BoxMesh.new()
 	asphalt.size = Vector3(31, 0.025, 12)
 	_mesh(asphalt, Vector3(0, 0.006, 10.3), Color("#33383d"), "gravel")
