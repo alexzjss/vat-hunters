@@ -309,7 +309,7 @@ func _verify_opening(pilot: Pilot) -> bool:
 		_fail("A abertura não apresenta o caso e o aviso de chegada esperados.")
 		return false
 	pilot._update_hud()
-	var opening := "DIÁRIO DE CAMPO\nO Peão Sem Nome • Fazenda Vale Frio\n\nGeada, de novo. Peguem o equipamento no porta-malas — cabem 3 itens por caçador. Investiguem o casarão e o celeiro."
+	var opening := "DIÁRIO DE CAMPO\nO Peão Sem Nome • Fazenda Vale Frio\n\nGeada, de novo. Peguem o equipamento na maleta do porta-malas — cabem 3 itens por caçador. Investiguem o casarão e o celeiro."
 	if pilot.journal.text != opening:
 		_fail("O diário inicial não deve revelar pistas nem desfecho.")
 		return false
@@ -2117,7 +2117,7 @@ func _host_scenario(pilot: Pilot) -> void:
 		return
 	await _interact_at(pilot, grave, _clue_stand(grave), 1)
 	pilot._update_hud()
-	if not pilot.journal.text.ends_with("O frio sobe da cova. Salguem os ossos [4] + [E/Clique]."):
+	if not pilot.journal.text.ends_with("O frio sobe da cova. Salguem os ossos."):
 		_fail("O diário não indicou o sal depois de expor os ossos.")
 		return
 	await _interact_at(pilot, grave, _clue_stand(grave), 5)
@@ -2140,7 +2140,7 @@ func _host_scenario(pilot: Pilot) -> void:
 		_fail("O gesto não inclinou o recipiente de sal.")
 		return
 	pilot._update_hud()
-	if not pilot.journal.text.ends_with("O frio atravessa o sal. Queimem os ossos [5] + [E/Clique]."):
+	if not pilot.journal.text.ends_with("O frio atravessa o sal. Queimem os ossos."):
 		_fail("O diário não indicou o fogo depois do sal.")
 		return
 	await _interact_at(pilot, grave, _clue_stand(grave), 5)
@@ -2205,52 +2205,92 @@ func _verify_loadout(pilot: Pilot) -> bool:
 		_fail("De mãos vazias, nenhum equipamento deve aparecer.")
 		return false
 	var trunk := Pilot.Farm.TRUNK
-	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(trunk.x, 0.02, trunk.z + 1.1))
+	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(trunk.x, 0.02, trunk.z - 0.45))
 	await physics_frame
 	var aim := pilot.local_hunter.head.global_position.direction_to(trunk)
 	if pilot._target_at(pilot.local_hunter.head.global_position, aim) != 3:
 		_fail("A mira deve alcançar o porta-malas na traseira do Maverick.")
 		return false
-	pilot._open_loadout()
-	if not pilot.hud.loadout_panel.visible or Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
-		_fail("O porta-malas deve abrir o arsenal com o cursor livre.")
-		return false
-	for slot in [2, 4, 5, 6]:
-		pilot.hud._toggle_loadout(slot, true)
-	if pilot.hud._loadout_pick.size() != 3 or 6 in pilot.hud._loadout_pick:
-		_fail("O porta-malas deve recusar o quarto item.")
-		return false
-	pilot.hud._toggle_loadout(6, true)
-	if pilot.hud._loadout_pick.size() != 3:
-		_fail("Trocar um item deve manter o limite de três.")
-		return false
-	pilot.hud._toggle_loadout(6, false)
+	for slot in range(1, 7):
+		_aim_cradle(pilot, slot)
+		if pilot._aimed_cradle() != slot or not pilot.trunk_case.is_stocked(slot):
+			_fail("Cada item deve estar visível e apontável na maleta.")
+			return false
 	var reserve_before: int = pilot.trunk_shells if hosting else -1
-	pilot._confirm_loadout(pilot.hud._loadout_pick.duplicate())
-	if pilot.hud.loadout_panel.visible:
-		_fail("Confirmar o arsenal deve fechar o porta-malas.")
-		return false
-	var limit := Time.get_ticks_msec() + 4000
-	while pilot.loadout[id].is_empty() and Time.get_ticks_msec() < limit:
-		await process_frame
-	if pilot.loadout[id] != [2, 4, 5] or pilot.supplies[id] != [6, 1, 1]:
-		_fail("O arsenal confirmado não chegou com munição, sal e gasolina.")
+	for slot in [4, 2, 5]:
+		if not await _click_cradle(pilot, slot, true):
+			return false
+	if pilot.loadout[id] != [4, 2, 5] or pilot.supplies[id] != [6, 1, 1]:
+		_fail("Os itens clicados não chegaram com munição, sal e gasolina.")
 		return false
 	if hosting:
 		var spent := reserve_before - pilot.trunk_shells
 		if spent < 6 or spent > 12:
 			_fail("Os cartuchos devem sair da reserva contada do porta-malas.")
 			return false
-	pilot._select_kit(2)
-	if pilot.kit != 2 or not pilot.local_hunter.equipment_view.visible:
-		_fail("A espingarda pega no porta-malas deve aparecer em primeira pessoa.")
+	_aim_cradle(pilot, 6)
+	_click_defend(pilot)
+	for frame in range(20):
+		await physics_frame
+	if pilot.loadout[id].size() != 3 or not pilot.trunk_case.is_stocked(6):
+		_fail("A maleta deve recusar o quarto item e mantê-lo no berço.")
 		return false
+	if not await _click_cradle(pilot, 2, false) or not await _click_cradle(pilot, 2, true):
+		return false
+	if pilot.loadout[id] != [4, 5, 2]:
+		_fail("Devolver e pegar de novo deve reordenar as teclas 1 a 3.")
+		return false
+	pilot._update_hud()
+	var listed: Array[int] = [4, 5, 2]
+	if pilot.hud.bag_keys != listed:
+		_fail("O canto da tela deve listar os itens na ordem das teclas.")
+		return false
+	# A tecla escolhe pela posição na carga, não pelo tipo do item.
+	pilot.local_hunter.head.rotation.x = 0.0
+	pilot._update_hud()
+	for pair: Array in [[KEY_1, 4], [KEY_2, 5], [KEY_3, 2]]:
+		var key := InputEventKey.new()
+		key.physical_keycode = pair[0]
+		key.pressed = true
+		# Headless não captura o mouse, então a tecla entra direto no roteador da carga.
+		pilot._select_from_keys(key)
+		if pilot.kit != pair[1] or not pilot.local_hunter.equipment_view.visible:
+			_fail("As teclas 1 a 3 devem empunhar os itens pegos na maleta.")
+			return false
 	pilot._select_kit(1)
 	if pilot.kit != 2:
-		_fail("Um item fora do arsenal não deve ser selecionável.")
+		_fail("Um item fora da carga não deve ser selecionável.")
 		return false
 	pilot._select_kit(4)
-	print("LOADOUT PASS: empty-handed start, trunk menu caps three items, counted shell reserve")
+	print("LOADOUT PASS: click to take and return from the trunk case, three items on keys 1-3")
+	return true
+
+
+func _aim_cradle(pilot: Pilot, slot: int) -> void:
+	var hunter := pilot.local_hunter
+	var aim := hunter.head.global_position.direction_to(pilot.trunk_case.cradle_point(slot))
+	hunter.rotation.y = atan2(-aim.x, -aim.z)
+	hunter.head.rotation.x = asin(aim.y)
+	hunter.head.force_update_transform()
+
+
+func _click_defend(pilot: Pilot) -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	pilot._unhandled_input(click)
+
+
+func _click_cradle(pilot: Pilot, slot: int, take: bool) -> bool:
+	var id: int = root.multiplayer.get_unique_id()
+	_aim_cradle(pilot, slot)
+	_click_defend(pilot)
+	var limit := Time.get_ticks_msec() + 4000
+	while (slot in pilot.loadout[id]) != take and Time.get_ticks_msec() < limit:
+		await process_frame
+	if (slot in pilot.loadout[id]) != take or pilot.trunk_case.is_stocked(slot) == take:
+		_fail("O clique na maleta não moveu o item %d." % slot)
+		return false
 	return true
 
 

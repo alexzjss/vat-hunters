@@ -26,12 +26,14 @@ Clique em **Jogar Solo (1 Jogador)** no lobby para investigar o caso sozinho, se
 | 1 | Leitor: EMF 1–5 (pistas) e temperatura (ameaça), independentes |
 | 2 / 3 + clique esquerdo | Dispersar temporariamente com a espingarda de sal / barra de ferro |
 | 4 / 5 + E ou clique esquerdo | Salgar os ossos / concluir o ritual com gasolina e isqueiro |
-| E | Investigar, abrir o porta-malas (montar carga) ou expor os ossos |
+| Clique esquerdo na maleta (Caso 1) | Pegar o item sob a mira; no berço vazio, devolver |
+| 1 / 2 / 3 (Caso 1) | Equipar os itens na ordem em que foram pegos (substitui as teclas por tipo acima) |
+| E | Investigar, reabastecer na maleta ou expor os ossos |
 | Segurar E perto do parceiro caído | Reanimar |
 | Tab / J | Diário das pistas compartilhadas |
 | Esc | Menu para liberar o cursor ou voltar ao lobby |
 
-Os caçadores chegam de mãos vazias no Maverick: abram o porta-malas **[E]** e montem o arsenal — no máximo **3 itens por caçador**, então a dupla precisa dividir leitor, armas e materiais do ritual. Os cartuchos de sal de rocha são contados numa reserva compartilhada do porta-malas; reabasteçam lá quando acabarem. As pistas e a cova sem nome mudam de lugar a cada caso, e nem toda aparição ou sussurro é vista pelos dois. Além do diário do casarão e do registro do celeiro, a cena esconde micro-pistas (recibo rasgado, marcas de arrasto, relógio parado) que alimentam a seção de **cruzamento de provas** do diário de campo, confirmando a identidade e a fraqueza do fantasma.
+Os caçadores chegam de mãos vazias no Maverick: cliquem nos itens da maleta aberta no porta-malas — no máximo **3 itens por caçador**, mostrados no canto da tela com as teclas 1 a 3 — então a dupla precisa dividir leitor, armas e materiais do ritual. Os cartuchos de sal de rocha são contados numa reserva compartilhada do porta-malas; reabasteçam lá quando acabarem. As pistas e a cova sem nome mudam de lugar a cada caso, e nem toda aparição ou sussurro é vista pelos dois. Além do diário do casarão e do registro do celeiro, a cena esconde micro-pistas (recibo rasgado, marcas de arrasto, relógio parado) que alimentam a seção de **cruzamento de provas** do diário de campo, confirmando a identidade e a fraqueza do fantasma.
 
 ## Jogar pela internet (WebRTC P2P)
 

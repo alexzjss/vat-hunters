@@ -64,6 +64,8 @@ instrução atual vence.
 - **Modos:** 1 jogador Solo e 2 jogadores Co-op. Ambos devem sempre funcionar.
 - **Chegada e loadout:** os caçadores chegam no Maverick e começam de mãos
   vazias; cada jogador escolhe **3 itens** no porta-malas (loadout por jogador).
+  No Caso 1 os itens ficam visíveis numa maleta aberta sobre a traseira:
+  clique pega, clique no berço vazio devolve, **E** reabastece.
 - **Munição de sal limitada:** a espingarda de sal grosso tem munição escassa,
   reabastecida no porta-malas.
 - **EMF e lanterna:** o leitor EMF indica pistas; a lanterna **pisca** perto de
@@ -102,8 +104,9 @@ instrução atual vence.
 
 - **Tema de terror frio e sombrio**, com identidade de **"Dossiê de Campo
   Federal"** (papéis de arquivo, carimbos, documentos).
-- **SEM hotbar de gameplay.** Nenhuma barra de slots visível durante o jogo.
-  Equipamento se troca por teclas/inputs com indicação mínima.
+- **SEM hotbar de gameplay.** Nenhuma barra de slots fixa; a exceção pedida
+  pelo Alex são os itens pegos na maleta (Caso 1), mostrados no canto com as
+  teclas 1–3. Os demais casos trocam equipamento por teclas com indicação mínima.
 - **Prompts contextuais mínimos:** só a ação disponível no momento, perto da
   mira, sem poluir a tela.
 - **Sem barra de HP:** dano é indicado por **vinheta vermelha progressiva**

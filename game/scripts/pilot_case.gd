@@ -14,12 +14,22 @@ const Audio := preload("res://scripts/case_audio.gd")
 const GhostAI := preload("res://scripts/ghost_ai.gd")
 const PilotUI := preload("res://scripts/pilot_ui.gd")
 const CaseTransition := preload("res://scripts/case_transition.gd")
+const TrunkCase := preload("res://scripts/trunk_case.gd")
 const CASE_ID := "case_01_peao_sem_nome"
 const CASE_TITLE := "O Peão Sem Nome"
 const CASE_LOCATION := "Fazenda Vale Frio"
 const SIGHT_ANGLE := 30.0
 const LURKING_COLD := 3
 const LOADOUT_LIMIT := 3
+const ITEM_LABELS := ["leitor EMF", "espingarda", "barra de ferro", "sal ritual", "gasolina e isqueiro", "lanterna"]
+const ITEM_HINTS := [
+	"Mede vestígios e o frio da aparição",
+	"Sal de rocha, dispersa a aparição por pouco tempo",
+	"Ferro frio, curto alcance, sem munição",
+	"Necessário para o ritual na cova",
+	"Necessária para queimar os ossos",
+	"Ilumina a névoa; a aparição odeia o feixe",
+]
 const TRUNK_SHELLS_START := 24
 const SHELLS_MAX := 6
 const INTRO_SECONDS := 9.0
@@ -40,11 +50,11 @@ const CLUES := [
 ]
 const DEDUCTION := "Dedução: o frio da geada é o peão voltando; diário e registro levam à cova sem nome no bosque. O ritual é lá."
 const GRAVE_LOCKED := "Faltam provas. Investiguem o casarão e o celeiro."
-const RITUAL_PROMPTS := ["[E] Expor os ossos", "[4] + [E/Clique] Salgar os ossos", "[5] + [E/Clique] Queimar os ossos"]
+const RITUAL_PROMPTS := ["[E] Expor os ossos", "[%d] + [E/Clique] Salgar os ossos", "[%d] + [E/Clique] Queimar os ossos"]
 const RITUAL_LOG := [
 	"Cova sem nome confirmada. Ele sabe. Exponham os ossos.",
-	"O frio sobe da cova. Salguem os ossos [4] + [E/Clique].",
-	"O frio atravessa o sal. Queimem os ossos [5] + [E/Clique]."
+	"O frio sobe da cova. Salguem os ossos.",
+	"O frio atravessa o sal. Queimem os ossos."
 ]
 const VICTORY := "Fantasma banido. A geada cedeu."
 const VICTORY_HOOK := "O selo VF-17 aparece em registros de outros três vales."
@@ -77,6 +87,7 @@ var health: Dictionary = {}
 var supplies: Dictionary = {}
 var loadout: Dictionary = {}
 var trunk_shells := TRUNK_SHELLS_START
+var trunk_case: TrunkCase
 var targets: Array = []
 var intro_left := 0.0
 var horror_clock := 0.0
@@ -154,6 +165,9 @@ func _ready() -> void:
 	farm = Farm.new()
 	farm.case_seed = case_seed
 	add_child(farm)
+	trunk_case = TrunkCase.new()
+	farm.add_child(trunk_case)
+	trunk_case.build(farm._material(Color("#4a4d3c"), "metal"))
 	targets = [farm.house_clue_at, farm.barn_clue_at, farm.grave_at, Farm.TRUNK,
 		farm.micro_points[&"receipt"], farm.micro_points[&"drag"], farm.micro_points[&"watch"]]
 	ghost_spawn = Farm.grounded(ghost_spawn)
@@ -193,12 +207,13 @@ func _ready() -> void:
 			local_hunter = hunter
 	kit = 0
 	_build_hud()
+	hud.enable_bag()
 	_build_horror_nodes()
 	intro_left = INTRO_SECONDS
 	horror_clock = HORROR_FIRST_SECONDS
 	hud.show_intro(CASE_TITLE, CASE_LOCATION)
 	farm.flicker_radio(-2.0, 1.12)
-	_show_notice("Vale Frio. Outra noite de geada. Abram o porta-malas e montem a carga.")
+	_show_notice("Vale Frio. Outra noite de geada. Peguem até 3 itens na maleta do porta-malas.")
 	_sync_cursor()
 	_sync_hands()
 
@@ -437,10 +452,6 @@ func _input(event: InputEvent) -> void:
 		_end_intro()
 		get_viewport().set_input_as_handled()
 		return
-	if hud != null and hud.loadout_panel.visible and event.is_action_pressed("interact"):
-		_cancel_loadout()
-		get_viewport().set_input_as_handled()
-		return
 	if event.is_action_pressed("journal"):
 		_set_journal_open(not journal_panel.visible)
 		get_viewport().set_input_as_handled()
@@ -461,7 +472,7 @@ func _set_pause_open(open: bool) -> void:
 
 
 func _has_overlay() -> bool:
-	return journal_panel.visible or pause_menu.visible or finish.visible or intro_left > 0.0 or hud.loadout_panel.visible
+	return journal_panel.visible or pause_menu.visible or finish.visible or intro_left > 0.0
 
 
 func _sync_cursor() -> void:
@@ -495,23 +506,25 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 	if local_hunter.downed:
 		return
-	for i in range(1, Equipment.FLASHLIGHT_SLOT + 1):
-		if event.is_action_pressed("slot_%d" % i):
-			_select_kit(i)
+	_select_from_keys(event)
 	if event.is_action_pressed("flashlight"):
 		if kit == Equipment.FLASHLIGHT_SLOT:
 			_set_flashlight(not local_hunter.lamp.visible)
 		else:
 			_select_kit(Equipment.FLASHLIGHT_SLOT)
 	if event.is_action_pressed("defend"):
-		_primary_use()
+		var cradle := _aimed_cradle()
+		if cradle != 0:
+			_use_cradle(cradle)
+		else:
+			_primary_use()
 	if event.is_action_pressed("interact"):
 		if _downed_partner(multiplayer.get_unique_id()) != 0:
 			holding_revive = true
 			revive_elapsed = 0.0
 			_send_action(2)
 		elif _target_at(local_hunter.head.global_position, -local_hunter.head.global_basis.z) == 3:
-			_open_loadout()
+			_restock()
 		else:
 			_send_action(0)
 
@@ -544,25 +557,62 @@ func _set_flashlight(on: bool) -> void:
 	local_hunter.equipment_view.set_flashlight(on)
 
 
-func _open_loadout() -> void:
-	if outcome != 0 or local_hunter.downed:
+## Teclas 1–3 seguem a ordem em que os itens foram pegos na maleta.
+func _select_from_keys(event: InputEvent) -> void:
+	var bag: Array = loadout.get(multiplayer.get_unique_id(), [])
+	for i in range(mini(bag.size(), LOADOUT_LIMIT)):
+		if event.is_action_pressed("slot_%d" % (i + 1)):
+			_select_kit(bag[i])
+
+
+## Berço da maleta sob a mira do caçador local, ou 0.
+func _aimed_cradle() -> int:
+	if trunk_case == null or local_hunter.downed or outcome != 0:
+		return 0
+	return trunk_case.slot_at(local_hunter.head.global_position, -local_hunter.head.global_basis.z)
+
+
+func _use_cradle(slot: int) -> void:
+	var bag: Array = loadout.get(multiplayer.get_unique_id(), [])
+	var take := not slot in bag
+	if take and bag.size() >= LOADOUT_LIMIT:
+		_show_notice("Mãos cheias: no máximo %d itens. Devolvam um ao berço vazio." % LOADOUT_LIMIT)
 		return
-	hud.open_loadout(loadout.get(multiplayer.get_unique_id(), []), trunk_shells)
-	_sync_cursor()
-
-
-func _cancel_loadout() -> void:
-	hud.close_loadout()
-	_sync_cursor()
-
-
-func _confirm_loadout(slots: Array) -> void:
-	hud.close_loadout()
-	_sync_cursor()
 	if multiplayer.is_server():
-		_apply_loadout(1, slots)
+		_apply_cradle(1, slot, take)
 	else:
-		_request_loadout.rpc_id(1, slots)
+		_request_cradle.rpc_id(1, slot, take)
+
+
+## [E] na maleta repõe cartuchos, sal e gasolina do que o caçador já carrega.
+func _restock() -> void:
+	var bag: Array = loadout.get(multiplayer.get_unique_id(), [])
+	if bag.is_empty():
+		_show_notice("Cliquem em um item da maleta para pegar.")
+	elif multiplayer.is_server():
+		_apply_loadout(1, bag.duplicate())
+	else:
+		_request_loadout.rpc_id(1, bag.duplicate())
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_cradle(slot: int, take: bool) -> void:
+	if multiplayer.is_server():
+		_apply_cradle(multiplayer.get_remote_sender_id(), slot, take)
+
+
+## O host parte da própria cópia da carga, então cliques seguidos não se sobrescrevem.
+func _apply_cradle(id: int, slot: int, take: bool) -> void:
+	if not loadout.has(id):
+		return
+	var wanted: Array = loadout[id].duplicate()
+	if take == (slot in wanted):
+		return
+	if take:
+		wanted.append(slot)
+	else:
+		wanted.erase(slot)
+	_apply_loadout(id, wanted)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -584,7 +634,7 @@ func _apply_loadout(id: int, slots: Array) -> void:
 		if slot is int and slot >= 1 and slot <= Equipment.ITEM_ASSETS.size() and not slot in clean:
 			clean.append(slot)
 	if clean.size() > LOADOUT_LIMIT:
-		_notify(id, "O porta-malas é apertado: no máximo %d itens por caçador." % LOADOUT_LIMIT)
+		_notify(id, "Mãos cheias: no máximo %d itens por caçador." % LOADOUT_LIMIT)
 		return
 	loadout[id] = clean
 	var items: Array = supplies[id]
@@ -598,11 +648,10 @@ func _apply_loadout(id: int, slots: Array) -> void:
 	if 5 in clean:
 		items[2] = maxi(items[2], 1)
 	_send_state()
-	var names := {"1": "leitor EMF", "2": "espingarda", "3": "barra de ferro", "4": "sal ritual", "5": "gasolina e isqueiro", "6": "lanterna"}
 	var picked := PackedStringArray()
 	for slot in clean:
-		picked.append(names[str(slot)])
-	_notify(id, "Porta-malas fechado: %s." % ("sem itens" if picked.is_empty() else ", ".join(picked)))
+		picked.append(ITEM_LABELS[slot - 1])
+	_notify(id, "Carga: %s." % ("mãos vazias" if picked.is_empty() else ", ".join(picked)))
 	if 2 in clean and items[0] == 0:
 		_notify(id, "A caixa de cartuchos de sal secou.")
 
@@ -1107,6 +1156,25 @@ func _target_at(origin: Vector3, aim: Vector3) -> int:
 	return best
 
 
+func _cradle_prompt(slot: int) -> String:
+	var label: String = ITEM_LABELS[slot - 1]
+	if not trunk_case.is_stocked(slot):
+		return "[Clique] Devolver %s" % label
+	var stock := " (%d cartuchos na maleta)" % trunk_shells if slot == 2 else ""
+	return "[Clique] Pegar %s%s\n%s" % [label, stock, ITEM_HINTS[slot - 1]]
+
+
+## A tecla do ritual é a posição do item na carga de quem olha a cova.
+func _ritual_prompt() -> String:
+	if grave_stage == 0:
+		return RITUAL_PROMPTS[0]
+	var item := 4 if grave_stage == 1 else 5
+	var key: int = loadout.get(multiplayer.get_unique_id(), []).find(item) + 1
+	if key == 0:
+		return "Peguem %s na maleta do Maverick." % ("o sal ritual" if item == 4 else "a gasolina e o isqueiro")
+	return RITUAL_PROMPTS[grave_stage] % key
+
+
 func _grave_found() -> bool:
 	return _checked(0) and _checked(1)
 
@@ -1120,6 +1188,7 @@ func _send_state() -> void:
 func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: Dictionary, kits: Dictionary, reserve: int) -> void:
 	loadout = kits
 	trunk_shells = reserve
+	trunk_case.show_taken(loadout.get(multiplayer.get_unique_id(), []))
 	for id in peer_ids:
 		var hunter: Hunter = hunters[id]
 		hunter.set_downed(hp[id] == 0)
@@ -1257,8 +1326,6 @@ func _build_hud() -> void:
 	hud.resume_requested.connect(_set_pause_open.bind(false))
 	hud.leave_requested.connect(_on_leave_pressed)
 	hud.volume_changed.connect(_save_mix_volume)
-	hud.loadout_confirmed.connect(_confirm_loadout)
-	hud.loadout_canceled.connect(_cancel_loadout)
 	action = hud.action
 	journal = hud.journal
 	journal_panel = hud.journal_panel
@@ -1375,15 +1442,23 @@ func _update_hud() -> void:
 				if not _grave_found():
 					prompt = GRAVE_LOCKED
 				elif grave_stage < 3:
-					prompt = RITUAL_PROMPTS[grave_stage]
-			3: prompt = "[E] Abrir o porta-malas — montar carga"
+					prompt = _ritual_prompt()
+			3: prompt = "[Clique] Pegar um item   ·   [E] Reabastecer"
 			4: prompt = "[E] Registrar recibo rasgado"
 			5: prompt = "[E] Registrar marcas de arrasto"
 			6: prompt = "[E] Registrar relógio parado"
+	var cradle := _aimed_cradle()
+	trunk_case.highlight(cradle)
+	# Com a mira na maleta as mãos baixam, para o item empunhado não tapar os berços.
+	local_hunter.equipment_view.visible = kit != 0 and not local_hunter.downed and cradle == 0
+	if cradle != 0 and revive_progress < 0.0:
+		prompt = _cradle_prompt(cradle)
+	var bag: Array = loadout.get(multiplayer.get_unique_id(), [])
+	hud.update_bag(bag, kit)
 	hud.update_field(local_hunter.downed, partner_distance, bearing, revive_progress, prompt, notice if notice_time > 0.0 else "")
 	var clues := PackedStringArray()
 	if outcome == 0 and not _grave_found():
-		clues.append("Geada, de novo. Peguem o equipamento no porta-malas — cabem 3 itens por caçador. Investiguem o casarão e o celeiro.")
+		clues.append("Geada, de novo. Peguem o equipamento na maleta do porta-malas — cabem 3 itens por caçador. Investiguem o casarão e o celeiro.")
 	for i in range(CLUES.size()):
 		if _checked(i):
 			clues.append(CLUES[i])
