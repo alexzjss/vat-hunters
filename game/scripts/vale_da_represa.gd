@@ -2,6 +2,7 @@ extends Node3D
 
 const Terrain := preload("res://scripts/vale_da_represa_terrain.gd")
 const Forest := preload("res://scripts/vale_da_represa_forest.gd")
+const Detail := preload("res://scripts/vale_da_represa_detail.gd")
 const Atmosphere := preload("res://scripts/vale_da_represa_atmosphere.gd")
 const Surface := preload("res://scripts/farm_surface.gd")
 const Audio := preload("res://scripts/case_audio.gd")
@@ -60,6 +61,10 @@ func _ready() -> void:
 	_build_control_house()
 	_build_access_details()
 	_build_shoreline()
+	var detail := Detail.new()
+	detail.name = "RepresaDetail"
+	add_child(detail)
+	detail.populate()
 	var forest := Forest.new()
 	forest.name = "RepresaForest"
 	add_child(forest)
@@ -90,6 +95,21 @@ func _build_water() -> void:
 	downstream.position = Vector3(0, Terrain.RIVER_LEVEL, 32)
 	downstream.material_override = _water_material(Color("#081314"), 0.80, 0.15)
 	add_child(downstream)
+
+	var plunge_mesh := PlaneMesh.new()
+	plunge_mesh.size = Vector2(20.5, 9.0)
+	var plunge := MeshInstance3D.new()
+	plunge.name = "SpillwayPlungePool"
+	plunge.mesh = plunge_mesh
+	plunge.position = Vector3(0, Terrain.RIVER_LEVEL + 0.045, Terrain.DAM_Z + 8.4)
+	var plunge_material := _water_material(Color("#0b1b1e"), 0.68, 0.10)
+	plunge_material.set_shader_parameter(&"highlight_color", Color("#637d80"))
+	plunge_material.set_shader_parameter(&"wave_scale", 0.42)
+	plunge_material.set_shader_parameter(&"flow_speed", 0.08)
+	plunge_material.set_shader_parameter(&"foam_amount", 0.34)
+	plunge_material.set_shader_parameter(&"emission_strength", 0.08)
+	plunge.material_override = plunge_material
+	add_child(plunge)
 
 
 func _water_material(color: Color, opacity: float, roughness: float) -> ShaderMaterial:
@@ -158,6 +178,13 @@ func _build_dam() -> void:
 		_box(Vector3(pier_x, 0.15, z + 2.0), Vector3(0.65, 6.7, 1.25), CONCRETE.darkened(0.08), true, "stone")
 		_box(Vector3(pier_x, 3.75, z + 1.8), Vector3(0.88, 0.34, 1.52), CONCRETE_DARK, false, "stone")
 
+	for buttress_x in [-24.0, -15.0, 15.0, 24.0]:
+		var z := _dam_center_z(buttress_x)
+		var top := Vector3(buttress_x, 2.95, z + 1.58)
+		var bottom := Vector3(buttress_x, -5.65, z + 4.25)
+		_beam_between(top, bottom, 0.74, CONCRETE_DARK.darkened(0.04), "stone")
+		_box(Vector3(buttress_x, -5.85, z + 4.35), Vector3(1.25, 0.42, 1.15), CONCRETE_DARK, false, "stone")
+
 	for light_x in [-15.0, 0.0, 15.0]:
 		var light_z := _dam_center_z(light_x) + 8.6
 		_cylinder(Vector3(light_x, -3.55, light_z), 0.055, 0.075, 6.6, METAL, 8, "metal")
@@ -185,13 +212,42 @@ func _spillway_gate(x: float) -> void:
 
 
 func _water_sheet(x: float, dam_z: float) -> void:
+	var width := 3.25
+	var chute_width := 4.35
+	var top_left := Vector3(x - width * 0.5, 2.88, dam_z + 2.52)
+	var top_right := Vector3(x + width * 0.5, 2.88, dam_z + 2.52)
+	var bottom_left := Vector3(x - width * 0.54, Terrain.RIVER_LEVEL + 0.18, dam_z + 9.18)
+	var bottom_right := Vector3(x + width * 0.54, Terrain.RIVER_LEVEL + 0.18, dam_z + 9.18)
+
+	var concrete := SurfaceTool.new()
+	concrete.begin(Mesh.PRIMITIVE_TRIANGLES)
+	concrete.set_material(_material(CONCRETE_DARK.darkened(0.05), "plaster"))
+	var bed_width := chute_width * 0.5
+	var cb0 := Vector3(x - bed_width, 2.76, dam_z + 2.42)
+	var cb1 := Vector3(x + bed_width, 2.76, dam_z + 2.42)
+	var cb2 := Vector3(x + bed_width * 1.05, Terrain.RIVER_LEVEL - 0.02, dam_z + 9.45)
+	var cb3 := Vector3(x - bed_width * 1.05, Terrain.RIVER_LEVEL - 0.02, dam_z + 9.45)
+	_vertex_uv(concrete, cb0, Vector2(0, 0))
+	_vertex_uv(concrete, cb2, Vector2(1, 1))
+	_vertex_uv(concrete, cb1, Vector2(1, 0))
+	_vertex_uv(concrete, cb0, Vector2(0, 0))
+	_vertex_uv(concrete, cb3, Vector2(0, 1))
+	_vertex_uv(concrete, cb2, Vector2(1, 1))
+	concrete.generate_normals()
+	concrete.generate_tangents()
+	var bed := MeshInstance3D.new()
+	bed.name = "RecessedConcreteChute"
+	bed.mesh = concrete.commit()
+	add_child(bed)
+	_make_wet(bed, 0.34)
+	for side: float in [-1.0, 1.0]:
+		var upper := Vector3(x + side * bed_width, 2.95, dam_z + 2.38)
+		var lower := Vector3(x + side * bed_width * 1.05, Terrain.RIVER_LEVEL + 0.34, dam_z + 9.48)
+		_beam_between(upper, lower, 0.25, CONCRETE_DARK, "stone")
+	_box(Vector3(x, 2.93, dam_z + 2.34), Vector3(chute_width + 0.42, 0.32, 0.38), CONCRETE_DARK, false, "stone")
+
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var width := 3.55
-	var top_left := Vector3(x - width * 0.5, 2.9, dam_z + 2.55)
-	var top_right := Vector3(x + width * 0.5, 2.9, dam_z + 2.55)
-	var bottom_left := Vector3(x - width * 0.62, Terrain.RIVER_LEVEL + 0.22, dam_z + 9.25)
-	var bottom_right := Vector3(x + width * 0.62, Terrain.RIVER_LEVEL + 0.22, dam_z + 9.25)
 	_vertex_uv(surface, top_left, Vector2(0, 0))
 	_vertex_uv(surface, bottom_right, Vector2(1, 1))
 	_vertex_uv(surface, top_right, Vector2(1, 0))
@@ -202,64 +258,83 @@ func _water_sheet(x: float, dam_z: float) -> void:
 	var sheet := MeshInstance3D.new()
 	sheet.name = "SpillwaySheet"
 	sheet.mesh = surface.commit()
-	var material := _water_material(Color("#5f7880"), 0.48, 0.08)
-	material.set_shader_parameter(&"highlight_color", Color("#b9cdd1"))
-	material.set_shader_parameter(&"wave_scale", 0.55)
-	material.set_shader_parameter(&"flow_speed", 0.19)
-	material.set_shader_parameter(&"emission_strength", 0.58)
+	var material := _water_material(Color("#10262a"), 0.82, 0.065)
+	material.set_shader_parameter(&"highlight_color", Color("#738d8e"))
+	material.set_shader_parameter(&"wave_scale", 0.32)
+	material.set_shader_parameter(&"flow_speed", 0.34)
+	material.set_shader_parameter(&"emission_strength", 0.08)
+	material.set_shader_parameter(&"foam_amount", 0.43)
+	material.set_shader_parameter(&"streakiness", 1.0)
 	sheet.material_override = material
 	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sheet)
-	var foam_material := _foam_material()
-	for stream_index in range(7):
-		var offset := lerpf(-width * 0.42, width * 0.42, stream_index / 6.0)
-		var top := Vector3(x + offset, 2.72, dam_z + 2.72)
-		var bottom := Vector3(x + offset * 1.16, Terrain.RIVER_LEVEL + 0.25, dam_z + 10.15)
-		var stream := _beam_between(top, bottom, 0.12 + 0.035 * (stream_index % 3), Color("#a9c4c8"))
-		stream.material_override = foam_material
-		stream.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for stream_index in range(7):
-		var offset := lerpf(-width * 0.43, width * 0.43, stream_index / 6.0)
-		var height := 6.4 + 1.7 * sin(stream_index * 1.9 + x)
-		var strip := _box(Vector3(x + offset, 2.35 - height * 0.5, dam_z + 5.08 + 0.05 * (stream_index % 2)),
-			Vector3(0.11 + 0.04 * (stream_index % 3), height, 0.028), Color("#a9c4c8"))
-		strip.material_override = foam_material
-		strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for burst in [-0.9, 0.0, 0.9]:
-		var puff := _mesh(SphereMesh.new(), Vector3(x + burst, Terrain.RIVER_LEVEL + 0.18, dam_z + 7.35), Color("#a9c4c8"))
-		puff.scale = Vector3(0.85, 0.18, 0.55)
-		puff.material_override = foam_material
-		puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var foam := _box(Vector3(x, Terrain.RIVER_LEVEL + 0.09, dam_z + 7.2), Vector3(width * 1.15, 0.035, 1.35), Color("#82999b"))
+
+	var basin_floor := _box(Vector3(x, Terrain.RIVER_LEVEL - 0.34, dam_z + 8.0), Vector3(5.45, 0.24, 7.6), CONCRETE_DARK.darkened(0.12), false, "stone")
+	_make_wet(basin_floor, 0.22)
+	for side: float in [-1.0, 1.0]:
+		var wall := _box(Vector3(x + side * 2.86, Terrain.RIVER_LEVEL + 0.24, dam_z + 8.0), Vector3(0.34, 1.0, 7.7), CONCRETE_DARK, false, "stone")
+		_make_wet(wall, 0.30)
+	var downstream_lip := _box(Vector3(x, Terrain.RIVER_LEVEL + 0.02, dam_z + 11.72), Vector3(5.8, 0.58, 0.34), CONCRETE_DARK, false, "stone")
+	_make_wet(downstream_lip, 0.28)
+
+	var mist_material := _mist_material()
+	for burst in [-1.2, 0.0, 1.2]:
+		var mist := _mesh(SphereMesh.new(), Vector3(x + burst, Terrain.RIVER_LEVEL + 0.62, dam_z + 7.75), Color("#8fa8ad"))
+		mist.scale = Vector3(1.35, 0.55, 0.9)
+		mist.material_override = mist_material
+		mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var foam := _box(Vector3(x, Terrain.RIVER_LEVEL + 0.065, dam_z + 7.1), Vector3(width * 1.22, 0.026, 1.55), Color("#6f8587"))
 	var foam_overlay_material := foam.material_override.duplicate() as StandardMaterial3D
 	foam.material_override = foam_overlay_material
 	foam_overlay_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	foam_overlay_material.albedo_color.a = 0.42
-	foam_overlay_material.roughness = 0.18
+	foam_overlay_material.albedo_color.a = 0.32
+	foam_overlay_material.roughness = 0.14
+	foam_overlay_material.emission_enabled = true
+	foam_overlay_material.emission = Color("#4f686c")
+	foam_overlay_material.emission_energy_multiplier = 0.28
 	foam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-func _foam_material() -> StandardMaterial3D:
+func _mist_material() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(0.43, 0.60, 0.64, 0.42)
+	material.albedo_color = Color(0.55, 0.67, 0.70, 0.22)
 	material.emission_enabled = true
-	material.emission = Color("#557b84")
-	material.emission_energy_multiplier = 0.78
+	material.emission = Color("#53696f")
+	material.emission_energy_multiplier = 0.12
 	return material
+
+
+func _make_wet(mesh: MeshInstance3D, roughness: float) -> void:
+	var material := mesh.material_override as StandardMaterial3D
+	if material == null:
+		material = _material(CONCRETE_DARK, "stone")
+	material = material.duplicate() as StandardMaterial3D
+	mesh.material_override = material
+	material.roughness = roughness
+	material.roughness_texture = null
 
 
 func _build_catwalk() -> void:
 	for x in range(-33, 34, 3):
 		var center_z := _dam_center_z(x) + 3.66
 		var deck := _box(Vector3(x, -1.42, center_z), Vector3(2.9, 0.11, 1.18), WET_METAL, false, "metal")
+		var deck_material := deck.material_override.duplicate() as StandardMaterial3D
+		deck_material.albedo_color = Color("#46545c")
+		deck_material.metallic = 0.58
+		deck_material.roughness = 0.24
+		deck_material.roughness_texture = null
+		deck.material_override = deck_material
 		deck.rotation.y = -atan2(_dam_center_z(x + 1.5) - _dam_center_z(x - 1.5), 3.0)
-		for stripe in [-0.37, 0.0, 0.37]:
-			var grate := _box(Vector3(x, -1.345, center_z + stripe), Vector3(2.68, 0.025, 0.045), METAL.lightened(0.08), false, "metal")
+		for stripe in [-0.42, -0.21, 0.0, 0.21, 0.42]:
+			var grate := _box(Vector3(x, -1.345, center_z + stripe), Vector3(2.68, 0.025, 0.035), METAL.lightened(0.10), false, "metal")
 			grate.rotation.y = deck.rotation.y
+		for offset in [-1.08, -0.54, 0.0, 0.54, 1.08]:
+			var crossbar := _box(Vector3(x + offset, -1.338, center_z), Vector3(0.038, 0.028, 1.02), METAL.lightened(0.13), false, "metal")
+			crossbar.rotation.y = deck.rotation.y
+		_catwalk_railing(x, center_z)
 		if x % 6 == 0:
-			_catwalk_railing(x, center_z)
 			_catwalk_support(x, center_z)
 	for lamp_x in [-27.0, -9.0, 9.0, 27.0]:
 		var z := _dam_center_z(lamp_x) + 4.02
@@ -270,14 +345,25 @@ func _build_catwalk() -> void:
 		var lamp := OmniLight3D.new()
 		lamp.position = Vector3(lamp_x, 0.16, z)
 		lamp.light_color = AMBER
-		lamp.light_energy = 2.2
-		lamp.omni_range = 8.5
+		lamp.light_energy = 6.4
+		lamp.omni_range = 13.5
 		lamp.shadow_enabled = false
+		lamp.light_volumetric_fog_energy = 0.42
 		lamp.distance_fade_enabled = true
-		lamp.distance_fade_begin = 12.0
-		lamp.distance_fade_length = 6.0
+		lamp.distance_fade_begin = 24.0
+		lamp.distance_fade_length = 10.0
 		add_child(lamp)
 		catwalk_lamps.append(lamp)
+		var work := SpotLight3D.new()
+		work.position = Vector3(lamp_x, 0.12, z)
+		work.light_color = AMBER
+		work.light_energy = 4.8
+		work.spot_angle = 43.0
+		work.spot_range = 13.0
+		work.shadow_enabled = false
+		work.light_volumetric_fog_energy = 0.72
+		add_child(work)
+		work.look_at(Vector3(lamp_x * 0.92, -1.55, z + 0.35))
 	for x in [-21.0, -3.0, 15.0]:
 		_puddle(Vector3(x, -1.34, _dam_center_z(x) + 3.72), Vector2(0.8, 0.35), x)
 
@@ -324,6 +410,10 @@ func _build_access_details() -> void:
 		var z := 12.0 - i * 3.6
 		var x := 29.5 + sin(i * 1.7) * 0.45
 		_puddle(grounded(Vector3(x, 0, z)) + Vector3.UP * 0.018, Vector2(0.65 + 0.18 * (i % 3), 0.34 + 0.1 * (i % 2)), i * 2.0)
+	for i in range(10):
+		var side := -1.0 if i % 2 else 1.0
+		var at := grounded(Vector3(side * (8.0 + 1.7 * (i % 4)), 0, 3.0 + i * 3.4))
+		_puddle(at + Vector3.UP * 0.018, Vector2(0.72 + 0.22 * (i % 3), 0.36 + 0.09 * (i % 2)), i * 1.7)
 	for i in range(4):
 		var at := grounded(Vector3(27.5 + i * 1.05, 0, -8.6 + sin(i) * 0.6))
 		var barrel := _cylinder(at + Vector3.UP * 0.47, 0.34, 0.34, 0.94, RUST.darkened(i * 0.04), 18, "metal")
@@ -335,6 +425,14 @@ func _build_access_details() -> void:
 		crate.rotation.y = i * 0.41
 	for z in [23.0, 31.0, 39.0]:
 		_warning_sign(Vector3(31.5, 0, z), -0.28)
+	for side: float in [-1.0, 1.0]:
+		var fill := OmniLight3D.new()
+		fill.position = Vector3(side * 15.0, -2.2, 13.0)
+		fill.light_color = Color("#6f879e")
+		fill.light_energy = 0.82
+		fill.omni_range = 24.0
+		fill.shadow_enabled = false
+		add_child(fill)
 
 
 func _warning_sign(at: Vector3, yaw: float) -> void:

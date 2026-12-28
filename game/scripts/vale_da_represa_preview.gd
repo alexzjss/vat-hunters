@@ -28,7 +28,7 @@ func _ready() -> void:
 func set_view(view: String) -> void:
 	match view:
 		"catwalk":
-			_place_camera(Vector3(9.5, 0.7, 2.0), Vector3(-1.5, -1.35, -15.0))
+			_place_camera(Vector3(13.0, -0.15, 2.0), Vector3(0.0, -1.65, -14.8))
 		"shoreline":
 			_place_camera(Vector3(-20.0, 2.6, -50.0), Vector3(5.0, 0.6, -21.0))
 		"spillway":
@@ -46,4 +46,4 @@ func _process(delta: float) -> void:
 	phase += delta
 	for i in range(environment.catwalk_lamps.size()):
 		var lamp := environment.catwalk_lamps[i]
-		lamp.light_energy = 2.2 * (0.92 + 0.08 * sin(phase * 5.2 + i * 1.8) + 0.025 * sin(phase * 17.0 + i))
+		lamp.light_energy = 6.4 * (0.92 + 0.08 * sin(phase * 5.2 + i * 1.8) + 0.025 * sin(phase * 17.0 + i))
