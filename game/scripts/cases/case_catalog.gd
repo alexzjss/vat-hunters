@@ -5,6 +5,8 @@ const Motel := preload("res://scripts/cases/motel_case.gd")
 const Sawmill := preload("res://scripts/sawmill_case.gd")
 const Dam := preload("res://scripts/dam_case.gd")
 
+## Um caso novo é só mais uma ficha aqui: o menu e o carregamento leem desta lista.
+## A cena precisa ter `peer_ids`, `leave_requested`, `outcome` e `health`.
 const CASES := [
 	{
 		"id": Pilot.CASE_ID,

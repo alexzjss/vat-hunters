@@ -1,5 +1,6 @@
 extends Node3D
 
+const SoloRules := preload("res://scripts/cases/solo_rules.gd")
 const AtmospherePost := preload("res://scripts/atmosphere_post.gd")
 const ShotgunAmmo := preload("res://scripts/shotgun_ammo.gd")
 const SpiritBurst := preload("res://scripts/spirit_burst.gd")
@@ -37,6 +38,7 @@ const RITUAL_LOG := [
 ]
 const VICTORY := "A Sombra se desfez. O vale ficou em silêncio de verdade."
 const VICTORY_HOOK := "O selo VF-17 aparece na concessão da represa e em outros três vales."
+const DEFEAT_SOLO := "O caçador caiu. O silêncio do vale continua ouvindo."
 const DEFEAT := "Os dois caçadores caíram. O silêncio do vale continua ouvindo."
 const REVIVE_SECONDS := 2.5
 const REVIVE_DISTANCE := 2.3
@@ -73,6 +75,7 @@ var last_positions: Dictionary = {}
 var noise_windows := {}
 var audible := {}
 var revive_time: Dictionary = {}
+var second_wind := true
 var cooldown: Dictionary = {}
 ## Posição dos cartuchos do bolso dentro de supplies.
 var ammo_pocket := 3
@@ -758,7 +761,7 @@ func _update_ghost(delta: float) -> void:
 	for id in decoy_at:
 		_feed_noise(decoy_at[id], DECOY_NOISE)
 	var pursuit_at := hunter_at if hunter_close != INF else stalk_at
-	var at := ghost_ai.advance(delta, ghost.position, hunter_close, pursuit_at)
+	var at := ghost_ai.advance(delta * SoloRules.pace(_solo()), ghost.position, hunter_close, pursuit_at)
 	at.y = Valley.terrain_height(at.x, at.z) + GHOST_EYE_HEIGHT
 	ghost.position = at
 	if ghost.visible != ghost_ai.shown():
@@ -791,19 +794,23 @@ func _update_ghost(delta: float) -> void:
 		var target: Hunter = hunters[_ghost_attack_target]
 		var offset := target.position - ghost.position
 		offset.y = 0.0
-		var desired := offset.normalized() * 5.4 if _ghost_pose == strike and offset.length() > 0.9 else Vector3.ZERO
+		var desired := offset.normalized() * 5.4 * SoloRules.pace(_solo()) if _ghost_pose == strike and offset.length() > 0.9 else Vector3.ZERO
 		_ghost_motion = _ghost_motion.move_toward(desired, (21.0 if _ghost_pose == strike else 7.5) * delta)
 		if not _ghost_motion.is_zero_approx():
 			ghost.position += _ghost_motion * delta
 			ghost.position.y = Valley.terrain_height(ghost.position.x, ghost.position.z) + GHOST_EYE_HEIGHT
 		if _ghost_pose == strike and health[_ghost_attack_target] > 0 and _ghost_gap(target) < 1.2 \
 				and attack_timer == 0.0 and _ghost_reaches(target):
-			attack_timer = 1.5
+			attack_timer = SoloRules.attack_rest(1.5, _solo())
 			_ghost_phase_left = minf(_ghost_phase_left, 0.22)
 			health[_ghost_attack_target] = maxi(0, health[_ghost_attack_target] - 25)
 			if health[_ghost_attack_target] == 0:
 				_stop_reviving(_ghost_attack_target)
-			if health[peer_ids[0]] == 0 and health[peer_ids[1]] == 0:
+			if health[_ghost_attack_target] == 0 and _solo() and second_wind:
+				second_wind = false
+				health[_ghost_attack_target] = SoloRules.SECOND_WIND_HEALTH
+				_notify(_ghost_attack_target, SoloRules.SECOND_WIND_NOTICE)
+			if _everyone_downed():
 				outcome = -1
 			_send_state()
 	if _ghost_pose == strike and _ghost_phase_left <= 0.0:
@@ -995,6 +1002,17 @@ func _set_revive_pose(id: int, active: bool) -> void:
 	hunter.reviving = active and not hunter.downed
 
 
+func _solo() -> bool:
+	return peer_ids.size() == 1
+
+
+func _everyone_downed() -> bool:
+	for peer in peer_ids:
+		if health[peer] > 0:
+			return false
+	return true
+
+
 func _downed_partner(id: int) -> int:
 	var hunter: Hunter = hunters[id]
 	for partner in peer_ids:
@@ -1057,7 +1075,7 @@ func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: 
 		ghost.hide()
 		for hunter: Hunter in hunters.values():
 			hunter.reviving = false
-		hud.show_result(result == 1, VICTORY + "\n" + VICTORY_HOOK if result == 1 else DEFEAT)
+		hud.show_result(result == 1, VICTORY + "\n" + VICTORY_HOOK if result == 1 else (DEFEAT_SOLO if _solo() else DEFEAT))
 		_sync_cursor()
 
 
@@ -1128,7 +1146,8 @@ func _reading(distance: float) -> int:
 
 func _update_hud() -> void:
 	var id := multiplayer.get_unique_id()
-	var partner := peer_ids[1] if id == peer_ids[0] else peer_ids[0]
+	# No solo não há parceiro: o próprio id desliga os avisos de socorro.
+	var partner := id if _solo() else (peer_ids[1] if id == peer_ids[0] else peer_ids[0])
 	hud.update_health(health[id])
 	hud.update_equipment(kit)
 	if kit == 1:
@@ -1149,7 +1168,7 @@ func _update_hud() -> void:
 	var revive_progress := -1.0
 	var partner_distance := -1.0
 	var bearing := 0.0
-	if health[partner] == 0:
+	if partner != id and health[partner] == 0:
 		var other: Hunter = hunters[partner]
 		var offset := other.global_position - local_hunter.global_position
 		partner_distance = offset.length()
@@ -1192,7 +1211,7 @@ func _update_hud() -> void:
 		ritual = VICTORY + " " + VICTORY_HOOK
 		entries.append(ritual)
 	elif outcome == -1:
-		ritual = DEFEAT
+		ritual = DEFEAT_SOLO if _solo() else DEFEAT
 		entries.append(ritual)
 	elif _grave_found():
 		ritual = RITUAL_LOG[grave_stage]

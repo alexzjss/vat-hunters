@@ -2,6 +2,7 @@ extends Node3D
 
 signal leave_requested
 
+const SoloRules := preload("res://scripts/cases/solo_rules.gd")
 const AtmospherePost := preload("res://scripts/atmosphere_post.gd")
 const ShotgunAmmo := preload("res://scripts/shotgun_ammo.gd")
 const SpiritBurst := preload("res://scripts/spirit_burst.gd")
@@ -35,6 +36,7 @@ const RITUAL_LOG := [
 ]
 const VICTORY := "Colecionador banido. Todos os espelhos do motel voltaram a refletir só os vivos."
 const VICTORY_HOOK := "No verso do espelho do escritório, o selo VF-17 marca o quarto vale."
+const DEFEAT_SOLO := "O caçador caiu. Pela manhã, há um reflexo a mais no motel."
 const DEFEAT := "Os dois caçadores caíram. Pela manhã, há dois reflexos a mais no motel."
 const REVIVE_SECONDS := 2.5
 const REVIVE_DISTANCE := 2.3
@@ -55,6 +57,7 @@ var hunters: Dictionary = {}
 var health: Dictionary = {}
 var supplies: Dictionary = {}
 var revive_time: Dictionary = {}
+var second_wind := true
 var cooldown: Dictionary = {}
 ## Posição dos cartuchos do bolso dentro de supplies.
 var ammo_pocket := 3
@@ -520,7 +523,7 @@ func _update_collector(delta: float) -> void:
 		var hunter: Hunter = hunters[id]
 		preys.append({"id": id, "at": hunter.position, "ahead": -hunter.global_basis.z, "lit": light_modes.get(id, LIGHT_OFF) != LIGHT_OFF})
 	var previous := collector.position
-	collector.position = collector_ai.advance(delta, collector.position, MotelEnvironment.MIRROR_ANCHORS, preys,
+	collector.position = collector_ai.advance(delta * SoloRules.pace(_solo()), collector.position, MotelEnvironment.MIRROR_ANCHORS, preys,
 		MotelEnvironment.CIRCLE_CENTER, MotelEnvironment.CIRCLE_RADIUS, circle_steps == CIRCLE_STEPS, _collector_aggression())
 	collector.position.y = 0.08
 	if collector_ai.state == CollectorAI.State.TRAPPED and _last_collector_state != CollectorAI.State.TRAPPED:
@@ -539,7 +542,7 @@ func _update_collector(delta: float) -> void:
 	if collector_ai.state == CollectorAI.State.MANIFEST and _collector_aggression() >= 2 and attack_timer == 0.0:
 		var target := _nearest_collector_target()
 		if target != 0 and _collector_gap(hunters[target]) < 1.35 and _collector_reaches(hunters[target]):
-			attack_timer = COLLECTOR_ATTACK_SECONDS
+			attack_timer = SoloRules.attack_rest(COLLECTOR_ATTACK_SECONDS, _solo())
 			_damage_hunter(target, COLLECTOR_ATTACK_DAMAGE)
 			_play_collector.rpc(0.72)
 	collector_timer += delta
@@ -580,7 +583,11 @@ func _damage_hunter(id: int, damage: int) -> void:
 	health[id] = maxi(0, health[id] - damage)
 	if health[id] == 0:
 		_stop_reviving(id)
-	if health[peer_ids[0]] == 0 and health[peer_ids[1]] == 0:
+	if health[id] == 0 and _solo() and second_wind:
+		second_wind = false
+		health[id] = SoloRules.SECOND_WIND_HEALTH
+		_notify(id, SoloRules.SECOND_WIND_NOTICE)
+	if _everyone_downed():
 		outcome = -1
 	_send_state()
 
@@ -729,6 +736,17 @@ func _set_revive_pose(id: int, active: bool) -> void:
 	hunter.reviving = active and not hunter.downed
 
 
+func _solo() -> bool:
+	return peer_ids.size() == 1
+
+
+func _everyone_downed() -> bool:
+	for peer in peer_ids:
+		if health[peer] > 0:
+			return false
+	return true
+
+
 func _downed_partner(id: int) -> int:
 	var hunter: Hunter = hunters[id]
 	for partner in peer_ids:
@@ -802,7 +820,7 @@ func _apply_state(clues: Array, gear: bool, steps: int, result: int, hp: Diction
 		motel.set_reflections_visible(false)
 		for hunter: Hunter in hunters.values():
 			hunter.reviving = false
-		hud.show_result(result == 1, VICTORY + "\n" + VICTORY_HOOK if result == 1 else DEFEAT)
+		hud.show_result(result == 1, VICTORY + "\n" + VICTORY_HOOK if result == 1 else (DEFEAT_SOLO if _solo() else DEFEAT))
 		_sync_cursor()
 
 
@@ -907,7 +925,8 @@ func _reading(distance: float) -> int:
 
 func _update_hud() -> void:
 	var id := multiplayer.get_unique_id()
-	var partner := peer_ids[1] if id == peer_ids[0] else peer_ids[0]
+	# No solo não há parceiro: o próprio id desliga os avisos de socorro.
+	var partner := id if _solo() else (peer_ids[1] if id == peer_ids[0] else peer_ids[0])
 	hud.update_health(health[id])
 	hud.update_equipment(kit)
 	if kit == 1:
@@ -928,7 +947,7 @@ func _update_hud() -> void:
 	var revive_progress := -1.0
 	var partner_distance := -1.0
 	var bearing := 0.0
-	if health[partner] == 0:
+	if partner != id and health[partner] == 0:
 		var other: Hunter = hunters[partner]
 		var offset := other.global_position - local_hunter.global_position
 		partner_distance = offset.length()

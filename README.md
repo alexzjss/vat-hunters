@@ -6,7 +6,9 @@ A fazenda combina modelos do Godot com modelos e materiais PBR CC0, neblina pesa
 
 ## Jogar solo
 
-Clique em **Jogar Solo (1 Jogador)** no lobby para investigar o caso sozinho, sem rede nem espera. Todas as pistas, o porta-malas e o ritual funcionam da mesma forma; o caçador solo conta com um **segundo fôlego** que o levanta uma única vez antes da derrota.
+No menu, escolha **Jogar solo**, puxe a ficha de qualquer um dos quatro casos e clique em **Jogar Solo**, sem rede nem espera. Quem caça sozinho tem um **segundo fôlego** que o levanta uma única vez, a criatura se move um pouco mais devagar e bate com intervalos maiores, o caso 1 deixa levar **4 itens** da maleta e, no caso 2, o mesmo caçador pode sustentar o sinalizador e agir.
+
+A vitória fica salva em cada computador da sala, e o quadro marca o caso como resolvido.
 
 ## Rodar e testar em duas janelas
 
@@ -63,7 +65,8 @@ Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL altern
   godot --headless --path game --script res://tests/pilot_smoke.gd
   ```
   Passe `--loss` para os dois processos depois do `--` para verificar a derrota.
-- Solo (um processo, sem rede):
+- Os quatro casos no solo (derrota, segundo fôlego e vitória): `godot --headless --path game --script res://tests/solo_cases_smoke.gd`.
+- Solo do piloto (um processo, sem rede):
   ```sh
   godot --headless --path game --script res://tests/solo_smoke.gd
   ```

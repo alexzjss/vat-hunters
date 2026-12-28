@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Progress := preload("res://scripts/progress.gd")
 const MainScene := preload("res://scenes/main.tscn")
 const Main := preload("res://scripts/main.gd")
 const Pilot := preload("res://scripts/pilot_case.gd")
@@ -11,6 +12,8 @@ var verified_outcome := false
 
 
 func _initialize() -> void:
+	# O teste não pode marcar casos como resolvidos no progresso de quem joga.
+	Progress.path = "user://progress_solo_smoke_%d.cfg" % OS.get_process_id()
 	Pilot.Audio.settings_path = "user://audio_solo_smoke_%d.cfg" % OS.get_process_id()
 	route = "loss" if "--loss" in OS.get_cmdline_user_args() else "win"
 	create_timer(SMOKE_TIMEOUT_SECONDS).timeout.connect(func() -> void: _fail("O teste solo excedeu o tempo limite."))
@@ -27,13 +30,13 @@ func _run() -> void:
 	root.add_child(game)
 	var solo_button: Button = null
 	for button: Button in game.lobby.find_children("*", "Button", true, false):
-		if button.text == "Jogar Solo — Caso Piloto":
+		if button.text == "Jogar Solo":
 			solo_button = button
 	if solo_button == null:
 		_fail("O lobby não apresenta o botão de caçada solo.")
 		return
-	# Regressão: outra seleção de caso e uma LAN prévia não podem impedir o piloto solo offline.
-	game._select_case(1)
+	# Regressão: uma LAN prévia não pode impedir o solo offline.
+	game._select_case(0)
 	game.network.host_lan()
 	await process_frame
 	solo_button.pressed.emit()

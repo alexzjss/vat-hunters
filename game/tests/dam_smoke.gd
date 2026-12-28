@@ -4,6 +4,7 @@
 ## Passe --loss nos dois para o caminho de derrota.
 extends SceneTree
 
+const Progress := preload("res://scripts/progress.gd")
 const MainScene := preload("res://scenes/main.tscn")
 const Main := preload("res://scripts/main.gd")
 const DamCase := preload("res://scripts/dam_case.gd")
@@ -18,6 +19,8 @@ var verified_outcome := false
 
 
 func _initialize() -> void:
+	# O teste não pode marcar casos como resolvidos no progresso de quem joga.
+	Progress.path = "user://progress_dam_smoke_%d.cfg" % OS.get_process_id()
 	DamCase.Audio.settings_path = "user://audio_dam_smoke_%d.cfg" % OS.get_process_id()
 	var args := OS.get_cmdline_user_args()
 	hosting = "--host" in args

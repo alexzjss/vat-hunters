@@ -1,5 +1,6 @@
 extends Node3D
 
+const SoloRules := preload("res://scripts/cases/solo_rules.gd")
 const AtmospherePost := preload("res://scripts/atmosphere_post.gd")
 const ShotgunAmmo := preload("res://scripts/shotgun_ammo.gd")
 const SpiritBurst := preload("res://scripts/spirit_burst.gd")
@@ -84,7 +85,7 @@ const VICTORY := "Fantasma banido. A geada cedeu."
 const VICTORY_HOOK := "O selo VF-17 aparece em registros de outros três vales."
 const DEFEAT := "Os dois caçadores caíram. A geada não cedeu."
 const DEFEAT_SOLO := "O caçador caiu. A geada não cedeu."
-const SECOND_WIND_NOTICE := "Segundo fôlego! Você se levanta cambaleando. É a última chance."
+const SECOND_WIND_NOTICE := SoloRules.SECOND_WIND_NOTICE
 const REVIVE_SECONDS := 2.5
 const REVIVE_DISTANCE := 2.3
 const SILENT_DB := -80.0
@@ -240,13 +241,13 @@ func _ready() -> void:
 			local_hunter = hunter
 	kit = 0
 	_build_hud()
-	hud.use_trunk_guide()
+	hud.use_trunk_guide(_loadout_limit())
 	_build_horror_nodes()
 	intro_left = INTRO_SECONDS
 	horror_clock = HORROR_FIRST_SECONDS
 	hud.show_intro(CASE_TITLE, CASE_LOCATION)
 	farm.flicker_radio(-2.0, 1.12)
-	_show_notice("Vale Frio. Outra noite de geada. Peguem até 3 itens na maleta e comecem pelo casarão.")
+	_show_notice("Vale Frio. Outra noite de geada. Peguem até %d itens na maleta e comecem pelo casarão." % _loadout_limit())
 	_sync_cursor()
 	_sync_hands()
 
@@ -574,10 +575,10 @@ func _set_flashlight(on: bool) -> void:
 	local_hunter.equipment_view.set_flashlight(on)
 
 
-## Teclas 1–3 seguem a ordem em que os itens foram pegos na maleta.
+## Teclas 1–3 (1–4 no solo) seguem a ordem em que os itens foram pegos na maleta.
 func _select_from_keys(event: InputEvent) -> void:
 	var bag: Array = loadout.get(multiplayer.get_unique_id(), [])
-	for i in range(mini(bag.size(), LOADOUT_LIMIT)):
+	for i in range(mini(bag.size(), _loadout_limit())):
 		if event.is_action_pressed("slot_%d" % (i + 1)):
 			_select_kit(bag[i])
 
@@ -595,8 +596,8 @@ func _use_cradle(slot: int) -> void:
 	if take and _holder(slot) != 0:
 		_show_notice(_held_by_partner(slot))
 		return
-	if take and bag.size() >= LOADOUT_LIMIT:
-		_show_notice("Mãos cheias: no máximo %d itens. Devolvam um ao berço vazio." % LOADOUT_LIMIT)
+	if take and bag.size() >= _loadout_limit():
+		_show_notice("Mãos cheias: no máximo %d itens. Devolvam um ao berço vazio." % _loadout_limit())
 		return
 	if multiplayer.is_server():
 		_apply_cradle(1, slot, take)
@@ -653,8 +654,8 @@ func _apply_loadout(id: int, slots: Array) -> void:
 	for slot in slots:
 		if slot is int and slot >= 1 and slot <= Equipment.ITEM_ASSETS.size() and not slot in clean:
 			clean.append(slot)
-	if clean.size() > LOADOUT_LIMIT:
-		_notify(id, "Mãos cheias: no máximo %d itens por caçador." % LOADOUT_LIMIT)
+	if clean.size() > _loadout_limit():
+		_notify(id, "Mãos cheias: no máximo %d itens por caçador." % _loadout_limit())
 		return
 	# A maleta tem um só de cada: o que está com o parceiro não pode ser pego.
 	for slot: int in clean:
@@ -988,7 +989,7 @@ func _update_ghost(delta: float) -> void:
 	if preys.is_empty():
 		return
 	ghost_ai.lunging = _ghost_pose != idle
-	var at := ghost_ai.advance(delta, ghost.position, _ghost_phase(), preys, _sightline)
+	var at := ghost_ai.advance(delta * SoloRules.pace(_solo()), ghost.position, _ghost_phase(), preys, _sightline)
 	at.y = Farm.terrain_height(at.x, at.z) + GHOST_EYE_HEIGHT
 	ghost.position = at
 	if ghost.visible != ghost_ai.shown():
@@ -1018,14 +1019,14 @@ func _update_ghost(delta: float) -> void:
 		var target: Hunter = hunters[_ghost_attack_target]
 		var offset := target.position - ghost.position
 		offset.y = 0.0
-		var desired := offset.normalized() * 5.4 if _ghost_pose == strike and offset.length() > 0.9 else Vector3.ZERO
+		var desired := offset.normalized() * 5.4 * SoloRules.pace(_solo()) if _ghost_pose == strike and offset.length() > 0.9 else Vector3.ZERO
 		_ghost_motion = _ghost_motion.move_toward(desired, (21.0 if _ghost_pose == strike else 7.5) * delta)
 		if not _ghost_motion.is_zero_approx():
 			ghost.position += _ghost_motion * delta
 			ghost.position.y = Farm.terrain_height(ghost.position.x, ghost.position.z) + GHOST_EYE_HEIGHT
 		if _ghost_pose == strike and health[_ghost_attack_target] > 0 and _ghost_gap(target) < 1.2 \
 				and attack_timer == 0.0 and _ghost_reaches(target):
-			attack_timer = 1.5
+			attack_timer = SoloRules.attack_rest(1.5, _solo())
 			_ghost_phase_left = minf(_ghost_phase_left, 0.22)
 			health[_ghost_attack_target] = maxi(0, health[_ghost_attack_target] - 25)
 			if health[_ghost_attack_target] == 0:
@@ -1282,6 +1283,10 @@ func _set_revive_pose(id: int, active: bool) -> void:
 	hunter.reviving = active and not hunter.downed
 
 
+func _loadout_limit() -> int:
+	return SoloRules.LOADOUT_LIMIT if _solo() else LOADOUT_LIMIT
+
+
 func _solo() -> bool:
 	return peer_ids.size() == 1
 
@@ -1529,7 +1534,7 @@ func _wheel_entries() -> Array:
 	var id := multiplayer.get_unique_id()
 	var bag: Array = loadout.get(id, [])
 	var entries := PilotUI.wheel_entries(bag, supplies.get(id, []))
-	# Na maleta, a roda segue a ordem de coleta e numera como as teclas 1–3.
+	# Na maleta, a roda segue a ordem de coleta e numera como as teclas numéricas.
 	for entry: Dictionary in entries:
 		entry["key"] = bag.find(entry.slot) + 1
 	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.key < b.key)
@@ -1657,8 +1662,8 @@ func _update_hud() -> void:
 	hud.update_ammo(kit == 2 and not local_hunter.downed, supplies[id][0], supplies[id][ammo_pocket])
 	var clues := PackedStringArray()
 	if outcome == 0 and not _grave_found():
-		clues.append("Geada, de novo. Peguem o equipamento na maleta do porta-malas — cabem 3 itens por caçador. Objetivo: %s (%s)." \
-			% [STAGE_TITLES[current_stage() - 1], STAGE_PLACES[current_stage() - 1]])
+		clues.append("Geada, de novo. Peguem o equipamento na maleta do porta-malas — cabem %d itens por caçador. Objetivo: %s (%s)." \
+			% [_loadout_limit(), STAGE_TITLES[current_stage() - 1], STAGE_PLACES[current_stage() - 1]])
 	for i in range(PROOFS.size()):
 		if _checked(i):
 			clues.append(PROOFS[i].text)

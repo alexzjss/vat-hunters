@@ -3,7 +3,7 @@
 Escolhas do Alex (28/12/2026). Entrega por etapas, com aprovação entre elas.
 Tudo é original: nada de arte, música, personagens ou interface de outras obras.
 
-## Etapa 1: menu vivo (feita, aguardando aprovação)
+## Etapa 1: menu vivo (feita e aprovada)
 
 - Maverick rodando numa estrada sem fim, câmera traseira baixa, entardecer âmbar.
 - Parallax em camadas, os dois irmãos dentro do carro, rádio e motor (sons próprios,
@@ -12,12 +12,15 @@ Tudo é original: nada de arte, música, personagens ou interface de outras obra
 - Opções: volumes, tela e gráficos, controles, acessibilidade.
 - Parado por 25 s, o menu some e a câmera passeia.
 
-## Etapa 2: todos os casos, solo e multijogador
+## Etapa 2: todos os casos, solo e multijogador (feita)
 
-- O solo abre qualquer caso (hoje abre só o 1; os casos 3 e 4 ainda supõem dois caçadores).
-- Equilíbrio do solo: segundo fôlego, 4 itens e criatura mais lenta.
+- O solo abre qualquer caso.
+- Equilíbrio do solo (`scripts/cases/solo_rules.gd`): um segundo fôlego, criatura a 85%
+  e 40% mais intervalo entre golpes, 4 itens no caso 1 (os outros já dão o kit inteiro)
+  e, no caso 2, o mesmo caçador pode segurar a luz e agir.
 - Vale o progresso do host; ao vencer, os dois salvam o caso.
-- Caso novo vira uma ficha de dados que o menu mostra sozinho.
+- Caso novo é uma ficha em `scripts/cases/case_catalog.gd`; o menu a mostra sozinho.
+- Progresso em `user://progress.cfg`: resolvido, melhor tempo e menos quedas.
 
 ## Etapa 3: rádio PX e mapa rodoviário
 

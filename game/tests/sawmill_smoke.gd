@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Progress := preload("res://scripts/progress.gd")
 const MainScene := preload("res://scenes/main.tscn")
 const Main := preload("res://scripts/main.gd")
 const SawmillCase := preload("res://scripts/sawmill_case.gd")
@@ -16,6 +17,8 @@ var verified := false
 
 
 func _initialize() -> void:
+	# O teste não pode marcar casos como resolvidos no progresso de quem joga.
+	Progress.path = "user://progress_sawmill_smoke_%d.cfg" % OS.get_process_id()
 	SawmillCase.Audio.settings_path = "user://audio_sawmill_smoke_%d.cfg" % OS.get_process_id()
 	var args := OS.get_cmdline_user_args()
 	hosting = "--host" in args
@@ -107,6 +110,13 @@ func _run() -> void:
 	var ending := "A lâmina-mãe tinha o selo VF-17" if expected == 1 else "A serraria voltou a serrar sozinha"
 	if not pilot.journal.text.contains(ending):
 		_fail("O diário final não registra o desfecho do Caso 2.")
+		return
+	# Anfitrião e convidado salvam a vitória, cada um no seu computador.
+	# process_frame dispara antes dos _process: só no segundo o progresso já foi gravado.
+	await process_frame
+	await process_frame
+	if Progress.solved(SawmillCase.CASE2_ID) != (route == "win"):
+		_fail("O progresso do Caso 2 não bate com o resultado.")
 		return
 	verified = true
 	print("SAWMILL PASS: ", "host" if hosting else "guest", " / ", route, " / ", "WebRTC" if online else "ENet")

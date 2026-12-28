@@ -3,15 +3,10 @@ extends Node
 const Network := preload("res://scripts/network/network_manager.gd")
 const Pilot := preload("res://scripts/pilot_case.gd")
 const PilotScene := preload("res://scenes/pilot_case.tscn")
-const Motel := preload("res://scripts/cases/motel_case.gd")
-const MotelScene := preload("res://scenes/motel_case.tscn")
-const SawmillCase := preload("res://scripts/sawmill_case.gd")
-const SawmillScene := preload("res://scenes/sawmill_case.tscn")
-const DamCase := preload("res://scripts/dam_case.gd")
-const DamScene := preload("res://scenes/dam_case.tscn")
 const CaseCatalog := preload("res://scripts/cases/case_catalog.gd")
 const MainMenu := preload("res://scripts/ui/main_menu.gd")
 const Audio := preload("res://scripts/case_audio.gd")
+const Progress := preload("res://scripts/progress.gd")
 const Settings := preload("res://scripts/game_settings.gd")
 const DEFAULT_WORKER_URL := "https://vat-hunters-signaling.alexzjs.workers.dev"
 
@@ -28,6 +23,11 @@ var case_picker: OptionButton
 var case_selector: OptionButton
 var case_label: Label
 var briefing_label: Label
+var _case_id := ""
+var _case_seconds := 0.0
+var _case_falls := 0
+var _case_health: Dictionary = {}
+var _case_recorded := false
 
 
 func _ready() -> void:
@@ -111,24 +111,37 @@ func _start_solo() -> void:
 	_select_case(case_picker.selected)
 	network.stop()
 	room.hide()
-	_start_case_instance(PackedInt32Array([multiplayer.get_unique_id()]), Pilot.CASE_ID, randi())
+	_start_case_instance(PackedInt32Array([multiplayer.get_unique_id()]), selected_case, randi())
 
 
 func _start_case_instance(pair: PackedInt32Array, case_id: String, seed: int) -> void:
-	if case_id == Motel.CASE_ID:
-		pilot = MotelScene.instantiate()
-	elif case_id == SawmillCase.CASE2_ID:
-		pilot = SawmillScene.instantiate()
-	elif case_id == DamCase.CASE_ID:
-		pilot = DamScene.instantiate()
-	else:
-		pilot = PilotScene.instantiate()
+	var entry := CaseCatalog.definition(case_id)
+	pilot = (load(entry.scene) as PackedScene).instantiate()
 	pilot.peer_ids = pair
 	if pilot is Pilot:
 		pilot.case_seed = seed
 	pilot.leave_requested.connect(_leave_case, CONNECT_DEFERRED)
 	add_child(pilot)
+	_case_id = entry.id
+	_case_seconds = 0.0
+	_case_falls = 0
+	_case_health = {}
+	_case_recorded = false
 	lobby.hide()
+
+
+## Vale o caso do anfitrião: quem está na sala salva a vitória no próprio computador.
+func _process(delta: float) -> void:
+	if pilot == null or _case_recorded:
+		return
+	_case_seconds += delta
+	for id: int in pilot.health:
+		if pilot.health[id] == 0 and _case_health.get(id, 100) > 0:
+			_case_falls += 1
+		_case_health[id] = pilot.health[id]
+	if pilot.outcome == 1:
+		_case_recorded = true
+		Progress.record(_case_id, _case_seconds, _case_falls)
 
 
 func _leave_case() -> void:

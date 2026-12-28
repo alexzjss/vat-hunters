@@ -9,17 +9,11 @@ const Backdrop := preload("res://scripts/ui/menu_backdrop.gd")
 const Sign := preload("res://scripts/ui/road_sign.gd")
 const Options := preload("res://scripts/ui/options_panel.gd")
 const Settings := preload("res://scripts/game_settings.gd")
+const Progress := preload("res://scripts/progress.gd")
 
 ## Parado por este tempo, o menu some e a câmera passeia.
 const IDLE_SECONDS := 25.0
 const DEFAULT_STATUS := "O caso começa quando o segundo caçador entra."
-
-const CASE_FILES := [
-	["01", "Fazenda Vale Frio", "O Peão Sem Nome"],
-	["02", "Vale da Serraria", "O Espreitador da Névoa"],
-	["03", "Vale da Represa", "A Sombra do Silêncio"],
-	["04", "Vale do Motel", "O Colecionador de Espelhos"],
-]
 
 signal case_chosen(index: int)
 signal solo_requested
@@ -48,10 +42,12 @@ var _coop_block: Array[Control] = []
 var _tabs: TabContainer
 var _idle := 0.0
 var _files: Array[PanelContainer] = []
+var _cases: Array = []
 var _file_stamps: Array[Label] = []
 
 
 func build(cases: Array, worker_url: String) -> void:
+	_cases = cases
 	_root = Control.new()
 	_root.theme = UI.shared()
 	add_child(_root)
@@ -88,7 +84,7 @@ func build(cases: Array, worker_url: String) -> void:
 	var board := UI.stack(columns, 8)
 	board.custom_minimum_size.x = 268
 	UI.label(board, "QUADRO DE CASOS", 13, UI.INK, true)
-	for i in range(CASE_FILES.size()):
+	for i in range(cases.size()):
 		_add_case_file(board, i)
 	var note := UI.label(board, "Quatro vales sob a mesma geada. Puxem a ficha do caso no despacho de campo.", 12)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -115,8 +111,8 @@ func build(cases: Array, worker_url: String) -> void:
 	var open := UI.stack(tabs, 8)
 	open.name = "Abertura de Caso"
 	_solo_block.append(UI.label(open, "CAÇADA SOLO  /  1 CAÇADOR", 12, UI.FADED_INK))
-	_solo_block.append(UI.button(open, "Jogar Solo — Caso Piloto", func() -> void: solo_requested.emit(), &"PrimaryButton"))
-	var only := UI.label(open, "Por enquanto o solo abre o Caso 1. Os outros três entram na próxima etapa.", 12, UI.FADED_INK)
+	_solo_block.append(UI.button(open, "Jogar Solo", func() -> void: solo_requested.emit(), &"PrimaryButton"))
+	var only := UI.label(open, "Sozinho você tem um segundo fôlego e a criatura é um pouco mais lenta.", 12, UI.FADED_INK)
 	only.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_solo_block.append(only)
 	_coop_block.append(UI.label(open, "COOPERATIVO  /  2 CAÇADORES", 12, UI.FADED_INK))
@@ -263,18 +259,18 @@ func _input(event: InputEvent) -> void:
 
 
 func _add_case_file(parent: Control, index: int) -> void:
-	var entry: Array = CASE_FILES[index]
+	var entry: Dictionary = _cases[index]
 	var file := PanelContainer.new()
 	parent.add_child(file)
 	var row := UI.row(file, 9)
-	UI.label(row, entry[0], 18, UI.STAMP_RED, true)
+	UI.label(row, "%02d" % (index + 1), 18, UI.STAMP_RED, true)
 	var copy := UI.stack(row, 1)
 	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UI.label(copy, entry[1], 14, UI.INK, true)
-	UI.label(copy, entry[2], 11, UI.FADED_INK)
+	UI.label(copy, entry.location, 14, UI.INK, true)
+	UI.label(copy, entry.title, 11, UI.FADED_INK)
 	_file_stamps.append(UI.label(copy, "", 10, UI.STAMP_RED, true))
 	var press := Button.new()
-	press.tooltip_text = "Selecionar %s" % entry[1]
+	press.tooltip_text = "Selecionar %s" % entry.location
 	for state in ["normal", "pressed"]:
 		press.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	press.add_theme_stylebox_override("hover", UI.box(Color(UI.AMBER, 0.14), UI.STAMP_RED))
@@ -295,7 +291,8 @@ func highlight(index: int) -> void:
 			style.shadow_size = 5
 			style.shadow_offset = Vector2(3, 3)
 		_files[i].add_theme_stylebox_override("panel", style)
-		_file_stamps[i].text = "▶ CASO ATIVO" if active else "DISPONÍVEL"
+		var done := Progress.solved(_cases[i].id)
+		_file_stamps[i].text = ("▶ CASO ATIVO" if active else "DISPONÍVEL") + ("  •  ✔ RESOLVIDO" if done else "")
 		_file_stamps[i].add_theme_color_override("font_color", UI.STAMP_RED if active else UI.FADED_INK)
 
 
@@ -313,5 +310,6 @@ func _on_visibility_changed() -> void:
 	elif visible and _backdrop == null:
 		_show_backdrop()
 		show_title()
+		highlight(case_picker.selected)
 		# O motivo da volta chega logo depois de o menu reaparecer.
 		(func() -> void: _notice.text = "" if status.text == DEFAULT_STATUS else status.text).call_deferred()

@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Progress := preload("res://scripts/progress.gd")
 const MainScene := preload("res://scenes/main.tscn")
 const Main := preload("res://scripts/main.gd")
 const Pilot := preload("res://scripts/pilot_case.gd")
@@ -40,6 +41,8 @@ var verified_outcome := false
 
 
 func _initialize() -> void:
+	# O teste não pode marcar casos como resolvidos no progresso de quem joga.
+	Progress.path = "user://progress_pilot_smoke_%d.cfg" % OS.get_process_id()
 	Pilot.Audio.settings_path = "user://audio_smoke_%d.cfg" % OS.get_process_id()
 	var args := OS.get_cmdline_user_args()
 	hosting = "--host" in args

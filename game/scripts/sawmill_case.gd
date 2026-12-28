@@ -24,6 +24,7 @@ const CASE2_VICTORY := "Espreitador banido. A névoa recuou para o rio."
 const CASE2_GUIDE := "WASD mover · Shift correr · mouse olhar\nSegure Q: roda de equipamento (ou 1–6 e 9)\nF lanterna\nClique usa o item (9 arremessa o sinalizador)\nE investigar/usar · segurar E reanimar\nA luz vermelha do sinalizador revela o Espreitador\n4/5+E ou clique salgam e queimam o coração de névoa\nTab/J dossiê de campo · Esc abrir ou fechar este menu"
 const CASE2_HOOK := "A lâmina-mãe tinha o selo VF-17 gravado sob a ferrugem."
 const CASE2_DEFEAT := "Os dois caçadores caíram. A serraria voltou a serrar sozinha na névoa."
+const CASE2_DEFEAT_SOLO := "O caçador caiu. A serraria voltou a serrar sozinha na névoa."
 const SAWMILL_COVER: Array[Dictionary] = [
 	{"kind": &"corner", "at": Vector3(18.0, 0, 7.0)},
 	{"kind": &"corner", "at": Vector3(30.0, 0, 7.0)},
@@ -321,7 +322,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 			var flare := _flare_lighting_stalker()
 			if flare == null:
 				_notify(id, "O golpe atravessou a névoa. Só a luz vermelha revela o Espreitador.")
-			elif flare.owner_id == id:
+			elif flare.owner_id == id and not _solo():
 				_notify(id, "O sinalizador precisa ficar com um caçador enquanto o outro ataca.")
 			else:
 				_spirit_hit.rpc(ghost.global_position, id)
@@ -360,7 +361,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 				if flare == null:
 					_notify(id, "O coração apaga o fogo na névoa. Iluminem o Espreitador com um sinalizador.")
 					return
-				if flare.owner_id == id:
+				if flare.owner_id == id and not _solo():
 					_notify(id, "Um caçador sustenta a luz; o outro precisa queimar o coração.")
 					return
 				items[2] -= 1
@@ -452,13 +453,14 @@ func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: 
 		ghost.hide()
 		for hunter: Hunter in hunters.values():
 			hunter.reviving = false
-		hud.show_result(result == 1, CASE2_VICTORY + "\n" + CASE2_HOOK if result == 1 else CASE2_DEFEAT)
+		hud.show_result(result == 1, CASE2_VICTORY + "\n" + CASE2_HOOK if result == 1 else (CASE2_DEFEAT_SOLO if _solo() else CASE2_DEFEAT))
 		_sync_cursor()
 
 
 func _update_hud() -> void:
 	var id := multiplayer.get_unique_id()
-	var partner := peer_ids[1] if id == peer_ids[0] else peer_ids[0]
+	# No solo não há parceiro: o próprio id desliga os avisos de socorro.
+	var partner := id if _solo() else (peer_ids[1] if id == peer_ids[0] else peer_ids[0])
 	hud.update_health(health[id])
 	hud.update_equipment(kit)
 	if kit == 1:
@@ -479,7 +481,7 @@ func _update_hud() -> void:
 	var revive_progress := -1.0
 	var partner_distance := -1.0
 	var bearing := 0.0
-	if health[partner] == 0:
+	if partner != id and health[partner] == 0:
 		var other: Hunter = hunters[partner]
 		var offset := other.global_position - local_hunter.global_position
 		partner_distance = offset.length()
@@ -517,7 +519,7 @@ func _update_hud() -> void:
 		ritual = CASE2_VICTORY + " " + CASE2_HOOK
 		entries.append(ritual)
 	elif outcome == -1:
-		ritual = CASE2_DEFEAT
+		ritual = CASE2_DEFEAT_SOLO if _solo() else CASE2_DEFEAT
 		entries.append(ritual)
 	elif _grave_found():
 		ritual = CASE2_RITUAL_LOG[grave_stage]
