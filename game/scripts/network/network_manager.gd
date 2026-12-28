@@ -241,8 +241,9 @@ func stop() -> void:
 	connected_pair = false
 	var peer := multiplayer.multiplayer_peer
 	if peer != null and not peer is OfflineMultiplayerPeer:
-		multiplayer.multiplayer_peer = null
 		peer.close()
+	# Um peer nulo deixa o jogo sem autoridade (id 0, is_server falso); o offline restaura o servidor local.
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	if connection != null:
 		connection.close()
 	connection = null

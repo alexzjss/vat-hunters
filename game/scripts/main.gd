@@ -84,10 +84,12 @@ func _build_lobby() -> void:
 	open.name = "Abertura de Caso"
 	open.add_theme_constant_override("separation", 10)
 	tabs.add_child(open)
+	UI.label(open, "CAÇADA SOLO   /   1 CAÇADOR", 13, UI.MUTED)
+	UI.button(open, "Jogar Solo (1 Jogador)", _start_solo, &"PrimaryButton")
 	UI.label(open, "DESPACHO DE CAMPO   /   COOPERATIVO PARA 2 CAÇADORES", 13, UI.MUTED)
 	UI.button(open, "Criar sala online", func() -> void:
 		room.hide()
-		network.start_online(worker.text, "", true), &"PrimaryButton")
+		network.start_online(worker.text, "", true))
 	var join := HBoxContainer.new()
 	join.add_theme_constant_override("separation", 8)
 	open.add_child(join)
@@ -172,6 +174,18 @@ func _on_pair_ready(other: int) -> void:
 func _start_case(pair: PackedInt32Array, seed: int) -> void:
 	if pilot != null or pair.size() != 2 or not multiplayer.get_unique_id() in pair:
 		return
+	_start_pilot(pair)
+
+
+func _start_solo() -> void:
+	if pilot != null:
+		return
+	network.stop()
+	room.hide()
+	_start_pilot(PackedInt32Array([multiplayer.get_unique_id()]))
+
+
+func _start_pilot(pair: PackedInt32Array) -> void:
 	pilot = PilotScene.instantiate() as Pilot
 	pilot.peer_ids = pair
 	pilot.case_seed = seed

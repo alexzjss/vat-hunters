@@ -4,6 +4,10 @@ Protótipo cooperativo para **dois caçadores**, em primeira pessoa, feito em Go
 
 A fazenda combina modelos do Godot com modelos e materiais PBR CC0, neblina pesada sem chuva, áudio espacial, luz ambiente fria e lanternas quentes. Veja [os créditos](game/assets/CREDITS.md) e o [guia de jogo e roteiro](docs/GAME_OVERVIEW.md). Não há download adicional de assets para jogar em LAN.
 
+## Jogar solo
+
+Clique em **Jogar Solo (1 Jogador)** no lobby para investigar o caso sozinho, sem rede nem espera. Todas as pistas, o porta-malas e o ritual funcionam da mesma forma; o caçador solo conta com um **segundo fôlego** que o levanta uma única vez antes da derrota.
+
 ## Rodar e testar em duas janelas
 
 1. Abra `game/project.godot` no Godot 4.5 ou mais recente e pressione **F5** para rodar o projeto. Pelo terminal, use `godot --path game` (ou `godot4`). Abra duas instâncias separadas para o teste.
@@ -51,6 +55,11 @@ Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL altern
   godot --headless --path game --script res://tests/pilot_smoke.gd
   ```
   Passe `--loss` para os dois processos depois do `--` para verificar a derrota.
+- Solo (um processo, sem rede):
+  ```sh
+  godot --headless --path game --script res://tests/solo_smoke.gd
+  ```
+  Passe `--loss` depois do `--` para verificar a derrota solo sem segundo fôlego.
 
 ## Builds para Windows e Linux
 

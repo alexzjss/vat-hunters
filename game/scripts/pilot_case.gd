@@ -49,6 +49,8 @@ const RITUAL_LOG := [
 const VICTORY := "Fantasma banido. A geada cedeu."
 const VICTORY_HOOK := "O selo VF-17 aparece em registros de outros três vales."
 const DEFEAT := "Os dois caçadores caíram. A geada não cedeu."
+const DEFEAT_SOLO := "O caçador caiu. A geada não cedeu."
+const SECOND_WIND_NOTICE := "Segundo fôlego! Você se levanta cambaleando. É a última chance."
 const REVIVE_SECONDS := 2.5
 const REVIVE_DISTANCE := 2.3
 const SILENT_DB := -80.0
@@ -112,6 +114,7 @@ var _ritual_animation_slot := 0
 var _ritual_animation_stock := 0
 var _ritual_animation_wait := 0.0
 var revive_elapsed := 0.0
+var second_wind := true
 var notice := ""
 var notice_time := 0.0
 var emf_sound: AudioStreamPlayer
@@ -792,7 +795,11 @@ func _update_ghost(delta: float) -> void:
 			health[_ghost_attack_target] = maxi(0, health[_ghost_attack_target] - 25)
 			if health[_ghost_attack_target] == 0:
 				_stop_reviving(_ghost_attack_target)
-			if health[peer_ids[0]] == 0 and health[peer_ids[1]] == 0:
+			if health[_ghost_attack_target] == 0 and _solo() and second_wind:
+				second_wind = false
+				health[_ghost_attack_target] = 50
+				_notify(_ghost_attack_target, SECOND_WIND_NOTICE)
+			if _everyone_downed():
 				outcome = -1
 			_send_state()
 	if _ghost_pose == strike and _ghost_phase_left <= 0.0:
@@ -1037,6 +1044,17 @@ func _set_revive_pose(id: int, active: bool) -> void:
 	hunter.reviving = active and not hunter.downed
 
 
+func _solo() -> bool:
+	return peer_ids.size() == 1
+
+
+func _everyone_downed() -> bool:
+	for peer in peer_ids:
+		if health[peer] > 0:
+			return false
+	return true
+
+
 func _downed_partner(id: int) -> int:
 	var hunter: Hunter = hunters[id]
 	for partner in peer_ids:
@@ -1122,7 +1140,8 @@ func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: 
 		ghost.hide()
 		for hunter: Hunter in hunters.values():
 			hunter.reviving = false
-		hud.show_result(result == 1, VICTORY + "\n" + VICTORY_HOOK if result == 1 else DEFEAT)
+		var defeat_text := DEFEAT_SOLO if _solo() else DEFEAT
+		hud.show_result(result == 1, VICTORY + "\n" + VICTORY_HOOK if result == 1 else defeat_text)
 		_sync_cursor()
 
 
@@ -1299,7 +1318,9 @@ func _deduction_crosscheck() -> String:
 
 func _update_hud() -> void:
 	var id := multiplayer.get_unique_id()
-	var partner := peer_ids[1] if id == peer_ids[0] else peer_ids[0]
+	var partner := 0
+	if peer_ids.size() > 1:
+		partner = peer_ids[1] if id == peer_ids[0] else peer_ids[0]
 	hud.update_health(health[id])
 	if kit == 1:
 		var emf := _emf_level(local_hunter.position)
@@ -1319,7 +1340,7 @@ func _update_hud() -> void:
 	var revive_progress := -1.0
 	var partner_distance := -1.0
 	var bearing := 0.0
-	if health[partner] == 0:
+	if partner != 0 and health[partner] == 0:
 		var other: Hunter = hunters[partner]
 		var offset := other.global_position - local_hunter.global_position
 		partner_distance = offset.length()
@@ -1359,7 +1380,7 @@ func _update_hud() -> void:
 		ritual = VICTORY + " " + VICTORY_HOOK
 		entries.append(ritual)
 	elif outcome == -1:
-		ritual = DEFEAT
+		ritual = DEFEAT_SOLO if _solo() else DEFEAT
 		entries.append(ritual)
 	elif _grave_found():
 		ritual = RITUAL_LOG[grave_stage]
