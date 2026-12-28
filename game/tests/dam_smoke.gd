@@ -37,6 +37,12 @@ func _run() -> void:
 	if hosting:
 		game.case_picker.select(2)
 		game.case_picker.item_selected.emit(2)
+		# A Represa saiu do lobby (o Caso 3 agora é o hospital); o teste a abre pelo id.
+		game.network.pair_ready.disconnect(game._on_pair_ready)
+		game.network.pair_ready.connect(func(other: int) -> void:
+			var pair := PackedInt32Array([1, other])
+			game._start_case.rpc_id(other, pair, DamCase.CASE_ID, 1)
+			game._start_case.call_deferred(pair, DamCase.CASE_ID, 1))
 		game.network.host_lan()
 	else:
 		game.network.join_lan("127.0.0.1")

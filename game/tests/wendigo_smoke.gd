@@ -113,6 +113,12 @@ func _authority(pair: bool) -> void:
 	case._apply_loadout(host, [1, 5, 9])
 	if not _check(case.loadout[host] == [1, 5, 9] and case.supplies[host][1] == Wendigo.GAS_STOCK, "carga do porta-malas"):
 		return
+	# A roda monta a miniatura de cada item levado, inclusive os novos.
+	case._apply_loadout(host, [11, 12, 9])
+	case.hud.open_wheel(11)
+	await _wait(2)
+	case.hud.close_wheel(false)
+	case._apply_loadout(host, [1, 5, 9])
 	print("WENDIGO TRUNK PASS")
 	# A segunda etapa não abre antes da primeira.
 	_place(host, _stand(case.map.clue_points[3]))

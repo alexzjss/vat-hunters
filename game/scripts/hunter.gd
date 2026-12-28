@@ -8,6 +8,8 @@ const FLASHLIGHT_ENERGY := 4.5
 const FLASHLIGHT_FOG_ENERGY := 2.1
 const FLASHLIGHT_BEAM_OPACITY := 0.105
 const EYE_HEIGHT := 1.65
+const SNEAK_SPEED := 1.8
+var water_drag := 1.0
 const WEAPON_OFFSET := Vector3(0, 1.35, 0)
 const Audio := preload("res://scripts/case_audio.gd")
 const ShotgunAmmo := preload("res://scripts/shotgun_ammo.gd")
@@ -190,6 +192,9 @@ func _physics_process(delta: float) -> void:
 		movement = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := transform.basis * Vector3(movement.x, 0, movement.y)
 	var speed := SPRINT_SPEED if Input.is_action_pressed("sprint") else SPEED
+	# Casos alagados: a água freia e Ctrl anda sem fazer barulho.
+	if water_drag < 1.0:
+		speed = SNEAK_SPEED if Input.is_key_pressed(KEY_CTRL) else speed * water_drag
 	velocity.x = direction.x * speed
 	velocity.z = direction.z * speed
 	if not is_on_floor():

@@ -1,7 +1,9 @@
-# Caso 3 — Rawhead no hospital alagado (rascunho, aguardando escolhas do Alex)
+# Caso 3 — O Cabeça-Crua (Rawhead no hospital alagado)
 
-Aprovado: Rawhead, hospital alagado, lutas com eletricidade e água. Tudo abaixo é
-proposta até o Alex escolher.
+Implementado com as escolhas do Alex: **origem A, golpe final A, assinatura
+A+B+C, objetivo A**. Substitui a Represa no lobby (o código dela continua no
+repositório). Modelo 3D só depois dos três casos; até lá, a criatura usa um
+substituto.
 
 ## Base comum
 
@@ -40,3 +42,23 @@ arma de choque, cabo de força e fusíveis (novos).
   ele é. A energia ligada é a arma do final.
 - **B — Achar um menino sumido** e carregá-lo para fora, de mãos ocupadas.
 - **C — Recuperar os prontuários** antes que a água os destrua (contra o tempo).
+
+## Como ficou no jogo (números definidos na implementação, revisáveis)
+
+- Cada caçador leva até 3 itens. Fusíveis: 4. Arma de choque: 3 cargas.
+- Três etapas (ala oeste, ala leste, subsolo). A grade seguinte abre com as três
+  provas e o quadro da ala ligado.
+- Barulho: correndo alcança 30 m, andando 14 m, com **Ctrl** 3 m, tiro 45 m.
+- Ele não entra em sala acesa. A recepção e a hidroterapia nunca acendem.
+- Antes da primeira etapa só assusta. Depois, golpe de 30, com aviso de 0,6 s.
+- Com alguém numa ala acesa, um fusível estala por 3 s e queima (a cada 45–75 s);
+  para com o cabo já na água.
+- Arma de choque paralisa 4,5 s a até 3 m; disparada dentro da água funda, fere
+  quem atirou (15).
+- Corrente: exige cabo na água e quadro do subsolo ligado. Quem estiver na água
+  leva 60. Só mata com as nove provas.
+
+## Verificação
+
+Na pasta `game/`: `godot4 --headless --path . --script res://tests/hospital_smoke.gd`
+(`-- --loss`, `-- --host`, `-- --join`).

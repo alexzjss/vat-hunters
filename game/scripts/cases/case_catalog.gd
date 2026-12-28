@@ -3,7 +3,7 @@ extends RefCounted
 const Pilot := preload("res://scripts/pilot_case.gd")
 const Motel := preload("res://scripts/cases/motel_case.gd")
 const Wendigo := preload("res://scripts/cases/wendigo_case.gd")
-const Dam := preload("res://scripts/dam_case.gd")
+const Hospital := preload("res://scripts/cases/hospital_case.gd")
 
 const CASES := [
 	{
@@ -21,11 +21,11 @@ const CASES := [
 		"briefing": "A neve fechou a mina de prata e três pessoas sumiram. Há vozes na mata que não soltam vapor. Levem fogo.",
 	},
 	{
-		"id": Dam.CASE_ID,
-		"title": Dam.CASE_TITLE,
-		"location": Dam.CASE_LOCATION,
-		"scene": "res://scenes/dam_case.tscn",
-		"briefing": "A comporta velha abriu e algo cego voltou com a água. Façam pouco barulho; o gravador de fita pode desviar a caçada.",
+		"id": Hospital.CASE_ID,
+		"title": Hospital.CASE_TITLE,
+		"location": Hospital.CASE_LOCATION,
+		"scene": "res://scenes/hospital_case.tscn",
+		"briefing": "Três sumiram desde que a ala infantil reabriu. O porão está alagado e as crianças já sabiam o nome do que mora lá.",
 	},
 	{
 		"id": Motel.CASE_ID,
