@@ -4,7 +4,6 @@ const UI := preload("res://scripts/ui_theme.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const Dossier := preload("res://scripts/ui/dossier.gd")
 const ItemWheel := preload("res://scripts/ui/item_wheel.gd")
-const ItemPreview := preload("res://scripts/ui_item_preview.gd")
 const DamageShader := preload("res://shaders/hud_damage.gdshader")
 const JOURNAL_TABS := ["Pistas", "Dedução", "Ritual"]
 const BUS_LABELS := {
@@ -25,10 +24,7 @@ var volume_rows: VBoxContainer
 var finish: PanelContainer
 var finish_message: Label
 var finish_back: Button
-var bag_row: HBoxContainer
-var bag_keys: Array[int] = []
 var intro_panel: PanelContainer
-var _bag_selected := 0
 var _resume: Button
 var _stamp: Dossier.Stamp
 var _scrim: ColorRect
@@ -156,50 +152,10 @@ func _build_journal(case_title: String, case_location: String) -> void:
 	journal_panel.hide()
 
 
-## Caso com coleta na maleta: os itens carregados aparecem no canto, nas teclas 1–3.
-func enable_bag() -> void:
-	bag_row = HBoxContainer.new()
-	bag_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bag_row.add_theme_constant_override("separation", 8)
-	bag_row.alignment = BoxContainer.ALIGNMENT_END
-	layout.add_child(bag_row)
-	layout.move_child(bag_row, _damage.get_index() + 1)
-	bag_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	bag_row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	bag_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	bag_row.position = layout.size - Vector2(20, 20)
+## Caso com coleta na maleta: o guia do menu ESC explica a coleta e as teclas 1–3.
+func use_trunk_guide() -> void:
 	_guide.text = _guide.text.replace("(ou 1–6)", "(ou 1–3)\nClique pega/devolve na maleta · E reabastece") \
 		.replace("4/5+E ou clique salgam e queimam os ossos", "Sal e gasolina na mão + E ou clique fazem o ritual")
-
-
-func update_bag(slots: Array, selected: int) -> void:
-	if bag_row == null:
-		return
-	bag_row.visible = not (finish.visible or pause_menu.visible or journal_panel.visible or intro_panel.visible or wheel.visible)
-	if slots == bag_keys and selected == _bag_selected:
-		return
-	bag_keys.assign(slots)
-	_bag_selected = selected
-	for card in bag_row.get_children():
-		bag_row.remove_child(card)
-		card.queue_free()
-	for i in range(bag_keys.size()):
-		var slot := bag_keys[i]
-		var card := _tag(bag_row)
-		if slot == selected:
-			var chosen := UI.box(Color("#F6EFD9"), UI.STAMP_RED, 10, 7)
-			chosen.set_border_width_all(3)
-			card.add_theme_stylebox_override("panel", chosen)
-		var body := UI.stack(card, 2)
-		UI.label(body, str(i + 1), 17, UI.STAMP_RED, true)
-		var preview := ItemPreview.new()
-		preview.custom_minimum_size = Vector2(104, 62)
-		preview.build(slot - 1)
-		body.add_child(preview)
-		var caption := UI.label(body, ItemWheel.NAMES[slot - 1], 11, UI.INK if slot == selected else UI.FADED_INK)
-		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	bag_row.reset_size()
-	bag_row.position = layout.size - bag_row.size - Vector2(20, 20)
 
 
 func _build_intro() -> void:
