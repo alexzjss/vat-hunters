@@ -2498,10 +2498,9 @@ func _verify_loadout(pilot: Pilot) -> bool:
 	if pilot.loadout[id] != [4, 5, 2]:
 		_fail("Devolver e pegar de novo deve reordenar as teclas 1 a 3.")
 		return false
-	pilot._update_hud()
-	var listed: Array[int] = [4, 5, 2]
-	if pilot.hud.bag_keys != listed:
-		_fail("O canto da tela deve listar os itens na ordem das teclas.")
+	var listed: Array = pilot._wheel_entries().map(func(entry: Dictionary) -> Array: return [entry.key, entry.slot])
+	if listed != [[1, 4], [2, 5], [3, 2]]:
+		_fail("A roda deve listar os itens na ordem das teclas.")
 		return false
 	# A tecla escolhe pela posição na carga, não pelo tipo do item.
 	pilot.local_hunter.head.rotation.x = 0.0

@@ -241,7 +241,7 @@ func _ready() -> void:
 			local_hunter = hunter
 	kit = 0
 	_build_hud()
-	hud.enable_bag()
+	hud.use_trunk_guide()
 	_build_horror_nodes()
 	intro_left = INTRO_SECONDS
 	horror_clock = HORROR_FIRST_SECONDS
@@ -1514,7 +1514,7 @@ func _wheel_entries() -> Array:
 	var id := multiplayer.get_unique_id()
 	var bag: Array = loadout.get(id, [])
 	var entries := PilotUI.wheel_entries(bag, supplies.get(id, []))
-	# Na maleta, a roda segue a mesma ordem e numeração dos cartões (teclas 1–3).
+	# Na maleta, a roda segue a ordem de coleta e numera como as teclas 1–3.
 	for entry: Dictionary in entries:
 		entry["key"] = bag.find(entry.slot) + 1
 	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.key < b.key)
@@ -1638,8 +1638,6 @@ func _update_hud() -> void:
 	local_hunter.equipment_view.visible = kit != 0 and not local_hunter.downed and cradle == 0
 	if cradle != 0 and revive_progress < 0.0:
 		prompt = _cradle_prompt(cradle)
-	var bag: Array = loadout.get(multiplayer.get_unique_id(), [])
-	hud.update_bag(bag, kit)
 	hud.update_field(local_hunter.downed, partner_distance, bearing, revive_progress, prompt, notice if notice_time > 0.0 else "")
 	hud.update_ammo(kit == 2 and not local_hunter.downed, supplies[id][0], supplies[id][ammo_pocket])
 	var clues := PackedStringArray()
