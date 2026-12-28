@@ -87,13 +87,22 @@ func _wet_mud_road() -> void:
 		[Vector2(28.5, 2.8), Vector2(0.72, 1.26), 45.0], [Vector2(27.7, -6.2), Vector2(0.86, 1.18), 46.0],
 		[Vector2(23.8, 15.6), Vector2(1.28, 0.54), 47.0], [Vector2(30.4, -11.4), Vector2(0.95, 0.50), 48.0],
 	]:
-		wear.puddle(puddle[0], puddle[1], puddle[2])
+		_road_puddle(puddle[0], puddle[1], puddle[2])
 	for patch: Array in [
 		[Vector3(22.0, 0.018, 12.2), Vector2(4.8, 3.5), Color("#6e5b45"), 2.0],
 		[Vector3(27.7, 0.020, -12.7), Vector2(6.4, 4.2), Color("#62503f"), 3.0],
 		[Vector3(21.4, 0.022, 16.7), Vector2(4.2, 2.6), Color("#75644e"), 4.0],
 	]:
 		wear.stain(grounded(patch[0]) + Vector3.UP * patch[0].y, patch[1], Vector3(-PI * 0.5, 0, 0), patch[2], patch[3])
+
+
+func _road_puddle(center: Vector2, half_size: Vector2, seed: float) -> void:
+	var highest := -INF
+	for z in range(5):
+		for x in range(5):
+			var point := center + (Vector2(x, z) / 4.0 * 2.0 - Vector2.ONE) * half_size
+			highest = maxf(highest, Terrain.height_at(point.x, point.y))
+	wear.puddle(center, half_size, seed, highest + 0.04)
 
 
 func _mud_segment(from: Vector2, to: Vector2, width: float, color: Color) -> void:
