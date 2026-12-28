@@ -1,0 +1,51 @@
+{
+  "modelo_api": "v3.5-20261108",
+  "estilo": "semi-realistic horror game character, photoreal PBR materials, wet and worn surfaces, muted cold palette, anatomically grounded, single full-body figure, standing neutral A-pose, arms away from the body, fingers separated, feet on the ground, plain background",
+  "negativo": "cartoon, low poly, stylized, anime, toy, smooth plastic, base, pedestal, weapon, text, extra limbs",
+  "modelos": [
+    {
+      "id": "wendigo",
+      "nome": "Caso 2: Wendigo (Elias Crane)",
+      "arquivo": "creatures/wendigo.glb",
+      "opcional": false,
+      "altura_m": 2.6,
+      "textura": "detailed",
+      "face_limit": 80000,
+      "rig": "Blender, humanoide, ossos com prefixo mixamorig_",
+      "prompt": "Towering starved creature that was once a mine foreman in 1978, extremely emaciated, ribs and spine showing through grey-brown frostbitten skin, very long arms reaching below the knees, long black claws, sunken pale eyes, lipless mouth with broken teeth, torn remnants of canvas work trousers and a suspender, no antlers, no animal skull, no feathers"
+    },
+    {
+      "id": "rawhead",
+      "nome": "Caso 3: Cabeça-Crua",
+      "arquivo": "creatures/rawhead.glb",
+      "opcional": false,
+      "altura_m": 1.55,
+      "textura": "detailed",
+      "face_limit": 70000,
+      "rig": "Blender, humanoide curvado, ossos com prefixo mixamorig_",
+      "prompt": "Hunched goblin-like thing that lives in a flooded hospital basement, oversized raw skinless head with exposed wet muscle and bone, wide jaw with many small uneven teeth, small amber eyes, heavy rounded back covered in pale waterlogged skin, short bent legs, long thick arms with four bony claws on each hand, soaked and glistening"
+    },
+    {
+      "id": "metamorfo",
+      "nome": "Caso 4: Metamorfo, forma sem rosto",
+      "arquivo": "creatures/metamorfo_sem_rosto.glb",
+      "opcional": false,
+      "altura_m": 1.82,
+      "textura": "detailed",
+      "face_limit": 60000,
+      "rig": "Blender, humanoide, ossos com prefixo mixamorig_",
+      "prompt": "Faceless adult human figure that never had a face, smooth skin stretched over the whole front of the head with faint shallow hollows where eyes and mouth should be, no nose, no hair, sallow grey waxy skin with seams and half-shed patches peeling at shoulders and forearms, thin unfinished hands, wearing a stained old motel bathrobe tied at the waist and barefoot"
+    },
+    {
+      "id": "nora",
+      "nome": "Caso 2: Nora Sarmento, a sobrevivente",
+      "arquivo": "characters/nora.glb",
+      "opcional": true,
+      "altura_m": 1.68,
+      "textura": "standard",
+      "face_limit": 50000,
+      "rig": "Blender, humanoide, ossos com prefixo mixamorig_",
+      "prompt": "Exhausted adult Brazilian woman, mining camp worker, survivor after days trapped in a cold pantry, red heavy winter coat, dirty jeans and work boots, tangled dark hair, pale face with cold-chapped lips, frightened tired expression, grime and dried blood on the sleeves"
+    }
+  ]
+}

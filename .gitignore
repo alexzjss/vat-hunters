@@ -3,3 +3,6 @@ game/addons/webrtc_native/
 /dist/
 signaling/node_modules/
 signaling/.wrangler/
+tools/tripo/.token
+tools/tripo/tarefas.json
+__pycache__/
