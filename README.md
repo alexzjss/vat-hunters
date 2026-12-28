@@ -1,6 +1,6 @@
 # VAT Hunters
 
-Protótipo cooperativo para **dois caçadores**, em primeira pessoa, feito em Godot 4.5 (Windows/Linux, renderizador Forward+). No caso piloto **Fantasma Vingativo**, vocês exploram uma fazenda isolada: investiguem o casarão e o celeiro, anotem as pistas no diário e procurem o túmulo no bosque. Exponham os ossos, usem o sal e concluam o ritual. O lobby também inclui o Caso 4, **O Colecionador de Espelhos (Vale do Motel)**: usem a lanterna UV para revelar o rastro, fechem o círculo de giz e prendam a criatura que viaja pelos espelhos antes do banimento. Se um caçador cair, o parceiro ainda pode reanimá-lo; o caso só é perdido quando ambos caem.
+Protótipo cooperativo para **dois caçadores**, em primeira pessoa, feito em Godot 4.5 (Windows/Linux, renderizador Forward+). No caso piloto **Fantasma Vingativo**, vocês exploram uma fazenda isolada: investiguem o casarão e o celeiro, anotem as pistas no diário e procurem o túmulo no bosque. Exponham os ossos, usem o sal e concluam o ritual. O lobby também inclui o Caso 2, **O Espreitador da Névoa** (Vale da Serraria), o Caso 3, **A Sombra do Silêncio** (Vale da Represa), e o Caso 4, **O Colecionador de Espelhos** (Vale do Motel): usem sinalizadores, iscas sonoras, lanterna UV e giz ritual conforme a criatura de cada vale. Se um caçador cair, o parceiro ainda pode reanimá-lo; o caso só é perdido quando ambos caem.
 
 A fazenda combina modelos do Godot com modelos e materiais PBR CC0, neblina pesada sem chuva, áudio espacial, luz ambiente fria e lanternas quentes. Veja [os créditos](game/assets/CREDITS.md) e o [guia de jogo e roteiro](docs/GAME_OVERVIEW.md). Não há download adicional de assets para jogar em LAN.
 
@@ -21,6 +21,8 @@ Clique em **Jogar Solo (1 Jogador)** no lobby para investigar o caso sozinho, se
 | 6 / F | Equipar a lanterna; F também liga ou desliga quando equipada |
 | 7 / F (Caso 4) | Equipar a lanterna UV; F também liga ou desliga quando equipada |
 | 8 + E (Caso 4) | Fechar trechos do círculo de giz ritual |
+| 9 + clique esquerdo | (Caso 2) Arremessar o sinalizador de luz vermelha |
+| 0 + clique esquerdo | (Caso 3) Largar ou recolher o gravador de fita, a isca sonora |
 | 1 | Leitor: EMF 1–5 (pistas) e temperatura (ameaça), independentes |
 | 2 / 3 + clique esquerdo | Dispersar temporariamente com a espingarda de sal / barra de ferro |
 | 4 / 5 + E | Salgar os ossos / concluir o ritual com gasolina e isqueiro |
@@ -69,6 +71,7 @@ Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL altern
   ```
   Passe `--loss` para os dois processos depois do `--` para verificar a derrota. O smoke do Caso 4 também aceita `--online <worker>` e `--code <código>` quando a extensão WebRTC está instalada.
 
+- Caso 2 (O Espreitador da Névoa), mesma sequência com `res://tests/sawmill_smoke.gd` no lugar de `pilot_smoke.gd`, também com `--loss` opcional.
 - Caso 3 (A Sombra do Silêncio), mesma sequência com `res://tests/dam_smoke.gd` no lugar de `pilot_smoke.gd`, também com `--loss` opcional.
 
 ## Builds para Windows e Linux
