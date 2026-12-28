@@ -2,6 +2,7 @@ extends CanvasLayer
 
 const UI := preload("res://scripts/ui_theme.gd")
 const Audio := preload("res://scripts/case_audio.gd")
+const ItemPreview := preload("res://scripts/ui_item_preview.gd")
 const DamageShader := preload("res://shaders/hud_damage.gdshader")
 const PaperShader := preload("res://shaders/journal_paper.gdshader")
 const INK := Color("#231C14")
@@ -14,8 +15,6 @@ const BUS_LABELS := {
 signal resume_requested
 signal leave_requested
 signal volume_changed(level: float, bus: StringName)
-signal loadout_confirmed(slots: Array)
-signal loadout_canceled
 
 var layout: Control
 var action: Label
@@ -26,12 +25,10 @@ var volume_rows: VBoxContainer
 var finish: PanelContainer
 var finish_message: Label
 var finish_back: Button
-var loadout_panel: PanelContainer
-var loadout_buttons: Array[Button] = []
-var loadout_count: Label
-var loadout_confirm: Button
+var bag_row: HBoxContainer
+var bag_keys: Array[int] = []
 var intro_panel: PanelContainer
-var _loadout_pick: Array = []
+var _bag_selected := 0
 var _resume: Button
 var _stamp: Label
 var _scrim: ColorRect
@@ -88,7 +85,6 @@ func build(case_title: String, case_location: String, slots := 6) -> void:
 	_build_pause()
 	_build_finish(case_title)
 	_build_journal(case_title, case_location)
-	_build_loadout()
 	_build_intro()
 	_arrange()
 
@@ -188,75 +184,49 @@ func _build_journal(case_title: String, case_location: String) -> void:
 
 
 const ITEM_NAMES := ["Leitor EMF", "Espingarda de sal", "Barra de ferro", "Sal ritual", "Gasolina e isqueiro", "Lanterna"]
-const ITEM_BLURBS := [
-	"Mede vestígios estaticos e o frio da aparicao.",
-	"Cartuchos de sal de rocha. Dispersa a aparicao por pouco tempo.",
-	"Ferro frio. Curto alcance, sem municao.",
-	"Necessario para o ritual na cova.",
-	"Necessario para queimar os ossos.",
-	"Ilumina a nevoa; a aparicao odeia o feixe.",
-]
+## Caso com coleta na maleta: os itens carregados aparecem no canto, nas teclas 1–3.
+func enable_bag() -> void:
+	bag_row = HBoxContainer.new()
+	bag_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bag_row.add_theme_constant_override("separation", 8)
+	bag_row.alignment = BoxContainer.ALIGNMENT_END
+	layout.add_child(bag_row)
+	layout.move_child(bag_row, _damage.get_index() + 1)
+	bag_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	bag_row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	bag_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bag_row.position = layout.size - Vector2(20, 20)
+	_guide.text = _guide.text.replace("1–6 equipar · F lanterna", "clique pega/devolve na maleta · E reabastece\n1–3 equipar · F lanterna") \
+		.replace("4/5+E ou clique salgam e queimam os ossos", "Sal e gasolina na mão + E ou clique fazem o ritual")
 
 
-func _build_loadout() -> void:
-	loadout_panel = _overlay_card()
-	loadout_panel.custom_minimum_size.x = 470
-	var body := UI.stack(loadout_panel, 9)
-	UI.label(body, "PORTA-MALAS DO MAVERICK   /   ALMOXARIFADO", 13, UI.LIGHT_AMBER)
-	UI.label(body, "Porta-malas", 28, UI.PAPER, true)
-	var hint := UI.label(body, "Escolham com cuidado: cabem 3 itens por caçador e o estoque de cartuchos é contado.", 14, UI.MUTED)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	loadout_count = UI.label(body, "", 15, UI.LIGHT_AMBER, true)
-	for i in range(ITEM_NAMES.size()):
-		var toggle := Button.new()
-		toggle.toggle_mode = true
-		toggle.focus_mode = Control.FOCUS_ALL
-		toggle.text = "%d  ·  %s — %s" % [i + 1, ITEM_NAMES[i], ITEM_BLURBS[i]]
-		toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		toggle.toggled.connect(func(on: bool) -> void: _toggle_loadout(i + 1, on))
-		body.add_child(toggle)
-		loadout_buttons.append(toggle)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	body.add_child(row)
-	loadout_confirm = UI.button(row, "Pegar itens e fechar", func() -> void: loadout_confirmed.emit(_loadout_pick.duplicate()), &"PrimaryButton")
-	UI.button(row, "Fechar sem mexer", func() -> void: loadout_canceled.emit())
-
-
-func _toggle_loadout(slot: int, on: bool) -> void:
-	if on:
-		if not slot in _loadout_pick:
-			_loadout_pick.append(slot)
-	else:
-		_loadout_pick.erase(slot)
-	if _loadout_pick.size() > 3:
-		_loadout_pick.erase(slot)
-		loadout_buttons[slot - 1].set_pressed_no_signal(false)
-	_refresh_loadout()
-
-
-func _refresh_loadout() -> void:
-	loadout_count.text = "%d / 3 itens escolhidos" % _loadout_pick.size()
-	loadout_confirm.disabled = _loadout_pick.is_empty()
-
-
-func open_loadout(owned: Array, reserve: int) -> void:
-	_loadout_pick = owned.duplicate()
-	for i in range(loadout_buttons.size()):
-		loadout_buttons[i].set_pressed_no_signal(i + 1 in owned)
-		loadout_buttons[i].tooltip_text = "Cartuchos no porta-malas: %d" % reserve if i == 1 else ITEM_BLURBS[i]
-	_refresh_loadout()
-	loadout_panel.show()
-	_scrim.show()
-	_arrange()
-	if not loadout_buttons.is_empty():
-		loadout_buttons[0].grab_focus()
-
-
-func close_loadout() -> void:
-	loadout_panel.hide()
-	_scrim.visible = pause_menu.visible or finish.visible
-	_arrange()
+func update_bag(slots: Array, selected: int) -> void:
+	if bag_row == null:
+		return
+	bag_row.visible = not (finish.visible or pause_menu.visible or journal_panel.visible or intro_panel.visible)
+	if slots == bag_keys and selected == _bag_selected:
+		return
+	bag_keys.assign(slots)
+	_bag_selected = selected
+	for card in bag_row.get_children():
+		bag_row.remove_child(card)
+		card.queue_free()
+	for i in range(bag_keys.size()):
+		var slot := bag_keys[i]
+		var card := _hud_panel(bag_row)
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if slot == selected:
+			card.add_theme_stylebox_override("panel", UI.box(Color("#1B2733F2"), UI.AMBER, 10, 8))
+		var body := UI.stack(card, 2)
+		UI.label(body, str(i + 1), 17, UI.LIGHT_AMBER, true)
+		var preview := ItemPreview.new()
+		preview.custom_minimum_size = Vector2(104, 62)
+		preview.build(slot - 1)
+		body.add_child(preview)
+		var caption := UI.label(body, ITEM_NAMES[slot - 1], 12, UI.PAPER if slot == selected else UI.MUTED)
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bag_row.reset_size()
+	bag_row.position = layout.size - bag_row.size - Vector2(20, 20)
 
 
 func _build_intro() -> void:
