@@ -392,7 +392,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _select_kit(slot: int) -> void:
-	if slot == kit:
+	if slot == kit or slot < 1 or slot > local_hunter.equipment_view.items.size():
 		return
 	kit = slot
 	local_hunter.equipment_view.select_slot(kit)
