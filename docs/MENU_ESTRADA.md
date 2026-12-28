@@ -36,7 +36,7 @@ Tudo é original: nada de arte, música, personagens ou interface de outras obra
   além de 8, ajustada pela dificuldade.
 - Sorteio por partida: lugar das pistas, começo da aparição, cartuchos e sal.
 
-## Etapa 4: partida e chegada (feita, aguardando aprovação)
+## Etapa 4: partida e chegada (feita e aprovada)
 
 - Partida: o menu some, o Maverick acelera e passa pela placa com o nome do caso.
   Corte para o mapa, a rota se desenha e a câmera mergulha no pino.
