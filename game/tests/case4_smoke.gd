@@ -56,6 +56,12 @@ func _run() -> void:
 		game.network.host_lan()
 	else:
 		game.network.join_lan("127.0.0.1")
+	# O Motel saiu do lobby (o Caso 4 agora é Porto Amaro); o teste o abre pelo id.
+	game.network.pair_ready.disconnect(game._on_pair_ready)
+	game.network.pair_ready.connect(func(other: int) -> void:
+		var pair := PackedInt32Array([1, other])
+		game._start_case.rpc_id(other, pair, Motel.CASE_ID, 1)
+		game._start_case.call_deferred(pair, Motel.CASE_ID, 1))
 	game.network.session_lost.connect(_on_session_lost)
 	while game.pilot == null:
 		await process_frame

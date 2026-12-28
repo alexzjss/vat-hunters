@@ -16,7 +16,7 @@ const VALLEYS: Array[Dictionary] = [
 	{"id": "fazenda_vale_frio", "title": "Fazenda Vale Frio", "case": "Caso 01 — O Peão Sem Nome"},
 	{"id": "vale_do_corvo", "title": "Vale do Corvo", "case": "Caso 02 — A Galeria Fechada"},
 	{"id": "sao_lazaro", "title": "Hospital São Lázaro", "case": "Caso 03 — O Cabeça-Crua"},
-	{"id": "vale_do_motel", "title": "Vale do Motel", "case": "Caso 04 — VF-17"},
+	{"id": "porto_amaro", "title": "Porto Amaro", "case": "Caso 04 — Sem Rosto"},
 ]
 
 const DURATION := 24.0

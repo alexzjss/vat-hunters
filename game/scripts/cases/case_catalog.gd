@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Pilot := preload("res://scripts/pilot_case.gd")
-const Motel := preload("res://scripts/cases/motel_case.gd")
+const Shapeshifter := preload("res://scripts/cases/shapeshifter_case.gd")
 const Wendigo := preload("res://scripts/cases/wendigo_case.gd")
 const Hospital := preload("res://scripts/cases/hospital_case.gd")
 
@@ -28,11 +28,11 @@ const CASES := [
 		"briefing": "Três sumiram desde que a ala infantil reabriu. O porão está alagado e as crianças já sabiam o nome do que mora lá.",
 	},
 	{
-		"id": Motel.CASE_ID,
-		"title": Motel.CASE_TITLE,
-		"location": Motel.CASE_LOCATION,
-		"scene": "res://scenes/motel_case.tscn",
-		"briefing": "Hóspedes somem no motel da estrada, mas seus reflexos continuam nos quartos. Luz negra para o rastro; giz para cortar a passagem.",
+		"id": Shapeshifter.CASE_ID,
+		"title": Shapeshifter.CASE_TITLE,
+		"location": Shapeshifter.CASE_LOCATION,
+		"scene": "res://scenes/shapeshifter_case.tscn",
+		"briefing": "Em Porto Amaro tem gente sendo vista em dois lugares. Fotografem antes de confiar. Levem prata.",
 	},
 ]
 

@@ -32,8 +32,8 @@ func _run() -> void:
 	if solo_button == null:
 		_fail("O lobby não apresenta o botão de caçada solo.")
 		return
-	# Regressão: um caso sem solo e uma LAN prévia não podem impedir o piloto solo offline.
-	game._select_case(3)
+	# Regressão: uma LAN prévia não pode impedir o solo offline.
+	game._select_case(0)
 	game.network.host_lan()
 	await process_frame
 	solo_button.pressed.emit()

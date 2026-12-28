@@ -7,7 +7,7 @@ const TapeRecorder := preload("res://scripts/tape_recorder.gd")
 const ItemProps := preload("res://scripts/item_props.gd")
 const ItemAudio := preload("res://scripts/item_audio.gd")
 const ItemFx := preload("res://scripts/item_fx.gd")
-const DRAW_SOUNDS := ["draw_soft", "draw_metal", "draw_metal", "draw_liquid", "draw_liquid", "draw_soft", "draw_soft", "draw_soft", "draw_soft", "draw_soft", "draw_metal", "draw_liquid", "draw_metal", "draw_soft", "draw_soft"]
+const DRAW_SOUNDS := ["draw_soft", "draw_metal", "draw_metal", "draw_liquid", "draw_liquid", "draw_soft", "draw_soft", "draw_soft", "draw_soft", "draw_soft", "draw_metal", "draw_liquid", "draw_metal", "draw_soft", "draw_soft", "draw_metal", "draw_soft"]
 ## Cliques Geiger por segundo em cada nível do EMF (índice = nível).
 const GEIGER_RATE := [0.0, 0.0, 3.0, 7.0, 13.0, 24.0]
 const FLASHLIGHT_SLOT := 6
@@ -20,8 +20,10 @@ const MOLOTOV_SLOT := 12
 const STUN_SLOT := 13
 const CABLE_SLOT := 14
 const FUSE_SLOT := 15
+const BLADE_SLOT := 16
+const CAMERA_SLOT := 17
 const BASE_SLOTS := 6
-const ITEM_ASSETS := ["emf_reader", "winchester_1200", "iron_bar", "ritual_salt", "gas_can", "flashlight", "uv_flashlight", "ritual_chalk", "flare", "tape_recorder", "flare_gun", "molotov", "stun_gun", "power_cable", "fuses"]
+const ITEM_ASSETS := ["emf_reader", "winchester_1200", "iron_bar", "ritual_salt", "gas_can", "flashlight", "uv_flashlight", "ritual_chalk", "flare", "tape_recorder", "flare_gun", "molotov", "stun_gun", "power_cable", "fuses", "silver_blade", "instant_camera"]
 const SHOTGUN_FALLBACK := "salt_shotgun"
 const LIGHTER_ASSET := "lighter"
 const LIGHTER_AT := Vector3(-0.36, -0.035, 0.04)
@@ -122,7 +124,7 @@ const CHARACTER_GRIPS := {
 	},
 }
 const RIGHT_GRIPS := [EMF_GRIP, SHOTGUN_GRIP, IRON_GRIP, SALT_GRIP, GAS_GRIP]
-const MASS := [0.75, 1.55, 1.42, 0.8, 1.65, 0.7, 0.72, 0.16, 0.62, 0.9, 0.9, 1.0, 0.8, 1.3, 0.6]
+const MASS := [0.75, 1.55, 1.42, 0.8, 1.65, 0.7, 0.72, 0.16, 0.62, 0.9, 0.9, 1.0, 0.8, 1.3, 0.6, 0.7, 0.8]
 
 var slot_count := FLASHLIGHT_SLOT
 var avatar_asset := ""
@@ -218,6 +220,15 @@ func _ready() -> void:
 	var stun := _item("ArmaDeChoque")
 	var cable := _item("CaboDeForca")
 	var fuses := _item("Fusiveis")
+	var blade := _item("LaminaDePrata")
+	var camera := _item("CameraInstantanea")
+	if slot_count >= CAMERA_SLOT:
+		for pair: Array in [[blade, "silver_blade"], [camera, "instant_camera"]]:
+			var prop := ItemProps.build(pair[1])
+			(pair[0] as Node3D).add_child(prop)
+			_configure_meshes(prop)
+			if pair[1] == "silver_blade":
+				prop.rotation_degrees.x = 60.0
 	if slot_count >= FUSE_SLOT:
 		for pair: Array in [[stun, "stun_gun"], [cable, "power_cable"], [fuses, "fuses"]]:
 			var prop := ItemProps.build(pair[1])
@@ -254,6 +265,9 @@ func _ready() -> void:
 			grips.append(runner.mount(stun, "Right", Vector3(0, -0.04, 0.02), Vector3.LEFT, Vector3(0, 0.95, -0.3), 0.028, Vector3(46, 60, 40)))
 			grips.append(runner.mount(cable, "Right", Vector3(0.09, -0.01, 0.0), Vector3.LEFT, Vector3(0, 0.2, -1), 0.02, Vector3(48, 62, 40)))
 			grips.append(runner.mount(fuses, "Right", Vector3(0.0, -0.03, 0.02), Vector3.LEFT, Vector3(0, 0.9, -0.4), 0.03, Vector3(36, 50, 34)))
+		if slot_count >= CAMERA_SLOT:
+			grips.append(runner.mount(blade, "Right", Vector3(0, -0.012, 0.007), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.02, Vector3(46, 62, 44)))
+			grips.append(runner.mount(camera, "Right", Vector3(0.055, -0.03, 0.02), Vector3.LEFT, Vector3(0, 1, -0.1), 0.032, Vector3(36, 48, 34)))
 		grips.append(runner.mount(recorder, "Right", Vector3(0, -0.01, 0.02), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.03, Vector3(38, 62, 40)))
 		revive_grip = runner.mount(revive_hand, "Right", Vector3(0.01, -0.20, -0.52), Vector3.DOWN, Vector3.LEFT, 0.014, Vector3(12, 19, 12))
 	else:
@@ -274,6 +288,9 @@ func _ready() -> void:
 			_mount_fallback_arm(bottle, right_arm, &"RightArm", SALT_GRIP)
 		if slot_count >= FUSE_SLOT:
 			for prop_item: Node3D in [stun, cable, fuses]:
+				_mount_fallback_arm(prop_item, right_arm, &"RightArm", SALT_GRIP)
+		if slot_count >= CAMERA_SLOT:
+			for prop_item: Node3D in [blade, camera]:
 				_mount_fallback_arm(prop_item, right_arm, &"RightArm", SALT_GRIP)
 		_mount_fallback_arm(recorder, right_arm, &"RightArm", SALT_GRIP)
 		_mount_fallback_arm(revive_hand, right_arm, &"RightArm", SALT_GRIP)
@@ -896,6 +913,22 @@ func fire_stun() -> void:
 	motion.tween_property(item, "position", ITEM_AT + Vector3(-0.08, 0.02, -0.18), 0.08).set_ease(Tween.EASE_OUT)
 	motion.tween_interval(0.18)
 	motion.tween_property(item, "position", ITEM_AT, 0.25)
+
+
+func slash() -> void:
+	if not visible or _reviving or selected != BLADE_SLOT:
+		return
+	_cancel_motion()
+	_show_slot(BLADE_SLOT)
+	var item := items[BLADE_SLOT - 1]
+	ItemAudio.play(self, "draw_metal", -2.0, 1.4)
+	motion = create_tween().set_trans(Tween.TRANS_CUBIC)
+	motion.tween_property(item, "position", ITEM_AT + Vector3(0.14, 0.1, 0.06), 0.11)
+	motion.parallel().tween_property(item, "rotation", Vector3(0.5, -0.3, -0.7), 0.11)
+	motion.tween_property(item, "position", ITEM_AT + Vector3(-0.22, -0.07, -0.22), 0.09)
+	motion.parallel().tween_property(item, "rotation", Vector3(-0.8, 0.4, 0.8), 0.09)
+	motion.tween_property(item, "position", ITEM_AT, 0.28)
+	motion.parallel().tween_property(item, "rotation", Vector3.ZERO, 0.28)
 
 
 func _item(item_name: String) -> Node3D:

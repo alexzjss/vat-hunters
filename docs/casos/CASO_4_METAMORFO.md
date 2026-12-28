@@ -1,7 +1,35 @@
-# Caso 4 — Metamorfo (rascunho, aguardando escolhas do Alex)
+# Caso 4 — Sem Rosto (Metamorfo)
 
-Aprovado: Metamorfo numa cidadezinha com lanchonete e motel. No solo, ele imita
-moradores. Tudo abaixo é proposta até o Alex escolher.
+Escolhas do Alex: origem **A** (nunca teve rosto), descoberta **A** (foto),
+assinatura **A+B+C** (copia o parceiro, troca de corpo, vira a cidade), golpe
+final **A** (prata na frente do original vivo). As opções ficam abaixo como registro.
+
+## Como ficou no jogo
+
+- **Porto Amaro:** posto, lanchonete, delegacia, motel com a ala antiga e casa de bombas.
+- **Cinco moradores:** Dona Lurdes, Seu Baltazar, Nico, Delegada Moraes, Irene. A
+  cada partida um é copiado; o original fica amarrado num quarto da ala antiga (ou
+  na casa de bombas, no caso da Irene).
+- **Três etapas de três provas:** lanchonete e posto; delegacia e beco; ala antiga.
+  Cada etapa completa destranca a próxima porta.
+- **Foto:** os olhos brancos só aparecem na instantânea (8 fotos, repõe no porta-malas).
+- **Troca de corpo:** a partir da 2ª etapa, a cada 50–75 s, quando ninguém olha
+  para a cópia nem para o próximo alvo.
+- **Parceiro:** na dupla, a cada 45–70 s ele veste o outro caçador por 14 s, longe
+  do parceiro verdadeiro, e chama a vítima com a voz dele. No solo, com o original
+  solto, os dois trocam de lugar; é preciso fotografar de novo.
+- **Cidade contra vocês:** três pontos de suspeita (flash num inocente vale 1,
+  ferir um vale 2) trancam os prédios por 25 s e os moradores atacam (10 de dano).
+- **Golpe final:** com as nove provas, soltar o original, levá-lo até a cópia e
+  usar a prata com ele a até 9 m e com visada. Sem ele, a cópia foge e troca de corpo.
+- **Danos:** garra 25, lâmina no parceiro 30. Ferir inocente muda o final.
+
+Os moradores são bonecos provisórios até os modelos 3D.
+
+## Verificação
+
+`godot4 --headless --path game --script res://tests/town_smoke.gd` (solo; `-- --loss`
+para derrota; `-- --host` e `-- --join` para dupla por ENet).
 
 ## Base comum
 

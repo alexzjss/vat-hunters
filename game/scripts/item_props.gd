@@ -114,6 +114,8 @@ static func build(asset: String) -> Node3D:
 		"stun_gun": return stun_gun()
 		"power_cable": return power_cable()
 		"fuses": return fuses()
+		"silver_blade": return silver_blade()
+		"instant_camera": return instant_camera()
 	return null
 
 
@@ -256,4 +258,60 @@ static func fuses() -> Node3D:
 		cap.height = 0.016
 		for end in [-1.0, 1.0]:
 			_mesh(root, "Cap%d_%d" % [i, int(end + 2)], cap, _paint("#b9a36a", 0.85, 0.35), Vector3(x, 0.022, end * 0.042), Vector3(90, 0, 0))
+	return root
+
+
+## Faca de caça com lâmina de prata, apontando para -Z.
+static func silver_blade() -> Node3D:
+	var root := Node3D.new()
+	root.name = "silver_blade"
+	var silver := _paint("#e8ecf2", 0.45, 0.28)
+	var blade := BoxMesh.new()
+	blade.size = Vector3(0.008, 0.038, 0.19)
+	_mesh(root, "Blade", blade, silver, Vector3(0, 0.002, -0.15))
+	var tip := PrismMesh.new()
+	tip.size = Vector3(0.038, 0.06, 0.008)
+	_mesh(root, "Tip", tip, silver, Vector3(0, 0.002, -0.273), Vector3(0, 90, -90))
+	var guard := BoxMesh.new()
+	guard.size = Vector3(0.022, 0.07, 0.016)
+	_mesh(root, "Guard", guard, _paint("#6d5a34", 0.9, 0.4), Vector3(0, 0, -0.048))
+	var grip := CylinderMesh.new()
+	grip.top_radius = 0.018
+	grip.bottom_radius = 0.02
+	grip.height = 0.11
+	_mesh(root, "Grip", grip, _paint("#3a2418", 0.0, 0.8), Vector3(0, 0, 0.014), Vector3(90, 0, 0))
+	return root
+
+
+## Câmera instantânea; a lente aponta para -Z.
+static func instant_camera() -> Node3D:
+	var root := Node3D.new()
+	root.name = "instant_camera"
+	var cream := _paint("#6b6152", 0.0, 0.7)
+	var black := _paint("#141416", 0.3, 0.4)
+	var body := BoxMesh.new()
+	body.size = Vector3(0.135, 0.1, 0.075)
+	_mesh(root, "Body", body, cream, Vector3.ZERO)
+	var face := BoxMesh.new()
+	face.size = Vector3(0.137, 0.045, 0.077)
+	_mesh(root, "Band", face, black, Vector3(0, -0.028, 0))
+	var lens := CylinderMesh.new()
+	lens.top_radius = 0.03
+	lens.bottom_radius = 0.034
+	lens.height = 0.035
+	_mesh(root, "Lens", lens, black, Vector3(0, 0.0, -0.052), Vector3(90, 0, 0))
+	var flash := BoxMesh.new()
+	flash.size = Vector3(0.035, 0.022, 0.01)
+	_mesh(root, "Flash", flash, _paint("#eef2f6", 0.6, 0.15), Vector3(-0.042, 0.032, -0.04))
+	var shutter := CylinderMesh.new()
+	shutter.top_radius = 0.012
+	shutter.bottom_radius = 0.012
+	shutter.height = 0.012
+	_mesh(root, "Button", shutter, _paint("#b12a1e", 0.2, 0.4), Vector3(0.042, 0.056, 0))
+	var finder := BoxMesh.new()
+	finder.size = Vector3(0.04, 0.03, 0.012)
+	_mesh(root, "Finder", finder, black, Vector3(-0.03, 0.028, 0.042))
+	var slit := BoxMesh.new()
+	slit.size = Vector3(0.1, 0.008, 0.004)
+	_mesh(root, "PhotoSlot", slit, black, Vector3(0, -0.006, 0.039))
 	return root
