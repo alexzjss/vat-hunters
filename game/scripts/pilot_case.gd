@@ -39,15 +39,11 @@ const INTRO_SECONDS := 9.0
 const HORROR_FIRST_SECONDS := 45.0
 const STAGE_TITLES := ["Quem era?", "Como morreu?", "Onde está?"]
 const STAGE_PLACES := ["Casarão, alojamento e poço", "Celeiro, estábulo e oficina", "Capela e cemitério"]
-const STAGE_CONCLUSIONS := [
-	"Tomé Arruda, peão e guarda-livros. Descobriu que o dono vendia ao consórcio VF-17 uma safra que não existia.",
-	"Rourke, o capataz, o matou no celeiro às 3h07, na pior noite de geada, e arrastou o corpo para o bosque.",
-	"Margaret Hargrove o enterrou escondido sob a lápide de outra pessoa. Cruzem data, sino e sempre-viva.",
-]
+## Avisos de etapa dizem só o que aconteceu no mundo; concluir é com os jogadores.
 const STAGE_OPENED := [
-	"Etapa 1 encerrada: era Tomé Arruda. A porteira do curral se abriu.",
-	"Etapa 2 encerrada: morto no celeiro às 3h07. A porteira do bosque se abriu.",
-	"Etapa 3: as três provas apontam uma única cova.",
+	"A porteira do curral se abriu.",
+	"A porteira do bosque se abriu.",
+	"O dossiê está completo.",
 ]
 ## Nove provas, três por etapa, na ordem de Farm.proof_points(). "key" provoca um susto.
 const PROOFS := [
@@ -76,7 +72,7 @@ const GRAVE_LOCKED := "Faltam provas para saber qual cova abrir."
 const WRONG_GRAVE := "Cova errada. O sal se perdeu na terra — e ele sentiu."
 const RITUAL_PROMPTS := ["[E] Expor os ossos", "[%d] + [E/Clique] Salgar os ossos", "[%d] + [E/Clique] Queimar os ossos"]
 const RITUAL_LOG := [
-	"É esta a cova. Ele sabe. Exponham os ossos.",
+	"As provas estão reunidas. A cova é escolha de vocês.",
 	"O frio sobe da cova. Salguem os ossos.",
 	"O frio atravessa o sal. Queimem os ossos."
 ]
@@ -1588,11 +1584,7 @@ func _deduction_crosscheck() -> String:
 		lines.append(STAGE_PLACES[stage - 1])
 		for index in range((stage - 1) * 3, stage * 3):
 			lines.append("☑ " + PROOFS[index].name if _checked(index) else "☐ Prova ainda não registrada.")
-		if stage_done(stage):
-			lines.append(STAGE_CONCLUSIONS[stage - 1])
 		lines.append("")
-	if _grave_found():
-		lines.append("FRAQUEZA — expor os ossos na cova certa, salgar [4] e queimar [5], nesta ordem. Cova errada gasta o sal e o atrai.")
 	return "\n".join(lines)
 
 

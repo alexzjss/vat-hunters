@@ -52,7 +52,7 @@ preenchimento constante.
    **EMF** sobe perto das provas pendentes da etapa atual; o **frio** indica
    **ameaça**. Com a mira sobre uma prova, `E` a registra.
 4. **Diário compartilhado.** Mostra cada etapa com o contador (n/3), o que já foi
-   achado e a conclusão da etapa. As provas são da dupla. O texto completo da
+   achado. O diário não escreve conclusões: ligar as provas é com os jogadores. As provas são da dupla. O texto completo da
    história está em [PROPOSTA_FAZENDA.md](PROPOSTA_FAZENDA.md).
 5. **Defesa.** Quando a aparição se aproxima, os jogadores podem dispersá-la com
    um disparo de sal ou um golpe de ferro. Isso compra tempo, não resolve o caso.

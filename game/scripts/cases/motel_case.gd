@@ -24,10 +24,9 @@ const CLUES := [
 	"Quarto 7 — recado arranhado atrás do espelho: “Não olhe para ele. Olhe pelo vidro. A luz negra mostra por onde ele passou.”",
 	"Letreiro — ordem de reparo: “Cacos vendados com giz de marcação ritual. O círculo só fecha quando não houver fresta para o reflexo escapar.”",
 ]
-const DEDUCTION := "Dedução: o Colecionador viaja entre espelhos. O corpo só se firma sob luz UV; o reflexo denuncia o espelho ativo. Um círculo de giz sem frestas prende a passagem antes do banimento."
 const OPENING := "Vale do Motel. Hóspedes somem, mas os espelhos continuam ocupados. Peguem a lanterna UV e o giz no porta-malas."
 const GEAR_LOCKED := "A lanterna UV e o giz estão no porta-malas do carro."
-const CIRCLE_LOCKED := "Faltam provas. Cruzem recepção, quarto 7 e letreiro antes de arriscar o círculo."
+const CIRCLE_LOCKED := "Faltam provas antes de arriscar o círculo."
 const RITUAL_LOG := [
 	"O círculo ainda está aberto. Sigam o rastro UV e fechem cada trecho com o giz [8] + [E/Clique].",
 	"O giz cortou a passagem. Esperem o Colecionador cruzar para o espelho dentro do círculo.",
@@ -964,7 +963,7 @@ func _update_hud() -> void:
 		if clues_checked[i]:
 			clues.append(CLUES[i])
 	entries.append_array(clues)
-	var deduction := DEDUCTION if _clues_complete() else "Dedução pendente. Cruzem recepção, quarto 7 e letreiro."
+	var deduction := "As ligações são suas. O diário guarda só o que vocês encontraram."
 	var ritual := "Ritual ainda não identificado."
 	if outcome == 1:
 		ritual = VICTORY + " " + VICTORY_HOOK
@@ -974,11 +973,9 @@ func _update_hud() -> void:
 		entries.append(ritual)
 	elif collector_ai.state == CollectorAI.State.TRAPPED:
 		ritual = RITUAL_LOG[2]
-		entries.append(deduction)
 		entries.append(ritual)
 	elif _clues_complete():
 		ritual = RITUAL_LOG[0] if circle_steps < CIRCLE_STEPS else RITUAL_LOG[1]
-		entries.append(deduction)
 		entries.append(ritual)
 	hud.update_journal("\n\n".join(entries), "\n\n".join(clues) if not clues.is_empty() else "Nenhuma pista registrada.", deduction, ritual)
 

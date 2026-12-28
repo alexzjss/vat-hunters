@@ -1977,7 +1977,7 @@ func _verify_reader(pilot: Pilot) -> bool:
 		pilot.targets_checked = checked
 		pilot._update_hud()
 		var all: bool = found == 9
-		if (pilot._emf_level(hunter.position) > 1) != (found >= 6) or pilot.journal.text.contains("FRAQUEZA") != all or pilot._cold_level(hunter.position) != 1:
+		if (pilot._emf_level(hunter.position) > 1) != (found >= 6) or pilot.journal.text.contains(Pilot.RITUAL_LOG[0]) != all or pilot._cold_level(hunter.position) != 1:
 			_fail("O diário ou o EMF do cemitério não respeitam as três etapas.")
 			return false
 
@@ -2220,8 +2220,8 @@ func _investigate(pilot: Pilot, guest_id: int) -> bool:
 		_fail("As nove provas não revelaram a fraqueza.")
 		return false
 	pilot._update_hud()
-	if not pilot.journal.text.contains("FRAQUEZA"):
-		_fail("O diário não indicou o ritual depois das três etapas.")
+	if not pilot.journal.text.contains(Pilot.RITUAL_LOG[0]) or pilot.journal.text.contains("Margaret Hargrove o enterrou"):
+		_fail("O diário deve liberar o ritual sem entregar a conclusão.")
 		return false
 	# Cova errada: gasta sal e provoca investida, sem abrir nada.
 	var wrong: int = pilot.FIRST_GRAVE_TARGET + (correct + 1) % 6
