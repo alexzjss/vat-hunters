@@ -1,5 +1,6 @@
 extends Node3D
 
+const ItemFx := preload("res://scripts/item_fx.gd")
 const Terrain := preload("res://scripts/farm_terrain.gd")
 const Forest := preload("res://scripts/farm_forest.gd")
 const Landscape := preload("res://scripts/farm_landscape.gd")
@@ -40,6 +41,7 @@ var bones: Node3D
 var flame: OmniLight3D
 var ember: MeshInstance3D
 var fire_sound: AudioStreamPlayer3D
+var _ritual_stage := 0
 var _materials: Dictionary = {}
 var _textures: Dictionary = {}
 var _box_meshes: Dictionary[Vector3, BoxMesh] = {}
@@ -90,6 +92,7 @@ func show_grave(stage: int) -> void:
 	bones.visible = stage == 1 or stage == 2
 	ember.visible = stage == 3
 	flame.visible = stage == 3
+	_ritual_stage = ItemFx.show_ritual(self, _ritual_stage, stage, ember, flame)
 	if stage == 3 and fire_sound.stream != null and not fire_sound.playing:
 		fire_sound.play()
 

@@ -36,7 +36,9 @@ static func build() -> Node3D:
 		disc.mesh = reel
 		disc.material_override = metal
 		disc.position = Vector3(x, 0.035, 0.018)
+		disc.name = "Reel%d" % (1 if x > 0.0 else 0)
 		root.add_child(disc)
+		_slab(disc, dark, Vector3(0, 0.004, 0), Vector3(0.056, 0.001, 0.007))
 		var hub := CylinderMesh.new()
 		hub.top_radius = 0.008
 		hub.bottom_radius = 0.008

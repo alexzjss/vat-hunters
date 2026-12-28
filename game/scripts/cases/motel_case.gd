@@ -90,7 +90,6 @@ var music_exploration: AudioStreamPlayer
 var music_chase: AudioStreamPlayer
 var music_banish: AudioStreamPlayer
 var emf_level := 1
-var emf_cooldown := 0.0
 var whisper_cooldown := 0.0
 var atmosphere_post: AtmospherePost
 var hud: PilotUI
@@ -267,7 +266,6 @@ func _physics_process(delta: float) -> void:
 			else:
 				revive_elapsed = minf(REVIVE_SECONDS, revive_elapsed + delta)
 	notice_time = maxf(0, notice_time - delta)
-	emf_cooldown = maxf(0, emf_cooldown - delta)
 	whisper_cooldown = maxf(0, whisper_cooldown - delta)
 	if outcome == 0 and ghost_sound.stream != null and collector.visible and whisper_cooldown == 0.0 and local_hunter.position.distance_to(collector.position) < 10.0:
 		ghost_sound.pitch_scale = 1.18
@@ -444,6 +442,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 		if slot == 2:
 			if items[0] <= 0:
 				_notify(id, ShotgunAmmo.DRY_NOTICE if items[ammo_pocket] == 0 else "Arma vazia. [R] recarrega.")
+				_play_gesture.rpc(id, &"dry")
 				return
 			items[0] -= 1
 		cooldown[id] = 0.85 if slot == 2 else 0.6
@@ -451,6 +450,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 		var distance := 10.0 if slot == 2 else 2.8
 		if collector_corporeal and _aims_at(origin, aim, collector.global_position + Vector3.UP * 0.65, distance, 0.72):
 			_spirit_hit.rpc(collector.global_position + Vector3.UP * 0.65, id)
+			_play_impact.rpc(id, slot, collector.global_position + Vector3.UP * 0.65)
 			collector_ai.disperse()
 			_notify(id, "O corpo se desfez em vidro. Ele ainda corre pelos espelhos.")
 			_play_collector.rpc(1.24)
@@ -638,7 +638,10 @@ func _set_collector(at: Vector3, mirror: int, state: int, corporeal: bool) -> vo
 	collector_ai.mirror_index = mirror
 	collector_ai.state = state
 	collector_corporeal = corporeal
+	var was_visible := collector.visible
 	collector.visible = corporeal and outcome == 0
+	if collector.visible and not was_visible and local_hunter != null and local_hunter.uv_lamp.visible:
+		motel.reveal(collector)
 	if outcome == 0:
 		motel.set_active_mirror(mirror)
 	else:
@@ -649,6 +652,16 @@ func _set_collector(at: Vector3, mirror: int, state: int, corporeal: bool) -> vo
 func _apply_trail_mask(mask: int) -> void:
 	trail_mask = mask
 	motel.set_trail_mask(mask)
+
+
+@rpc("authority", "call_local", "reliable")
+func _play_gesture(id: int, gesture: StringName) -> void:
+	(hunters[id] as Hunter).play_gesture(gesture)
+
+
+@rpc("authority", "call_local", "reliable")
+func _play_impact(id: int, slot: int, at: Vector3) -> void:
+	(hunters[id] as Hunter).play_impact(slot, at)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -675,6 +688,8 @@ func _play_chalk(id: int) -> void:
 	var hunter: Hunter = hunters[id]
 	if hunter.is_local and hunter.equipment_view != null:
 		hunter.equipment_view.play_chalk()
+	else:
+		hunter.play_gesture(&"chalk")
 
 
 @rpc("authority", "call_local", "reliable")
@@ -865,7 +880,7 @@ func _update_emf_whistle(delta: float) -> void:
 	if active and not emf_whistle.playing:
 		emf_whistle.pitch_scale = 0.75 + emf_level * 0.16
 		emf_whistle.play()
-	var target_db := -28.0 + emf_level * 3.0 if active else SILENT_DB
+	var target_db := -40.0 + emf_level * 3.0 if active else SILENT_DB
 	var level := db_to_linear(emf_whistle.volume_db)
 	level = move_toward(level, db_to_linear(target_db), 1.4 * delta)
 	emf_whistle.volume_db = linear_to_db(level)
@@ -898,14 +913,14 @@ func _update_hud() -> void:
 		var emf := _emf_level(local_hunter.position)
 		var cold := _cold_level(local_hunter.position)
 		var celsius := roundi(lerpf(Equipment.AMBIENT_CELSIUS, -2.0, (cold - 1) / 4.0))
+		var rose := emf > emf_level
 		emf_level = emf
 		local_hunter.equipment_view.set_emf(emf)
 		local_hunter.equipment_view.set_cold(cold, celsius)
-		if outcome == 0 and emf_sound.stream != null and not local_hunter.downed and emf > 1 and emf_cooldown == 0.0:
+		if outcome == 0 and emf_sound.stream != null and not local_hunter.downed and rose:
 			emf_sound.volume_db = -24.0 + emf * 1.5
 			emf_sound.pitch_scale = 0.8 + emf * 0.08
 			emf_sound.play()
-			emf_cooldown = 1.56 - emf * 0.24
 	else:
 		emf_level = 1
 	var prompt := ""

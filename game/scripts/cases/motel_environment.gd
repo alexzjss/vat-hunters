@@ -1,5 +1,7 @@
 extends Node3D
 
+const ItemAudio := preload("res://scripts/item_audio.gd")
+const ItemFx := preload("res://scripts/item_fx.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 const Surface := preload("res://scripts/farm_surface.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
@@ -76,16 +78,40 @@ func set_reflections_visible(visible: bool) -> void:
 
 func set_trail_mask(mask: int) -> void:
 	for i in range(trail_nodes.size()):
-		trail_nodes[i].visible = (mask & (1 << i)) != 0
+		var lit := (mask & (1 << i)) != 0
+		if lit and not trail_nodes[i].visible:
+			reveal(trail_nodes[i] as GeometryInstance3D)
+		trail_nodes[i].visible = lit
 
 
 func set_circle_progress(steps: int, complete: bool) -> void:
 	for i in range(circle_segments.size()):
-		circle_segments[i].visible = i < steps or complete
+		var segment := circle_segments[i] as MeshInstance3D
+		var drawn := i < steps or complete
+		if drawn and not segment.visible and segment.is_inside_tree():
+			# O risco cresce ao longo do chão, levantando pó.
+			segment.scale.x = 0.05
+			segment.create_tween().tween_property(segment, "scale:x", 1.0, 0.35).set_delay(0.3 + 0.12 * (i % 4))
+			ItemFx.puff(self, segment.position + Vector3.UP * 0.04, Color(0.45, 0.45, 0.44, 0.25), 0.16, 8,
+				Vector3(0, 0.35, 0), 0.9)
+		segment.visible = drawn
 	if complete:
 		circle_material.emission_enabled = true
 		circle_material.emission = Color("#75c8ff")
 		circle_material.emission_energy_multiplier = 1.25
+
+
+## Marca ou aparição surgindo aos poucos sob a luz negra, com um crepitar.
+func reveal(target: Node3D) -> void:
+	if target == null or not target.is_inside_tree():
+		return
+	var parts: Array = target.find_children("*", "GeometryInstance3D", true, false)
+	if target is GeometryInstance3D:
+		parts.append(target)
+	for part: GeometryInstance3D in parts:
+		part.transparency = 1.0
+		part.create_tween().tween_property(part, "transparency", 0.0, 0.8)
+	ItemAudio.play_at(self, "uv_crackle", to_local(target.global_position), -2.0, 14.0, randf_range(0.9, 1.15))
 
 
 func pickup_case_gear() -> void:

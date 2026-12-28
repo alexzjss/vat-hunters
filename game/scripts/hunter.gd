@@ -17,6 +17,8 @@ const Wear := preload("res://scripts/farm_wear.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const CharacterAnimator := preload("res://scripts/character_animator.gd")
 const GrassBody := preload("res://addons/open_grass/open_grass_body_3d.gd")
+const ItemAudio := preload("res://scripts/item_audio.gd")
+const ItemFx := preload("res://scripts/item_fx.gd")
 
 var is_local := false
 var avatar_asset := ""
@@ -53,6 +55,9 @@ var _attack_flash: MeshInstance3D
 var _attack_light: OmniLight3D
 var _flash_time := 0.0
 var _flash_slot := 0
+var _was_reviving := false
+var _lamp_was_on := false
+var _uv_was_on := false
 
 
 func _ready() -> void:
@@ -198,7 +203,10 @@ func _process(delta: float) -> void:
 	if is_local:
 		equipment_view.set_reviving(reviving and not downed)
 		animator.update_hunter(delta, Vector2(velocity.x, velocity.z).length() / SPEED, head.rotation.x, downed, reviving)
+		_update_revive_sound()
 		return
+	_update_revive_sound()
+	_update_lamp_click()
 	var weight := 1.0 - exp(-18.0 * delta)
 	var previous := _visual_at
 	if _visual_at.distance_to(position) > 2.5:
@@ -253,15 +261,87 @@ func play_attack(slot: int) -> void:
 		var player := attack_sound if slot == 2 else iron_sound
 		if player.stream != null:
 			player.play()
+		if slot == 2:
+			ItemAudio.play_at(self, "shotgun_pump", WEAPON_OFFSET, -6.0, 16.0, 1.0, 0.2)
+			ItemAudio.play_at(self, "shell_drop", Vector3(0.3, 0.05, 0), -10.0, 9.0, 1.0, 0.78)
 		if slot in [2, 3]:
 			animator.attack(slot)
 			_flash_slot = slot
 			_flash_time = 0.08 if slot == 2 else 0.24
 			_update_attack_flash(0.0)
+	if slot == 3 and is_inside_tree():
+		var swing := create_tween()
+		swing.tween_interval(0.22)
+		swing.tween_callback(_strike_surface)
 	weapon_fired.emit(slot)
 
 
-## Clique seco (arma vazia) ou a sequência de cartuchos entrando na recarga.
+## Barra batendo em parede, tronco ou móvel: estalo e faíscas no ponto atingido.
+func _strike_surface() -> void:
+	var from := head.global_position
+	var query := PhysicsRayQueryParameters3D.create(from, from - head.global_basis.z * 2.1, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return
+	var at := to_local(hit.position)
+	ItemAudio.play_at(self, "iron_wood", at, -2.0, 24.0, randf_range(0.92, 1.08))
+	ItemFx.spray(self, at, Color("#ffc46a"), 0.012, 22, basis.inverse() * (hit.normal * 2.2), 0.35, 48.0, true)
+
+
+## A entidade foi atingida (decidido pelo host).
+func play_impact(slot: int, at: Vector3) -> void:
+	var world := get_parent() as Node3D
+	var point := world.to_local(at)
+	if slot == 2:
+		ItemAudio.play_at(world, "salt_sizzle", point, 2.0, 30.0)
+	ItemAudio.play_at(world, "iron_spirit", point, 0.0, 34.0, 1.0 if slot == 3 else 0.82)
+	ItemFx.puff(world, point, Color(0.2, 0.25, 0.3, 0.4), 0.55, 22, Vector3(0, 0.7, 0), 1.3)
+
+
+## Ações cosméticas avisadas pelo host: o dono vê em primeira pessoa, o parceiro vê e ouve.
+func play_gesture(gesture: StringName) -> void:
+	if is_local:
+		match gesture:
+			&"pickup": equipment_view.play_pickup()
+			&"recorder": equipment_view.play_recorder(true)
+			&"recorder_take": equipment_view.play_recorder(false)
+		return
+	animator.gesture(gesture)
+	match gesture:
+		&"dry":
+			ItemAudio.play_at(self, "shotgun_dry", WEAPON_OFFSET, -3.0, 12.0)
+		&"pickup":
+			ItemAudio.play_at(self, "pickup", WEAPON_OFFSET, -4.0, 14.0)
+		&"recorder":
+			ItemAudio.play_at(self, "tape_button", WEAPON_OFFSET, -3.0, 14.0)
+		&"recorder_take":
+			ItemAudio.play_at(self, "tape_clunk", WEAPON_OFFSET, -3.0, 14.0)
+		&"flare":
+			ItemAudio.play_at(self, "flare_cap", WEAPON_OFFSET, -3.0, 16.0)
+			ItemAudio.play_at(self, "flare_strike", WEAPON_OFFSET, -2.0, 24.0, 1.0, 0.07)
+		&"chalk":
+			for i in range(3):
+				ItemAudio.play_at(self, "chalk_%d" % (i + 1), Vector3(0, 0.2, -0.4), -2.0, 16.0, 1.0, 0.28 + i * 0.24)
+		# Sal e fogo soam na própria cova; aqui só o corpo se move.
+
+
+func _update_revive_sound() -> void:
+	if reviving and not downed and not _was_reviving:
+		if is_local:
+			ItemAudio.play(self, "revive", -5.0)
+		else:
+			ItemAudio.play_at(self, "revive", Vector3.UP * 0.5, -4.0, 14.0)
+	_was_reviving = reviving and not downed
+
+
+func _update_lamp_click() -> void:
+	if lamp.visible != _lamp_was_on or uv_lamp.visible != _uv_was_on:
+		ItemAudio.play_at(self, "flash_click", WEAPON_OFFSET, -5.0, 10.0)
+	_lamp_was_on = lamp.visible
+	_uv_was_on = uv_lamp.visible
+
+
+## Sequência de cartuchos entrando na recarga.
 func play_shell_sound(shells: int) -> void:
 	var player: Node = AudioStreamPlayer.new() if is_local else AudioStreamPlayer3D.new()
 	player.set(&"stream", ShotgunAmmo.click_stream())
@@ -284,7 +364,6 @@ func play_reload() -> void:
 func play_dry_fire() -> void:
 	if equipment_view != null:
 		equipment_view.dry_fire()
-	play_shell_sound(1)
 
 
 func _build_attack_flash() -> void:
