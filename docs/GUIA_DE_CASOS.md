@@ -1,0 +1,103 @@
+# Guia de casos — padrão aprovado no piloto
+
+Como construir ou converter um caso do VAT Hunters. O piloto (Fazenda Vale Frio)
+é a implementação de referência; o Alex aprovou este padrão em dezembro de 2026.
+Os casos 2–4 ainda não seguem tudo isto: ao mexer em um deles, converta para
+este padrão. Decisões novas de design continuam sendo do Alex.
+
+## 1. Investigação: o jogo não entrega nada
+
+Decisões do Alex:
+
+- **O caso não se resolve sozinho.** Juntar provas não fecha etapa nem abre
+  porteira. Quem lê, analisa e liga os pontos é o jogador.
+- **Quase nenhuma ajuda para procurar.** Sem marcador, contador, lista de
+  lugares ou EMF apontando prova. Só o prompt `[E] Examinar` de perto.
+- **Ler e grifar.** O documento abre grande, com cara de papel; o jogador grifa
+  trechos, que ficam compartilhados com o parceiro.
+- **Ficha do caso** (Quem, Como, Onde). As respostas saem dos trechos grifados.
+  A etapa inteira precisa estar certa; o erro não aponta o campo e custa caro
+  (susto e espera).
+
+Ao escrever um caso:
+
+- Nenhum texto do jogo conclui por ninguém: nem documento, nem aviso, nem
+  diário. Avisos dizem só o que aconteceu no mundo.
+- Cada resposta deve exigir cruzar ao menos dois documentos (apelido em um,
+  sobrenome em outro; um objeto em um, o dono em outro).
+- Coloque pistas falsas plausíveis para cada campo: outros nomes, lugares,
+  horários e um suspeito convincente.
+- Os termos certos precisam aparecer, curtos, em algum documento: a ficha só
+  aceita trechos de até cinco palavras.
+- A escolha final (no piloto, a cova) continua sendo do jogador e sai do
+  cruzamento das provas; errar tem consequência. A opção certa não pode se
+  denunciar pelo jeito de interagir (mesmo tempo, mesmo prompt).
+- **Pendente:** o piloto ainda não tem objetos examináveis irrelevantes. Casos
+  novos devem ter.
+
+## 2. Tensão e clímax
+
+- A ameaça **cresce por etapa**: nada antes da primeira prova; etapa 1
+  espreita; etapa 2 embosca e assusta sem ferir; etapa 3 já fere, com
+  intervalos longos.
+- O clímax é **defender o ritual**: passos segurando o botão (apanhar ou soltar
+  recomeça) e um período em que a entidade investe contra o ritual e pode
+  desfazê-lo.
+- Os jogadores precisam de uma defesa de área com custo (no piloto, o círculo de
+  sal) e a reserva para concluir o ritual não pode ser gasta sem querer.
+- Cada caso deve ter sua própria variação do cerco e usar o equipamento dele
+  (sinalizador, gravador, UV e giz).
+- Os tempos do piloto (cavar 4 s, salgar 3 s, acender 2 s, fogo 45 s, círculo
+  12 s) são ponto de partida e **ainda não foram calibrados em partida**. O
+  solo precisa ser conferido: uma pessoa defende sozinha.
+
+## 3. Legibilidade e acabamento
+
+- Texto em objeto do mundo **encaixa no objeto**: inscrição talhada que cabe na
+  pedra, rótulo que acompanha a curva do pote. Nada de texto plano flutuando.
+- Cada documento tem a letra e o papel de quem o escreveu (`HANDS` em
+  `pilot_ui.gd`); anotações dos caçadores são datilografadas.
+- Luz de preenchimento fraca por ambiente, igual para o que é prova e o que não
+  é. Nunca uma luz só em cima da prova.
+- O menu ESC ajusta brilho, mouse, tela cheia e tamanho do texto; telas novas
+  precisam caber com o texto em 130%.
+- O que fica tempo na tela precisa de efeito completo (o fogo do ritual era um
+  bloco laranja enquanto durava um instante).
+
+## 4. Onde está no código
+
+| Assunto | Arquivo |
+| --- | --- |
+| Documentos, estado, RPCs, fases e cerco | `game/scripts/pilot_case.gd` |
+| Respostas certas da ficha | `game/scripts/case_sheet_rules.gd` |
+| Tela da ficha | `game/scripts/ui/case_sheet.gd` |
+| Grifo | `game/scripts/ui/marked_text.gd` |
+| Leitor, papéis e menu | `game/scripts/pilot_ui.gd` |
+| Fases da entidade | `game/scripts/ghost_ai.gd` |
+| Círculo de sal | `game/scripts/salt_circle.gd` |
+| Fontes (com e sem cache) | `game/scripts/fonts.gd` |
+
+`sawmill_case.gd` estende `pilot_case.gd`, mas sobrescreve a HUD e as ações;
+`dam_case.gd` e `cases/motel_case.gd` não herdam dele. Converter os três pede
+extrair o que é comum antes de copiar.
+
+## 5. Verificação
+
+Além do que o `AGENTS.md` pede:
+
+- `tests/marks_smoke.gd` (dois processos): grifo e ficha compartilhados.
+- `tests/climax_smoke.gd` (um processo): segurar, cerco e círculo.
+- `tests/sheet_solver.gd` resolve a ficha pelos mesmos caminhos do jogador; não
+  escreva atalhos que pulem a regra.
+- Capturas no Godot antes e depois de mudança visual. No OpenGL Compatibility o
+  limite de luzes por objeto difere do Forward+.
+- Conhecido: a checagem "O braço em repouso não saiu da pose de referência" do
+  `pilot_smoke.gd` falha de vez em quando; causa não investigada.
+
+## 6. Próximos pacotes aprovados
+
+- **Campanha:** progresso salvo, quadro de evidências VF-17 entre casos e um 5º
+  caso final com o consórcio.
+- **Rejogabilidade:** provas e culpado sorteados, dificuldade e nota do dossiê.
+- Ideias para co-op, ainda não decididas: voz ou rádio por proximidade e
+  informação que só um dos dois percebe.
