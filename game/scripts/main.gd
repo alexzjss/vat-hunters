@@ -157,7 +157,6 @@ func _on_pair_ready(other: int) -> void:
 func _start_case(pair: PackedInt32Array, case_id := Pilot.CASE_ID) -> void:
 	if pilot != null or pair.size() != 2 or not multiplayer.get_unique_id() in pair:
 		return
-	selected_case = case_id
 	pilot = MotelScene.instantiate() if case_id == Motel.CASE_ID else PilotScene.instantiate()
 	pilot.peer_ids = pair
 	pilot.leave_requested.connect(_leave_case, CONNECT_DEFERRED)
