@@ -6,12 +6,12 @@ extends RefCounted
 enum State { CANOPY, HUNT, FLEE, STUNNED }
 enum Cue { NONE, DROP, SCREECH, SNUFF }
 
-const HUNT_SPEED := 3.7
+const HUNT_SPEED := 4.0
 const PROWL_SPEED := 2.2
 const FLEE_SPEED := 6.4
 const CANOPY_SPEED := 5.0
 const HEAT_RANGE := 22.0
-const SNUFF_SECONDS := 9.0
+const SNUFF_SECONDS := 6.5
 const STRIKE_RANGE := 1.55
 
 var state := State.CANOPY

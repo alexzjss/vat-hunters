@@ -28,7 +28,8 @@ Os textos dos 25 documentos ficam em `game/scripts/cases/wendigo_story.gd`.
 
 Maverick e acampamento no centro (com cozinha e armazém); vila dos operários a
 leste; morro da torre a oeste; trilha, cabanas e cemitério ao norte; mina; e um
-nível inferior alcançado pelo elevador. Mata fechada e névoa separam as áreas.
+nível inferior alcançado pelo elevador. Mata fechada (pinheiros altos e baixos) e névoa separam as áreas; sem placas,
+com sinais estranhos pendurados e rastros à beira das trilhas.
 Pontos intermediários: galpão do lenhador, caminhão encalhado, capela em
 ruínas, jirau de caça. Nove fogueiras.
 
@@ -38,15 +39,16 @@ ruínas, jirau de caça. Nove fogueiras.
 - Cercas e tábuas abrem só quando a ficha da etapa confere.
 - Nada acontece antes do primeiro documento. Na primeira noite ele só espreita;
   na segunda assusta sem ferir; da terceira em diante fere.
-- Nora esfria longe do fogo (28 s) e para; fogo perto a recupera.
+- Nora esfria longe do fogo (22 s) e para; fogo perto a recupera.
 - Defesa de área: mirando nos próprios pés, a gasolina risca um anel (2 usos).
 - O fogo só mata com a ficha fechada e Nora entregue (ou morta).
 - O EMF reage só à criatura.
 
 ## Números revisáveis
 
-Maleta com 7 itens (3 por caçador, 4 no solo). Golpe de 30, aviso de 0,55 s;
-9 s entre golpes antes do elevador, 5 s depois, 2,5 s na escolta. Ficha errada:
+Maleta com 7 itens (3 por caçador, 4 no solo). Golpe de 35, aviso de 0,55 s;
+7 s entre golpes antes do elevador, 3,8 s depois, 2 s na escolta. Gasolina 5 usos,
+2 sinalizadores, uma fogueira acesa no começo; ele apaga fogueira em 6,5 s. Ficha errada:
 30 s de espera. Desabamento: 20 de dano.
 
 ## Verificação

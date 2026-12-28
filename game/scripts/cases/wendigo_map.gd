@@ -13,7 +13,11 @@ const LOG := Color("#a8917d")
 const BOUNDS := Rect2(-70, -106, 140, 136)
 const MINE_MOUTH_Z := -66.0
 const OUTDOOR_AMBIENT := 0.34
+## Vale mais escuro que os outros mapas que herdam deste.
+const DEEP_AMBIENT := 0.2
 const FOG_NIGHT := Color("#46566b")
+const DEEP_FOG := Color("#303b49")
+const DEEP_SNOW := Color("#848f9f")
 const FOG_MINE := Color("#0b0908")
 const TRAIL_Z := -33.0
 const VILA_X := 30.0
@@ -136,6 +140,9 @@ var _trunks: StaticBody3D
 ## Distância das encostas; o hospital reaproveita os valores de fábrica.
 var _ridge_x := 48.0
 var _ridge_north := -120.0
+var _moon: DirectionalLight3D
+var _ambient := OUTDOOR_AMBIENT
+var _fog_tone := FOG_NIGHT
 var _rng := RandomNumberGenerator.new()
 var gates: Array[Node3D] = []
 var gate_open := [false, false, false]
@@ -153,14 +160,21 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	_rng.seed = 311
 	_build_sky()
-	# Névoa mais fechada que nos outros casos: a mata some a poucos passos.
-	_environment.fog_density = 0.97
-	_environment.fog_depth_begin = 4.0
-	_environment.fog_depth_end = 38.0
-	_environment.fog_depth_curve = 0.85
-	_environment.fog_light_energy = 0.95
-	_environment.fog_sky_affect = 0.92
-	_environment.volumetric_fog_density = 0.028
+	# Noite fechada: pouco luar e névoa a poucos passos.
+	_environment.fog_density = 0.99
+	_environment.fog_depth_begin = 2.0
+	_environment.fog_depth_end = 29.0
+	_environment.fog_depth_curve = 0.8
+	_environment.fog_light_energy = 0.85
+	_environment.fog_sky_affect = 0.97
+	_environment.volumetric_fog_density = 0.04
+	_environment.background_energy_multiplier = 0.08
+	_ambient = DEEP_AMBIENT
+	_fog_tone = DEEP_FOG
+	_environment.ambient_light_energy = _ambient
+	_environment.fog_light_color = _fog_tone
+	_moon.light_energy = 0.2
+	(_snow_material(SNOW) as StandardMaterial3D).albedo_color = DEEP_SNOW
 	_ridge_x = 84.0
 	_ridge_north = -196.0
 	_ground()
@@ -185,7 +199,7 @@ func _ready() -> void:
 	_road_block()
 	_snowfall()
 	_wind()
-	_signs()
+	_omens()
 	for i in range(_clues.size()):
 		clue_points.append(_clues[i])
 
@@ -212,10 +226,10 @@ func follow(eye: Vector3) -> void:
 		snow.emitting = outside
 		snow.visible = outside
 		var depth := clampf((MINE_MOUTH_Z - eye.z) / 6.0, 0.0, 1.0)
-		_environment.fog_light_color = FOG_NIGHT.lerp(FOG_MINE, depth)
+		_environment.fog_light_color = _fog_tone.lerp(FOG_MINE, depth)
 		_environment.ambient_light_color = Color("#6d86a8").lerp(Color("#8d7562"), depth)
 		# Lá embaixo não entra luar: um preenchimento fraco mantém paredes e portas legíveis.
-		_environment.ambient_light_energy = OUTDOOR_AMBIENT * (2.4 if is_lower(eye) else 1.0)
+		_environment.ambient_light_energy = OUTDOOR_AMBIENT * 2.4 if is_lower(eye) else _ambient
 
 
 static func inside_mine(at: Vector3) -> bool:
@@ -278,6 +292,7 @@ func _build_sky() -> void:
 	moon.shadow_bias = 0.045
 	moon.shadow_normal_bias = 0.8
 	add_child(moon)
+	_moon = moon
 
 
 func _snow_material(tint: Color) -> StandardMaterial3D:
@@ -977,20 +992,34 @@ func _hill() -> void:
 		_mound(at + Vector3.UP * _rng.randf_range(0.2, 1.2), _rng.randf_range(0.6, 1.3), _rng.randf_range(0.6, 1.2), rock)
 
 
-func _signs() -> void:
-	for data: Array in [[Vector3(-3.2, 0, 2), "MINA ↑\nVILA →\n← TORRE"], [Vector3(21, 0, -38), "CEMITÉRIO →"],
-			[Vector3(-20, 0, -37), "← CAPELA"]]:
-		var at: Vector3 = data[0]
-		_box(at + Vector3.UP * 0.8, Vector3(0.14, 1.6, 0.14), LOG, true, "wood")
-		_box(at + Vector3(0, 1.75, 0), Vector3(1.3, 0.75, 0.08), LOG.darkened(0.2), false, "wood")
-		var text := Label3D.new()
-		text.text = data[1]
-		text.font_size = 44
-		text.pixel_size = 0.0042
-		text.modulate = Color("#c9bfa8")
-		text.outline_size = 0
-		text.position = at + Vector3(0, 1.75, 0.05)
-		add_child(text)
+## Sinais estranhos à beira das trilhas: feixes pendurados e rastros arrastados.
+## Não marcam lugar de prova: estão espalhados pelo mapa inteiro.
+func _omens() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 666
+	var bone := Color("#b9ae96")
+	var stain := Color("#2b0d0c")
+	for i in range(62):
+		var link: Array = NAV_LINKS[i]
+		var a: Vector3 = NAV_POINTS[link[0]]
+		var b: Vector3 = NAV_POINTS[link[1]]
+		if a.z < MINE_MOUTH_Z or b.z < MINE_MOUTH_Z or a.distance_to(b) < 6.0:
+			continue
+		var side := a.direction_to(b).cross(Vector3.UP).normalized() * (1.9 if i % 2 == 0 else -1.9)
+		var at := a.lerp(b, rng.randf_range(0.3, 0.7)) + side
+		at.y = floor_height(at)
+		if i % 3 == 0:
+			for n in range(9):
+				var drop := _box(a.lerp(b, 0.25 + n * 0.055) + Vector3(rng.randf_range(-0.2, 0.2), floor_height(at) + 0.008, rng.randf_range(-0.2, 0.2)),
+					Vector3(rng.randf_range(0.14, 0.5), 0.004, rng.randf_range(0.2, 0.7)), stain)
+				drop.rotation.y = atan2(b.x - a.x, b.z - a.z) + rng.randf_range(-0.3, 0.3)
+			continue
+		var top := at + Vector3.UP * rng.randf_range(2.1, 2.7)
+		_cylinder(top + Vector3.UP * 0.7, 0.008, 0.008, 1.4, Color("#4a4038"), 5)
+		for n in range(5):
+			var stick := _cylinder(top, 0.016, 0.022, rng.randf_range(0.5, 0.85), bone if n < 2 else LOG.darkened(0.45), 6)
+			stick.rotation = Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * TAU, n * PI / 5.0 + 0.3)
+		_mound(top + Vector3.UP * 0.12, 0.1, 0.13, _material(bone, "plaster"))
 
 
 func _campfires() -> void:
@@ -1044,7 +1073,7 @@ func _forest() -> void:
 	rng.seed = 1978
 	var planted := 0
 	# Grade sorteada: cobre tudo por igual, sem clarões ao acaso.
-	var spacing := 3.3
+	var spacing := 2.5
 	var z := -64.0
 	while z < 46.0:
 		var x := -84.0
@@ -1052,13 +1081,13 @@ func _forest() -> void:
 			var at := Vector3(x + rng.randf_range(-1.3, 1.3), 0, z + rng.randf_range(-1.3, 1.3))
 			x += spacing
 			var inside := BOUNDS.has_point(Vector2(at.x, at.z))
-			if inside and (_blocked(at, 2.0) or HILL_TOP.grow(0.5).has_point(Vector2(at.x, at.z))):
+			if inside and (_blocked(at, 1.45) or HILL_TOP.grow(0.5).has_point(Vector2(at.x, at.z))):
 				continue
 			if absf(at.z - TRAIL_Z) < 1.3 or (absf(at.x - VILA_X) < 1.3 and at.z > TRAIL_Z):
 				continue
 			var height := rng.randf_range(6.5, 13.5)
 			var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(height, height, height))
-			var key := Vector3i(planted % 6, floori(at.x / 28.0), floori(at.z / 28.0))
+			var key := Vector3i(planted % 6, floori(at.x / 20.0), floori(at.z / 20.0))
 			if not cells.has(key):
 				cells[key] = []
 			cells[key].append(Transform3D(basis, at))
@@ -1074,8 +1103,33 @@ func _forest() -> void:
 		z += spacing
 	for key: Vector3i in cells:
 		var node := _scatter(meshes[key.x], cells[key], null)
-		node.visibility_range_end = 85.0
+		node.visibility_range_end = 46.0
+	_saplings(meshes)
 	_undergrowth()
+
+
+## Pinheiros baixos, sem colisão: tapam a vista na altura dos olhos.
+func _saplings(meshes: Array[ArrayMesh]) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4040
+	var cells: Dictionary = {}
+	var placed := 0
+	var tries := 0
+	while placed < 2300 and tries < 9000:
+		tries += 1
+		var at := Vector3(rng.randf_range(-70, 70), 0, rng.randf_range(-63, 30))
+		if _blocked(at, 1.25) or HILL_TOP.grow(0.5).has_point(Vector2(at.x, at.z)) \
+				or absf(at.z - TRAIL_Z) < 1.2 or absf(at.x - VILA_X) < 1.2:
+			continue
+		var height := rng.randf_range(1.8, 4.2)
+		var key := Vector3i(placed % 5, floori(at.x / 20.0), floori(at.z / 20.0))
+		if not cells.has(key):
+			cells[key] = []
+		cells[key].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(height * 1.25, height, height * 1.25)), at))
+		placed += 1
+	for key: Vector3i in cells:
+		var node := _scatter(meshes[key.x], cells[key], null)
+		node.visibility_range_end = 40.0
 
 
 ## Troncos caídos, tocos e pedras entre as árvores.
@@ -1084,7 +1138,7 @@ func _undergrowth() -> void:
 	rng.seed = 2024
 	var placed := 0
 	var tries := 0
-	while placed < 150 and tries < 2000:
+	while placed < 260 and tries < 4000:
 		tries += 1
 		var at := Vector3(rng.randf_range(-68, 68), 0, rng.randf_range(-62, 26))
 		if _blocked(at, 1.4) or HILL_TOP.grow(1.0).has_point(Vector2(at.x, at.z)):

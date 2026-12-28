@@ -30,8 +30,8 @@ const S_POCKET := 3
 const S_GUN := 4
 const S_MOLOTOV := 5
 
-const GAS_STOCK := 6
-const FLARE_STOCK := 3
+const GAS_STOCK := 5
+const FLARE_STOCK := 2
 const GUN_STOCK := 2
 const MOLOTOV_STOCK := 2
 const SOAK_SECONDS := 25.0
@@ -42,7 +42,7 @@ const MOLOTOV_RADIUS := 2.6
 const MOLOTOV_BURN := 9.0
 const CAMPFIRE_RADIUS := 4.0
 const FLARE_RADIUS := 4.5
-const CLAW_DAMAGE := 30
+const CLAW_DAMAGE := 35
 const STRIKE_WINDUP := 0.55
 const NORA_SPEED := 3.2
 ## Anel de gasolina riscado no chão (a defesa de área): custa o dobro.
@@ -50,12 +50,12 @@ const RING_RADIUS := 3.0
 const RING_COST := 2
 const RING_BURN := 18.0
 ## Segundos que Nora aguenta longe do fogo, e quanto leva para se aquecer.
-const NORA_COLD_SECONDS := 28.0
+const NORA_COLD_SECONDS := 22.0
 const NORA_WARM_SECONDS := 5.0
 const COLLAPSE_DAMAGE := 20
 ## Descanso entre golpes por etapa: antes da terceira ele só assusta.
-const STRIKE_REST := [9.0, 9.0, 9.0, 5.0]
-const ESCORT_REST := 2.5
+const STRIKE_REST := [7.0, 7.0, 7.0, 3.8]
+const ESCORT_REST := 2.0
 const LEVEL_WAIT := 9.0
 
 const STAGE_OPENED := [
@@ -90,11 +90,13 @@ var map: WendigoMap
 var creature: Node3D
 var body: WendigoBody
 var ai := WendigoAI.new()
-var campfires: Array = [true, true, false, false, false, false, false, false, false]
+var campfires: Array = [true, false, false, false, false, false, false, false, false]
 ## Galerias de baixo: 0 fechada · 1 aberta · 2 desabada.
 var galleries: Array = [0, 0, 0]
 var nora_warmth := 1.0
 var _level_wait := 0.0
+## Estalos na mata, só na tela de quem ouve: nunca dizem onde ele está.
+var _creak_wait := 8.0
 ## 0 presa · 1 seguindo · 2 a salvo · -1 morta.
 var nora_state := 0
 var nora_hp := 2
@@ -546,6 +548,7 @@ func _ignite_puddle(id: int) -> void:
 
 func _update_case(delta: float) -> void:
 	map.follow(local_hunter.camera.global_position)
+	_woods(delta)
 	_burning_left = maxf(0.0, _burning_left - delta)
 	_strike_pose = maxf(0.0, _strike_pose - delta * 2.0)
 	for id: int in puddles.keys():
@@ -565,6 +568,23 @@ func _update_case(delta: float) -> void:
 	else:
 		creature.position = creature.position.lerp(_snapshot, 1.0 - exp(-13.0 * delta))
 	_animate(delta)
+
+
+func _woods(delta: float) -> void:
+	_creak_wait -= delta
+	if _creak_wait > 0.0 or outcome != 0:
+		return
+	_creak_wait = randf_range(6.0, 16.0)
+	if WendigoMap.inside_mine(local_hunter.position):
+		return
+	var angle := randf() * TAU
+	var clip: String = ["creak", "owl", "step_2", "creak"].pick_random()
+	var noise := Audio.spatial(self, Audio.clip("res://assets/audio/%s.ogg" % clip), randf_range(-6.0, 0.0), 22.0,
+		local_hunter.position + Vector3(cos(angle), 0.3, sin(angle)) * randf_range(7.0, 15.0), &"Ambience")
+	if noise.stream != null:
+		noise.pitch_scale = randf_range(0.55, 0.9)
+		noise.finished.connect(noise.queue_free)
+		noise.play()
 
 
 func _fires() -> Array[Dictionary]:
