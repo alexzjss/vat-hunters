@@ -47,7 +47,7 @@ var _clue_until := 0
 var _selected := -1
 
 
-func build(case_title: String, case_location: String) -> void:
+func build(case_title: String, case_location: String, equipment_count := ItemPreview.Equipment.BASE_SLOTS) -> void:
 	layer = 2
 	layout = Control.new()
 	layout.theme = UI.shared()
@@ -72,7 +72,7 @@ func build(case_title: String, case_location: String) -> void:
 	_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layout.add_child(_base)
 	_base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_build_hud()
+	_build_hud(equipment_count)
 	_scrim = ColorRect.new()
 	_scrim.color = Color("#0B141DE0")
 	layout.add_child(_scrim)
@@ -84,7 +84,7 @@ func build(case_title: String, case_location: String) -> void:
 	_arrange()
 
 
-func _build_hud() -> void:
+func _build_hud(equipment_count := ItemPreview.Equipment.BASE_SLOTS) -> void:
 	_crosshair = UI.label(_base, "+", 17, Color("#D8D2C5B0"))
 	_crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_crosshair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -127,7 +127,7 @@ func _build_hud() -> void:
 	slots.add_theme_constant_override("separation", 7)
 	hotbar.add_child(slots)
 	var previews: Array[ItemPreview] = []
-	for i in range(ItemPreview.Equipment.ITEM_ASSETS.size()):
+	for i in range(equipment_count):
 		var slot := PanelContainer.new()
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -141,7 +141,10 @@ func _build_hud() -> void:
 		var number := UI.label(slot_ui, str(i + 1), 13, UI.PAPER)
 		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_slot_keys.append(number)
-	var hints := UI.label(bottom, "[Tab / J] Diário   ·   [Esc] Menu", 12, UI.PAPER)
+	var hint_text := "[Tab / J] Diário   ·   [Esc] Menu"
+	if equipment_count >= ItemPreview.Equipment.FLARE_SLOT:
+		hint_text = "[7] Sinalizador   ·   [Tab / J] Diário   ·   [Esc] Menu"
+	var hints := UI.label(bottom, hint_text, 12, UI.PAPER)
 	hints.add_theme_color_override("font_shadow_color", UI.SLATE)
 	hints.add_theme_constant_override("shadow_offset_y", 2)
 	hints.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

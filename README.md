@@ -1,6 +1,6 @@
 # VAT Hunters
 
-Protótipo cooperativo para **dois caçadores**, em primeira pessoa, feito em Godot 4.5 (Windows/Linux, renderizador Forward+). No caso piloto **Fantasma Vingativo**, vocês exploram uma fazenda isolada: investiguem o casarão e o celeiro, anotem as pistas no diário e procurem o túmulo no bosque. Exponham os ossos, usem o sal e concluam o ritual. Se um caçador cair, o parceiro ainda pode reanimá-lo; o caso só é perdido quando ambos caem.
+Protótipo cooperativo para **dois caçadores**, em primeira pessoa, feito em Godot 4.5 (Windows/Linux, renderizador Forward+). No caso piloto **Fantasma Vingativo**, vocês exploram uma fazenda isolada: investiguem o casarão e o celeiro, anotem as pistas no diário e procurem o túmulo no bosque. Exponham os ossos, usem o sal e concluam o ritual. Se um caçador cair, o parceiro ainda pode reanimá-lo; o caso só é perdido quando ambos caem. O lobby também traz o Caso 2, **O Espreitador da Névoa**, na serraria: usem sinalizadores para revelar a criatura na névoa antes do ataque e do ritual.
 
 A fazenda combina modelos do Godot com modelos e materiais PBR CC0, neblina pesada sem chuva, áudio espacial, luz ambiente fria e lanternas quentes. Veja [os créditos](game/assets/CREDITS.md) e o [guia de jogo e roteiro](docs/GAME_OVERVIEW.md). Não há download adicional de assets para jogar em LAN.
 
@@ -18,6 +18,7 @@ A fazenda combina modelos do Godot com modelos e materiais PBR CC0, neblina pesa
 | 1 | Leitor: EMF 1–5 (pistas) e temperatura (ameaça), independentes |
 | 2 / 3 + clique esquerdo | Dispersar temporariamente com a espingarda de sal / barra de ferro |
 | 4 / 5 + E | Salgar os ossos / concluir o ritual com gasolina e isqueiro |
+| 7 + clique esquerdo | Arremessar o sinalizador do Caso 2 |
 | E | Investigar, usar o porta-malas ou expor os ossos |
 | Segurar E perto do parceiro caído | Reanimar |
 | Tab / J | Diário das pistas compartilhadas |
@@ -49,6 +50,11 @@ Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL altern
   godot --headless --path game --script res://tests/pilot_smoke.gd
   ```
   Passe `--loss` para os dois processos depois do `--` para verificar a derrota.
+- Caso 2 em dois processos, com vitória ou derrota (`--loss`) e suporte a `--online <worker> --code <código>`:
+  ```sh
+  godot --headless --path game --script res://tests/sawmill_smoke.gd -- --host
+  godot --headless --path game --script res://tests/sawmill_smoke.gd
+  ```
 
 ## Builds para Windows e Linux
 

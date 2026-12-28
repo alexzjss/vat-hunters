@@ -3,6 +3,7 @@ extends Node
 const Network := preload("res://scripts/network/network_manager.gd")
 const Pilot := preload("res://scripts/pilot_case.gd")
 const PilotScene := preload("res://scenes/pilot_case.tscn")
+const SawmillScene := preload("res://scenes/sawmill_case.tscn")
 const UI := preload("res://scripts/ui_theme.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const DEFAULT_WORKER_URL := "https://vat-hunters-signaling.alexzjs.workers.dev"
@@ -15,6 +16,7 @@ var worker: LineEdit
 var code: LineEdit
 var status: Label
 var room: LineEdit
+var case_selector: OptionButton
 
 
 func _ready() -> void:
@@ -56,6 +58,16 @@ func _build_lobby() -> void:
 	UI.label(menu, "Caso piloto: %s • %s" % [Pilot.CASE_TITLE, Pilot.CASE_LOCATION], 17)
 	var briefing := UI.label(menu, "Outra fazenda isolada. Outra noite de geada. Confiram o porta-malas antes da neblina; comecem pelo casarão ou pelo celeiro.", 15, UI.MUTED)
 	briefing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var case_row := HBoxContainer.new()
+	case_row.add_theme_constant_override("separation", 9)
+	menu.add_child(case_row)
+	UI.label(case_row, "CASO", 13, UI.MUTED)
+	case_selector = OptionButton.new()
+	case_selector.add_item("01 · O Peão Sem Nome — Fazenda Vale Frio")
+	case_selector.add_item("02 · O Espreitador da Névoa — Vale da Serraria")
+	case_selector.selected = 0
+	case_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	case_row.add_child(case_selector)
 	menu.add_child(HSeparator.new())
 	var tabs := TabContainer.new()
 	menu.add_child(tabs)
@@ -122,15 +134,17 @@ func _on_pair_ready(other: int) -> void:
 	if pilot != null:
 		return
 	var pair := PackedInt32Array([1, other])
-	_start_case.rpc_id(other, pair)
-	_start_case.call_deferred(pair)
+	var case_index := case_selector.selected
+	_start_case.rpc_id(other, pair, case_index)
+	_start_case.call_deferred(pair, case_index)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _start_case(pair: PackedInt32Array) -> void:
+func _start_case(pair: PackedInt32Array, case_index := 0) -> void:
 	if pilot != null or pair.size() != 2 or not multiplayer.get_unique_id() in pair:
 		return
-	pilot = PilotScene.instantiate() as Pilot
+	var scene := SawmillScene if case_index == 1 else PilotScene
+	pilot = scene.instantiate() as Pilot
 	pilot.peer_ids = pair
 	pilot.leave_requested.connect(_leave_case, CONNECT_DEFERRED)
 	add_child(pilot)
