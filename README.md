@@ -27,12 +27,14 @@ Clique em **Jogar Solo (1 Jogador)** no lobby para investigar o caso sozinho, se
 | 1 | Leitor: EMF 1–5 (pistas) e temperatura (ameaça), independentes |
 | 2 / 3 + clique esquerdo | Dispersar temporariamente com a espingarda de sal / barra de ferro |
 | 4 / 5 + E ou clique esquerdo | Salgar os ossos / concluir o ritual com gasolina e isqueiro |
-| E | Investigar, abrir o porta-malas (montar carga) ou expor os ossos |
+| Clique esquerdo na maleta (Caso 1) | Pegar o item sob a mira; no berço vazio, devolver |
+| 1 / 2 / 3 (Caso 1) | Equipar os itens na ordem em que foram pegos (substitui as teclas por tipo acima) |
+| E | Investigar, reabastecer na maleta ou expor os ossos |
 | Segurar E perto do parceiro caído | Reanimar |
 | Tab / J | Diário das pistas compartilhadas |
 | Esc | Menu para liberar o cursor ou voltar ao lobby |
 
-Os caçadores chegam de mãos vazias no Maverick: abram o porta-malas **[E]** e montem o arsenal — no máximo **3 itens por caçador**, então a dupla precisa dividir leitor, armas e materiais do ritual. Os cartuchos de sal de rocha são contados numa reserva compartilhada do porta-malas: cada caçador leva 6 na arma e 6 no bolso (**[R]** recarrega); reabasteçam lá quando acabarem. São três provas por etapa, registradas no diário. A cova certa muda a cada caso, e nem todo sussurro é ouvido pelos dois; abrir a cova errada gasta o sal e atrai o fantasma. Fora dos momentos marcados (entrar numa região, achar uma prova-chave, fechar uma etapa) e do ritual, ele não aparece.
+Os caçadores chegam de mãos vazias no Maverick: cliquem nos itens da maleta aberta no porta-malas — no máximo **3 itens por caçador**, mostrados no canto da tela com as teclas 1 a 3. A maleta tem um só de cada: o que um pega some para o outro — então a dupla precisa dividir leitor, armas e materiais do ritual. Os cartuchos de sal de rocha são contados numa reserva compartilhada do porta-malas; cada caçador leva 6 na arma e 6 no bolso (**[R]** recarrega); reabasteçam lá quando acabarem. São três provas por etapa, registradas no diário. A cova certa muda a cada caso, e nem todo sussurro é ouvido pelos dois; abrir a cova errada gasta o sal e atrai o fantasma. Fora dos momentos marcados (entrar numa região, achar uma prova-chave, fechar uma etapa) e do ritual, ele não aparece.
 
 ## Jogar pela internet (WebRTC P2P)
 

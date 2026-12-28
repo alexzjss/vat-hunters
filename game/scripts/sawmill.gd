@@ -186,8 +186,19 @@ func _build_office() -> void:
 		_window(center + Vector3(x, 1.55, 2.24))
 	_table(center + Vector3(0, 0.08, -0.9))
 	add_child(Evidence.ledger(office_clue(), false))
+	_threshold_ramp(center + Vector3(0, 0.12, 2.2))
 	_box(center + Vector3(1.9, 0.54, 0.9), Vector3(0.72, 0.92, 0.58), METAL, true, "metal")
 	_box(center + Vector3(-1.9, 0.36, 0.9), Vector3(0.7, 0.52, 0.6), Color("#765f44"), true, "wood")
+
+
+## Soleira inclinada: sem ela a borda de 12 cm do piso barra o caçador na porta.
+func _threshold_ramp(edge: Vector3) -> void:
+	var foot := Vector3(edge.x, terrain_height(edge.x, edge.z + 0.5) - 0.01, edge.z + 0.5)
+	var slope := foot - edge
+	var tilt := atan2(-slope.y, slope.z)
+	var middle := (edge + foot) * 0.5 - Vector3(0, cos(tilt), sin(tilt)) * 0.03
+	var ramp := _box(middle, Vector3(1.68, 0.06, slope.length()), WET_WOOD, true, "wood_floor")
+	ramp.rotation.x = tilt
 
 
 func _build_ritual_pit() -> void:

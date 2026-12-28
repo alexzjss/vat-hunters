@@ -13,6 +13,7 @@ class LobbyProbe extends Node:
 	var guest_saw_outcome := false
 	var guest_saw_transition := false
 	var valley_pose_seen := false
+	var trunk_step := 0
 
 	@rpc("any_peer", "call_remote", "reliable")
 	func confirm_outcome() -> void:
@@ -21,6 +22,10 @@ class LobbyProbe extends Node:
 	@rpc("authority", "call_remote", "reliable")
 	func confirm_valley_pose() -> void:
 		valley_pose_seen = true
+
+	@rpc("any_peer", "call_remote", "reliable")
+	func advance_trunk(step: int) -> void:
+		trunk_step = step
 
 	@rpc("any_peer", "call_remote", "reliable")
 	func confirm_transition() -> void:
@@ -99,9 +104,7 @@ func _run() -> void:
 		return
 	if not _verify_trunk_collision(pilot):
 		return
-	if not await _verify_loadout(pilot):
-		return
-	if not await _verify_primary_click(pilot):
+	if not await _verify_shared_trunk(pilot):
 		return
 	if not _verify_terrain(pilot):
 		return
@@ -307,11 +310,11 @@ func _verify_opening(pilot: Pilot) -> bool:
 		if not board_cases.has(case_name):
 			_fail("O quadro VF-17 do lobby perdeu o caso: " + case_name)
 			return false
-	if Pilot.CASE_ID != "case_01_peao_sem_nome" or not has_briefing or not pilot.notice.contains("porta-malas"):
+	if Pilot.CASE_ID != "case_01_peao_sem_nome" or not has_briefing or not pilot.notice.contains("maleta"):
 		_fail("A abertura não apresenta o caso e o aviso de chegada esperados.")
 		return false
 	pilot._update_hud()
-	var opening := "DIÁRIO DE CAMPO\nO Peão Sem Nome • Fazenda Vale Frio\n\nGeada, de novo. Peguem o equipamento no porta-malas — cabem 3 itens por caçador. Objetivo: Quem era? (Casarão, alojamento e poço)."
+	var opening := "DIÁRIO DE CAMPO\nO Peão Sem Nome • Fazenda Vale Frio\n\nGeada, de novo. Peguem o equipamento na maleta do porta-malas — cabem 3 itens por caçador. Objetivo: Quem era? (Casarão, alojamento e poço)."
 	if pilot.journal.text != opening:
 		_fail("O diário inicial não deve revelar pistas nem desfecho.")
 		return false
@@ -2122,7 +2125,7 @@ func _host_scenario(pilot: Pilot) -> void:
 	var stand := _stand_for(pilot, correct)
 	await _interact_at(pilot, grave, stand, 1)
 	pilot._update_hud()
-	if pilot.grave_stage != 1 or not pilot.journal.text.ends_with("O frio sobe da cova. Salguem os ossos [4] + [E/Clique]."):
+	if pilot.grave_stage != 1 or not pilot.journal.text.ends_with("O frio sobe da cova. Salguem os ossos."):
 		_fail("O diário não indicou o sal depois de expor os ossos.")
 		return
 	_calm(pilot)
@@ -2147,7 +2150,7 @@ func _host_scenario(pilot: Pilot) -> void:
 		_fail("O gesto não inclinou o recipiente de sal.")
 		return
 	pilot._update_hud()
-	if not pilot.journal.text.ends_with("O frio atravessa o sal. Queimem os ossos [5] + [E/Clique]."):
+	if not pilot.journal.text.ends_with("O frio atravessa o sal. Queimem os ossos."):
 		_fail("O diário não indicou o fogo depois do sal.")
 		return
 	_calm(pilot)
@@ -2386,6 +2389,66 @@ func _calm(pilot: Pilot) -> void:
 	pilot._sync_apparition()
 
 
+## Os dois se revezam na maleta: há um item de cada, então o que um pega some para o outro.
+func _verify_shared_trunk(pilot: Pilot) -> bool:
+	var id: int = root.multiplayer.get_unique_id()
+	if hosting:
+		if not await _verify_loadout(pilot) or not await _verify_primary_click(pilot):
+			return false
+		_signal_trunk(pilot, 1)
+		await _await_trunk(2)
+		for slot in [1, 3, 6]:
+			if pilot.trunk_case.is_stocked(slot):
+				_fail("O item pego pelo parceiro deve sumir da maleta do host.")
+				return false
+		for slot in [4, 5, 2]:
+			if not await _click_cradle(pilot, slot, false):
+				return false
+		_signal_trunk(pilot, 3)
+		await _await_trunk(4)
+	else:
+		await _await_trunk(1)
+		var partner: int = pilot.peer_ids[0]
+		for slot in [4, 5, 2]:
+			if pilot.trunk_case.is_stocked(slot) or pilot._holder(slot) != partner:
+				_fail("O item pego pelo host deve sumir da maleta do parceiro.")
+				return false
+		pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(Pilot.Farm.TRUNK.x, 0.02, Pilot.Farm.TRUNK.z - 0.45))
+		# O host valida a distância pela pose recebida; espera ela chegar.
+		await create_timer(0.3).timeout
+		pilot._request_cradle.rpc_id(1, 2, true)
+		_aim_cradle(pilot, 2)
+		_click_defend(pilot)
+		for slot in [1, 3, 6]:
+			if not await _click_cradle(pilot, slot, true):
+				return false
+		if pilot.loadout[id] != [1, 3, 6] or 2 in pilot.loadout[id]:
+			_fail("O parceiro não pode pegar um item que já saiu da maleta.")
+			return false
+		_signal_trunk(pilot, 2)
+		await _await_trunk(3)
+		for slot in [1, 3, 6]:
+			if not await _click_cradle(pilot, slot, false):
+				return false
+		if not await _verify_loadout(pilot) or not await _verify_primary_click(pilot):
+			return false
+		for slot in [4, 5, 2]:
+			if not await _click_cradle(pilot, slot, false):
+				return false
+		_signal_trunk(pilot, 4)
+	print("SHARED TRUNK PASS: ", "host" if hosting else "guest")
+	return true
+
+
+func _signal_trunk(pilot: Pilot, step: int) -> void:
+	lobby_probe.advance_trunk.rpc_id(pilot.peer_ids[1 if hosting else 0], step)
+
+
+func _await_trunk(step: int) -> void:
+	while lobby_probe.trunk_step < step:
+		await process_frame
+
+
 func _verify_loadout(pilot: Pilot) -> bool:
 	var id: int = root.multiplayer.get_unique_id()
 	if not pilot.loadout[id].is_empty() or pilot.supplies[id] != [0, 0, 0, 0]:
@@ -2399,52 +2462,93 @@ func _verify_loadout(pilot: Pilot) -> bool:
 		_fail("De mãos vazias, nenhum equipamento deve aparecer.")
 		return false
 	var trunk := Pilot.Farm.TRUNK
-	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(trunk.x, 0.02, trunk.z + 1.1))
+	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(trunk.x, 0.02, trunk.z - 0.45))
 	await physics_frame
 	var aim := pilot.local_hunter.head.global_position.direction_to(trunk)
 	if pilot._target_at(pilot.local_hunter.head.global_position, aim) != pilot.TRUNK_TARGET:
 		_fail("A mira deve alcançar o porta-malas na traseira do Maverick.")
 		return false
-	pilot._open_loadout()
-	if not pilot.hud.loadout_panel.visible or Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
-		_fail("O porta-malas deve abrir o arsenal com o cursor livre.")
-		return false
-	for slot in [2, 4, 5, 6]:
-		pilot.hud._toggle_loadout(slot, true)
-	if pilot.hud._loadout_pick.size() != 3 or 6 in pilot.hud._loadout_pick:
-		_fail("O porta-malas deve recusar o quarto item.")
-		return false
-	pilot.hud._toggle_loadout(6, true)
-	if pilot.hud._loadout_pick.size() != 3:
-		_fail("Trocar um item deve manter o limite de três.")
-		return false
-	pilot.hud._toggle_loadout(6, false)
+	for slot in range(1, 7):
+		_aim_cradle(pilot, slot)
+		if pilot._aimed_cradle() != slot or not pilot.trunk_case.is_stocked(slot):
+			_fail("Cada item deve estar visível e apontável na maleta.")
+			return false
 	var reserve_before: int = pilot.trunk_shells if hosting else -1
-	pilot._confirm_loadout(pilot.hud._loadout_pick.duplicate())
-	if pilot.hud.loadout_panel.visible:
-		_fail("Confirmar o arsenal deve fechar o porta-malas.")
-		return false
-	var limit := Time.get_ticks_msec() + 4000
-	while pilot.loadout[id].is_empty() and Time.get_ticks_msec() < limit:
-		await process_frame
-	if pilot.loadout[id] != [2, 4, 5] or pilot.supplies[id] != [6, 1, 1, 6]:
-		_fail("O arsenal confirmado não chegou com munição, sal e gasolina.")
+	for slot in [4, 2, 5]:
+		if not await _click_cradle(pilot, slot, true):
+			return false
+	# A reserva é dividida: o parceiro pode ter gasto um cartucho do bolso antes.
+	if pilot.loadout[id] != [4, 2, 5] or pilot.supplies[id].slice(0, 3) != [6, 1, 1] or pilot.supplies[id][3] < 5:
+		_fail("Os itens clicados não chegaram com munição, sal e gasolina.")
 		return false
 	if hosting:
 		var spent := reserve_before - pilot.trunk_shells
 		if spent < 12 or spent > 24:
 			_fail("Os cartuchos devem sair da reserva contada do porta-malas.")
 			return false
-	pilot._select_kit(2)
-	if pilot.kit != 2 or not pilot.local_hunter.equipment_view.visible:
-		_fail("A espingarda pega no porta-malas deve aparecer em primeira pessoa.")
+	_aim_cradle(pilot, 6)
+	_click_defend(pilot)
+	for frame in range(20):
+		await physics_frame
+	if pilot.loadout[id].size() != 3 or not pilot.trunk_case.is_stocked(6):
+		_fail("A maleta deve recusar o quarto item e mantê-lo no berço.")
 		return false
+	if not await _click_cradle(pilot, 2, false) or not await _click_cradle(pilot, 2, true):
+		return false
+	if pilot.loadout[id] != [4, 5, 2]:
+		_fail("Devolver e pegar de novo deve reordenar as teclas 1 a 3.")
+		return false
+	pilot._update_hud()
+	var listed: Array[int] = [4, 5, 2]
+	if pilot.hud.bag_keys != listed:
+		_fail("O canto da tela deve listar os itens na ordem das teclas.")
+		return false
+	# A tecla escolhe pela posição na carga, não pelo tipo do item.
+	pilot.local_hunter.head.rotation.x = 0.0
+	pilot._update_hud()
+	for pair: Array in [[KEY_1, 4], [KEY_2, 5], [KEY_3, 2]]:
+		var key := InputEventKey.new()
+		key.physical_keycode = pair[0]
+		key.pressed = true
+		# Headless não captura o mouse, então a tecla entra direto no roteador da carga.
+		pilot._select_from_keys(key)
+		if pilot.kit != pair[1] or not pilot.local_hunter.equipment_view.visible:
+			_fail("As teclas 1 a 3 devem empunhar os itens pegos na maleta.")
+			return false
 	pilot._select_kit(1)
 	if pilot.kit != 2:
-		_fail("Um item fora do arsenal não deve ser selecionável.")
+		_fail("Um item fora da carga não deve ser selecionável.")
 		return false
 	pilot._select_kit(4)
-	print("LOADOUT PASS: empty-handed start, trunk menu caps three items, counted shell reserve")
+	print("LOADOUT PASS: click to take and return from the trunk case, three items on keys 1-3")
+	return true
+
+
+func _aim_cradle(pilot: Pilot, slot: int) -> void:
+	var hunter := pilot.local_hunter
+	var aim := hunter.head.global_position.direction_to(pilot.trunk_case.cradle_point(slot))
+	hunter.rotation.y = atan2(-aim.x, -aim.z)
+	hunter.head.rotation.x = asin(aim.y)
+	hunter.head.force_update_transform()
+
+
+func _click_defend(pilot: Pilot) -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	pilot._unhandled_input(click)
+
+
+func _click_cradle(pilot: Pilot, slot: int, take: bool) -> bool:
+	var id: int = root.multiplayer.get_unique_id()
+	_aim_cradle(pilot, slot)
+	_click_defend(pilot)
+	var limit := Time.get_ticks_msec() + 4000
+	while (slot in pilot.loadout[id]) != take and Time.get_ticks_msec() < limit:
+		await process_frame
+	if (slot in pilot.loadout[id]) != take or pilot.trunk_case.is_stocked(slot) == take:
+		_fail("O clique na maleta não moveu o item %d." % slot)
+		return false
 	return true
 
 
