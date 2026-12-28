@@ -42,24 +42,44 @@ func _build_lobby() -> void:
 	lobby = CanvasLayer.new()
 	add_child(lobby)
 	var backdrop := ColorRect.new()
-	backdrop.color = UI.SLATE
+	backdrop.color = Color("#081018")
 	backdrop.theme = UI.shared()
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	lobby.add_child(backdrop)
+	var frost := ColorRect.new()
+	frost.color = Color("#13223238")
+	frost.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.add_child(frost)
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	backdrop.add_child(center)
 	var card := PanelContainer.new()
-	card.custom_minimum_size.x = 650
-	var surface := UI.box(UI.METAL, UI.BORDER, 30, 24)
+	card.custom_minimum_size = Vector2(1030, 0)
+	var surface := UI.box(Color("#0E1720F5"), Color("#344657D8"), 27, 22)
 	surface.border_width_top = 3
-	surface.shadow_color = Color(0, 0, 0, 0.45)
-	surface.shadow_size = 16
+	surface.shadow_color = Color(0, 0, 0, 0.62)
+	surface.shadow_size = 22
 	card.add_theme_stylebox_override("panel", surface)
 	center.add_child(card)
-	var menu := UI.stack(card, 11)
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 24)
+	card.add_child(columns)
+	var board := UI.stack(columns, 9)
+	board.custom_minimum_size.x = 330
+	UI.label(board, "ARQUIVO FEDERAL   /   SELO VF-17", 13, UI.LIGHT_AMBER)
+	UI.label(board, "Quadro de Casos", 31, UI.PAPER, true)
+	var board_note := UI.label(board, "Quatro vales sob a mesma geada. A fazenda e o motel estão liberados para investigação.", 14, UI.MUTED)
+	board_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	board.add_child(HSeparator.new())
+	_add_case_file(board, "01", "Fazenda Vale Frio", "O Peão Sem Nome", "CASO ATIVO", true)
+	_add_case_file(board, "02", "Vale da Serraria", "Registro lacrado", "EM APURAÇÃO", false)
+	_add_case_file(board, "03", "Vale da Represa", "Registro lacrado", "EM APURAÇÃO", false)
+	_add_case_file(board, "04", "Vale do Motel", "O Colecionador de Espelhos", "LIBERADO", true)
+	columns.add_child(VSeparator.new())
+	var menu := UI.stack(columns, 10)
+	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UI.label(menu, "ARQUIVO FEDERAL   /   CASOS VF-17", 14, UI.LIGHT_AMBER)
-	UI.label(menu, "VAT HUNTERS", 42, UI.PAPER, true)
+	UI.label(menu, "VAT HUNTERS", 40, UI.PAPER, true)
 	case_label = UI.label(menu, "Caso piloto: %s • %s" % [Pilot.CASE_TITLE, Pilot.CASE_LOCATION], 17)
 	briefing_label = UI.label(menu, CaseCatalog.CASES[0].briefing, 15, UI.MUTED)
 	briefing_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -75,6 +95,7 @@ func _build_lobby() -> void:
 	case_row.add_child(case_picker)
 	menu.add_child(HSeparator.new())
 	var tabs := TabContainer.new()
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	menu.add_child(tabs)
 	var open := VBoxContainer.new()
 	open.name = "Abertura de Caso"
@@ -135,6 +156,7 @@ func _build_lobby() -> void:
 		_return_to_lobby("Conexão cancelada."))
 
 
+
 func _select_case(index: int) -> void:
 	index = clampi(index, 0, CaseCatalog.CASES.size() - 1)
 	case_picker.selected = index
@@ -143,6 +165,26 @@ func _select_case(index: int) -> void:
 	var prefix := "Caso piloto" if index == 0 else "Caso 4"
 	case_label.text = "%s: %s • %s" % [prefix, entry.title, entry.location]
 	briefing_label.text = entry.briefing
+
+
+func _add_case_file(parent: Control, number: String, location: String, detail: String, state: String, active: bool) -> void:
+	var file := PanelContainer.new()
+	var fill := Color("#172534E8") if active else Color("#101A24B8")
+	var edge := Color("#C89B54A8") if active else Color("#3B4A59A8")
+	file.add_theme_stylebox_override("panel", UI.box(fill, edge, 13, 9))
+	parent.add_child(file)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 11)
+	file.add_child(row)
+	var index := UI.label(row, number, 19, UI.LIGHT_AMBER if active else UI.MUTED, true)
+	index.custom_minimum_size.x = 28
+	var copy := UI.stack(row, 1)
+	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UI.label(copy, location, 16, UI.PAPER if active else UI.MUTED, true)
+	var detail_label := UI.label(copy, detail, 12, UI.MUTED)
+	detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var stamp := UI.label(row, state, 10, UI.LIGHT_AMBER if active else Color("#778896"))
+	stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 
 func _on_pair_ready(other: int) -> void:

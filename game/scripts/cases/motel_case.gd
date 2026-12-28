@@ -749,7 +749,7 @@ func _build_hud() -> void:
 	atmosphere_post.bind_camera(local_hunter.camera)
 	hud = PilotUI.new()
 	add_child(hud)
-	hud.build(CASE_TITLE, CASE_LOCATION, Equipment.RITUAL_CHALK_SLOT)
+	hud.build(CASE_TITLE, CASE_LOCATION)
 	hud.resume_requested.connect(_set_pause_open.bind(false))
 	hud.leave_requested.connect(func() -> void: leave_requested.emit())
 	hud.volume_changed.connect(_save_mix_volume)
@@ -832,7 +832,6 @@ func _update_hud() -> void:
 	var id := multiplayer.get_unique_id()
 	var partner := peer_ids[1] if id == peer_ids[0] else peer_ids[0]
 	hud.update_health(health[id])
-	hud.update_equipment(kit)
 	if kit == 1:
 		var emf := _emf_level(local_hunter.position)
 		var cold := _cold_level(local_hunter.position)

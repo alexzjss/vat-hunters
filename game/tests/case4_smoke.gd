@@ -110,8 +110,8 @@ func _verify_boot(case: Motel) -> bool:
 	if not case.motel.reflection_nodes[0].visible or case.collector.visible:
 		_fail("O Colecionador deve começar invisível no mundo e visível só pelo espelho ativo.")
 		return false
-	if case.hud._slots.size() != Equipment.RITUAL_CHALK_SLOT or case.local_hunter.equipment_view.items.size() != Equipment.RITUAL_CHALK_SLOT:
-		_fail("O HUD e a mão em primeira pessoa devem ter oito equipamentos.")
+	if case.local_hunter.equipment_view.items.size() != Equipment.RITUAL_CHALK_SLOT or not InputMap.has_action("slot_7") or not InputMap.has_action("slot_8"):
+		_fail("A mão em primeira pessoa e o mapa de entrada devem ter oito equipamentos.")
 		return false
 	if case.local_hunter.equipment_view.items[Equipment.UV_FLASHLIGHT_SLOT - 1].find_child("Lens", true, false) == null \
 			or case.local_hunter.equipment_view.items[Equipment.RITUAL_CHALK_SLOT - 1].find_child("ChalkStick", true, false) == null:
