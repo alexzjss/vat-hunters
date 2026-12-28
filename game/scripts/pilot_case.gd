@@ -994,7 +994,7 @@ func _trigger_horror_event() -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _horror_whisper(at: Vector3) -> void:
-	if outcome != 0 or horror_sound.stream == null:
+	if outcome != 0 or horror_sound == null or horror_sound.stream == null:
 		return
 	horror_sound.position = at
 	horror_sound.pitch_scale = randf_range(0.45, 0.7)
@@ -1003,7 +1003,7 @@ func _horror_whisper(at: Vector3) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _horror_silhouette(at: Vector3) -> void:
-	if outcome != 0 or local_hunter == null:
+	if outcome != 0 or local_hunter == null or silhouette == null:
 		return
 	silhouette.position = at + Vector3.UP * 0.95
 	var toward := local_hunter.position - at

@@ -4,6 +4,7 @@ const MainScene := preload("res://scenes/main.tscn")
 const Main := preload("res://scripts/main.gd")
 const SawmillCase := preload("res://scripts/sawmill_case.gd")
 const Sawmill := preload("res://scripts/sawmill.gd")
+const SawmillEnvironmentScene := preload("res://scenes/vale_da_serraria.tscn")
 const Flare := preload("res://scripts/flare.gd")
 const TIMEOUT_SECONDS := 70.0
 
@@ -30,6 +31,19 @@ func _finalize() -> void:
 
 
 func _run() -> void:
+	var sawmill_environment := SawmillEnvironmentScene.instantiate()
+	root.add_child(sawmill_environment)
+	await process_frame
+	await physics_frame
+	for node_name in ["SculptedGround", "Forest", "MountainLandscape", "SawmillCC0Props", "TerrainDetail"]:
+		if sawmill_environment.get_node_or_null(node_name) == null:
+			_fail("Vale da Serraria sem " + node_name)
+			return
+	if sawmill_environment.get_node("SawmillCC0Props").get_child_count() < 7:
+		_fail("Props CC0 da serraria não carregaram.")
+		return
+	sawmill_environment.queue_free()
+	print("SAWMILL ENVIRONMENT PASS: terrain, forest, shed props and modular scene loaded")
 	game = MainScene.instantiate() as Main
 	root.add_child(game)
 	await process_frame

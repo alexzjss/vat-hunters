@@ -19,6 +19,7 @@ const CLEAR_AREAS := [
 var models: Dictionary = {}
 var rng := RandomNumberGenerator.new()
 var _clear_areas := CLEAR_AREAS + Terrain.LANDMARK_CLEARINGS
+var extra_clear_areas: Array[Rect2] = []
 var _scenery_deadline := 0
 var scenery_populated := false
 
@@ -32,7 +33,8 @@ func populate() -> void:
 		Vector3(12, 0, 36), Vector3(18, 0, 55), Vector3(-14, 0, 69),
 		Vector3(13, 0, -52), Vector3(-18, 0, -71), Vector3(-44, 0, -56), Vector3(48, 0, -18),
 	]:
-		_place("pine_sapling_small", at, rng.randf_range(3.4, 5.8), 1)
+		if not _in_extra_clearing(Vector2(at.x, at.z), 0.4):
+			_place("pine_sapling_small", at, rng.randf_range(3.4, 5.8), 1)
 	_place("wooden_crate_02", Vector3(-10.9, 0, 6.0), 0.72, 0)
 	_place("wooden_crate_02", Vector3(13.5, 0, -10), 0.88, 0)
 	_place("rock_09", Vector3(14.4, 0, -22.6), 0.86, 0)
@@ -84,6 +86,13 @@ func _terrain_point() -> Vector3:
 	return Vector3(rng.randf_range(-77.4, 77.4), 0.006, rng.randf_range(-95.4, 83.4))
 
 
+func _in_extra_clearing(point: Vector2, margin := 0.0) -> bool:
+	for area: Rect2 in extra_clear_areas:
+		if area.grow(margin).has_point(point):
+			return true
+	return false
+
+
 func _can_place(at: Vector3) -> bool:
 	if Terrain.road_distance(at.x, at.z) < 1.82:
 		return false
@@ -92,7 +101,7 @@ func _can_place(at: Vector3) -> bool:
 
 
 func _in_clearing(point: Vector2, margin := 0.0) -> bool:
-	for area: Rect2 in _clear_areas:
+	for area: Rect2 in _clear_areas + extra_clear_areas:
 		if area.grow(margin).has_point(point):
 			return true
 	return false
