@@ -1,11 +1,14 @@
 extends Node3D
 
 const AtmospherePost := preload("res://scripts/atmosphere_post.gd")
+const ShotgunAmmo := preload("res://scripts/shotgun_ammo.gd")
+const SpiritBurst := preload("res://scripts/spirit_burst.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 
 signal leave_requested
 
-const Farm := preload("res://scripts/farm.gd")
+const Farm := preload("res://scripts/vale_frio.gd")
+const FarmBase := preload("res://scripts/farm.gd")
 const Hunter := preload("res://scripts/hunter.gd")
 const Equipment := preload("res://scripts/equipment_view.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
@@ -33,26 +36,47 @@ const ITEM_HINTS := [
 const TRUNK_SHELLS_START := 24
 const SHELLS_MAX := 6
 const INTRO_SECONDS := 9.0
-const HORROR_FIRST_SECONDS := 34.0
-const MICRO_CLUES := [
-	"Recibo rasgado — metade de um recibo de venda de safra com valores adulterados, rasgado às pressas. O peão guardou a prova da fraude; alguém tentou destruí-la.",
-	"Marcas de arrasto — sulcos na lama saem da porta do celeiro e somem na trilha do bosque. Arrastaram um corpo na noite da geada.",
-	"Relógio de bolso — parado às 3h07, geada por dentro do vidro. A hora da morte. É quando o frio aperta."
+const HORROR_FIRST_SECONDS := 45.0
+const STAGE_TITLES := ["Quem era?", "Como morreu?", "Onde está?"]
+const STAGE_PLACES := ["Casarão, alojamento e poço", "Celeiro, estábulo e oficina", "Capela e cemitério"]
+const STAGE_CONCLUSIONS := [
+	"Tomé Arruda, peão e guarda-livros. Descobriu que o dono vendia ao consórcio VF-17 uma safra que não existia.",
+	"Rourke, o capataz, o matou no celeiro às 3h07, na pior noite de geada, e arrastou o corpo para o bosque.",
+	"Margaret Hargrove o enterrou escondido sob a lápide de outra pessoa. Cruzem data, sino e sempre-viva.",
 ]
-const MICRO_NOTICES := [
-	"Recibo fraudado registrado. Alguém rasgou a prova.",
-	"Marcas de arrasto registradas. Do celeiro ao bosque.",
-	"Relógio parado às 3h07. A hora da morte."
+const STAGE_OPENED := [
+	"Etapa 1 encerrada: era Tomé Arruda. A porteira do curral se abriu.",
+	"Etapa 2 encerrada: morto no celeiro às 3h07. A porteira do bosque se abriu.",
+	"Etapa 3: as três provas apontam uma única cova.",
 ]
-const CLUES := [
-	"Casarão — diário: “O peão achou as contas verdadeiras. Os donos o mataram no celeiro, na geada. Toda geada ele volta.” Procure a cova sem nome no bosque atrás do celeiro.",
-	"Celeiro — registro: “Safra e seguro: lançamentos trocados. Enterrado sem nome no bosque atrás do celeiro. Selo do comprador: VF-17.” Procure a lápide sem inscrição."
+## Nove provas, três por etapa, na ordem de Farm.proof_points(). "key" provoca um susto.
+const PROOFS := [
+	{"name": "folha de pagamento", "key": false,
+		"text": "Casarão — folha de pagamento: um nome riscado com força, “T. Arruda — peão e livros”. Sem data de saída."},
+	{"name": "retrato rasgado", "key": false,
+		"text": "Alojamento — retrato dos peões: um dos rostos foi recortado. No verso: “Tomé, outubro de 1978”."},
+	{"name": "carta sem envio", "key": true,
+		"text": "Poço — carta de Tomé, nunca enviada: “O livro verdadeiro está comigo. Se me procurarem, sou o da sempre-viva no chapéu, como sempre.”"},
+	{"name": "recibo rasgado", "key": false,
+		"text": "Celeiro — recibo VF-17 rasgado: safra paga duas vezes e segurada contra uma geada que ainda não tinha vindo."},
+	{"name": "marcas de arrasto", "key": false,
+		"text": "Atrás do celeiro — marcas de arrasto: alguém levou um corpo na direção do bosque."},
+	{"name": "relógio parado", "key": true,
+		"text": "Oficina — relógio de bolso de Tomé, parado às 3h07, com o vidro partido por um golpe. “R.” gravado no cabo que o quebrou."},
+	{"name": "livro do coveiro", "key": false,
+		"text": "Capela — livro do coveiro: uma única noite de terra aberta sem registro, na semana de 14·XI·1978."},
+	{"name": "diário de Margaret", "key": true,
+		"text": "Capela — diário de Margaret: “Não o deixei sem chão. Deixei-o onde o sino da capela ainda alcança.”"},
+	{"name": "observação das lápides", "key": false,
+		"text": "Cemitério — seis lápides em duas filas; a capela fica a leste. Três datas são daquela semana. Nenhuma traz o nome dele."},
 ]
-const DEDUCTION := "Dedução: o frio da geada é o peão voltando; diário e registro levam à cova sem nome no bosque. O ritual é lá."
-const GRAVE_LOCKED := "Faltam provas. Investiguem o casarão e o celeiro."
+const FIRST_GRAVE_TARGET := 9
+const TRUNK_TARGET := 15
+const GRAVE_LOCKED := "Faltam provas para saber qual cova abrir."
+const WRONG_GRAVE := "Cova errada. O sal se perdeu na terra — e ele sentiu."
 const RITUAL_PROMPTS := ["[E] Expor os ossos", "[%d] + [E/Clique] Salgar os ossos", "[%d] + [E/Clique] Queimar os ossos"]
 const RITUAL_LOG := [
-	"Cova sem nome confirmada. Ele sabe. Exponham os ossos.",
+	"É esta a cova. Ele sabe. Exponham os ossos.",
 	"O frio sobe da cova. Salguem os ossos.",
 	"O frio atravessa o sal. Queimem os ossos."
 ]
@@ -92,19 +116,25 @@ var targets: Array = []
 var intro_left := 0.0
 var horror_clock := 0.0
 var car_flicker_left := 0.0
-var silhouette: MeshInstance3D
-var silhouette_left := 0.0
 var horror_sound: AudioStreamPlayer3D
 var revive_time: Dictionary = {}
 var cooldown: Dictionary = {}
-var targets_checked := [false, false, false, false, false, false, false]
+## Posição dos cartuchos do bolso dentro de supplies.
+var ammo_pocket := 3
+var targets_checked := [false, false, false, false, false, false, false, false, false]
 var grave_stage := 0
 var outcome := 0
 var banished_for := 0.0
 var ghost_dispersed := false
 var ghost: Node3D
-var ghost_spawn := Vector3(0, 1.2, -13)
-var farm: Farm
+var ghost_spawn := Vector3(-8, 1.2, -9)
+## Aparições roteirizadas do Vale Frio: vulto parado por alguns segundos.
+var moments_enabled := true
+var moment_left := 0.0
+var _regions_seen: Array[int] = []
+var farm: FarmBase
+## Mesma fazenda, tipada como Vale Frio; nula na Serraria.
+var vale: Farm
 var local_hunter: Hunter
 var kit := 1
 var ghost_ai := GhostAI.new()
@@ -162,14 +192,18 @@ var finish_message: Label
 func _ready() -> void:
 	Audio.ensure_buses()
 	_music_level = Audio.get_bus_linear(&"Music")
-	farm = Farm.new()
-	farm.case_seed = case_seed
+	vale = Farm.new()
+	vale.case_seed = case_seed
+	farm = vale
 	add_child(farm)
 	trunk_case = TrunkCase.new()
 	farm.add_child(trunk_case)
 	trunk_case.build(farm._material(Color("#4a4d3c"), "metal"))
-	targets = [farm.house_clue_at, farm.barn_clue_at, farm.grave_at, Farm.TRUNK,
-		farm.micro_points[&"receipt"], farm.micro_points[&"drag"], farm.micro_points[&"watch"]]
+	targets = vale.proof_points()
+	for marker in vale.graves:
+		targets.append(marker + Vector3(0, 0.66, 0.24))
+	targets.append(Farm.TRUNK)
+	ghost_ai.cover = vale.region_cover(1)
 	ghost_spawn = Farm.grounded(ghost_spawn)
 	ghost = Node3D.new()
 	ghost.name = "Ghost"
@@ -198,7 +232,7 @@ func _ready() -> void:
 		hunter.position = Farm.grounded(Vector3(i * 1.4, 0.05, 13.4))
 		hunters[id] = hunter
 		health[id] = 100
-		supplies[id] = [0, 0, 0]
+		supplies[id] = [0, 0, 0, 0]
 		loadout[id] = []
 		cooldown[id] = 0.0
 		add_child(hunter)
@@ -213,7 +247,7 @@ func _ready() -> void:
 	horror_clock = HORROR_FIRST_SECONDS
 	hud.show_intro(CASE_TITLE, CASE_LOCATION)
 	farm.flicker_radio(-2.0, 1.12)
-	_show_notice("Vale Frio. Outra noite de geada. Peguem até 3 itens na maleta do porta-malas.")
+	_show_notice("Vale Frio. Outra noite de geada. Peguem até 3 itens na maleta e comecem pelo casarão.")
 	_sync_cursor()
 	_sync_hands()
 
@@ -221,20 +255,6 @@ func _ready() -> void:
 func _build_horror_nodes() -> void:
 	horror_sound = Audio.spatial(self, Audio.clip("res://assets/audio/ghost.ogg"), -2.0, 20.0,
 		Vector3.ZERO, &"Ghost", 0.0, 5.5)
-	var body := CapsuleMesh.new()
-	body.height = 1.9
-	body.radius = 0.30
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#060a0e")
-	material.emission_enabled = true
-	material.emission = Color("#0d1520")
-	material.emission_energy_multiplier = 0.35
-	silhouette = MeshInstance3D.new()
-	silhouette.mesh = body
-	silhouette.material_override = material
-	silhouette.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	silhouette.hide()
-	add_child(silhouette)
 
 
 func _end_intro() -> void:
@@ -316,11 +336,6 @@ func _process(delta: float) -> void:
 		if car_flicker_left == 0.0:
 			farm.set_headlight_power(1.0)
 			farm.flicker_radio(-10.0, 1.0)
-	if silhouette_left > 0.0:
-		silhouette_left = maxf(0.0, silhouette_left - delta)
-		silhouette.visible = silhouette_left > 0.0 and sin(flicker_phase * 27.0) > -0.72
-		if silhouette_left == 0.0:
-			silhouette.hide()
 	for hunter: Hunter in hunters.values():
 		var power := Atmosphere.flicker(flicker_phase, hunter.head.global_position.distance_to(ghost.global_position), manifested and not hunter.downed)
 		if outcome == 0 and not hunter.downed:
@@ -430,7 +445,7 @@ func _physics_process(delta: float) -> void:
 	if multiplayer.is_server() and outcome == 0 and intro_left <= 0.0:
 		horror_clock -= delta
 		if horror_clock <= 0.0:
-			horror_clock = randf_range(17.0, 31.0)
+			horror_clock = randf_range(40.0, 70.0)
 			_trigger_horror_event()
 	notice_time = maxf(0, notice_time - delta)
 	emf_cooldown = maxf(0, emf_cooldown - delta)
@@ -512,18 +527,22 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_flashlight(not local_hunter.lamp.visible)
 		else:
 			_select_kit(Equipment.FLASHLIGHT_SLOT)
+	if event.is_action_pressed("reload") and kit == 2:
+		_send_action(5)
 	if event.is_action_pressed("defend"):
 		var cradle := _aimed_cradle()
 		if cradle != 0:
 			_use_cradle(cradle)
 		else:
+			if kit == 2 and supplies[multiplayer.get_unique_id()][0] == 0:
+				local_hunter.play_dry_fire()
 			_primary_use()
 	if event.is_action_pressed("interact"):
 		if _downed_partner(multiplayer.get_unique_id()) != 0:
 			holding_revive = true
 			revive_elapsed = 0.0
 			_send_action(2)
-		elif _target_at(local_hunter.head.global_position, -local_hunter.head.global_basis.z) == 3:
+		elif _target_at(local_hunter.head.global_position, -local_hunter.head.global_basis.z) == TRUNK_TARGET:
 			_restock()
 		else:
 			_send_action(0)
@@ -651,6 +670,9 @@ func _apply_loadout(id: int, slots: Array) -> void:
 		var taken: int = mini(need, trunk_shells)
 		items[0] += taken
 		trunk_shells -= taken
+		var spare: int = mini(ShotgunAmmo.POCKET - items[ammo_pocket], trunk_shells)
+		items[ammo_pocket] += spare
+		trunk_shells -= spare
 	if 4 in clean:
 		items[1] = maxi(items[1], 1)
 	if 5 in clean:
@@ -660,15 +682,20 @@ func _apply_loadout(id: int, slots: Array) -> void:
 	for slot in clean:
 		picked.append(ITEM_LABELS[slot - 1])
 	_notify(id, "Carga: %s." % ("mãos vazias" if picked.is_empty() else ", ".join(picked)))
-	if 2 in clean and items[0] == 0:
+	if 2 in clean and items[0] == 0 and items[ammo_pocket] == 0:
 		_notify(id, "A caixa de cartuchos de sal secou.")
+
+
+## Índice do alvo do ritual; na Serraria é o terceiro.
+func _ritual_target() -> int:
+	return 2 if vale == null else FIRST_GRAVE_TARGET + int(vale.layout.correct)
 
 
 func _send_action(kind: int) -> void:
 	var aim := -local_hunter.head.global_basis.z
 	if kind == 0 and ((kit == 4 and grave_stage == 1) or (kit == 5 and grave_stage == 2)):
 		var id := multiplayer.get_unique_id()
-		if _target_at(local_hunter.head.global_position, aim) == 2:
+		if _target_at(local_hunter.head.global_position, aim) == _ritual_target():
 			_ritual_animation_slot = kit
 			_ritual_animation_stock = supplies[id][kit - 3]
 			_ritual_animation_wait = 1.6
@@ -720,6 +747,12 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 	var hunter: Hunter = hunters[id]
 	var origin := hunter.head.global_position
 	var items: Array = supplies[id]
+	if kind == 5:
+		if slot == 2 and 2 in loadout.get(id, []) and cooldown[id] <= 0.0 and ShotgunAmmo.chamber_shells(items, ammo_pocket):
+			cooldown[id] = ShotgunAmmo.RELOAD_SECONDS
+			_play_reload.rpc(id)
+			_send_state()
+		return
 	if kind == 2:
 		if _downed_partner(id) != 0 and not revive_time.has(id):
 			revive_time[id] = 0.0
@@ -730,14 +763,16 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 			return
 		if slot == 2:
 			if items[0] <= 0:
-				_notify(id, "Sem cartuchos. O porta-malas ainda é o almoxarifado.")
+				_notify(id, ShotgunAmmo.DRY_NOTICE if items[ammo_pocket] == 0 else "Arma vazia. [R] recarrega.")
 				return
 			items[0] -= 1
 		cooldown[id] = 0.85 if slot == 2 else 0.6
 		_play_attack.rpc(id, slot)
-		var distance := 11.0 if slot == 2 else 2.4
+		var distance := 11.0 if slot == 2 else 2.8
 		if _ghost_in_weapon_sight(origin, aim, distance, slot == 2 and not hunter.is_local):
+			_spirit_hit.rpc(ghost.global_position, id)
 			banished_for = 8.0
+			moment_left = 0.0
 			ghost_ai.vanish()
 			_sync_apparition()
 			_notify(id, "A aparição recuou. O frio ficou.")
@@ -747,55 +782,166 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 		return
 	if kind != 0:
 		return
-	match _target_at(origin, aim):
-		0:
-			targets_checked[0] = true
-			_notify(id, "Diário do casarão registrado. As contas não fecham.")
-		1:
-			targets_checked[1] = true
-			_notify(id, "Registro do celeiro arquivado. Alguém ficou sem nome.")
-		2:
-			if not _grave_found():
-				_notify(id, GRAVE_LOCKED)
-				return
-			if grave_stage == 0:
-				grave_stage = 1
-				_notify(id, RITUAL_LOG[1])
-			elif grave_stage == 1 and slot == 4 and items[1] > 0 and 4 in loadout.get(id, []):
-				items[1] -= 1
-				grave_stage = 2
-				_notify(id, RITUAL_LOG[2])
-			elif grave_stage == 2 and slot == 5 and items[2] > 0 and 5 in loadout.get(id, []):
-				items[2] -= 1
-				grave_stage = 3
-				outcome = 1
-			else:
-				_notify(id, "A ordem importa: sal, depois fogo. Se faltar material, voltem ao carro.")
-				return
-		4, 5, 6:
-			var micro := _target_at(origin, aim) - 4
-			if _checked(4 + micro):
-				_notify(id, "Pista já registrada no dossiê.")
-				return
-			targets_checked[4 + micro] = true
-			_notify(id, MICRO_NOTICES[micro])
-		_:
+	var target := _target_at(origin, aim)
+	if target >= 0 and target < PROOFS.size():
+		if not _collect_proof(id, target):
 			return
+	elif target >= FIRST_GRAVE_TARGET and target < TRUNK_TARGET:
+		var grave := target - FIRST_GRAVE_TARGET
+		var correct: int = vale.layout.correct
+		if not _grave_found():
+			_notify(id, GRAVE_LOCKED)
+			return
+		if grave != correct:
+			if grave_stage == 0:
+				_open_wrong_grave(id)
+				_send_state()
+			return
+		if grave_stage == 0:
+			grave_stage = 1
+			_notify(id, RITUAL_LOG[1])
+		elif grave_stage == 1 and slot == 4 and items[1] > 0 and 4 in loadout.get(id, []):
+			items[1] -= 1
+			grave_stage = 2
+			_notify(id, RITUAL_LOG[2])
+		elif grave_stage == 2 and slot == 5 and items[2] > 0 and 5 in loadout.get(id, []):
+			items[2] -= 1
+			grave_stage = 3
+			outcome = 1
+		else:
+			_notify(id, "A ordem importa: sal, depois fogo. Se faltar material, voltem ao carro.")
+			return
+	else:
+		return
 	_send_state()
+
+
+func _collect_proof(id: int, index: int) -> bool:
+	if _checked(index):
+		_notify(id, "Prova já registrada no dossiê.")
+		return false
+	var stage := index / 3 + 1
+	if stage > current_stage():
+		_notify(id, "Isto ainda não faz sentido. Fechem a etapa anterior.")
+		return false
+	targets_checked[index] = true
+	var proof: Dictionary = PROOFS[index]
+	if stage_done(stage):
+		_notify(id, STAGE_OPENED[stage - 1])
+		if stage < 3:
+			var gate: Vector2 = Farm.Terrain.GATE_ONE if stage == 1 else Farm.Terrain.GATE_TWO
+			show_moment(Farm.grounded(Vector3(gate.x, GHOST_EYE_HEIGHT, gate.y - 4.0)), 5.0)
+	else:
+		_notify(id, "Registrado: %s (%d/3 — %s)" % [proof.name, _stage_count(stage), STAGE_TITLES[stage - 1]])
+		if proof.key:
+			_scare_behind(id)
+	return true
+
+
+func _stage_count(stage: int) -> int:
+	var count := 0
+	for index in range((stage - 1) * 3, stage * 3):
+		count += 1 if _checked(index) else 0
+	return count
+
+
+func stage_done(stage: int) -> bool:
+	return _stage_count(stage) == 3
+
+
+## Etapa em aberto (1 a 3); 3 continua valendo depois de tudo reunido.
+func current_stage() -> int:
+	if not stage_done(1):
+		return 1
+	return 2 if not stage_done(2) else 3
+
+
+## Vulto parado, sem atacar. Ignorado se a aparição já está ocupada.
+func show_moment(at: Vector3, seconds: float) -> bool:
+	if not moments_enabled or ghost.visible or banished_for > 0.0 or grave_stage > 0:
+		return false
+	moment_left = seconds
+	var yaw := 0.0
+	var nearest := _nearest_ghost_target()
+	if nearest != 0:
+		var toward: Vector3 = (hunters[nearest] as Hunter).position - at
+		yaw = atan2(-toward.x, -toward.z)
+	_set_apparition.rpc(at, yaw, true, false)
+	_ghost_whisper.rpc(at)
+	return true
+
+
+func _place_behind(hunter: Hunter, gap: float) -> void:
+	var at := hunter.position + hunter.global_basis.z * gap
+	at.y = Farm.terrain_height(at.x, at.z) + GHOST_EYE_HEIGHT
+	ghost.position = at
+	var toward := hunter.position - at
+	ghost.rotation.y = atan2(-toward.x, -toward.z)
+	ghost_ai.focus = hunter.position
+	moment_left = 0.0
+
+
+## Prova-chave: susto às costas de quem achou, sem dano.
+func _scare_behind(id: int) -> void:
+	if not moments_enabled or banished_for > 0.0:
+		return
+	_place_behind(hunters[id], 3.5)
+	ghost_ai.scare()
+	ghost_ai.windup = GhostAI.SCARE_WINDUP
+	_sync_apparition()
+	_ghost_cry.rpc()
+
+
+func _open_wrong_grave(id: int) -> void:
+	var items: Array = supplies[id]
+	items[1] = maxi(0, items[1] - 1)
+	_notify(id, WRONG_GRAVE)
+	banished_for = 0.0
+	_place_behind(hunters[id], 3.0)
+	attack_timer = 0.0
+	ghost_ai.charge()
+	_sync_apparition()
+	_ghost_cry.rpc()
+
+
+## Primeira entrada em cada região da etapa: um vulto breve ao longe.
+func _watch_regions() -> void:
+	var stage := current_stage()
+	if stage in _regions_seen or intro_left > 0.0:
+		return
+	for id in peer_ids:
+		var at: Vector3 = (hunters[id] as Hunter).position
+		var inside := at.z < 9.0 and at.z > Farm.Terrain.GATE_ONE.y if stage == 1 \
+			else (at.z < Farm.Terrain.GATE_ONE.y - 0.5 and at.z > Farm.Terrain.GATE_TWO.y if stage == 2 \
+			else at.z < Farm.Terrain.GATE_TWO.y - 0.5)
+		if health[id] == 0 or not inside:
+			continue
+		var spot: Vector3 = [Vector3(-10.8, 1.2, 5.6), Vector3(-15.3, 10.8, -30.8), Vector3(6.0, 1.2, -68.0)][stage - 1]
+		if show_moment(Farm.grounded(spot), 2.8):
+			_regions_seen.append(stage)
+		return
 
 
 func _ghost_in_weapon_sight(origin: Vector3, aim: Vector3, distance: float, allow_history: bool) -> bool:
 	if not ghost.visible:
 		return false
-	if _aims_at(origin, aim, ghost.global_position, distance, 0.7):
+	if _aims_at_body(origin, aim, ghost.global_position, distance):
 		return true
 	if allow_history:
 		var cutoff := Time.get_ticks_msec() - GUEST_SHOT_GRACE_MS
 		for sample in _ghost_shot_history:
-			if sample.timestamp_ms >= cutoff and _aims_at(origin, aim, sample.at, distance, 0.7):
+			if sample.timestamp_ms >= cutoff and _aims_at_body(origin, aim, sample.at, distance):
 				return true
 	return false
 
+
+
+## O corpo tem quase 1,9 m: cabeça, peito e pernas contam como acerto.
+func _aims_at_body(origin: Vector3, aim: Vector3, center: Vector3, distance: float) -> bool:
+	for height: float in [0.0, 0.45, -0.65]:
+		if _aims_at(origin, aim, center + Vector3.UP * height, distance, 0.7):
+			return true
+	return false
 
 func _remember_ghost_position() -> void:
 	var now := Time.get_ticks_msec()
@@ -814,6 +960,15 @@ func _update_ghost(delta: float) -> void:
 		_sync_apparition()
 	if ghost.visible:
 		_remember_ghost_position()
+	if moment_left > 0.0:
+		moment_left -= delta
+		if moment_left > 0.0:
+			return
+		_set_apparition.rpc(ghost.position, ghost.rotation.y, false, false)
+	if vale != null and outcome == 0:
+		_watch_regions()
+		if moment_left > 0.0:
+			return
 	attack_timer = maxf(0.0, attack_timer - delta)
 	var idle := CharacterAnimator.GhostPose.FLOAT
 	var windup := CharacterAnimator.GhostPose.LUNGE_TELEGRAPH
@@ -888,10 +1043,9 @@ func _update_ghost(delta: float) -> void:
 		_update_ghost_position.rpc(ghost.position)
 
 
+## Só o ritual solta a assombração; antes disso ela surge apenas nos momentos marcados.
 func _ghost_phase() -> GhostAI.Phase:
-	if _grave_found() or grave_stage > 0:
-		return GhostAI.Phase.LATE
-	return GhostAI.Phase.MID if _checked(0) or _checked(1) else GhostAI.Phase.EARLY
+	return GhostAI.Phase.LATE if grave_stage > 0 else GhostAI.Phase.DORMANT
 
 
 func _sightline(feet: Vector3, spot: Vector3) -> bool:
@@ -1030,6 +1184,19 @@ func _play_ghost(pitch: float) -> void:
 
 
 @rpc("authority", "call_local", "reliable")
+func _play_reload(id: int) -> void:
+	var hunter: Hunter = hunters[id]
+	hunter.play_reload()
+
+
+@rpc("authority", "call_local", "reliable")
+func _spirit_hit(at: Vector3, shooter: int) -> void:
+	SpiritBurst.spawn(self, at)
+	if shooter == multiplayer.get_unique_id():
+		hud.hit_marker()
+
+
+@rpc("authority", "call_local", "reliable")
 func _play_attack(id: int, slot: int) -> void:
 	var hunter: Hunter = hunters[id]
 	hunter.play_attack(slot)
@@ -1048,20 +1215,12 @@ func _trigger_horror_event() -> void:
 	var offset := Vector3(sin(angle), 0, cos(angle)) * randf_range(4.5, 7.5)
 	var at := hunter.position + offset
 	at.y = Farm.terrain_height(at.x, at.z)
-	var kind := randi() % 3
-	var local := target == multiplayer.get_unique_id()
-	if kind == 0:
-		if local:
-			_horror_whisper(at)
-		else:
-			_horror_whisper.rpc_id(target, at)
-	elif kind == 1:
-		if local:
-			_horror_silhouette(at)
-		else:
-			_horror_silhouette.rpc_id(target, at)
-	else:
+	if randi() % 3 == 0:
 		_horror_car.rpc()
+	elif target == multiplayer.get_unique_id():
+		_horror_whisper(at)
+	else:
+		_horror_whisper.rpc_id(target, at)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -1071,17 +1230,6 @@ func _horror_whisper(at: Vector3) -> void:
 	horror_sound.position = at
 	horror_sound.pitch_scale = randf_range(0.45, 0.7)
 	horror_sound.play()
-
-
-@rpc("authority", "call_remote", "reliable")
-func _horror_silhouette(at: Vector3) -> void:
-	if outcome != 0 or local_hunter == null or silhouette == null:
-		return
-	silhouette.position = at + Vector3.UP * 0.95
-	var toward := local_hunter.position - at
-	silhouette.rotation.y = atan2(-toward.x, -toward.z)
-	silhouette_left = 1.7
-	silhouette.show()
 
 
 @rpc("authority", "call_local", "reliable")
@@ -1200,10 +1348,6 @@ func _ritual_prompt() -> String:
 	return RITUAL_PROMPTS[grave_stage] % key
 
 
-func _grave_found() -> bool:
-	return _checked(0) and _checked(1)
-
-
 func _send_state() -> void:
 	_apply_state.rpc(targets_checked, grave_stage, outcome, health, supplies, loadout, trunk_shells)
 	_apply_state(targets_checked, grave_stage, outcome, health, supplies, loadout, trunk_shells)
@@ -1235,6 +1379,9 @@ func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: 
 		_recorded_clues[i] = clues[i]
 	targets_checked = clues
 	grave_stage = stage
+	for number: int in [1, 2]:
+		vale.set_gate(number, stage_done(number))
+	ghost_ai.cover = vale.region_cover(current_stage())
 	outcome = result
 	health = hp
 	supplies = stock
@@ -1389,11 +1536,14 @@ func _set_mix_volume(linear: float, bus: StringName) -> void:
 
 
 func _emf_level(at: Vector3) -> int:
+	var stage := current_stage()
 	var distance := INF
-	for i in range(CLUES.size()):
-		distance = minf(distance, at.distance_to(targets[i]) + 1.0)
+	for index in range((stage - 1) * 3, stage * 3):
+		if not _checked(index):
+			distance = minf(distance, at.distance_to(targets[index]) + 1.0)
 	if _grave_found():
-		distance = minf(distance, at.distance_to(targets[2]))
+		var center := Farm.Terrain.VALE_CEMETERY
+		distance = at.distance_to(Farm.grounded(Vector3(center.x, 1.0, center.y)))
 	return _reading(distance)
 
 
@@ -1411,34 +1561,28 @@ func _checked(index: int) -> bool:
 	return index < targets_checked.size() and targets_checked[index]
 
 
-func _crosscheck_line(done: bool, text: String) -> String:
-	return ("☑ " + text) if done else "☐ Prova ainda não registrada."
-
-
 func _deduction_crosscheck() -> String:
 	var lines := PackedStringArray()
-	lines.append("CRUZAMENTO DE PROVAS — FANTASMA VINGATIVO")
-	lines.append("")
-	lines.append("Identidade — quem assombra a fazenda:")
-	lines.append(_crosscheck_line(_checked(0), "Diário do casarão: o peão achou as contas verdadeiras e foi morto na geada."))
-	lines.append(_crosscheck_line(_checked(1), "Registro do celeiro: lançamentos trocados, corpo enterrado sem nome, selo VF-17."))
-	lines.append(_crosscheck_line(_checked(4), "Recibo fraudado rasgado: a prova da fraude que custou a vida dele."))
-	lines.append(_crosscheck_line(_checked(5), "Marcas de arrasto: levaram o corpo do celeiro até o bosque."))
-	lines.append(_crosscheck_line(_checked(6), "Relógio parado às 3h07: a hora da morte, quando a geada aperta."))
-	lines.append("")
+	for stage in range(1, 4):
+		if stage > current_stage():
+			lines.append("ETAPA %d — trancada" % stage)
+			lines.append("")
+			continue
+		lines.append("ETAPA %d — %s  (%d/3)%s" % [stage, STAGE_TITLES[stage - 1].to_upper(), _stage_count(stage),
+			"  ■ ENCERRADA" if stage_done(stage) else ""])
+		lines.append(STAGE_PLACES[stage - 1])
+		for index in range((stage - 1) * 3, stage * 3):
+			lines.append("☑ " + PROOFS[index].name if _checked(index) else "☐ Prova ainda não registrada.")
+		if stage_done(stage):
+			lines.append(STAGE_CONCLUSIONS[stage - 1])
+		lines.append("")
 	if _grave_found():
-		lines.append("IDENTIDADE CONFIRMADA — o peão sem nome, trabalhador rural morto pelos donos na noite de geada. Fantasma vingativo: volta toda geada, no horário em que morreu.")
-	else:
-		lines.append("IDENTIDADE PENDENTE — cruzem as provas do casarão e do celeiro para confirmar quem assombra a fazenda.")
-	lines.append("")
-	lines.append("Fraqueza — como banir:")
-	lines.append(_crosscheck_line(_checked(0), "Vinculado aos restos enterrados sem nome no bosque atrás do celeiro."))
-	lines.append(_crosscheck_line(_checked(1), "O registro aponta a lápide sem inscrição: o corpo é a âncora."))
-	if _grave_found():
-		lines.append("FRAQUEZA CONFIRMADA — sal e fogo sobre os ossos, na cova sem nome. Expor, salgar [4] e queimar [5], nesta ordem.")
-	else:
-		lines.append("FRAQUEZA PENDENTE — confirmem a identidade para localizar a âncora do espírito.")
+		lines.append("FRAQUEZA — expor os ossos na cova certa, salgar [4] e queimar [5], nesta ordem. Cova errada gasta o sal e o atrai.")
 	return "\n".join(lines)
+
+
+func _grave_found() -> bool:
+	return stage_done(1) and stage_done(2) and stage_done(3)
 
 
 func _update_hud() -> void:
@@ -1475,18 +1619,19 @@ func _update_hud() -> void:
 		prompt = "Segure [E] para reanimar o parceiro."
 		revive_progress = revive_elapsed / REVIVE_SECONDS
 	elif not local_hunter.downed:
-		match _target_at(local_hunter.head.global_position, -local_hunter.head.global_basis.z):
-			0: prompt = "[E] Registrar diário do casarão"
-			1: prompt = "[E] Registrar livro do celeiro"
-			2:
-				if not _grave_found():
-					prompt = GRAVE_LOCKED
-				elif grave_stage < 3:
-					prompt = _ritual_prompt()
-			3: prompt = "[Clique] Pegar um item   ·   [E] Reabastecer"
-			4: prompt = "[E] Registrar recibo rasgado"
-			5: prompt = "[E] Registrar marcas de arrasto"
-			6: prompt = "[E] Registrar relógio parado"
+		var seen := _target_at(local_hunter.head.global_position, -local_hunter.head.global_basis.z)
+		if seen >= 0 and seen < PROOFS.size():
+			if not _checked(seen):
+				prompt = "[E] Registrar " + PROOFS[seen].name
+		elif seen >= FIRST_GRAVE_TARGET and seen < TRUNK_TARGET:
+			if not _grave_found():
+				prompt = GRAVE_LOCKED
+			elif grave_stage == 0:
+				prompt = "[E] Abrir esta cova"
+			elif seen - FIRST_GRAVE_TARGET == vale.layout.correct and grave_stage < 3:
+				prompt = _ritual_prompt()
+		elif seen == TRUNK_TARGET:
+			prompt = "[Clique] Pegar um item   ·   [E] Reabastecer"
 	var cradle := _aimed_cradle()
 	trunk_case.highlight(cradle)
 	# Com a mira na maleta as mãos baixam, para o item empunhado não tapar os berços.
@@ -1496,15 +1641,14 @@ func _update_hud() -> void:
 	var bag: Array = loadout.get(multiplayer.get_unique_id(), [])
 	hud.update_bag(bag, kit)
 	hud.update_field(local_hunter.downed, partner_distance, bearing, revive_progress, prompt, notice if notice_time > 0.0 else "")
+	hud.update_ammo(kit == 2 and not local_hunter.downed, supplies[id][0], supplies[id][ammo_pocket])
 	var clues := PackedStringArray()
 	if outcome == 0 and not _grave_found():
-		clues.append("Geada, de novo. Peguem o equipamento na maleta do porta-malas — cabem 3 itens por caçador. Investiguem o casarão e o celeiro.")
-	for i in range(CLUES.size()):
+		clues.append("Geada, de novo. Peguem o equipamento na maleta do porta-malas — cabem 3 itens por caçador. Objetivo: %s (%s)." \
+			% [STAGE_TITLES[current_stage() - 1], STAGE_PLACES[current_stage() - 1]])
+	for i in range(PROOFS.size()):
 		if _checked(i):
-			clues.append(CLUES[i])
-	for i in range(MICRO_CLUES.size()):
-		if _checked(i + 4):
-			clues.append(MICRO_CLUES[i])
+			clues.append(PROOFS[i].text)
 	var entries := PackedStringArray(["DIÁRIO DE CAMPO\n%s • %s" % [CASE_TITLE, CASE_LOCATION]])
 	entries.append_array(clues)
 	var deduction := _deduction_crosscheck()

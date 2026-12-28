@@ -18,7 +18,26 @@ const CLEAR_AREAS := [
 
 var models: Dictionary = {}
 var rng := RandomNumberGenerator.new()
-var _clear_areas := CLEAR_AREAS + Terrain.LANDMARK_CLEARINGS
+const VALE_CLEAR_AREAS := [
+	Rect2(-13.1, -3.5, 10.2, 10.1),
+	Rect2(3.0, -34.1, 10.0, 8.8),
+	Rect2(-4.8, 12.5, 3.4, 7.4),
+]
+const SAPLINGS: Array[Vector3] = [
+	Vector3(-14, 0, -8), Vector3(-18, 0, 2), Vector3(7, 0, 2),
+	Vector3(20, 0, -11), Vector3(8, 0, -21), Vector3(17, 0, -23),
+	Vector3(-25.2, 0, -12), Vector3(-28.7, 0, -23.6), Vector3(-17.4, 0, -34.7),
+	Vector3(12, 0, 36), Vector3(18, 0, 55), Vector3(-14, 0, 69),
+	Vector3(13, 0, -52), Vector3(-18, 0, -71), Vector3(-44, 0, -56), Vector3(48, 0, -18),
+]
+const VALE_SAPLINGS: Array[Vector3] = [
+	Vector3(-15, 0, -8), Vector3(-20, 0, 14), Vector3(9, 0, -6),
+	Vector3(20, 0, -11), Vector3(-9, 0, -37), Vector3(19, 0, -40),
+	Vector3(-33, 0, -18), Vector3(-30, 0, -42), Vector3(36, 0, -26),
+	Vector3(12, 0, 36), Vector3(18, 0, 55), Vector3(-14, 0, 69),
+	Vector3(-7, 0, -57), Vector3(-18, 0, -71), Vector3(28, 0, -74), Vector3(48, 0, -18),
+]
+var _clear_areas: Array = []
 var extra_clear_areas: Array[Rect2] = []
 var _scenery_deadline := 0
 var scenery_populated := false
@@ -26,18 +45,13 @@ var scenery_populated := false
 
 func populate() -> void:
 	rng.seed = 7142
-	for at: Vector3 in [
-		Vector3(-14, 0, -8), Vector3(-18, 0, 2), Vector3(7, 0, 2),
-		Vector3(20, 0, -11), Vector3(8, 0, -21), Vector3(17, 0, -23),
-		Vector3(-25.2, 0, -12), Vector3(-28.7, 0, -23.6), Vector3(-17.4, 0, -34.7),
-		Vector3(12, 0, 36), Vector3(18, 0, 55), Vector3(-14, 0, 69),
-		Vector3(13, 0, -52), Vector3(-18, 0, -71), Vector3(-44, 0, -56), Vector3(48, 0, -18),
-	]:
+	_clear_areas = (VALE_CLEAR_AREAS if Terrain.vale_frio else CLEAR_AREAS) + Terrain.clearings()
+	for at: Vector3 in (VALE_SAPLINGS if Terrain.vale_frio else SAPLINGS):
 		if not _in_extra_clearing(Vector2(at.x, at.z), 0.4):
 			_place("pine_sapling_small", at, rng.randf_range(3.4, 5.8), 1)
 	_place("wooden_crate_02", Vector3(-10.9, 0, 6.0), 0.72, 0)
-	_place("wooden_crate_02", Vector3(13.5, 0, -10), 0.88, 0)
-	_place("rock_09", Vector3(14.4, 0, -22.6), 0.86, 0)
+	_place("wooden_crate_02", Vector3(11.5, 0, -32) if Terrain.vale_frio else Vector3(13.5, 0, -10), 0.88, 0)
+	_place("rock_09", Vector3(14.4, 0, -44) if Terrain.vale_frio else Vector3(14.4, 0, -22.6), 0.86, 0)
 	_populate_scenery()
 
 

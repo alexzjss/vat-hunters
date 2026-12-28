@@ -1,6 +1,6 @@
 # VAT Hunters
 
-Protótipo cooperativo para **dois caçadores**, em primeira pessoa, feito em Godot 4.5 (Windows/Linux, renderizador Forward+). No caso piloto **Fantasma Vingativo**, vocês exploram uma fazenda isolada: investiguem o casarão e o celeiro, anotem as pistas no diário e procurem o túmulo no bosque. Exponham os ossos, usem o sal e concluam o ritual. O lobby também inclui o Caso 2, **O Espreitador da Névoa** (Vale da Serraria), o Caso 3, **A Sombra do Silêncio** (Vale da Represa), e o Caso 4, **O Colecionador de Espelhos** (Vale do Motel): usem sinalizadores, iscas sonoras, lanterna UV e giz ritual conforme a criatura de cada vale. Se um caçador cair, o parceiro ainda pode reanimá-lo; o caso só é perdido quando ambos caem.
+Protótipo cooperativo para **dois caçadores**, em primeira pessoa, feito em Godot 4.5 (Windows/Linux, renderizador Forward+). No caso piloto **Fantasma Vingativo**, vocês investigam a morte de um peão em novembro de 1978, numa fazenda isolada, em três etapas (**Quem era?**, **Como morreu?**, **Onde está?**). Cada etapa fechada abre uma porteira. No fim, cruzem as provas para escolher a cova certa entre seis, exponham os ossos, usem o sal e concluam o ritual. O lobby também inclui o Caso 2, **O Espreitador da Névoa** (Vale da Serraria), o Caso 3, **A Sombra do Silêncio** (Vale da Represa), e o Caso 4, **O Colecionador de Espelhos** (Vale do Motel): usem sinalizadores, iscas sonoras, lanterna UV e giz ritual conforme a criatura de cada vale. Se um caçador cair, o parceiro ainda pode reanimá-lo; o caso só é perdido quando ambos caem.
 
 A fazenda combina modelos do Godot com modelos e materiais PBR CC0, neblina pesada sem chuva, áudio espacial, luz ambiente fria e lanternas quentes. Veja [os créditos](game/assets/CREDITS.md) e o [guia de jogo e roteiro](docs/GAME_OVERVIEW.md). Não há download adicional de assets para jogar em LAN.
 
@@ -18,6 +18,7 @@ Clique em **Jogar Solo (1 Jogador)** no lobby para investigar o caso sozinho, se
 | --- | --- |
 | WASD + mouse | Mover/olhar |
 | Segurar Shift | Correr |
+| R | Recarregar a espingarda com os cartuchos do bolso |
 | 6 / F | Equipar a lanterna; F também liga ou desliga quando equipada |
 | 7 / F (Caso 4) | Equipar a lanterna UV; F também liga ou desliga quando equipada |
 | 8 + E ou clique esquerdo (Caso 4) | Fechar trechos do círculo de giz ritual |
@@ -34,7 +35,7 @@ Clique em **Jogar Solo (1 Jogador)** no lobby para investigar o caso sozinho, se
 | Tab / J | Diário das pistas compartilhadas |
 | Esc | Menu para liberar o cursor ou voltar ao lobby |
 
-Os caçadores chegam de mãos vazias no Maverick: cliquem nos itens da maleta aberta no porta-malas — no máximo **3 itens por caçador**, mostrados no canto da tela com as teclas 1 a 3. A maleta tem um só de cada: o que um pega some para o outro — então a dupla precisa dividir leitor, armas e materiais do ritual. Os cartuchos de sal de rocha são contados numa reserva compartilhada do porta-malas; reabasteçam lá quando acabarem. As pistas e a cova sem nome mudam de lugar a cada caso, e nem toda aparição ou sussurro é vista pelos dois. Além do diário do casarão e do registro do celeiro, a cena esconde micro-pistas (recibo rasgado, marcas de arrasto, relógio parado) que alimentam a seção de **cruzamento de provas** do diário de campo, confirmando a identidade e a fraqueza do fantasma.
+Os caçadores chegam de mãos vazias no Maverick: cliquem nos itens da maleta aberta no porta-malas — no máximo **3 itens por caçador**, mostrados no canto da tela com as teclas 1 a 3. A maleta tem um só de cada: o que um pega some para o outro — então a dupla precisa dividir leitor, armas e materiais do ritual. Os cartuchos de sal de rocha são contados numa reserva compartilhada do porta-malas; cada caçador leva 6 na arma e 6 no bolso (**[R]** recarrega); reabasteçam lá quando acabarem. São três provas por etapa, registradas no diário. A cova certa muda a cada caso, e nem todo sussurro é ouvido pelos dois; abrir a cova errada gasta o sal e atrai o fantasma. Fora dos momentos marcados (entrar numa região, achar uma prova-chave, fechar uma etapa) e do ritual, ele não aparece.
 
 ## Jogar pela internet (WebRTC P2P)
 
