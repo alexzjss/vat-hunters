@@ -252,10 +252,11 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 		_play_attack.rpc(id, slot)
 		var distance := 11.0 if slot == 2 else 2.4
 		if _ghost_in_weapon_sight(origin, aim, distance, slot == 2 and not hunter.is_local):
-			var flare := _flare_lighting_stalker()
-			if flare == null:
+			var lighting := _flare_lighting_stalker()
+			var flare := _cooperative_flare(id)
+			if lighting == null:
 				_notify(id, "O golpe atravessou a névoa. Só a luz vermelha revela o Espreitador.")
-			elif flare.owner_id == id:
+			elif flare == null:
 				_notify(id, "O sinalizador precisa ficar com um caçador enquanto o outro ataca.")
 			else:
 				banished_for = 8.0
@@ -287,11 +288,12 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 				grave_stage = 2
 				_notify(id, CASE2_RITUAL_LOG[2])
 			elif grave_stage == 2 and slot == 5 and items[2] > 0:
-				var flare := _flare_lighting_stalker()
-				if flare == null:
+				var lighting := _flare_lighting_stalker()
+				var flare := _cooperative_flare(id)
+				if lighting == null:
 					_notify(id, "O coração apaga o fogo na névoa. Iluminem o Espreitador com um sinalizador.")
 					return
-				if flare.owner_id == id:
+				if flare == null:
 					_notify(id, "Um caçador sustenta a luz; o outro precisa queimar o coração.")
 					return
 				items[2] -= 1
@@ -324,6 +326,13 @@ func _update_flares(delta: float) -> void:
 func _flare_lighting_stalker() -> Flare:
 	for flare: Flare in flares.values():
 		if flare.lights_point(ghost.global_position):
+			return flare
+	return null
+
+
+func _cooperative_flare(actor_id: int) -> Flare:
+	for flare: Flare in flares.values():
+		if flare.owner_id != actor_id and flare.lights_point(ghost.global_position):
 			return flare
 	return null
 
