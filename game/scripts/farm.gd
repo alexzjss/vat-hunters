@@ -199,7 +199,8 @@ func _place_micro_clues() -> void:
 	var drag_from := grounded(Vector3(DRAG_FROM.x, 0, DRAG_FROM.y))
 	var drag_to := grounded(Vector3(DRAG_TO.x, 0, DRAG_TO.y))
 	Evidence.drag_marks(self, drag_from, drag_to)
-	micro_points[&"drag"] = drag_from.lerp(drag_to, 0.35) + Vector3.UP * 0.1
+	var drag_mid := drag_from.lerp(drag_to, 0.35)
+	micro_points[&"drag"] = grounded(Vector3(drag_mid.x, 0, drag_mid.z)) + Vector3.UP * 0.12
 	var watch_at := grounded(Vector3(12.55, 0, -18.9)) + Vector3.UP * 0.01
 	add_child(Evidence.stopped_watch(watch_at))
 	micro_points[&"watch"] = watch_at + Vector3.UP * 0.06

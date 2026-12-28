@@ -338,7 +338,7 @@ func _update_revive(delta: float) -> void:
 	_revive_weight = move_toward(_revive_weight, 1.0 if _reviving else 0.0, delta * 4.1)
 	var reach := smoothstep(0.34, 1.0, _revive_weight)
 	var hide_gear := _revive_weight > 0.34
-	items[shown - 1].visible = not hide_gear
+	items[shown - 1].visible = not hide_gear and selected != 0
 	revive_hand.visible = hide_gear
 	revive_hand.position = Vector3(0.17 * (1.0 - reach), -0.29 * (1.0 - reach) - 0.016 * sin(breath * 5.0) * reach, -0.04 - 0.12 * reach)
 	revive_hand.rotation.x = lerpf(0.25, -0.12, reach)

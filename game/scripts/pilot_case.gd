@@ -504,7 +504,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 			_set_revive_pose.rpc(id, true)
 		return
 	if kind == 1:
-		if not (slot in [2, 3]) or cooldown[id] > 0.0:
+		if not (slot in [2, 3]) or cooldown[id] > 0.0 or not slot in loadouts.get(id, []):
 			return
 		if slot == 2:
 			if items[0] <= 0:
@@ -569,7 +569,7 @@ func _request_loadout(slots: Array) -> void:
 
 
 func _handle_loadout(id: int, slots: Array) -> void:
-	if not hunters.has(id) or outcome != 0 or slots.size() > LOADOUT_SIZE:
+	if not hunters.has(id) or outcome != 0 or health[id] == 0 or slots.size() > LOADOUT_SIZE:
 		return
 	var bag: Array = []
 	for entry in slots:
@@ -893,10 +893,16 @@ func _aims_at(origin: Vector3, aim: Vector3, at: Vector3, max_range: float, radi
 
 
 func _target_at(origin: Vector3, aim: Vector3) -> int:
+	var best := -1
+	var best_offset := INF
 	for i in range(targets.size()):
 		if _aims_at(origin, aim, targets[i], 3.0, 0.72):
-			return i
-	return -1
+			var offset: Vector3 = targets[i] - origin
+			var lateral := (offset - aim.dot(offset) * aim).length()
+			if lateral < best_offset:
+				best = i
+				best_offset = lateral
+	return best
 
 
 func _grave_found() -> bool:
@@ -1023,7 +1029,7 @@ func _checked(index: int) -> bool:
 
 
 func _crosscheck_line(done: bool, text: String) -> String:
-	return ("☑ " if done else "☐ ") + text
+	return ("☑ " + text) if done else "☐ Prova ainda não registrada."
 
 
 func _deduction_crosscheck() -> String:
