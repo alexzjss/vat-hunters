@@ -58,9 +58,10 @@ static func _sample(x: float, z: float) -> float:
 	var corridor := 1.0 - smoothstep(HIGHWAY_HALF_WIDTH + 1.6, HIGHWAY_HALF_WIDTH + 6.5, highway_distance(x, z))
 	var grade := -0.06 + z * 0.0045
 	height = lerpf(height, grade + 0.35, corridor * 0.92)
-	# Parking lot and building pads are flat and slightly raised.
-	height = lerpf(height, LOT_HEIGHT, _rect_weight(point, LOT_CENTER, LOT_HALF, 3.2) * 0.97)
+	# Building pad first, then the lot, so the overlap settles at lot level
+	# (a low step up to the walkway) instead of dirt burying the asphalt.
 	height = lerpf(height, PAD_HEIGHT, _rect_weight(point, PAD_CENTER, PAD_HALF, 2.6) * 0.97)
+	height = lerpf(height, LOT_HEIGHT, _rect_weight(point, LOT_CENTER, LOT_HALF, 3.2) * 0.97)
 	height = lerpf(height, LOT_HEIGHT + 0.05, _rect_weight(point, SIGN_CENTER, Vector2(2.2, 2.2), 2.4) * 0.9)
 	return height
 
