@@ -1,0 +1,201 @@
+extends SceneTree
+
+const MainScene := preload("res://scenes/main.tscn")
+const Main := preload("res://scripts/main.gd")
+const Pilot := preload("res://scripts/pilot_case.gd")
+const SMOKE_TIMEOUT_SECONDS := 55.0
+
+var game: Main
+var route := "win"
+var verified_outcome := false
+
+
+func _initialize() -> void:
+	Pilot.Audio.settings_path = "user://audio_solo_smoke_%d.cfg" % OS.get_process_id()
+	route = "loss" if "--loss" in OS.get_cmdline_user_args() else "win"
+	create_timer(SMOKE_TIMEOUT_SECONDS).timeout.connect(func() -> void: _fail("O teste solo excedeu o tempo limite."))
+	_run.call_deferred()
+
+
+func _finalize() -> void:
+	if FileAccess.file_exists(Pilot.Audio.settings_path):
+		DirAccess.remove_absolute(Pilot.Audio.settings_path)
+
+
+func _run() -> void:
+	game = MainScene.instantiate() as Main
+	root.add_child(game)
+	var solo_button: Button = null
+	for button: Button in game.lobby.find_children("*", "Button", true, false):
+		if button.text == "Jogar Solo (1 Jogador)":
+			solo_button = button
+	if solo_button == null:
+		_fail("O lobby não apresenta o botão de caçada solo.")
+		return
+	solo_button.pressed.emit()
+	while game.pilot == null:
+		await process_frame
+	var pilot := game.pilot
+	await physics_frame
+	if pilot.peer_ids.size() != 1 or pilot.hunters.size() != 1 or pilot.local_hunter == null or not pilot.local_hunter.camera.current:
+		_fail("A caçada solo não iniciou com um único caçador local.")
+		return
+	var peer := root.multiplayer.multiplayer_peer
+	if peer != null and not peer is OfflineMultiplayerPeer:
+		_fail("A caçada solo não pode abrir conexão de rede.")
+		return
+	if game.lobby.visible or game.network.occupied:
+		_fail("O lobby deve ceder lugar ao caso sem ocupar a rede.")
+		return
+	pilot._update_hud()
+	if pilot.hud.finish.visible or pilot.journal_panel.visible or pilot.pause_menu.visible:
+		_fail("Os painéis do dossiê devem iniciar fechados no solo.")
+		return
+	if pilot.notice.is_empty():
+		_fail("A chegada ao caso não apresentou o aviso inicial.")
+		return
+	print("SOLO BOOT PASS: lobby button, single local hunter, no network peer")
+
+	if not await _verify_second_wind(pilot):
+		return
+	if route == "loss":
+		if not await _verify_solo_defeat(pilot):
+			return
+	else:
+		if not await _verify_investigation_and_ritual(pilot):
+			return
+	var expected := 1 if route == "win" else -1
+	while pilot.outcome == 0:
+		await process_frame
+	if pilot.outcome != expected or not pilot.finish.visible or (expected == 1 and pilot.grave_stage != 3):
+		_fail("O resultado do caso solo não corresponde ao roteiro.")
+		return
+	if expected == -1 and pilot.finish_message.text != Pilot.DEFEAT_SOLO:
+		_fail("A derrota solo deve usar o texto de um único caçador.")
+		return
+	verified_outcome = true
+	print("PILOT SOLO PASS: ", route)
+	var back := pilot.hud.finish_back
+	back.pressed.emit()
+	while game.pilot != null:
+		await process_frame
+	await process_frame
+	if not game.lobby.visible or game.network.occupied:
+		_fail("O lobby não foi restaurado após a caçada solo.")
+		return
+	print("LOBBY SOLO PASS")
+	await create_timer(0.25).timeout
+	quit()
+
+
+func _verify_second_wind(pilot: Pilot) -> bool:
+	var id := root.multiplayer.get_unique_id()
+	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(0, 0.05, 13.4))
+	await physics_frame
+	pilot.health[id] = 25
+	_charge_from(pilot, pilot.local_hunter.position + Vector3.UP * 1.2)
+	var frames := 0
+	while pilot.health[id] == 25 and frames < 400:
+		frames += 1
+		await physics_frame
+	for frame in range(4):
+		await physics_frame
+	if pilot.health[id] != 50 or not pilot._solo() or pilot.second_wind:
+		_fail("O segundo fôlego não levantou o caçador solo ao cair.")
+		return false
+	if pilot.local_hunter.downed or pilot.outcome != 0:
+		_fail("O segundo fôlego não pode derrubar o caçador nem encerrar o caso.")
+		return false
+	if pilot.notice != Pilot.SECOND_WIND_NOTICE:
+		_fail("O segundo fôlego não avisou o caçador.")
+		return false
+	print("SECOND WIND PASS: solo hunter back on their feet once")
+	pilot.attack_timer = 5.0
+	pilot.ghost.position = pilot.ghost_spawn
+	pilot.ghost_ai.vanish()
+	pilot._sync_apparition()
+	return true
+
+
+func _verify_solo_defeat(pilot: Pilot) -> bool:
+	var id := root.multiplayer.get_unique_id()
+	pilot.health[id] = 25
+	_charge_from(pilot, pilot.local_hunter.position + Vector3.UP * 1.2)
+	var frames := 0
+	while pilot.outcome == 0 and frames < 400:
+		frames += 1
+		await physics_frame
+	if pilot.outcome != -1:
+		_fail("Sem segundo fôlego, a queda do caçador solo deve encerrar o caso.")
+		return false
+	print("SOLO DEFEAT PASS: no second wind left")
+	return true
+
+
+func _verify_investigation_and_ritual(pilot: Pilot) -> bool:
+	var grave := Pilot.Farm.GRAVE
+	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 1)
+	if pilot.grave_stage != 0 or pilot.notice != "Faltam provas. Investiguem o casarão e o celeiro.":
+		_fail("A cova solo deve continuar trancada antes das provas.")
+		return false
+	await _interact_at(pilot, Pilot.Farm.HOUSE_CLUE, Vector3(-7, 0.04, 0.3), 1)
+	await _interact_at(pilot, Pilot.Farm.BARN_CLUE, Vector3(10, 0.04, -7.3), 1)
+	if not pilot._grave_found():
+		_fail("As duas pistas solo não foram reunidas.")
+		return false
+	print("SOLO CLUES PASS: house and barn journals recorded alone")
+	var id := root.multiplayer.get_unique_id()
+	pilot.supplies[id] = [6, 1, 1]
+	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 1)
+	if pilot.grave_stage != 1:
+		_fail("Expor os ossos falhou no solo.")
+		return false
+	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 5)
+	if pilot.grave_stage != 1:
+		_fail("O fogo ignorou a etapa do sal no solo.")
+		return false
+	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 4)
+	if pilot.grave_stage != 2:
+		_fail("O sal não avançou o ritual no solo.")
+		return false
+	if pilot.supplies[id][1] != 0:
+		_fail("O sal deve ser consumido no ritual solo.")
+		return false
+	# O porta-malas reabastece o caçador solo.
+	await _interact_at(pilot, Pilot.Farm.TRUNK, Vector3(-2.2, 0.04, 13.6), 1)
+	if pilot.supplies[id] != [6, 1, 1]:
+		_fail("O porta-malas não reabasteceu o caçador solo.")
+		return false
+	print("SOLO TRUNK PASS: trunk restocks salt and fuel")
+	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 5)
+	if pilot.grave_stage != 3:
+		_fail("O fogo não concluiu o ritual no solo.")
+		return false
+	print("SOLO RITUAL PASS: salt then fire at the grave")
+	return true
+
+
+func _charge_from(pilot: Pilot, at: Vector3) -> void:
+	pilot.ghost.position = at
+	pilot.attack_timer = 0.0
+	pilot.ghost_ai.charge()
+	pilot._sync_apparition()
+
+
+func _interact_at(pilot: Pilot, target: Vector3, at: Vector3, slot: int) -> void:
+	pilot.local_hunter.position = Pilot.Farm.grounded(at)
+	await physics_frame
+	var aim := pilot.local_hunter.head.global_position.direction_to(target)
+	if slot in [4, 5]:
+		pilot.kit = slot
+		pilot.local_hunter.equipment_view.select_slot(slot)
+		pilot.local_hunter.rotation.y = atan2(-aim.x, -aim.z)
+		pilot.local_hunter.head.rotation.x = asin(aim.y)
+		pilot._send_action(0)
+	else:
+		pilot._handle_action(root.multiplayer.get_unique_id(), 0, slot, aim)
+
+
+func _fail(message: String) -> void:
+	push_error(message)
+	quit(1)
