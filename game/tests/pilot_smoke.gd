@@ -201,7 +201,7 @@ func _verify_transition_sync(pilot: Pilot) -> bool:
 		_fail("A transição cinematográfica não iniciou após o relatório de vitória.")
 		return false
 	var transition := pilot.transition
-	if transition.valley != 1 or transition.VALLEYS[transition.valley]["title"] != "Vale da Serraria":
+	if transition.valley != 1 or transition.VALLEYS[transition.valley]["title"] != "Próximo Vale":
 		_fail("A transição deve apontar para o próximo vale da campanha.")
 		return false
 	if transition.camera == null or not transition.camera.current or transition.car == null or transition.rain == null:
@@ -309,7 +309,7 @@ func _verify_opening(pilot: Pilot) -> bool:
 		if label.text == "Caso piloto: O Peão Sem Nome • Fazenda Vale Frio":
 			has_briefing = true
 		board_cases[label.text] = true
-	for case_name: String in ["Fazenda Vale Frio", "Vale da Serraria", "Vale da Represa", "Vale do Motel"]:
+	for case_name: String in ["Fazenda Vale Frio"]:
 		if not board_cases.has(case_name):
 			_fail("O quadro VF-17 do lobby perdeu o caso: " + case_name)
 			return false

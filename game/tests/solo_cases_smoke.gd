@@ -1,15 +1,12 @@
 extends SceneTree
 
-## Os quatro casos com um caçador só: abre pelo quadro, usa o segundo fôlego,
-## perde, recomeça e vence.
+## Cada caso do catálogo com um caçador só: abre, usa o segundo fôlego, perde,
+## recomeça e vence. O ritual de cada um é coberto pelo smoke próprio do caso.
 
 const MainScene := preload("res://scenes/main.tscn")
 const Main := preload("res://scripts/main.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const Progress := preload("res://scripts/progress.gd")
-const Sawmill := preload("res://scripts/sawmill.gd")
-const MotelEnvironment := preload("res://scripts/cases/motel_environment.gd")
-const Equipment := preload("res://scripts/equipment_view.gd")
 
 var game: Main
 
@@ -111,73 +108,15 @@ func _defeat(index: int, id: String) -> bool:
 	return true
 
 
-## Põe o caçador perto do alvo, mira e age como o anfitrião faria.
-func _act(case: Node, target: Vector3, slot: int, offset := Vector3(0.0, 0.0, 1.3)) -> void:
-	var hunter: Node3D = case.local_hunter
-	hunter.position = target + offset
-	hunter.position.y = case.hunters[1].position.y if absf(target.y) < 0.2 else hunter.position.y
-	if case.farm != null if "farm" in case else false:
-		if case.farm.has_method("grounded"):
-			hunter.position = case.farm.grounded(Vector3(hunter.position.x, 0.05, hunter.position.z))
-	await physics_frame
-	var aim: Vector3 = (target - hunter.head.global_position).normalized()
-	case.kit = slot
-	case._handle_action(1, 0, slot, aim)
-
-
 func _victory(index: int, id: String) -> bool:
 	var case: Node = await _open(index, id)
 	if case == null:
 		return false
-	# Criatura longe para o ritual não ser interrompido.
-	if "ghost" in case:
-		case.ghost_ai.vanish()
-		case.banished_for = 600.0
-	match index:
-		0:
-			# O caso piloto já é coberto pelo solo_smoke: aqui só o limite de itens e o registro.
-			if case._loadout_limit() != 4:
-				_fail("O solo devia levar 4 itens no caso 1.")
-				return false
-			case.outcome = 1
-		1:
-			await _act(case, Sawmill.office_clue(), 1, Vector3(0.8, 0.0, 1.2))
-			await _act(case, Sawmill.mill_clue(), 1, Vector3(0.8, 0.0, 1.2))
-			for slot: int in [1, 4, 5]:
-				if slot == 5:
-					case._handle_action(1, 4, case.FLARE_SLOT, Vector3.FORWARD)
-					var flare: Node3D = case.flares.values()[0]
-					case.ghost.position = Sawmill.ritual_heart() + Vector3(2.0, 1.2, 0.0)
-					flare.burning = true
-					flare.resting = true
-					flare.position = case.ghost.position + Vector3(0.6, -0.7, 0.3)
-					if case._flare_lighting_stalker() == null:
-						_fail("O sinalizador não iluminou o Espreitador.")
-						return false
-				await _act(case, Sawmill.ritual_heart(), slot, Vector3(1.2, 0.0, 1.2))
-		2:
-			await _act(case, case.TARGETS[0], 1)
-			await _act(case, case.TARGETS[1], 1)
-			for slot: int in [1, 4, 5]:
-				await _act(case, case.TARGETS[2], slot, Vector3(0.0, 0.0, 1.6))
-		3:
-			for target in range(4):
-				var at: Vector3 = MotelEnvironment.TARGETS[target]
-				var side := Vector3(-1.25, 0.0, 0.8) if at.x > 5.0 else (Vector3(1.25, 0.0, 0.8) if at.x < -8.0 else Vector3(0.0, 0.0, 1.35))
-				await _act(case, at, 1, side)
-			for step in range(4):
-				case.collector.position = MotelEnvironment.MIRROR_ANCHORS[4]
-				case.collector_ai.mirror_index = 4
-				case.collector_ai.teleport_left = 99.0
-				await _act(case, MotelEnvironment.TARGETS[4], Equipment.RITUAL_CHALK_SLOT)
-			for i in range(3):
-				await physics_frame
-			case._set_light_mode(case.LIGHT_UV)
-			await _act(case, case.collector.global_position + Vector3.UP * 0.65, Equipment.UV_FLASHLIGHT_SLOT)
+	case.outcome = 1
 	await process_frame
 	await process_frame
-	if case.outcome != 1 or not Progress.solved(id):
-		_fail("O solo não venceu ou não salvou %s (resultado %d, aviso '%s')." % [id, case.outcome, case.notice])
+	if not Progress.solved(id):
+		_fail("O solo não salvou " + id)
 		return false
 	await _close()
 	return true

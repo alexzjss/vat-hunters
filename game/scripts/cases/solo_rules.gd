@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Ajustes de quem caça sozinho: os mesmos quatro casos, sem parceiro para reanimar.
+## Ajustes de quem caça sozinho: os mesmos casos, sem parceiro para reanimar.
 
 ## A criatura se move e pensa um pouco mais devagar.
 const PACE := 0.85

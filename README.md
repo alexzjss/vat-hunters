@@ -1,12 +1,12 @@
 # VAT Hunters
 
-Protótipo cooperativo para **dois caçadores**, em primeira pessoa, feito em Godot 4.5 (Windows/Linux, renderizador Forward+). No caso piloto **Fantasma Vingativo**, vocês investigam a morte de um peão em novembro de 1978, numa fazenda isolada, em três etapas (**Quem era?**, **Como morreu?**, **Onde está?**). Cada etapa fechada abre uma porteira. No fim, cruzem as provas para escolher a cova certa entre seis, exponham os ossos, usem o sal e concluam o ritual. O lobby também inclui o Caso 2, **O Espreitador da Névoa** (Vale da Serraria), o Caso 3, **A Sombra do Silêncio** (Vale da Represa), e o Caso 4, **O Colecionador de Espelhos** (Vale do Motel): usem sinalizadores, iscas sonoras, lanterna UV e giz ritual conforme a criatura de cada vale. Se um caçador cair, o parceiro ainda pode reanimá-lo; o caso só é perdido quando ambos caem.
+Protótipo cooperativo para **dois caçadores**, em primeira pessoa, feito em Godot 4.5 (Windows/Linux, renderizador Forward+). No caso piloto **Fantasma Vingativo**, vocês investigam a morte de um peão em novembro de 1978, numa fazenda isolada, em três etapas (**Quem era?**, **Como morreu?**, **Onde está?**). Cada etapa fechada abre uma porteira. No fim, cruzem as provas para escolher a cova certa entre seis, exponham os ossos, usem o sal e concluam o ritual. Os outros casos da campanha VF-17 estão sendo refeitos e voltam em versões novas. Se um caçador cair, o parceiro ainda pode reanimá-lo; o caso só é perdido quando ambos caem.
 
 A fazenda combina modelos do Godot com modelos e materiais PBR CC0, neblina pesada sem chuva, áudio espacial, luz ambiente fria e lanternas quentes. Veja [os créditos](game/assets/CREDITS.md) e o [guia de jogo e roteiro](docs/GAME_OVERVIEW.md). Não há download adicional de assets para jogar em LAN.
 
 ## Jogar solo
 
-No menu, escolha **Jogar solo**, puxe a ficha de qualquer um dos quatro casos e clique em **Jogar Solo**, sem rede nem espera. Quem caça sozinho tem um **segundo fôlego** que o levanta uma única vez, a criatura se move um pouco mais devagar e bate com intervalos maiores, o caso 1 deixa levar **4 itens** da maleta e, no caso 2, o mesmo caçador pode sustentar o sinalizador e agir.
+No menu, escolha **Jogar solo**, puxe a ficha do caso e clique em **Jogar Solo**, sem rede nem espera. Quem caça sozinho tem um **segundo fôlego** que o levanta uma única vez, a criatura se move um pouco mais devagar e bate com intervalos maiores, e dá para levar **4 itens** da maleta.
 
 A vitória fica salva em cada computador da sala, e o quadro marca o caso como resolvido.
 
@@ -22,10 +22,6 @@ A vitória fica salva em cada computador da sala, e o quadro marca o caso como r
 | Segurar Shift | Correr |
 | R | Recarregar a espingarda com os cartuchos do bolso |
 | 6 / F | Equipar a lanterna; F também liga ou desliga quando equipada |
-| 7 / F (Caso 4) | Equipar a lanterna UV; F também liga ou desliga quando equipada |
-| 8 + E ou clique esquerdo (Caso 4) | Fechar trechos do círculo de giz ritual |
-| 9 + clique esquerdo | (Caso 2) Arremessar o sinalizador de luz vermelha |
-| 0 + clique esquerdo | (Caso 3) Largar ou recolher o gravador de fita, a isca sonora |
 | 1 | Leitor: EMF 1–5 (pistas) e temperatura (ameaça), independentes |
 | 2 / 3 + clique esquerdo | Dispersar temporariamente com a espingarda de sal / barra de ferro |
 | 4 / 5 + E ou clique esquerdo | Salgar os ossos / concluir o ritual com gasolina e isqueiro |
@@ -65,7 +61,7 @@ Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL altern
   godot --headless --path game --script res://tests/pilot_smoke.gd
   ```
   Passe `--loss` para os dois processos depois do `--` para verificar a derrota.
-- Os quatro casos no solo (derrota, segundo fôlego e vitória): `godot --headless --path game --script res://tests/solo_cases_smoke.gd`.
+- Cada caso no solo (derrota, segundo fôlego e vitória): `godot --headless --path game --script res://tests/solo_cases_smoke.gd`.
 - Solo do piloto (um processo, sem rede):
   ```sh
   godot --headless --path game --script res://tests/solo_smoke.gd

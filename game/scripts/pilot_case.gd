@@ -134,7 +134,7 @@ var moments_enabled := true
 var moment_left := 0.0
 var _regions_seen: Array[int] = []
 var farm: FarmBase
-## Mesma fazenda, tipada como Vale Frio; nula na Serraria.
+## Mesma fazenda, tipada como Vale Frio.
 var vale: Farm
 var local_hunter: Hunter
 var kit := 1
@@ -687,7 +687,7 @@ func _apply_loadout(id: int, slots: Array) -> void:
 		_notify(id, "A caixa de cartuchos de sal secou.")
 
 
-## Índice do alvo do ritual; na Serraria é o terceiro.
+## Índice do alvo do ritual.
 func _ritual_target() -> int:
 	return 2 if vale == null else FIRST_GRAVE_TARGET + int(vale.layout.correct)
 
