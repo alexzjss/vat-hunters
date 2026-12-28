@@ -83,10 +83,10 @@ const VICTORY := "Ele olhou para o rosto verdadeiro e não soube qual vestir. A 
 const CLEAN_ENDING := "Porto Amaro amanhece com os mesmos cinco. No porão, um selo VF-17 numa gaiola vazia."
 const DIRTY_ENDING := "Porto Amaro não vai esquecer quem vocês feriram. O relatório vai omitir."
 const DEFEAT := "Na manhã seguinte, dois caçadores saem da cidade no Maverick. Não são vocês."
+const DEFEAT_SOLO := "Na manhã seguinte, um caçador sai da cidade no Maverick. Não é você."
 const FIELD_GUIDE := "WASD mover · Shift correr · mouse olhar\nClique pega/devolve na maleta · E reabastece\nSegure Q: roda de equipamento (ou 1–3) · F lanterna\nClique fotografa ou golpeia · [E] investiga e solta o original\nFoto: olhos brancos denunciam a cópia. Ferir gente tem preço\nTab/J dossiê de campo · Esc abrir ou fechar este menu"
 
 var map: TownMap
-var case_seed := 0
 var clues: Array = [false, false, false, false, false, false, false, false, false]
 var doors: Array = [false, false]
 var form := 0
@@ -504,7 +504,7 @@ func _mob(delta: float) -> void:
 			originals[i] = _walk(originals[i], at, 1.7 * delta)
 			if originals[i].distance_to(at) < 1.4 and _mob_wait <= 0.0 and _aggression() >= 1:
 				_mob_wait = 2.5
-				damage(target, MOB_DAMAGE)
+				creature_damage(target, MOB_DAMAGE)
 
 
 func _update_escort(delta: float) -> void:
@@ -567,7 +567,7 @@ func _update_fake(delta: float) -> void:
 	var before := fake_at
 	if _flee_left > 0.0:
 		var away := POSTS[form] if not freed else TownMap.TOWN_POINTS[5 if originals[form].z > -30.0 else 0]
-		fake_at = _walk(fake_at, away, CHASE_SPEED * delta)
+		fake_at = _walk(fake_at, away, CHASE_SPEED * creature_pace() * delta)
 	else:
 		var target := _nearest_hunter(fake_at)
 		if target == 0:
@@ -577,13 +577,13 @@ func _update_fake(delta: float) -> void:
 		var gap := fake_at.distance_to(at)
 		var hunting := freed or mimic > 0 or (_aggression() >= 1 and not observed(fake_at) and gap < 16.0)
 		if hunting and gap > 1.3:
-			fake_at = _walk(fake_at, at, (CHASE_SPEED if freed else STALK_SPEED) * delta)
+			fake_at = _walk(fake_at, at, (CHASE_SPEED if freed else STALK_SPEED) * creature_pace() * delta)
 		elif not hunting and _aggression() == 0:
-			fake_at = _walk(fake_at, POSTS[form], STALK_SPEED * delta)
+			fake_at = _walk(fake_at, POSTS[form], STALK_SPEED * creature_pace() * delta)
 		if gap <= 1.5 and _aggression() >= 1 and _attack_wait <= 0.0 and (freed or not observed(fake_at)):
-			_attack_wait = 2.4
+			_attack_wait = creature_rest(2.4)
 			_telegraph.rpc(fake_at)
-			damage(target, CLAW_DAMAGE)
+			creature_damage(target, CLAW_DAMAGE)
 			_flee_left = 2.5
 		var facing := at - fake_at
 		if facing.length() > 0.1:
@@ -662,9 +662,9 @@ func _refill(id: int, bag: Array) -> void:
 	var items: Array = supplies[id]
 	if SHOTGUN in bag:
 		items[S_LOADED] = ShotgunAmmo.CHAMBER
-		items[S_POCKET] = ShotgunAmmo.POCKET
+		items[S_POCKET] = spare_shells()
 	if CAMERA in bag:
-		items[S_FILM] = FILM_STOCK
+		items[S_FILM] = stock(FILM_STOCK)
 
 
 func _case_state() -> Dictionary:
@@ -740,7 +740,7 @@ func _case_journal() -> Array:
 
 func _result_text(won: bool) -> String:
 	if not won:
-		return DEFEAT
+		return DEFEAT_SOLO if _solo() else DEFEAT
 	return VICTORY + "\n" + (DIRTY_ENDING if harmed else CLEAN_ENDING)
 
 

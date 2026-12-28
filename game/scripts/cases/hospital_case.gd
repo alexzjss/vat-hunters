@@ -90,7 +90,6 @@ var map: HospitalMap
 var creature: Node3D
 var body: RawheadBody
 var ai := RawheadAI.new()
-var case_seed := 0
 var clues: Array = [false, false, false, false, false, false, false, false, false]
 var powered: Array = [false, false, false]
 var doors: Array = [false, false]
@@ -444,6 +443,7 @@ func _update_server(delta: float) -> void:
 			var room := HospitalMap.room_of(at)
 			if room >= 0 and not lit[room]:
 				preys.append({"at": at, "id": id})
+	ai.pace = creature_pace()
 	creature.position = ai.advance(delta, creature.position, preys, lit)
 	match ai.cue:
 		RawheadAI.Cue.GURGLE:
@@ -495,8 +495,8 @@ func _strike(delta: float, preys: Array[Dictionary]) -> void:
 			return
 		for prey in preys:
 			if int(prey.id) == _strike_target and creature.position.distance_to(prey.at) < RawheadAI.STRIKE_RANGE + 0.35:
-				_attack_wait = 2.2
-				damage(_strike_target, CLAW_DAMAGE)
+				_attack_wait = creature_rest(2.2)
+				creature_damage(_strike_target, CLAW_DAMAGE)
 				if outcome == 0:
 					ai.memory = 0.0
 					ai.go(ai.dark_room(lit_rooms(), ai.room))
@@ -575,9 +575,9 @@ func _refill(id: int, bag: Array) -> void:
 	var items: Array = supplies[id]
 	if SHOTGUN in bag:
 		items[S_LOADED] = ShotgunAmmo.CHAMBER
-		items[S_POCKET] = ShotgunAmmo.POCKET
+		items[S_POCKET] = spare_shells()
 	if STUN in bag:
-		items[S_STUN] = STUN_STOCK
+		items[S_STUN] = stock(STUN_STOCK)
 	if FUSES in bag:
 		items[S_FUSES] = FUSE_STOCK
 

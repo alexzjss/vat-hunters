@@ -171,8 +171,8 @@ func _build_journal(case_title: String, case_location: String) -> void:
 
 
 ## Caso com coleta na maleta: o guia do menu ESC explica a coleta e as teclas 1–3.
-func use_trunk_guide() -> void:
-	_guide.text = _guide.text.replace("(ou 1–6)", "(ou 1–3)\nClique pega/devolve na maleta · E reabastece") \
+func use_trunk_guide(limit := 3) -> void:
+	_guide.text = _guide.text.replace("(ou 1–6)", "(ou 1–%d)\nClique pega/devolve na maleta · E reabastece" % limit) \
 		.replace("4/5+E ou clique salgam e queimam os ossos", "Sal e gasolina na mão + E ou clique fazem o ritual")
 
 

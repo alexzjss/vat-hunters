@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Progress := preload("res://scripts/progress.gd")
 const MainScene := preload("res://scenes/main.tscn")
 const Main := preload("res://scripts/main.gd")
 const Pilot := preload("res://scripts/pilot_case.gd")
@@ -40,6 +41,8 @@ var verified_outcome := false
 
 
 func _initialize() -> void:
+	# O teste não pode marcar casos como resolvidos no progresso de quem joga.
+	Progress.path = "user://progress_pilot_smoke_%d.cfg" % OS.get_process_id()
 	Pilot.Audio.settings_path = "user://audio_smoke_%d.cfg" % OS.get_process_id()
 	var args := OS.get_cmdline_user_args()
 	hosting = "--host" in args
@@ -57,6 +60,7 @@ func _finalize() -> void:
 func _run() -> void:
 	game = MainScene.instantiate() as Main
 	root.add_child(game)
+	game.fixed_seed = 0
 	lobby_probe = LobbyProbe.new()
 	lobby_probe.name = "LobbyProbe"
 	game.add_child(lobby_probe)
@@ -71,6 +75,15 @@ func _run() -> void:
 	else:
 		game.network.join_lan("127.0.0.1")
 	game.network.session_lost.connect(_on_session_lost)
+	# O par se forma no rádio; o anfitrião escolhe no quadro e dá a partida.
+	while game.partner == 0:
+		await process_frame
+	if not game.lobby.board.visible or game.lobby.board.mode != ("host" if hosting else "guest"):
+		_fail("Depois do rádio, os dois precisam ver o quadro de casos.")
+		return
+	if hosting:
+		await create_timer(0.5).timeout
+		game._start_hunt()
 	while game.pilot == null:
 		await process_frame
 	var pilot := game.pilot as Pilot
@@ -198,7 +211,7 @@ func _verify_transition_sync(pilot: Pilot) -> bool:
 		_fail("A transição cinematográfica não iniciou após o relatório de vitória.")
 		return false
 	var transition := pilot.transition
-	if transition.valley != 1 or transition.VALLEYS[transition.valley]["title"] != "Vale da Serraria":
+	if transition.valley != 1 or transition.VALLEYS[transition.valley]["title"] != "Próximo Vale":
 		_fail("A transição deve apontar para o próximo vale da campanha.")
 		return false
 	if transition.camera == null or not transition.camera.current or transition.car == null or transition.rain == null:
@@ -301,15 +314,12 @@ func _verify_cursor(pilot: Pilot) -> bool:
 func _verify_opening(pilot: Pilot) -> bool:
 	var lobby_copy := game.lobby.find_children("*", "Label", true, false)
 	var has_briefing := false
-	var board_cases := {}
 	for label: Label in lobby_copy:
 		if label.text == "Caso piloto: O Peão Sem Nome • Fazenda Vale Frio":
 			has_briefing = true
-		board_cases[label.text] = true
-	for case_name: String in ["Fazenda Vale Frio", "Vale da Serraria", "Vale da Represa", "Vale do Motel"]:
-		if not board_cases.has(case_name):
-			_fail("O quadro VF-17 do lobby perdeu o caso: " + case_name)
-			return false
+	if game.lobby.board._pins.size() != game.CaseCatalog.CASES.size() or game.lobby.board._pins[0].locked:
+		_fail("O quadro de casos perdeu a foto da fazenda.")
+		return false
 	if Pilot.CASE_ID != "case_01_peao_sem_nome" or not has_briefing or not pilot.notice.contains("maleta"):
 		_fail("A abertura não apresenta o caso e o aviso de chegada esperados.")
 		return false
@@ -371,7 +381,7 @@ func _verify_ending(pilot: Pilot, expected: int) -> bool:
 	var hook := "O selo VF-17 aparece em registros de outros três vales."
 	if expected == 1:
 		var victory := "Fantasma banido. A geada cedeu."
-		if pilot.finish_message.text != victory + "\n" + hook or not pilot.journal.text.ends_with(victory + " " + hook) \
+		if not pilot.finish_message.text.begins_with(victory + "\n" + hook) or not pilot.finish_message.text.contains("Nota ") or not pilot.journal.text.ends_with(victory + " " + hook) \
 			or not pilot.journal.text.contains("Casarão — folha de pagamento") or not pilot.journal.text.contains("Capela — diário de Margaret") \
 			or pilot.journal.text.contains("Queimem os ossos"):
 			_fail("O desfecho de vitória perdeu pistas, o banimento ou o gancho do selo.")

@@ -42,6 +42,7 @@ var coveiro_at := Vector3.ZERO
 var margaret_at := Vector3.ZERO
 var headstones_at := Vector3.ZERO
 var micro_clue_points: Dictionary = {}
+var _variants := RandomNumberGenerator.new()
 
 
 ## Três provas independentes: data na semana, fila leste e sempre-viva. Só juntas
@@ -62,9 +63,8 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	var variants := RandomNumberGenerator.new()
-	variants.seed = case_seed * 7919 + 17 if case_seed != 0 else 23
-	house_clue_at = HOUSE_CLUE_VARIANTS[variants.randi() % HOUSE_CLUE_VARIANTS.size()]
+	_variants.seed = case_seed * 7919 + 17 if case_seed != 0 else 23
+	house_clue_at = HOUSE_CLUE_VARIANTS[_variants.randi() % HOUSE_CLUE_VARIANTS.size()]
 	layout = grave_layout(case_seed)
 	var atmosphere := Atmosphere.new()
 	add_child(atmosphere)
@@ -129,6 +129,11 @@ func _ready() -> void:
 	detail.populate()
 
 
+## Um dos lugares da pista nesta partida. Sem semente (testes e prévias), o primeiro.
+func _spot(spots: Array) -> Vector3:
+	return spots[0] if case_seed == 0 else spots[_variants.randi() % spots.size()]
+
+
 func _casarao(atmosphere: Atmosphere, furnishings: Detail) -> void:
 	var house := grounded(Vector3(-8, 0, 1))
 	var house_size := Vector2(9, 8)
@@ -147,7 +152,9 @@ func _celeiro(furnishings: Detail) -> void:
 	_building(grounded(BARN_CENTER), Vector2(9, 7), 4.3, true)
 	var table := grounded(Vector3(8, 0, -31.6))
 	_table(table)
-	var receipt_at := table + Vector3(0.1, 1.17, 0.05)
+	var receipt_at := _spot([table + Vector3(0.1, 1.17, 0.05),
+		grounded(Vector3(12.75, 0.0, -10.25) + BARN_SHIFT) + Vector3.UP * 0.72,
+		grounded(Vector3(12.70, 0.0, -9.55) + BARN_SHIFT) + Vector3.UP * 1.34])
 	add_child(Evidence.torn_receipt(receipt_at))
 	micro_clue_points[&"receipt"] = receipt_at
 	barn_clue_at = receipt_at
@@ -158,13 +165,14 @@ func _celeiro(furnishings: Detail) -> void:
 			_box(offset + Vector3(x, 0.01, 0.48), Vector3(0.025, 0.63, 0.02), TRIM)
 	var stump := grounded(Vector3(24.6, 0, -26.2))
 	_cylinder(stump + Vector3.UP * 0.22, 0.27, 0.33, 0.44, TRIM, 12, "bark")
-	var watch_at := stump + Vector3.UP * 0.45
+	var watch_at := _spot([stump + Vector3.UP * 0.45, grounded(Vector3(23.6, 0.06, -25.2)),
+		grounded(Vector3(25.6, 0.06, -27.2))])
 	add_child(Evidence.stopped_watch(watch_at))
 	micro_clue_points[&"watch"] = watch_at + Vector3.UP * 0.05
 	var drag_from := grounded(Vector3(DRAG_FROM.x, 0, DRAG_FROM.y))
 	var drag_to := grounded(Vector3(DRAG_TO.x, 0, DRAG_TO.y))
 	Evidence.drag_marks(self, drag_from, drag_to)
-	var drag_mid := drag_from.lerp(drag_to, 0.35)
+	var drag_mid := drag_from.lerp(drag_to, _spot([Vector3(0.35, 0, 0), Vector3(0.6, 0, 0), Vector3(0.85, 0, 0)]).x)
 	micro_clue_points[&"drag"] = grounded(Vector3(drag_mid.x, 0, drag_mid.z)) + Vector3.UP * 0.12
 
 
@@ -225,7 +233,7 @@ func _alojamento() -> void:
 			_box(at + bunk + Vector3(0, 0.42, z), Vector3(1.14, 0.86, 0.09), WOOD, false, "wood")
 	var stand := at + Vector3(1.4, 0, -1.9)
 	_box(stand + Vector3.UP * 0.42, Vector3(0.9, 0.84, 0.55), TRIM, true, "wood")
-	photo_at = stand + Vector3(0, 0.93, 0.05)
+	photo_at = _spot([stand + Vector3(0, 0.93, 0.05), at + Vector3(-2.7, 0.72, 0.5), at + Vector3(2.7, 0.72, -1.6)])
 	var frame := _box(photo_at, Vector3(0.34, 0.26, 0.03), Color("#2c2320"), false, "wood")
 	frame.rotation.x = -0.25
 	_box(photo_at + Vector3(0, 0, 0.022), Vector3(0.28, 0.20, 0.008), Color("#b9ad91"), false, "plaster")
@@ -254,7 +262,8 @@ func _poco_e_horta() -> void:
 	_gable(well, 1.15, 1.2, 2.25, 0.55, ROOF)
 	var shelf := well + Vector3(-1.25, 0, 0.25)
 	_box(shelf + Vector3.UP * 0.42, Vector3(0.5, 0.84, 0.5), STONE, true, "stone")
-	letter_at = shelf + Vector3(0, 0.87, 0)
+	letter_at = _spot([shelf + Vector3(0, 0.87, 0), grounded(Vector3(WELL_AT.x + 0.2, 0.06, WELL_AT.z + 1.55)),
+		grounded(Vector3(WELL_AT.x + 1.6, 0.06, WELL_AT.z - 0.4))])
 	var envelope := _box(letter_at, Vector3(0.30, 0.012, 0.20), Color("#c7a774"), false, "plaster")
 	envelope.rotation.y = 0.5
 	_box(letter_at + Vector3(0, 0.009, 0), Vector3(0.05, 0.006, 0.05), Color("#7e2f24"))
@@ -292,11 +301,11 @@ func _capela() -> void:
 			_box(at + Vector3(side * 1.35, 0.20, -0.6 + row * 1.05), Vector3(1.3, 0.4, 0.08), TRIM, false, "wood")
 	var lectern := at + Vector3(0, 0, -2.1)
 	_box(lectern + Vector3.UP * 0.55, Vector3(0.75, 1.1, 0.45), TRIM, true, "wood")
-	coveiro_at = lectern + Vector3(0, 1.17, 0)
+	coveiro_at = _spot([lectern + Vector3(0, 1.17, 0), at + Vector3(1.35, 0.56, -0.6), at + Vector3(1.35, 0.56, 0.45)])
 	add_child(Evidence.ledger(coveiro_at, true))
 	var pew := at + Vector3(-1.75, 0, -2.05)
 	_box(pew + Vector3.UP * 0.38, Vector3(0.9, 0.76, 0.55), WOOD, true, "wood")
-	margaret_at = pew + Vector3(0, 0.82, 0)
+	margaret_at = _spot([pew + Vector3(0, 0.82, 0), at + Vector3(-1.35, 0.56, -0.6), at + Vector3(-1.35, 0.56, 1.5)])
 	add_child(Evidence.ledger(margaret_at, false))
 	_interior_light(at + Vector3(0.55, 1.2, -2.3), 2.6, 5.5)
 	_lantern(at + Vector3(1.35, 2.2, 3.18), 2.0)

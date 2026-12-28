@@ -116,3 +116,12 @@ O drone grave é sintetizado pelo jogo; não é um asset de terceiros.
 [OpenGrass](https://github.com/javimosch/opengrass/tree/b68e4cc9bc8465e8f5e96a14c892b2fa7aeeb094), de javimosch, sob MIT (licença incluída em `game/addons/open_grass/LICENSE`). A versão local usa referências explícitas aos scripts para clones sem cache e oculta grama fora dos limites da máscara fornecida pela fazenda.
 
 [godot-4-FPS-arms](https://github.com/gdquest-demos/godot-4-FPS-arms/tree/c76bc362b488e71c375837226eebdb15f5e4e5b2), de GDQuest: inércia angular amortecida de `arms_view.gd` adaptada sob MIT (aviso em `game/assets/GDQUEST-FPS-ARMS-LICENSE.txt`). Nenhum arquivo artístico CC BY-NC-SA da demonstração foi importado. Os equipamentos reutilizam as texturas CC0 de madeira e metal já creditadas acima.
+
+## Áudio do menu
+
+`audio/menu_radio.ogg` e `audio/menu_engine.ogg` são composições e sons originais do projeto, sintetizados por `tools/make_menu_audio.py` (CC0-1.0).
+
+## Foto do quadro de casos
+
+`ui/case_vale_frio.jpg`, `ui/case_vale_do_corvo.jpg`, `ui/case_sao_lazaro.jpg` e
+`ui/case_porto_amaro.jpg` são capturas do próprio jogo (CC0-1.0).

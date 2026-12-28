@@ -1,17 +1,19 @@
 # VAT Hunters
 
-Protótipo cooperativo para **dois caçadores**, em primeira pessoa, feito em Godot 4.5 (Windows/Linux, renderizador Forward+). No caso piloto **Fantasma Vingativo**, vocês investigam a morte de um peão em novembro de 1978, numa fazenda isolada, em três etapas (**Quem era?**, **Como morreu?**, **Onde está?**). Cada etapa fechada abre uma porteira. No fim, cruzem as provas para escolher a cova certa entre seis, exponham os ossos, usem o sal e concluam o ritual. O lobby também inclui o Caso 2, **O Espreitador da Névoa** (Vale da Serraria), o Caso 3, **A Sombra do Silêncio** (Vale da Represa), e o Caso 4, **O Colecionador de Espelhos** (Vale do Motel): usem sinalizadores, iscas sonoras, lanterna UV e giz ritual conforme a criatura de cada vale. Se um caçador cair, o parceiro ainda pode reanimá-lo; o caso só é perdido quando ambos caem.
+Protótipo cooperativo para **dois caçadores**, em primeira pessoa, feito em Godot 4.5 (Windows/Linux, renderizador Forward+). No caso piloto **Fantasma Vingativo**, vocês investigam a morte de um peão em novembro de 1978, numa fazenda isolada, em três etapas (**Quem era?**, **Como morreu?**, **Onde está?**). Cada etapa fechada abre uma porteira. No fim, cruzem as provas para escolher a cova certa entre seis, exponham os ossos, usem o sal e concluam o ritual. Os outros casos da campanha VF-17 estão sendo refeitos e voltam em versões novas. Se um caçador cair, o parceiro ainda pode reanimá-lo; o caso só é perdido quando ambos caem.
 
 A fazenda combina modelos do Godot com modelos e materiais PBR CC0, neblina pesada sem chuva, áudio espacial, luz ambiente fria e lanternas quentes. Veja [os créditos](game/assets/CREDITS.md) e o [guia de jogo e roteiro](docs/GAME_OVERVIEW.md). Não há download adicional de assets para jogar em LAN.
 
 ## Jogar solo
 
-Clique em **Jogar Solo (1 Jogador)** no lobby para investigar o caso sozinho, sem rede nem espera. Todas as pistas, o porta-malas e o ritual funcionam da mesma forma; o caçador solo conta com um **segundo fôlego** que o levanta uma única vez antes da derrota.
+No menu, escolha **Jogar solo**: abre o mapa rodoviário dos casos. Escolha a foto do caso e a dificuldade (**Investigação**, **Caçada** ou **Pesadelo**) e clique em **Começar caçada**. Quem caça sozinho tem um **segundo fôlego** que o levanta uma única vez (menos no Pesadelo), a criatura se move um pouco mais devagar e bate com intervalos maiores, e dá para levar **4 itens** da maleta. A cada partida mudam o lugar das pistas, o ponto de partida da aparição e os suprimentos. Ao vencer, o caso ganha uma nota (S, A, B ou C) e o carimbo no mapa.
+
+A vitória fica salva em cada computador da sala, e o quadro marca o caso como resolvido.
 
 ## Rodar e testar em duas janelas
 
 1. Abra `game/project.godot` no Godot 4.5 ou mais recente e pressione **F5** para rodar o projeto. Pelo terminal, use `godot --path game` (ou `godot4`). Abra duas instâncias separadas para o teste.
-2. Na primeira, clique em **Hospedar na LAN**. Na segunda, deixe `127.0.0.1` e clique em **Entrar na LAN**. O caso começa automaticamente quando a dupla se conecta.
+2. Na primeira, abra **Multijogador** > **Rede local e avançado** e clique em **Hospedar na LAN**. Na segunda, deixe `127.0.0.1` e clique em **Entrar na LAN**. Com a dupla conectada, o anfitrião escolhe o caso no mapa e dá a partida.
 3. Em dois PCs na mesma rede, use o IP local do host e permita a porta UDP **24680** no firewall do host.
 
 | Controle | Ação |
@@ -20,10 +22,6 @@ Clique em **Jogar Solo (1 Jogador)** no lobby para investigar o caso sozinho, se
 | Segurar Shift | Correr |
 | R | Recarregar a espingarda com os cartuchos do bolso |
 | 6 / F | Equipar a lanterna; F também liga ou desliga quando equipada |
-| 7 / F (Caso 4) | Equipar a lanterna UV; F também liga ou desliga quando equipada |
-| 8 + E ou clique esquerdo (Caso 4) | Fechar trechos do círculo de giz ritual |
-| 9 + clique esquerdo | (Caso 2) Arremessar o sinalizador de luz vermelha |
-| 0 + clique esquerdo | (Caso 3) Largar ou recolher o gravador de fita, a isca sonora |
 | 1 | Leitor: EMF 1–5 (pistas) e temperatura (ameaça), independentes |
 | 2 / 3 + clique esquerdo | Dispersar temporariamente com a espingarda de sal / barra de ferro |
 | 4 / 5 + E ou clique esquerdo | Salgar os ossos / concluir o ritual com gasolina e isqueiro |
@@ -49,7 +47,7 @@ O lobby já vem preenchido com o Worker oficial: `https://vat-hunters-signaling.
 
 **Montagem do jogo para distribuir:** baixe [`godot-extension-webrtc_native.zip`](https://github.com/godotengine/webrtc-native/releases) e extraia `addons/webrtc_native/` dentro de `game/`. Reabra o projeto no editor para detectar a extensão antes de rodar ou exportar. Nas builds distribuídas com a extensão, **os jogadores não instalam nada além do jogo**. LAN não depende do plugin.
 
-Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL alternativa. Um clica em **Criar sala online** e compartilha o código de seis caracteres; o outro preenche o código e clica em **Entrar na sala online**. Compartilhe o código só com o parceiro: ele dá acesso à oferta P2P da sala. O Worker guarda os dados da sala, incluindo SDP e candidatos ICE (que podem conter endereços de rede), por até uma hora; o tráfego do jogo segue entre os dois PCs.
+Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL alternativa. Em **Multijogador**, um clica em **Abrir frequência** no rádio PX e passa os seis caracteres; o outro os digita e clica em **Sintonizar**. O anfitrião então escolhe o caso no mapa. Compartilhe o código só com o parceiro: ele dá acesso à oferta P2P da sala. O Worker guarda os dados da sala, incluindo SDP e candidatos ICE (que podem conter endereços de rede), por até uma hora; o tráfego do jogo segue entre os dois PCs.
 
 **Limites do modo gratuito:** não há servidor de jogo ou relay TURN. STUN permite conexão direta em muitas redes, mas NAT restritivo, CGNAT ou firewall podem impedi-la; nesse caso, tentem outra rede ou LAN quando estiverem na mesma rede. O plano gratuito tem teto de requisições, leituras, gravações e listagens KV: não é serviço ilimitado. O KV é eventualmente consistente, então a conexão pode levar um minuto ou mais.
 
@@ -63,7 +61,9 @@ Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL altern
   godot --headless --path game --script res://tests/pilot_smoke.gd
   ```
   Passe `--loss` para os dois processos depois do `--` para verificar a derrota.
-- Solo (um processo, sem rede):
+- Lugares sorteados das pistas: `godot --headless --path game --script res://tests/clue_spots_smoke.gd`.
+- Cada caso no solo (derrota, segundo fôlego e vitória): `godot --headless --path game --script res://tests/solo_cases_smoke.gd`.
+- Solo do piloto (um processo, sem rede):
   ```sh
   godot --headless --path game --script res://tests/solo_smoke.gd
   ```
@@ -73,7 +73,7 @@ Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL altern
   godot --headless --path game --script res://tests/case4_smoke.gd -- --host
   godot --headless --path game --script res://tests/case4_smoke.gd
   ```
-  Passe `--loss` para os dois processos depois do `--` para verificar a derrota. O smoke do Caso 4 também aceita `--online <worker>` e `--code <código>` quando a extensão WebRTC está instalada.
+  Passe `--loss` para os dois processos depois do `--` para verificar a derrota. O smoke do piloto também aceita `--online <worker>` e `--code <código>` quando a extensão WebRTC está instalada.
 
 - Caso 2 (O Espreitador da Névoa), mesma sequência com `res://tests/sawmill_smoke.gd` no lugar de `pilot_smoke.gd`, também com `--loss` opcional.
 - Caso 3 (A Sombra do Silêncio), mesma sequência com `res://tests/dam_smoke.gd` no lugar de `pilot_smoke.gd`, também com `--loss` opcional.

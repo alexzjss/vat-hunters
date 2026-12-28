@@ -76,7 +76,8 @@ instrução atual vence.
   ambientais sutis espalhadas pelo cenário e na dedução registrada no diário
   de campo — o confronto final deve fazer sentido à luz da história
   encontrada, nunca ser só um inimigo com mais vida.
-- **Campanha VF-17 — 4 casos:**
+- **Campanha VF-17** (em 28/12/2026 só a Fazenda está no jogo; os casos 2 a 4
+  foram retirados para serem refeitos; a lista abaixo é o histórico):
   1. **Fazenda (piloto)** — O Peão Sem Nome, fantasma vingativo.
   2. **Serraria** — equipamento novo: **sinalizador (flare)**.
   3. **Represe/presa (dam)** — equipamento novo: **gravador de fita**.

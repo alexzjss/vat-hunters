@@ -4,6 +4,7 @@ extends SceneTree
 
 const MainScene := preload("res://scenes/main.tscn")
 const Main := preload("res://scripts/main.gd")
+const Progress := preload("res://scripts/progress.gd")
 const Wendigo := preload("res://scripts/cases/wendigo_case.gd")
 const WendigoMap := preload("res://scripts/cases/wendigo_map.gd")
 const WendigoAI := preload("res://scripts/creatures/wendigo_ai.gd")
@@ -17,6 +18,7 @@ var losing := false
 
 
 func _initialize() -> void:
+	Progress.path = "user://progress_wendigo_smoke_%d.cfg" % OS.get_process_id()
 	var args := OS.get_cmdline_user_args()
 	hosting = "--host" in args
 	joining = "--join" in args
@@ -27,6 +29,8 @@ func _initialize() -> void:
 
 
 func _finalize() -> void:
+	if FileAccess.file_exists(Progress.path):
+		DirAccess.remove_absolute(Progress.path)
 	if FileAccess.file_exists(Wendigo.Audio.settings_path):
 		DirAccess.remove_absolute(Wendigo.Audio.settings_path)
 
@@ -58,6 +62,11 @@ func _run() -> void:
 		game.network.join_lan("127.0.0.1")
 	else:
 		game._start_solo()
+	if hosting:
+		# No rádio o anfitrião escolhe no mapa e dá a partida.
+		while game.partner == 0:
+			await process_frame
+		game._start_hunt()
 	while game.pilot == null:
 		await process_frame
 	case = game.pilot as Wendigo

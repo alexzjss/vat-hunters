@@ -26,6 +26,10 @@ var stun_left := 0.0
 var rng := RandomNumberGenerator.new()
 
 
+## Solo e dificuldade: multiplica o passo.
+var pace := 1.0
+
+
 func setup(seed_value: int) -> void:
 	rng.seed = seed_value + 11
 
@@ -135,6 +139,7 @@ func advance(delta: float, at: Vector3, preys: Array[Dictionary], lit: Array) ->
 
 
 func _walk(at: Vector3, to: Vector3, step: float) -> Vector3:
+	step *= pace
 	var rect := Map.ROOMS[room].grow(-0.45)
 	var goal := Vector2(clampf(to.x, rect.position.x, rect.end.x), clampf(to.z, rect.position.y, rect.end.y))
 	var moved := Vector2(at.x, at.z).move_toward(goal, step)

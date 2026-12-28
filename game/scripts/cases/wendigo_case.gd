@@ -92,13 +92,13 @@ const NORA_SAVED := "Nora Sarmento saiu viva. Ela lembra do selo VF-17 num camin
 const NORA_LOST := "Nora não saiu. O relatório vai dizer que ela se perdeu na nevasca."
 const NORA_LEFT := "Nora foi achada na despensa pela equipe de resgate, tarde demais para falar."
 const DEFEAT := "Os caçadores não voltaram. A neve cobriu o Maverick antes do amanhecer."
+const DEFEAT_SOLO := "O caçador não voltou. A neve cobriu o Maverick antes do amanhecer."
 const FIELD_GUIDE := "WASD mover · Shift correr · mouse olhar\nClique pega/devolve na maleta · E reabastece\nSegure Q: roda de equipamento (ou 1–3) · F lanterna\nClique usa o item · gasolina: encharca de perto ou derrama no chão\n[E] acende fogueira ou poça (com o isqueiro) e investiga\nO fogo o afasta. Para matar: encharcar e acender\nTab/J dossiê de campo · Esc abrir ou fechar este menu"
 
 var map: WendigoMap
 var creature: Node3D
 var body: WendigoBody
 var ai := WendigoAI.new()
-var case_seed := 0
 var clues: Array = [false, false, false, false, false, false, false, false, false]
 var campfires: Array = [true, true, false, false]
 ## 0 presa · 1 seguindo · 2 a salvo · -1 morta.
@@ -505,6 +505,7 @@ func _update_server(delta: float) -> void:
 	if nora_state == 1:
 		preys.append({"at": nora.position, "id": -1})
 	var fires := _fires()
+	ai.pace = creature_pace()
 	creature.position = ai.advance(delta, creature.position, preys, fires)
 	if ai.cue == WendigoAI.Cue.DROP:
 		_screech.rpc(0.6)
@@ -563,11 +564,11 @@ func _strike(delta: float, preys: Array[Dictionary], fires: Array[Dictionary]) -
 			return
 		for prey in preys:
 			if int(prey.id) == _strike_target and feet.distance_to(prey.at) < WendigoAI.STRIKE_RANGE + 0.3:
-				_attack_wait = 1.8
+				_attack_wait = creature_rest(1.8)
 				if _strike_target < 0:
 					_hurt_nora()
 				else:
-					damage(_strike_target, CLAW_DAMAGE)
+					creature_damage(_strike_target, CLAW_DAMAGE)
 				ai.flee(prey.at, 4.0 if _aggression() < 2 else 2.0)
 		return
 	if _attack_wait > 0.0:
@@ -680,15 +681,15 @@ func _refill(id: int, bag: Array) -> void:
 	var items: Array = supplies[id]
 	if SHOTGUN in bag:
 		items[S_LOADED] = ShotgunAmmo.CHAMBER
-		items[S_POCKET] = ShotgunAmmo.POCKET
+		items[S_POCKET] = spare_shells()
 	if FUEL in bag:
-		items[S_GAS] = GAS_STOCK
+		items[S_GAS] = stock(GAS_STOCK)
 	if FLARE in bag:
-		items[S_FLARES] = FLARE_STOCK
+		items[S_FLARES] = stock(FLARE_STOCK)
 	if FLARE_GUN in bag:
-		items[S_GUN] = GUN_STOCK
+		items[S_GUN] = stock(GUN_STOCK)
 	if MOLOTOV in bag:
-		items[S_MOLOTOV] = MOLOTOV_STOCK
+		items[S_MOLOTOV] = stock(MOLOTOV_STOCK)
 
 
 func _case_state() -> Dictionary:
@@ -762,7 +763,7 @@ func _case_journal() -> Array:
 
 func _result_text(won: bool) -> String:
 	if not won:
-		return DEFEAT
+		return DEFEAT_SOLO if _solo() else DEFEAT
 	var fate := NORA_LEFT
 	if nora_state > 0:
 		fate = NORA_SAVED

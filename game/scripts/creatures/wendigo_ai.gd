@@ -30,6 +30,10 @@ var perches: Array[Vector3] = []
 var graph := AStar3D.new()
 
 
+## Solo e dificuldade: multiplica o passo.
+var pace := 1.0
+
+
 func setup(points: Array, links: Array, canopy: Array, seed_value: int) -> void:
 	rng.seed = seed_value + 7
 	graph.clear()
@@ -113,7 +117,7 @@ func advance(delta: float, at: Vector3, preys: Array[Dictionary], fires: Array[D
 			if aggression >= 2 or (aggression == 1 and rng.randf() < 0.45):
 				drop()
 				return Vector3(at.x, 0, at.z)
-		return at.move_toward(perch, CANOPY_SPEED * delta)
+		return at.move_toward(perch, CANOPY_SPEED * pace * delta)
 	hunt_left -= delta
 	if aggression < 2 and hunt_left <= 0.0:
 		state = State.CANOPY
@@ -173,6 +177,7 @@ func _perch_near(target: Vector3) -> Vector3:
 
 ## Passo pela malha; não entra na luz de fogo aceso.
 func _walk(at: Vector3, to: Vector3, step: float, fires: Array[Dictionary]) -> Vector3:
+	step *= pace
 	var flat := Vector3(at.x, 0, at.z)
 	var end := Vector3(to.x, 0, to.z)
 	var first := graph.get_closest_point(flat)

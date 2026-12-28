@@ -3,21 +3,13 @@ extends Node
 const Network := preload("res://scripts/network/network_manager.gd")
 const Pilot := preload("res://scripts/pilot_case.gd")
 const PilotScene := preload("res://scenes/pilot_case.tscn")
-const Motel := preload("res://scripts/cases/motel_case.gd")
-const MotelScene := preload("res://scenes/motel_case.tscn")
-const SawmillCase := preload("res://scripts/sawmill_case.gd")
-const SawmillScene := preload("res://scenes/sawmill_case.tscn")
-const DamCase := preload("res://scripts/dam_case.gd")
-const DamScene := preload("res://scenes/dam_case.tscn")
-const WendigoCase := preload("res://scripts/cases/wendigo_case.gd")
-const WendigoScene := preload("res://scenes/wendigo_case.tscn")
-const HospitalCase := preload("res://scripts/cases/hospital_case.gd")
-const HospitalScene := preload("res://scenes/hospital_case.tscn")
-const ShapeshifterCase := preload("res://scripts/cases/shapeshifter_case.gd")
-const ShapeshifterScene := preload("res://scenes/shapeshifter_case.tscn")
 const CaseCatalog := preload("res://scripts/cases/case_catalog.gd")
 const MainMenu := preload("res://scripts/ui/main_menu.gd")
 const Audio := preload("res://scripts/case_audio.gd")
+const Progress := preload("res://scripts/progress.gd")
+const Settings := preload("res://scripts/game_settings.gd")
+const Difficulty := preload("res://scripts/cases/difficulty.gd")
+const Rating := preload("res://scripts/cases/rating.gd")
 const DEFAULT_WORKER_URL := "https://vat-hunters-signaling.alexzjs.workers.dev"
 
 var network: Network
@@ -29,22 +21,29 @@ var code: LineEdit
 var status: Label
 var room: LineEdit
 var selected_case := Pilot.CASE_ID
-var case_picker: OptionButton
-var case_selector: OptionButton
-var case_label: Label
-var briefing_label: Label
+var difficulty := Difficulty.CACADA
+## O parceiro ligado no rádio; 0 enquanto se joga sozinho.
+var partner := 0
+## Semente fixa para testes; -1 sorteia a cada caçada.
+var fixed_seed := -1
+var _case_id := ""
+var _case_seconds := 0.0
+var _case_falls := 0
+var _case_shots := 0
+var _case_health: Dictionary = {}
+var _case_chambers: Dictionary = {}
+var _case_recorded := false
 
 
 func _ready() -> void:
 	Audio.load_settings()
+	Settings.load_settings(get_tree().root)
 	network = Network.new()
 	network.name = "Network"
 	add_child(network)
 	_build_lobby()
 	network.status_changed.connect(func(message: String) -> void: status.text = message)
-	network.room_ready.connect(func(value: String) -> void:
-		room.text = value
-		room.show())
+	network.room_ready.connect(func(value: String) -> void: lobby.radio.set_frequency(value))
 	network.pair_ready.connect(_on_pair_ready)
 	network.session_lost.connect(_return_to_lobby)
 
@@ -58,87 +57,142 @@ func _build_lobby() -> void:
 	code = lobby.code
 	room = lobby.room
 	status = lobby.status
-	case_picker = lobby.case_picker
-	case_selector = case_picker
-	case_label = lobby.case_label
-	briefing_label = lobby.briefing_label
 	lobby.case_chosen.connect(_select_case)
-	lobby.solo_requested.connect(_start_solo)
-	lobby.host_online_requested.connect(func() -> void:
-		room.hide()
-		network.start_online(worker.text, "", true))
-	lobby.join_online_requested.connect(func() -> void:
-		room.hide()
-		network.start_online(worker.text, code.text, false))
-	lobby.host_lan_requested.connect(func() -> void:
-		room.hide()
-		network.host_lan())
-	lobby.join_lan_requested.connect(func() -> void:
-		room.hide()
-		network.join_lan(address.text))
+	lobby.difficulty_chosen.connect(_select_difficulty)
+	lobby.solo_opened.connect(func() -> void: lobby.open_board("solo", _progress()))
+	lobby.start_requested.connect(_start_hunt)
+	lobby.host_online_requested.connect(func() -> void: network.start_online(worker.text, "", true))
+	lobby.join_online_requested.connect(func() -> void: network.start_online(worker.text, code.text, false))
+	lobby.host_lan_requested.connect(func() -> void: network.host_lan())
+	lobby.join_lan_requested.connect(func() -> void: network.join_lan(address.text))
 	lobby.cancel_requested.connect(func() -> void:
-		network.stop()
-		_return_to_lobby("Conexão cancelada."))
+		partner = 0
+		network.stop())
 	_select_case(0)
+
+
+func _progress() -> Dictionary:
+	var solved := {}
+	for entry: Dictionary in CaseCatalog.CASES:
+		var result := Progress.summary(entry.id)
+		if not result.is_empty():
+			solved[entry.id] = result
+	return solved
 
 
 func _select_case(index: int) -> void:
 	index = clampi(index, 0, CaseCatalog.CASES.size() - 1)
-	case_picker.selected = index
-	var entry: Dictionary = CaseCatalog.CASES[index]
-	selected_case = entry.id
-	case_label.text = "%s: %s • %s" % ["Caso piloto" if index == 0 else "Caso %d" % (index + 1), entry.title, entry.location]
-	briefing_label.text = entry.briefing
-	lobby.highlight(index)
+	selected_case = CaseCatalog.CASES[index].id
+	lobby.board.selected = index
+	lobby.board.refresh()
+	if partner != 0 and multiplayer.is_server():
+		_show_choice.rpc_id(partner, index, difficulty)
 
 
+func _select_difficulty(level: int) -> void:
+	difficulty = Difficulty.clamped(level)
+	lobby.board.set_difficulty(difficulty)
+	if partner != 0 and multiplayer.is_server():
+		_show_choice.rpc_id(partner, lobby.board.selected, difficulty)
+
+
+## Os dois se acharam no rádio: o anfitrião escolhe o caso no mesmo quadro do solo.
 func _on_pair_ready(other: int) -> void:
 	if pilot != null:
 		return
-	_select_case(case_picker.selected)
-	var pair := PackedInt32Array([1, other])
-	var seed := randi()
-	_start_case.rpc_id(other, pair, selected_case, seed)
-	_start_case.call_deferred(pair, selected_case, seed)
+	partner = other
+	var progress := _progress()
+	lobby.open_board("host", progress)
+	_open_guest_board.rpc_id(other, progress, lobby.board.selected, difficulty)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _start_case(pair: PackedInt32Array, case_id := Pilot.CASE_ID, seed := 0) -> void:
+func _open_guest_board(progress: Dictionary, index: int, level: int) -> void:
+	if pilot != null:
+		return
+	partner = multiplayer.get_remote_sender_id()
+	lobby.open_board("guest", progress)
+	_show_choice(index, level)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _show_choice(index: int, level: int) -> void:
+	_select_case(index)
+	_select_difficulty(level)
+
+
+func _start_hunt() -> void:
+	if pilot != null:
+		return
+	if partner == 0:
+		_start_solo()
+	elif multiplayer.is_server():
+		var pair := PackedInt32Array([1, partner])
+		var seed_value := _roll_seed()
+		_start_case.rpc_id(partner, pair, selected_case, seed_value, difficulty)
+		_start_case(pair, selected_case, seed_value, difficulty)
+
+
+func _roll_seed() -> int:
+	return fixed_seed if fixed_seed >= 0 else randi()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _start_case(pair: PackedInt32Array, case_id := Pilot.CASE_ID, seed_value := 0, level := Difficulty.CACADA) -> void:
 	if pilot != null or pair.size() != 2 or not multiplayer.get_unique_id() in pair:
 		return
-	_start_case_instance(pair, case_id, seed)
+	_start_case_instance(pair, case_id, seed_value, level)
 
 
 func _start_solo() -> void:
 	if pilot != null:
 		return
-	_select_case(case_picker.selected)
+	partner = 0
 	network.stop()
-	room.hide()
-	_start_case_instance(PackedInt32Array([multiplayer.get_unique_id()]), selected_case, randi())
+	_start_case_instance(PackedInt32Array([multiplayer.get_unique_id()]), selected_case, _roll_seed(), difficulty)
 
 
-func _start_case_instance(pair: PackedInt32Array, case_id: String, seed: int) -> void:
-	if case_id == Motel.CASE_ID:
-		pilot = MotelScene.instantiate()
-	elif case_id == WendigoCase.CASE_ID:
-		pilot = WendigoScene.instantiate()
-	elif case_id == HospitalCase.CASE_ID:
-		pilot = HospitalScene.instantiate()
-	elif case_id == ShapeshifterCase.CASE_ID:
-		pilot = ShapeshifterScene.instantiate()
-	elif case_id == SawmillCase.CASE2_ID:
-		pilot = SawmillScene.instantiate()
-	elif case_id == DamCase.CASE_ID:
-		pilot = DamScene.instantiate()
-	else:
-		pilot = PilotScene.instantiate()
+func _start_case_instance(pair: PackedInt32Array, case_id: String, seed_value: int, level: int) -> void:
+	var entry := CaseCatalog.definition(case_id)
+	pilot = (load(entry.scene) as PackedScene).instantiate()
 	pilot.peer_ids = pair
-	if pilot is Pilot or pilot is WendigoCase or pilot is HospitalCase or pilot is ShapeshifterCase:
-		pilot.case_seed = seed
+	# Todos os casos sorteiam pela semente e respeitam a dificuldade.
+	pilot.case_seed = seed_value
+	pilot.difficulty = level
 	pilot.leave_requested.connect(_leave_case, CONNECT_DEFERRED)
 	add_child(pilot)
+	_case_id = entry.id
+	_case_seconds = 0.0
+	_case_falls = 0
+	_case_shots = 0
+	_case_health = {}
+	_case_chambers = {}
+	_case_recorded = false
 	lobby.hide()
+
+
+## Vale o caso do anfitrião: quem está na sala salva a vitória no próprio computador.
+func _process(delta: float) -> void:
+	if pilot == null or _case_recorded:
+		return
+	_case_seconds += delta
+	for id: int in pilot.health:
+		if pilot.health[id] == 0 and _case_health.get(id, 100) > 0:
+			_case_falls += 1
+		_case_health[id] = pilot.health[id]
+		var chamber: int = pilot.supplies[id][0]
+		_case_shots += maxi(0, int(_case_chambers.get(id, chamber)) - chamber)
+		_case_chambers[id] = chamber
+	if pilot.outcome == 1:
+		_case_recorded = true
+		var level: int = pilot.difficulty
+		# O segundo fôlego levanta no mesmo instante da queda, mas conta como queda.
+		var falls := _case_falls
+		if pilot.peer_ids.size() == 1 and level != Difficulty.PESADELO and not pilot.second_wind:
+			falls += 1
+		var grade := Rating.grade(_case_seconds, falls, _case_shots, level)
+		Progress.record(_case_id, _case_seconds, falls, grade, level)
+		pilot.finish_message.text += "\nNota %s • %s • %d queda(s) • %d tiro(s)" % [grade, Difficulty.NAMES[level], falls, _case_shots]
 
 
 func _leave_case() -> void:
@@ -153,7 +207,9 @@ func _return_to_lobby(message: String) -> void:
 		remove_child(pilot)
 		pilot.queue_free()
 		pilot = null
-	room.hide()
+	partner = 0
 	lobby.show()
+	lobby.show_title()
 	status.text = message
+	lobby.notify(message)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

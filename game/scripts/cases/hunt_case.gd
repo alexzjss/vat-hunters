@@ -14,6 +14,8 @@ const Equipment := preload("res://scripts/equipment_view.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const PilotUI := preload("res://scripts/pilot_ui.gd")
 const TrunkCase := preload("res://scripts/trunk_case.gd")
+const SoloRules := preload("res://scripts/cases/solo_rules.gd")
+const Difficulty := preload("res://scripts/cases/difficulty.gd")
 
 const ACT_USE := 0
 const ACT_ATTACK := 1
@@ -21,12 +23,16 @@ const ACT_REVIVE := 2
 const ACT_STOP_REVIVE := 3
 const ACT_RELOAD := 5
 const LOADOUT_LIMIT := 3
+## Consumíveis repostos no porta-malas em cada dificuldade.
+const STOCK_SCALE := [1.5, 1.0, 0.7]
+const SPARE_SHELLS := [6, 0, -3]
 const REVIVE_SECONDS := 2.5
 const REVIVE_DISTANCE := 2.3
 const SILENT_DB := -80.0
-const SECOND_WIND_NOTICE := "Segundo fôlego! Você se levanta cambaleando. É a última chance."
 
 var peer_ids: PackedInt32Array
+var case_seed := 0
+var difficulty := Difficulty.CACADA
 var hunters: Dictionary = {}
 var health: Dictionary = {}
 var supplies: Dictionary = {}
@@ -139,6 +145,8 @@ func _emf_distance(_at: Vector3) -> float:
 
 func _ready() -> void:
 	Audio.ensure_buses()
+	difficulty = Difficulty.clamped(difficulty)
+	second_wind = difficulty != Difficulty.PESADELO
 	_music_level = Audio.get_bus_linear(&"Music")
 	_build_case()
 	emf_sound = _audio_player("emf", &"SFX", SILENT_DB)
@@ -387,7 +395,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if local_hunter.downed:
 		return
 	var bag: Array = loadout.get(multiplayer.get_unique_id(), [])
-	for i in range(mini(bag.size(), LOADOUT_LIMIT)):
+	for i in range(mini(bag.size(), loadout_limit())):
 		if event.is_action_pressed("slot_%d" % (i + 1)):
 			_select_kit(bag[i])
 	if event.is_action_pressed("flashlight"):
@@ -558,8 +566,8 @@ func _use_cradle(slot: int) -> void:
 	if take and _holder(slot) != 0:
 		_show_notice("Com o parceiro: %s." % item_name(slot))
 		return
-	if take and bag.size() >= LOADOUT_LIMIT:
-		_show_notice("Mãos cheias: no máximo %d itens. Devolvam um ao berço vazio." % LOADOUT_LIMIT)
+	if take and bag.size() >= loadout_limit():
+		_show_notice("Mãos cheias: no máximo %d itens. Devolvam um ao berço vazio." % loadout_limit())
 		return
 	if multiplayer.is_server():
 		_apply_cradle(1, slot, take)
@@ -614,7 +622,7 @@ func _apply_loadout(id: int, slots: Array) -> void:
 	for slot in slots:
 		if slot is int and slot in trunk_slots() and not slot in clean:
 			clean.append(slot)
-	if clean.size() > LOADOUT_LIMIT:
+	if clean.size() > loadout_limit():
 		return
 	for slot: int in clean:
 		if not _holder(slot) in [0, id]:
@@ -631,6 +639,35 @@ func _apply_loadout(id: int, slots: Array) -> void:
 	_notify(id, "Carga: %s." % ("mãos vazias" if picked.is_empty() else ", ".join(picked)))
 
 
+# --- solo e dificuldade ---
+
+func loadout_limit() -> int:
+	return SoloRules.LOADOUT_LIMIT if _solo() else LOADOUT_LIMIT
+
+
+## Multiplica o passo da criatura.
+func creature_pace() -> float:
+	return SoloRules.pace(_solo()) * Difficulty.PACE[difficulty]
+
+
+## Descanso da criatura entre um golpe e outro.
+func creature_rest(seconds: float) -> float:
+	return SoloRules.attack_rest(seconds, _solo()) * Difficulty.REST[difficulty]
+
+
+func stock(amount: int) -> int:
+	return maxi(1, roundi(amount * float(STOCK_SCALE[difficulty])))
+
+
+func spare_shells() -> int:
+	return ShotgunAmmo.POCKET + SPARE_SHELLS[difficulty]
+
+
+## Golpe da criatura; erros dos próprios caçadores usam `damage` direto.
+func creature_damage(id: int, amount: int) -> void:
+	damage(id, roundi(amount * float(Difficulty.DAMAGE[difficulty]) / Difficulty.DAMAGE[Difficulty.CACADA]))
+
+
 # --- dano e resgate ---
 
 func _solo() -> bool:
@@ -645,8 +682,8 @@ func damage(id: int, amount: int) -> void:
 		_stop_reviving(id)
 		if _solo() and second_wind:
 			second_wind = false
-			health[id] = 50
-			_notify(id, SECOND_WIND_NOTICE)
+			health[id] = SoloRules.SECOND_WIND_HEALTH
+			_notify(id, SoloRules.SECOND_WIND_NOTICE)
 	if Array(peer_ids).all(func(peer: int) -> bool: return health[peer] == 0):
 		outcome = -1
 	_send_state()
