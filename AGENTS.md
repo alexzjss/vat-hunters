@@ -6,3 +6,16 @@
 - Direção de arte: fazenda isolada no noroeste do Pacífico, inspirada em Supernatural / Twin Peaks / Alan Wake. Priorize silhuetas em camadas, névoa cinza-ardósia, terra úmida, materiais gastos, pinheiros escuros e âmbar pontual. Sem chuva no piloto. Antes de mudar uma decisão de design ou estética, leve as opções ao usuário.
 - Antes de commitar, rode `godot4 --headless --path game --quit` com e sem cache e os [smoke tests ENet](README.md#verificação), vitória e derrota. Para mudanças em renderização, capture o antes/depois no Godot e confira a cena em OpenGL Compatibility; valide Forward+ quando houver GPU compatível. Relate o que não testou.
 - Credite cada asset externo em `game/assets/CREDITS.md` e preserve os avisos de licença de add-ons vendorizados. Para pesquisa de módulos, consulte [o guia](docs/GODOT_MODULES_AND_GUIDES.md); para arte, siga [a skill de direção](.devin/skills/art-director/SKILL.md).
+
+## Instruções consolidadas
+
+Leia **[docs/AI_INSTRUCTIONS.md](docs/AI_INSTRUCTIONS.md)** antes de qualquer trabalho: lá estão todas as regras do Alex, decisões de design, diretrizes dos bots especialistas e aprendados verificados. Pontos essenciais:
+
+- **Decisões de design são do Alex**: apresente opções selecionáveis com recomendação; nunca decida sozinho. Comunicação e texto ao jogador em **português**. Subagentes/bots em modo **Lite**.
+- **Multiplayer grátis**: LAN ENet + WebRTC P2P via Cloudflare Worker/KV, zero servidores pagos. Modos Solo (1P) e Co-op (2P) sempre funcionando.
+- **Visual**: terror sombrio semirrealista (Supernatural / Alan Wake / Twin Peaks), noite azul-cinza fria com âmbar pontual, PBR completo e realista em tudo — nunca low-poly liso. Vegetação/cenário volumétricos.
+- **Assets**: somente CC0/domínio público confirmado na fonte, creditados em `game/assets/CREDITS.md`. **Tripo Studio só para assets hero difíceis — zero créditos em props/cenário de rotina**; rigging grátis no Blender.
+- **Gameplay**: chegada de Maverick de mãos vazias, loadout de 3 itens/jogador no porta-malas, munição de sal limitada, lanterna que pisca com manifestação, micro-pistas ambientais e dedução no diário. Campanha VF-17 de 4 casos (Fazenda, Serraria + flare, Represa + gravador, Motel + UV/giz). **Entidade stalking-first em todos os casos**: espreita e sustos antes de escalar para dano.
+- **1P/animação**: braços/mãos reais dos modelos Tripo dos caçadores, chirality esquerda/direita correta, 1 item ativo por vez, zero clipping de empunhadura, transições cinematográficas de estrada/Maverick entre casos.
+- **UI**: tema "Dossiê de Campo Federal", **sem hotbar de gameplay**, prompts contextuais mínimos, vinheta vermelha progressiva (sem barra de HP), diário em papel antigo, tutorial em português no menu ESC que não pausa.
+- **Verificação**: boot headless, smokes ENet/Solo/WebRTC, 60 FPS Forward+ em T4 (p95 ≤ 16,7 ms). **Nunca** publique nada publicamente sem aprovação explícita do Alex. Release Windows `.exe` automático via GitHub Actions em `main`.
