@@ -27,7 +27,7 @@ func _run() -> void:
 	root.add_child(game)
 	var solo_button: Button = null
 	for button: Button in game.lobby.find_children("*", "Button", true, false):
-		if button.text == "Jogar Solo (1 Jogador)":
+		if button.text == "Jogar Solo — Caso Piloto":
 			solo_button = button
 	if solo_button == null:
 		_fail("O lobby não apresenta o botão de caçada solo.")
