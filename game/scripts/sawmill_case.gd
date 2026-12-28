@@ -230,7 +230,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 			return
 		items[3] -= 1
 		flare_sequence += 1
-		_spawn_flare.rpc(flare_sequence, id, origin + aim * 0.42 - Vector3.UP * 0.08, aim * 11.5 + Vector3.UP * 2.4)
+		_spawn_flare.rpc(flare_sequence, id, _flare_spawn_point(origin, aim), aim * 11.5 + Vector3.UP * 2.4)
 		_play_flare_throw.rpc(id)
 		_notify(id, "Sinalizador aceso. Mantenham a luz vermelha na névoa.")
 		_send_state()
@@ -321,6 +321,15 @@ func _update_flares(delta: float) -> void:
 			_move_flare.rpc(flare.flare_id, flare.position, flare.velocity, flare.resting)
 		if flare.burning and flare.age >= Flare.BURN_SECONDS:
 			_extinguish_flare.rpc(flare.flare_id)
+
+
+func _flare_spawn_point(origin: Vector3, aim: Vector3) -> Vector3:
+	var at := origin + aim * 0.42 - Vector3.UP * 0.08
+	var query := PhysicsRayQueryParameters3D.create(origin, at, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return at
+	return hit.position + hit.normal * 0.045
 
 
 func _flare_lighting_stalker() -> Flare:
