@@ -1052,6 +1052,10 @@ func _verify_equipment(pilot: Pilot) -> bool:
 	if local_view.selected != flashlight_slot or not local_view.items[flashlight_slot - 1].visible:
 		_fail("Um slot inválido alterou o equipamento.")
 		return false
+	pilot._select_kit(7)
+	if pilot.kit != flashlight_slot or local_view.selected != flashlight_slot:
+		_fail("A tecla 7 não pode desalinhar o kit do caso piloto.")
+		return false
 	pilot._update_hud()
 	if pilot.hud._slot_keys[flashlight_slot - 1].get_theme_color("font_color") != Pilot.PilotUI.UI.LIGHT_AMBER:
 		_fail("O slot da lanterna selecionada deve ficar destacado.")

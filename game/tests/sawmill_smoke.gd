@@ -72,6 +72,17 @@ func _run() -> void:
 	if pilot._target_at(pilot.local_hunter.head.global_position, Vector3.FORWARD) != -1:
 		_fail("O detector de alvos aceitou uma direção vazia.")
 		return
+	var cover_has_body := false
+	for child in pilot.farm.grave_cover.get_children():
+		cover_has_body = cover_has_body or child is StaticBody3D
+	if cover_has_body:
+		_fail("A tampa do poço mantém colisão invisível depois de aberta.")
+		return
+	var wall_eye := Sawmill.grounded(Vector3(26.5, SawmillCase.Hunter.EYE_HEIGHT, -16.4))
+	var wall_spawn := pilot._flare_spawn_point(wall_eye, Vector3.BACK)
+	if wall_spawn.z >= -16.24:
+		_fail("O sinalizador nasce dentro da parede do escritório em arremesso rente.")
+		return
 	if hosting:
 		if route == "loss":
 			await _host_loss(pilot)
@@ -119,19 +130,32 @@ func _host_win(pilot: SawmillCase) -> void:
 		_fail("As pistas compartilhadas não desbloquearam o ritual.")
 		return
 
-	# Um sinalizador do convidado ilumina a criatura; o host não pode usar a própria luz.
+	# O sinalizador do host fica longe no início; o do convidado revela a criatura. Depois ambos iluminam,
+	# cobrindo o caso em que a luz do próprio atacante foi criada antes da luz cooperativa.
 	pilot.ghost.position = Sawmill.grounded(Vector3(-38.0, 1.2, -39.0))
 	pilot.ghost_ai.charge()
 	pilot._sync_apparition()
+	pilot.local_hunter.position = Sawmill.grounded(Vector3(-42.5, 0.04, -36.8))
 	guest.position = Sawmill.grounded(Vector3(-42.0, 0.04, -36.0))
 	await physics_frame
-	var throw_origin := guest.position + Vector3.UP * SawmillCase.Hunter.EYE_HEIGHT
-	var throw_aim := throw_origin.direction_to(pilot.ghost.position + Vector3.UP * 0.4).normalized()
-	pilot._handle_action(guest_id, 4, SawmillCase.FLARE_SLOT, throw_aim)
+	var host_throw_origin := pilot.local_hunter.head.global_position
+	var host_throw_aim := host_throw_origin.direction_to(pilot.ghost.position + Vector3.UP * 0.4).normalized()
+	pilot._handle_action(host_id, 4, SawmillCase.FLARE_SLOT, host_throw_aim)
 	if pilot.flares.is_empty():
 		_fail("O arremesso não criou o sinalizador autoritativo.")
 		return
-	var thrown := pilot.flares.values()[0] as Flare
+	var host_flare := _flare_from(pilot, host_id)
+	for frame in range(40):
+		await physics_frame
+		if host_flare.resting:
+			break
+	host_flare.position = pilot.ghost.position + Vector3(20.0, 0.0, 0.0)
+	host_flare.resting = true
+
+	var throw_origin := guest.position + Vector3.UP * SawmillCase.Hunter.EYE_HEIGHT
+	var throw_aim := throw_origin.direction_to(pilot.ghost.position + Vector3.UP * 0.4).normalized()
+	pilot._handle_action(guest_id, 4, SawmillCase.FLARE_SLOT, throw_aim)
+	var thrown := _flare_from(pilot, guest_id)
 	for frame in range(40):
 		await physics_frame
 		if thrown.resting:
@@ -147,15 +171,21 @@ func _host_win(pilot: SawmillCase) -> void:
 		return
 	# A revelação leva alguns frames para propagar e acumular contraste visual nos dois clientes.
 	await create_timer(0.55).timeout
-	pilot._handle_action(guest_id, 1, 2, throw_aim)
+	pilot.ghost_ai.charge()
+	pilot._sync_apparition()
+	var guest_shot_origin := guest.position + Vector3.UP * SawmillCase.Hunter.EYE_HEIGHT
+	var guest_shot_aim := guest_shot_origin.direction_to(pilot.ghost.global_position).normalized()
+	pilot._handle_action(guest_id, 1, 2, guest_shot_aim)
 	if pilot.ghost_dispersed:
 		_fail("O mesmo caçador conseguiu segurar a luz e dispersar a criatura.")
 		return
 
-	pilot.local_hunter.position = Sawmill.grounded(Vector3(-42.5, 0.04, -36.8))
+	host_flare.position = pilot.ghost.position + Vector3(-0.8, -0.7, -0.4)
 	await physics_frame
 	var shot_origin := pilot.local_hunter.head.global_position
 	var shot_aim := shot_origin.direction_to(pilot.ghost.global_position).normalized()
+	pilot.ghost_ai.charge()
+	pilot._sync_apparition()
 	pilot._handle_action(host_id, 1, 2, shot_aim)
 	if not pilot.ghost_dispersed:
 		_fail("O ataque do segundo caçador não dispersou a criatura iluminada.")
@@ -231,6 +261,13 @@ func _guest_verify(pilot: SawmillCase) -> void:
 		return
 	while pilot.outcome == 0:
 		await process_frame
+
+
+func _flare_from(pilot: SawmillCase, owner_id: int) -> Flare:
+	for flare: Flare in pilot.flares.values():
+		if flare.owner_id == owner_id:
+			return flare
+	return null
 
 
 func _stand_near(target: Vector3, x_offset: float, z_offset: float) -> Vector3:
