@@ -1125,7 +1125,8 @@ func _verify_equipment(pilot: Pilot) -> bool:
 				if model_bounds.has_volume():
 					bounds = model_bounds if not bounds.has_volume() else bounds.merge(model_bounds)
 			var palm := mount.to_local(grip.palm_position())
-			if not palm.is_equal_approx(grip.anchor - grip.inward * grip.depth) or not bounds.grow(0.035).has_point(grip.anchor):
+			if not palm.is_equal_approx(grip.arm.position + grip.anchor - grip.inward * grip.depth) \
+					or not bounds.grow(0.035).has_point(grip.arm.position + grip.anchor):
 				_fail("A palma não acompanha a empunhadura do equipamento: %s." % mount.name)
 				return false
 			var close_tips := 0
@@ -1137,7 +1138,7 @@ func _verify_equipment(pilot: Pilot) -> bool:
 						if joint.y >= 0.01:
 							_fail("Os dedos devem ficar abaixo da chaminé do isqueiro.")
 							return false
-				if bounds.grow(0.065).has_point(tip) and tip.distance_to(grip.anchor) < 0.15:
+				if bounds.grow(0.065).has_point(tip) and tip.distance_to(grip.arm.position + grip.anchor) < 0.15:
 					close_tips += 1
 			var mesh := grip.arm.get_child(0) as MeshInstance3D
 			if close_tips < 3 or mesh == null or mesh.layers != 2 or mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
@@ -1171,7 +1172,7 @@ func _verify_equipment(pilot: Pilot) -> bool:
 		return false
 	local_view.set_reviving(false)
 	local_view._process(0.25)
-	if not local_view.items[flashlight_slot - 1].position.is_equal_approx(local_view.FLASHLIGHT_AT):
+	if not local_view.items[flashlight_slot - 1].position.is_equal_approx(local_view._slot_position(flashlight_slot)):
 		_fail("A lanterna não voltou à posição de repouso.")
 		return false
 	for slot in [2, 3]:

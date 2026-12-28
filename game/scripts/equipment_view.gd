@@ -19,9 +19,23 @@ const BASE_SLOTS := 6
 const ITEM_ASSETS := ["emf_reader", "winchester_1200", "iron_bar", "ritual_salt", "gas_can", "flashlight", "uv_flashlight", "ritual_chalk", "flare", "tape_recorder"]
 const SHOTGUN_FALLBACK := "salt_shotgun"
 const LIGHTER_ASSET := "lighter"
-const LIGHTER_AT := Vector3(-0.36, -0.035, 0.04)
+const LIGHTER_AT := Vector3(-0.36, -0.015, 0.04)
+## Galão um pouco abaixo da linha dos outros itens: a mão vem por cima da alça.
+const CAN_AT := Vector3(0.0, -0.035, 0.0)
+## Sobe os itens empunhados para a mão e o objeto ficarem visíveis (a espingarda não muda).
+const HELD_LIFT := {
+	"LeitorEMF": Vector3(-0.005, 0.035, 0.0), "BarraDeFerro": Vector3(0.0, 0.028, 0.0),
+	"Sal": Vector3(-0.005, 0.035, 0.0), "GizDeCirculo": Vector3(-0.01, 0.035, 0.0),
+	"Sinalizador": Vector3(0.0, 0.035, 0.0), "GravadorDeFita": Vector3(-0.02, 0.025, 0.0),
+}
 const ITEM_AT := Vector3(0.21, -0.17, -0.46)
 const FLASHLIGHT_AT := Vector3(-0.22, -0.17, -0.49)
+## Com os braços do caçador, as lanternas ficam mais à frente e ao centro, para a mão aparecer
+## por fora da manga; a UV ainda gira para mostrar o cabo de pistola.
+const HELD_FLASHLIGHT_AT := Vector3(-0.17, -0.12, -0.56)
+const HELD_UV_AT := Vector3(-0.15, -0.075, -0.57)
+const HELD_FLASHLIGHT_TURN := Vector3(0.05, -0.12, 0.0)
+const HELD_UV_TURN := Vector3(0.05, -0.15, 0.55)
 const LED_ON := Color("#8ffa80")
 const LED_OFF := Color("#263b28")
 const COLD_ON := Color("#7fc8ff")
@@ -72,11 +86,6 @@ const FLASHLIGHT_GRIP := [
 ## inward normal, rail, clearance, thumb-to-pinky joint curls, thumb spread, shoulder and elbow pole.
 const CHARACTER_GRIPS := {
 	"characters/hunter_1": {
-		"LeitorEMF": [
-			Vector3(0.0691, -0.0285, -0.0044), Vector3(-0.8801, 0.4173, 0.2264), Vector3(0.4328, 0.9012, 0.0212), 0.0387,
-			[Vector3(21.2, 28.2, 29.5), Vector3(74.9, 73.1, 32.1), Vector3(65.6, 74.3, 32.8), Vector3(70.1, 70.8, 34.4), Vector3(55.7, 73.8, 35.4)],
-			Vector2(-1.1, 42.3), Vector3(0.1715, -0.33, -0.2083), Vector3(0.5135, -0.4944, -0.1202),
-		],
 		"EspingardaDeSal": [
 			Vector3(0.0112, -0.0406, 0.0773), Vector3(-0.8573, 0.5072, 0.088), Vector3(0.4497, 0.821, -0.3518), 0.0579,
 			[Vector3(23.8, 5.8, 25.2), Vector3(25.3, 10.5, 18.3), Vector3(37.9, 12.6, 54.1), Vector3(37.7, 49.5, 52.1), Vector3(27.2, 48.3, 54)],
@@ -87,18 +96,8 @@ const CHARACTER_GRIPS := {
 			[Vector3(45.7, 45.2, 60), Vector3(51.6, 76.3, 39.1), Vector3(46.8, 64.5, 39.3), Vector3(49.7, 78.5, 5.8), Vector3(53.9, 72.5, 11.8)],
 			Vector2(-14.3, 45.7), Vector3(-0.1912, -0.6065, -0.0707), Vector3(-0.5318, -0.4715, -0.2567),
 		],
-		"Sal": [
-			Vector3(0.0079, -0.0012, 0.0016), Vector3(-0.8077, 0.426, 0.4076), Vector3(0.4218, 0.9006, -0.1055), 0.103,
-			[Vector3(6.6, 34.1, 34.2), Vector3(62.6, 54.5, 37.9), Vector3(51.1, 54, 42.9), Vector3(44.1, 63, 38.4), Vector3(17.2, 66.1, 38.2)],
-			Vector2(-22.1, 33.1), Vector3(0.4452, -0.4732, -0.1069), Vector3(0.5586, -0.4326, -0.2225),
-		],
 	},
 	"characters/hunter_2": {
-		"LeitorEMF": [
-			Vector3(0.0688, -0.0347, -0.0021), Vector3(-0.8717, 0.4778, 0.1087), Vector3(0.4872, 0.8687, 0.0896), 0.038,
-			[Vector3(17.6, 17.6, 22.8), Vector3(54.9, 73.2, 53.6), Vector3(58.5, 70.6, 50.6), Vector3(51.7, 68.2, 39.6), Vector3(38.7, 64.5, 40.7)],
-			Vector2(-16.1, 35.5), Vector3(0.1658, -0.3837, -0.2097), Vector3(0.474, -0.4553, -0.1014),
-		],
 		"EspingardaDeSal": [
 			Vector3(0.0126, -0.0414, 0.075), Vector3(-0.887, 0.4411, 0.1364), Vector3(0.3498, 0.835, -0.4248), 0.057,
 			[Vector3(22, 11.3, 24.6), Vector3(28.5, 4.2, 13.3), Vector3(33.9, 11.5, 49.5), Vector3(43.8, 46.6, 52.9), Vector3(25.5, 47.6, 55.9)],
@@ -109,11 +108,65 @@ const CHARACTER_GRIPS := {
 			[Vector3(30.6, 32.9, 55.8), Vector3(43.4, 17.8, 14), Vector3(39.4, 41.5, 34.2), Vector3(53.4, 25.9, 42.6), Vector3(49.5, 43.8, 39.9)],
 			Vector2(-34.7, 32), Vector3(-0.036, -0.4982, 0.0647), Vector3(-0.4941, -0.481, -0.1706),
 		],
-		"Sal": [
-			Vector3(0.0081, -0.0175, -0.0037), Vector3(-0.8367, 0.4134, 0.3593), Vector3(0.397, 0.9097, -0.122), 0.1011,
-			[Vector3(13.5, 17, 8.9), Vector3(48.8, 57.2, 49.3), Vector3(47.8, 57.1, 44.3), Vector3(35.7, 59.9, 36.6), Vector3(23.7, 48.7, 34.9)],
-			Vector2(-9.8, 23.7), Vector3(0.277, -0.4261, -0.1886), Vector3(0.5383, -0.4811, -0.1247),
+	},
+}
+## Empunhaduras dos demais itens, descritas pela forma do cabo (ver HunterRig.Held): "shape" é o
+## volume segurado, "at" o ponto da pegada, "along" o eixo que sai pelo lado do polegar, "palm" a
+## direção da palma até o objeto, "thumb" onde a ponta do polegar pousa e "arm" para onde o
+## antebraço aponta na visão do jogador.
+var HELD_GRIPS := {
+	"LeitorEMF": {
+		"shape": [["box", Vector3.ZERO, Vector3(0.0645, 0.081, 0.029)], ["box", Vector3(0, 0, 0.026), Vector3(0.052, 0.076, 0.012)]],
+		"at": Vector3(0.067, -0.056, -0.004), "along": Vector3.UP, "palm": Vector3(-1, 0, 0.15), "tilt": 8.0,
+		"thumb": Vector3(0.070, -0.022, 0.044), "arm": Vector3(-0.42, 0.42, -0.80),
+	},
+	"BarraDeFerro": {
+		"shape": [["cyl", Vector3(-0.010, -0.091, 0.061), Vector3(-0.19, 0.875, -0.445), 0.021, 0.088]],
+		"at": Vector3(-0.004, -0.116, 0.076), "along": Vector3(-0.19, 0.85, -0.49), "palm": Vector3(-1, -0.15, 0), "tilt": 28.0,
+		"thumb": Vector3(-0.034, -0.078, 0.055), "arm": Vector3(-0.30, 0.34, -0.89),
+	},
+	"Sal": {
+		"shape": [["cyl", Vector3.ZERO, Vector3.UP, 0.062, 0.084]],
+		"at": Vector3(0.062, -0.026, 0.0), "along": Vector3.UP, "palm": Vector3(-1, 0, 0.1), "tilt": 8.0,
+		"thumb": Vector3(0.046, -0.004, 0.062), "arm": Vector3(-0.42, 0.42, -0.80), "close": 0.9,
+	},
+	"CanGrip": {
+		"shape": [["cyl", Vector3(0.012, 0.112, -0.049), Vector3.RIGHT, 0.0148, 0.052]],
+		"at": Vector3(0.010, 0.112, -0.049), "along": Vector3.LEFT, "palm": Vector3(0, -1, -0.25), "tilt": 10.0, "reach": 0.026,
+		"thumb": Vector3(-0.028, 0.112, -0.026), "arm": Vector3(-0.22, 0.42, -0.88),
+	},
+	"LighterGrip": {
+		"shape": [["box", Vector3(0, -0.003, 0), Vector3(0.0212, 0.032, 0.0122)]],
+		"at": Vector3(-0.020, -0.036, 0.0), "along": Vector3.UP, "palm": Vector3(1, 0, -0.2), "tilt": 16.0, "reach": 0.021,
+		"thumb": Vector3(-0.004, -0.008, 0.014), "ceiling": 0.004, "arm": Vector3(0.38, 0.50, -0.78),
+	},
+	"Lanterna": {
+		"shape": [["cyl", Vector3(0, 0, 0.012), Vector3.BACK, 0.034, 0.140]],
+		"at": Vector3(0, 0, 0.025), "along": Vector3.FORWARD, "palm": Vector3(0.45, 0.9, 0), "tilt": 40.0, "wrist": 46.0,
+		"thumb": Vector3(-0.030, 0.026, -0.010), "arm": Vector3(0.75, 0.55, -0.36),
+	},
+	"LanternaUV": {
+		"shape": [
+			["box", Vector3(0, -0.066, 0.038), Vector3(0.026, 0.051, 0.026), Basis(Vector3.RIGHT, -0.1745)],
+			["cyl", Vector3(0, 0, -0.02), Vector3.BACK, 0.035, 0.095],
 		],
+		"at": Vector3(-0.026, -0.072, 0.040), "along": Vector3(0, 0.98, -0.17), "palm": Vector3(0.6, 0.8, 0), "tilt": 10.0,
+		"thumb": Vector3(0.022, -0.038, 0.012), "arm": Vector3(0.45, 0.60, -0.66),
+	},
+	"GizDeCirculo": {
+		"shape": [["cyl", Vector3.ZERO, Vector3(-0.95, 0.31, 0), 0.015, 0.073]],
+		"at": Vector3(0.030, -0.010, 0.0), "along": Vector3(-0.95, 0.31, 0), "palm": Vector3(0, -0.55, -0.83), "tilt": 12.0, "reach": 0.021,
+		"thumb": Vector3(-0.022, 0.008, 0.016), "arm": Vector3(-0.45, 0.35, -0.82),
+	},
+	"Sinalizador": {
+		"shape": [["cyl", Vector3(-0.016, -0.059, 0.040), Vector3(0.064, 0.951, -0.302), 0.0255, 0.115]],
+		"at": Vector3(-0.018, -0.090, 0.050), "along": Vector3(0.06, 0.95, -0.30), "palm": Vector3(-1, -0.1, 0), "tilt": 24.0,
+		"thumb": Vector3(-0.038, -0.050, 0.066), "arm": Vector3(-0.34, 0.36, -0.87),
+	},
+	"GravadorDeFita": {
+		"shape": [["box", Vector3(0, -0.002, 0), Vector3(0.132, 0.036, 0.110), Basis(Vector3.UP, -0.35)]],
+		"at": Vector3(0.090, -0.036, 0.062), "along": Vector3.RIGHT, "palm": Vector3.UP, "tilt": 10.0,
+		"thumb": Vector3(0.138, 0.004, 0.026), "arm": Vector3(-0.22, 0.65, -0.73), "close": 0.55,
 	},
 }
 const RIGHT_GRIPS := [EMF_GRIP, SHOTGUN_GRIP, IRON_GRIP, SALT_GRIP, GAS_GRIP]
@@ -191,6 +244,7 @@ func _ready() -> void:
 	_mount_model(salt, ITEM_ASSETS[3])
 	var fuel := _item("GasolinaIsqueiro")
 	can_grip = _pivot(fuel, "CanGrip")
+	can_grip.position = CAN_AT
 	lighter_grip = _pivot(fuel, "LighterGrip")
 	lighter_grip.position = LIGHTER_AT
 	_mount_model(can_grip, ITEM_ASSETS[4])
@@ -213,21 +267,24 @@ func _ready() -> void:
 	revive_hand = _pivot(self, "ReviveHand")
 	revive_hand.hide()
 	if has_character:
-		_mount_fitted(runner, emf, "Right")
 		_mount_fitted(runner, shotgun, "Right")
 		_mount_fitted(runner, forend, "Left")
-		grips.append(runner.mount(iron, "Right", Vector3(-0.013, -0.094, 0.061), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.036, Vector3(49, 67, 48)))
-		_mount_fitted(runner, salt, "Right")
-		grips.append(runner.mount(can_grip, "Right", Vector3(0.015, 0.111, -0.049), Vector3.DOWN, Vector3.LEFT, 0.023, Vector3(55, 70, 43)))
-		grips.append(runner.mount(lighter_grip, "Left", Vector3(0, -0.043, 0.033), Vector3.RIGHT, Vector3.UP, 0.046, Vector3(58, 66, 42)))
-		grips.append(runner.mount(flashlight, "Left", Vector3(0, 0, 0.067), Vector3.RIGHT, Vector3.FORWARD, 0.054, Vector3(36, 54, 40)))
+		_mount_held(runner, emf, "Right")
+		_mount_held(runner, iron, "Right")
+		_mount_held(runner, salt, "Right")
+		_mount_held(runner, can_grip, "Right")
+		_mount_held(runner, lighter_grip, "Left")
+		_mount_held(runner, flashlight, "Left")
 		if slot_count >= UV_FLASHLIGHT_SLOT:
-			grips.append(runner.mount(uv_flashlight, "Left", Vector3(0, 0, 0.067), Vector3.RIGHT, Vector3.FORWARD, 0.054, Vector3(36, 54, 40)))
+			_mount_held(runner, uv_flashlight, "Left")
 		if slot_count >= RITUAL_CHALK_SLOT:
-			grips.append(runner.mount(chalk, "Right", Vector3(0.008, -0.036, -0.006), Vector3.LEFT, Vector3(0, 0.85, -0.52), 0.018, Vector3(42, 54, 38)))
+			_mount_held(runner, chalk, "Right")
 		if flare_enabled:
-			grips.append(runner.mount(flare, "Right", Vector3(0.004, -0.057, 0.035), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.030, Vector3(43, 58, 42)))
-		grips.append(runner.mount(recorder, "Right", Vector3(0, -0.01, 0.02), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.03, Vector3(38, 62, 40)))
+			_mount_held(runner, flare, "Right")
+		_mount_held(runner, recorder, "Right")
+		for item_name: String in HELD_LIFT:
+			for part in get_node(item_name).get_children():
+				(part as Node3D).position += HELD_LIFT[item_name]
 		revive_grip = runner.mount(revive_hand, "Right", Vector3(0.01, -0.20, -0.52), Vector3.DOWN, Vector3.LEFT, 0.014, Vector3(12, 19, 12))
 	else:
 		for i in range(4):
@@ -270,6 +327,10 @@ func _mount_fitted(runner: HunterRig, item: Node3D, side: String) -> void:
 	grips.append(grip)
 
 
+func _mount_held(runner: HunterRig, item: Node3D, side: String) -> void:
+	grips.append(runner.mount_held(item, side, HELD_GRIPS[String(item.name)], arms_asset + "/" + String(item.name)))
+
+
 func show_none() -> void:
 	if selected == 0:
 		return
@@ -292,7 +353,7 @@ func select_slot(slot: int) -> void:
 	transition.parallel().tween_property(old, "rotation:x", -0.30, 0.085)
 	transition.tween_callback(_raise_slot.bind(slot))
 	transition.tween_property(items[slot - 1], "position", _slot_position(slot), 0.145).set_ease(Tween.EASE_OUT)
-	transition.parallel().tween_property(items[slot - 1], "rotation:x", 0.0, 0.145)
+	transition.parallel().tween_property(items[slot - 1], "rotation:x", _slot_rotation(slot).x, 0.145)
 
 
 func _cancel_motion() -> void:
@@ -303,7 +364,7 @@ func _cancel_motion() -> void:
 	muzzle_flash.hide()
 	fuel_flame.hide()
 	forend.transform = Transform3D.IDENTITY
-	can_grip.transform = Transform3D.IDENTITY
+	can_grip.transform = Transform3D(Basis.IDENTITY, CAN_AT)
 	lighter_grip.transform = Transform3D(Basis.IDENTITY, LIGHTER_AT)
 	_crouch = 0.0
 
@@ -318,13 +379,27 @@ func _show_slot(slot: int) -> void:
 	for i in range(items.size()):
 		var item := items[i]
 		item.position = _slot_position(i + 1)
-		item.rotation = Vector3(0, 0.26 if i == 1 else 0.0, 0)
+		item.rotation = _slot_rotation(i + 1)
 		item.visible = i == slot - 1
 	shown = slot
 
 
 func _slot_position(slot: int) -> Vector3:
-	return FLASHLIGHT_AT if slot == FLASHLIGHT_SLOT or slot == UV_FLASHLIGHT_SLOT else ITEM_AT
+	if slot == FLASHLIGHT_SLOT:
+		return FLASHLIGHT_AT if arms_asset.is_empty() else HELD_FLASHLIGHT_AT
+	if slot == UV_FLASHLIGHT_SLOT:
+		return FLASHLIGHT_AT if arms_asset.is_empty() else HELD_UV_AT
+	return ITEM_AT
+
+
+func _slot_rotation(slot: int) -> Vector3:
+	if slot == 2:
+		return Vector3(0, 0.26, 0)
+	if arms_asset.is_empty():
+		return Vector3.ZERO
+	if slot == FLASHLIGHT_SLOT:
+		return HELD_FLASHLIGHT_TURN
+	return HELD_UV_TURN if slot == UV_FLASHLIGHT_SLOT else Vector3.ZERO
 
 
 func feed_motion(speed_ratio: float, mouse_motion := Vector2.ZERO) -> void:
@@ -451,12 +526,13 @@ func _update_lamp_faults(delta: float) -> void:
 		_dips = 0
 		ItemAudio.play(self, "flash_slap", -4.0, 1.0, 0.11)
 		var item := items[FLASHLIGHT_SLOT - 1]
+		var rest := _slot_position(FLASHLIGHT_SLOT)
 		motion = create_tween().set_trans(Tween.TRANS_CUBIC)
-		motion.tween_property(item, "position", FLASHLIGHT_AT + Vector3(0.05, 0.025, 0.03), 0.11)
-		motion.parallel().tween_property(item, "rotation:z", -0.28, 0.11)
-		motion.tween_property(item, "position", FLASHLIGHT_AT + Vector3(0.015, -0.035, 0.0), 0.05)
-		motion.tween_property(item, "position", FLASHLIGHT_AT, 0.2).set_ease(Tween.EASE_OUT)
-		motion.parallel().tween_property(item, "rotation:z", 0.0, 0.2)
+		motion.tween_property(item, "position", rest + Vector3(0.05, 0.025, 0.03), 0.11)
+		motion.parallel().tween_property(item, "rotation:z", _slot_rotation(FLASHLIGHT_SLOT).z - 0.28, 0.11)
+		motion.tween_property(item, "position", rest + Vector3(0.015, -0.035, 0.0), 0.05)
+		motion.tween_property(item, "position", rest, 0.2).set_ease(Tween.EASE_OUT)
+		motion.parallel().tween_property(item, "rotation:z", _slot_rotation(FLASHLIGHT_SLOT).z, 0.2)
 
 
 func set_emf(level: int) -> void:
@@ -534,12 +610,12 @@ func attack(slot: int) -> void:
 		motion.parallel().tween_property(item, "rotation", Vector3(0, 0.26, 0), 0.18)
 	else:
 		_camera_kick += Vector3(0.012, -0.028, -0.02)
-		motion.tween_property(item, "position", ITEM_AT + Vector3(0.14, 0.055, 0.12), 0.17).set_ease(Tween.EASE_OUT)
+		motion.tween_property(item, "position", ITEM_AT + Vector3(0.11, 0.10, -0.08), 0.17).set_ease(Tween.EASE_OUT)
 		motion.parallel().tween_property(item, "rotation", Vector3(0.55, 0.28, -0.82), 0.17)
 		motion.tween_callback(_iron_followthrough)
-		motion.tween_property(item, "position", ITEM_AT + Vector3(-0.32, -0.06, -0.14), 0.12).set_ease(Tween.EASE_IN)
-		motion.parallel().tween_property(item, "rotation", Vector3(-0.72, -0.68, 1.02), 0.12)
-		motion.tween_property(item, "position", ITEM_AT + Vector3(-0.36, -0.085, -0.10), 0.07)
+		motion.tween_property(item, "position", ITEM_AT + Vector3(-0.17, 0.05, -0.24), 0.12).set_ease(Tween.EASE_IN)
+		motion.parallel().tween_property(item, "rotation", Vector3(-0.22, -0.20, 1.30), 0.12)
+		motion.tween_property(item, "position", ITEM_AT + Vector3(-0.22, 0.01, -0.22), 0.07)
 		motion.tween_property(item, "position", ITEM_AT, 0.28).set_ease(Tween.EASE_OUT)
 		motion.parallel().tween_property(item, "rotation", Vector3.ZERO, 0.29)
 
@@ -638,12 +714,12 @@ func play_ritual(slot: int) -> void:
 	var item := items[slot - 1]
 	motion = create_tween().set_trans(Tween.TRANS_SINE)
 	if slot == 4:
-		motion.tween_property(item, "position", ITEM_AT + Vector3(-0.08, 0.03, -0.16), 0.19)
+		motion.tween_property(item, "position", ITEM_AT + Vector3(-0.09, -0.06, -0.24), 0.19)
 		motion.parallel().tween_property(item, "rotation", Vector3(-1.12, 0.14, -0.30), 0.19)
 		motion.tween_callback(_pour_salt)
 		for i in range(6):
 			motion.tween_property(item, "rotation:x", -1.49 if i % 2 == 0 else -0.96, 0.085)
-			motion.parallel().tween_property(item, "position", ITEM_AT + Vector3(-0.17 + i * 0.045, 0.03, -0.16), 0.085)
+			motion.parallel().tween_property(item, "position", ITEM_AT + Vector3(-0.18 + i * 0.045, -0.06, -0.24), 0.085)
 	else:
 		motion.tween_callback(_pour_gas)
 		motion.tween_property(can_grip, "rotation:z", -1.12, 0.27)
@@ -657,7 +733,7 @@ func play_ritual(slot: int) -> void:
 		motion.tween_interval(0.22)
 		motion.tween_property(lighter_grip, "position", LIGHTER_AT + Vector3(0.2, 0.09, -0.3), 0.11)
 		motion.tween_callback(_throw_flame)
-		motion.tween_property(can_grip, "transform", Transform3D.IDENTITY, 0.23)
+		motion.tween_property(can_grip, "transform", Transform3D(Basis.IDENTITY, CAN_AT), 0.23)
 		motion.parallel().tween_property(lighter_grip, "transform", Transform3D(Basis.IDENTITY, LIGHTER_AT), 0.23)
 	motion.tween_property(item, "position", ITEM_AT, 0.23)
 	motion.parallel().tween_property(item, "rotation", Vector3.ZERO, 0.23)
@@ -735,7 +811,7 @@ func throw_flare() -> void:
 	motion.tween_callback(func() -> void:
 		ItemFx.spray(self, item.position + Vector3(0, 0.05, -0.08), Color("#ff5a32"), 0.008, 30,
 			Vector3(0, 0.7, -0.5), 0.3, 55.0, true, 2))
-	motion.tween_property(item, "position", ITEM_AT + Vector3(-0.12, 0.09, 0.10), 0.12).set_ease(Tween.EASE_OUT)
+	motion.tween_property(item, "position", ITEM_AT + Vector3(-0.11, 0.08, -0.05), 0.12).set_ease(Tween.EASE_OUT)
 	motion.parallel().tween_property(item, "rotation", Vector3(-0.72, -0.32, 0.58), 0.12)
 	motion.tween_property(item, "position", ITEM_AT + Vector3(0.10, -0.02, -0.20), 0.13).set_ease(Tween.EASE_IN)
 	motion.parallel().tween_property(item, "rotation", Vector3(0.55, 0.24, -0.64), 0.13)
