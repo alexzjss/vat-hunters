@@ -67,6 +67,8 @@ var decoy_at: Dictionary = {}
 var decoy_nodes: Dictionary = {}
 var shot_noise: Array = []
 var last_positions: Dictionary = {}
+var noise_windows := {}
+var audible := {}
 var revive_time: Dictionary = {}
 var cooldown: Dictionary = {}
 var targets_checked := [false, false]
@@ -387,7 +389,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_flashlight(not local_hunter.lamp.visible)
 		else:
 			_select_kit(Equipment.FLASHLIGHT_SLOT)
-	if event.is_action_pressed("defend") and kit in [2, 3]:
+	if event.is_action_pressed("defend") and kit in [2, 3, 7]:
 		_send_action(1)
 	if event.is_action_pressed("interact"):
 		if _downed_partner(multiplayer.get_unique_id()) != 0:
@@ -473,6 +475,9 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 			_set_revive_pose.rpc(id, true)
 		return
 	if kind == 1:
+		if slot == 7:
+			_handle_decoy(id, hunter, origin, aim)
+			return
 		if not (slot in [2, 3]) or cooldown[id] > 0.0:
 			return
 		if slot == 2:
@@ -496,11 +501,6 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 	if kind != 0:
 		return
 	var target := _target_at(origin, aim)
-	if slot == 7:
-		_handle_decoy(id, hunter, origin, aim)
-		return
-	if _aims_at_decoy(origin, aim) != 0:
-		return
 	match target:
 		0:
 			targets_checked[0] = true
@@ -550,6 +550,16 @@ func _handle_decoy(id: int, hunter: Hunter, origin: Vector3, aim: Vector3) -> vo
 	var drop := Vector3(spot.x, Valley.terrain_height(spot.x, spot.z) + 0.12, spot.z)
 	if Vector2(drop.x - hunter.position.x, drop.z - hunter.position.z).length() > 4.2:
 		drop = Vector3(hunter.position.x, Valley.terrain_height(hunter.position.x, hunter.position.z) + 0.12, hunter.position.z) - hunter.global_basis.z * 1.1
+		drop.y = Valley.terrain_height(drop.x, drop.z) + 0.12
+	var probe := PhysicsShapeQueryParameters3D.new()
+	var shell := SphereShape3D.new()
+	shell.radius = 0.17
+	probe.shape = shell
+	probe.collision_mask = 1
+	probe.transform = Transform3D(Basis.IDENTITY, drop + Vector3.UP * 0.06)
+	var space := get_world_3d().direct_space_state
+	if not space.intersect_shape(probe, 1).is_empty():
+		drop = hunter.position - hunter.global_basis.z * 1.1
 		drop.y = Valley.terrain_height(drop.x, drop.z) + 0.12
 	decoy_at[id] = drop
 	_sync_decoys()
@@ -640,14 +650,23 @@ func _update_ghost(delta: float) -> void:
 	shot_noise = shots_left
 	var hunter_close := INF
 	var hunter_at := Vector3.ZERO
+	audible.clear()
+	var now := Time.get_ticks_msec() / 1000.0
 	for id in peer_ids:
 		if health[id] == 0:
 			last_positions[id] = hunters[id].position
 			continue
 		var hunter: Hunter = hunters[id]
-		var last: Vector3 = last_positions.get(id, hunter.position)
-		var speed := Vector2(hunter.position.x - last.x, hunter.position.z - last.z).length() / maxf(delta, 0.0001)
-		last_positions[id] = hunter.position
+		# Velocidade medida numa janela de ~0,25 s: amostras de rede chegam em
+		# blocos e inflariam a velocidade do convidado se medidas por tick.
+		var window: Dictionary = noise_windows.get(id, {"at": hunter.position, "t": now, "speed": 0.0})
+		var elapsed: float = now - float(window.t)
+		if elapsed >= 0.24:
+			window.speed = Vector2(hunter.position.x - window.at.x, hunter.position.z - window.at.z).length() / elapsed
+			window.at = hunter.position
+			window.t = now
+		noise_windows[id] = window
+		var speed: float = window.speed
 		var base := 0.0
 		if speed > Hunter.SPEED + 0.6:
 			base = SPRINT_NOISE
@@ -657,6 +676,7 @@ func _update_ghost(delta: float) -> void:
 			continue
 		var loudness := _noise_at(hunter.position, base)
 		if loudness >= StalkerAI.HEARING_FLOOR:
+			audible[id] = true
 			_feed_noise(hunter.position, base)
 			var gap := hunter.position.distance_to(ghost.position)
 			if gap < hunter_close:
@@ -667,6 +687,10 @@ func _update_ghost(delta: float) -> void:
 	var at := ghost_ai.advance(delta, ghost.position, hunter_close, hunter_at)
 	at.y = Valley.terrain_height(at.x, at.z) + GHOST_EYE_HEIGHT
 	ghost.position = at
+	if ghost.visible != ghost_ai.shown():
+		var toward := ghost_ai.focus - at
+		ghost.rotation.y = atan2(-toward.x, -toward.z)
+		_sync_apparition()
 	if ghost_ai.cue == StalkerAI.Cue.ROAR:
 		_ghost_cry.rpc()
 	elif ghost_ai.cue == StalkerAI.Cue.GROWL:
@@ -755,7 +779,7 @@ func _reachable_ghost_target() -> int:
 	var nearest := 0
 	var gap := INF
 	for id in peer_ids:
-		if health[id] == 0 or not _ghost_reaches(hunters[id]):
+		if health[id] == 0 or not audible.get(id, false) or not _ghost_reaches(hunters[id]):
 			continue
 		var dist := _ghost_gap(hunters[id])
 		if dist < gap:
