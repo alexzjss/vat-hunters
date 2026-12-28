@@ -211,7 +211,7 @@ func _verify_transition_sync(pilot: Pilot) -> bool:
 		_fail("A transição cinematográfica não iniciou após o relatório de vitória.")
 		return false
 	var transition := pilot.transition
-	if transition.valley != 1 or transition.VALLEYS[transition.valley]["title"] != "Próximo Vale":
+	if transition.valley != 1 or transition.VALLEYS[transition.valley]["title"] != "Vale do Corvo":
 		_fail("A transição deve apontar para o próximo vale da campanha.")
 		return false
 	if transition.camera == null or not transition.camera.current or transition.car == null or transition.rain == null:
