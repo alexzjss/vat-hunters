@@ -8,7 +8,11 @@ const SENSITIVITY_RANGE := Vector2(0.25, 2.5)
 ## Gama aplicada só ao mundo 3D; 1.0 é a imagem original.
 const BRIGHTNESS_RANGE := Vector2(0.8, 1.8)
 
+## Escala de toda a interface (documento, diário, ficha e avisos).
+const TEXT_RANGE := Vector2(1.0, 1.3)
+
 static var sensitivity := 1.0
+static var text_scale := 1.0
 static var brightness := 1.0
 static var fullscreen := false
 
@@ -18,14 +22,22 @@ static func look_speed() -> float:
 
 
 static func value_of(key: String) -> float:
-	return sensitivity if key == "sensitivity" else brightness
+	match key:
+		"sensitivity":
+			return sensitivity
+		"text_scale":
+			return text_scale
+	return brightness
 
 
 static func set_value(key: String, value: float) -> void:
-	if key == "sensitivity":
-		sensitivity = value
-	else:
-		brightness = value
+	match key:
+		"sensitivity":
+			sensitivity = value
+		"text_scale":
+			text_scale = value
+		_:
+			brightness = value
 
 
 static func load_settings() -> void:
@@ -33,6 +45,7 @@ static func load_settings() -> void:
 	if config.load(Audio.settings_path) != OK:
 		return
 	sensitivity = _number(config, "sensitivity", 1.0, SENSITIVITY_RANGE)
+	text_scale = _number(config, "text_scale", 1.0, TEXT_RANGE)
 	brightness = _number(config, "brightness", 1.0, BRIGHTNESS_RANGE)
 	var wanted: Variant = config.get_value(SECTION, "fullscreen", false)
 	fullscreen = wanted is bool and wanted
@@ -44,8 +57,13 @@ static func save_settings() -> Error:
 		config = ConfigFile.new()
 	config.set_value(SECTION, "sensitivity", sensitivity)
 	config.set_value(SECTION, "brightness", brightness)
+	config.set_value(SECTION, "text_scale", text_scale)
 	config.set_value(SECTION, "fullscreen", fullscreen)
 	return config.save(Audio.settings_path)
+
+
+static func apply_text(window: Window) -> void:
+	window.content_scale_factor = text_scale
 
 
 static func apply_window() -> void:

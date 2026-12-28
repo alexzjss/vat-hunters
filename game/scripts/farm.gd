@@ -1,5 +1,6 @@
 extends Node3D
 
+const Fonts := preload("res://scripts/fonts.gd")
 const ItemFx := preload("res://scripts/item_fx.gd")
 const Terrain := preload("res://scripts/farm_terrain.gd")
 const Forest := preload("res://scripts/farm_forest.gd")
@@ -1056,18 +1057,35 @@ func _family_marker(at: Vector3, index: int, inscription: String) -> void:
 			rounded.reparent(marker)
 			_box(at + Vector3(0, 0.26, 0.105), Vector3(width * 0.79, 0.075, 0.018),
 				granite.darkened(0.24), false, "granite").reparent(marker)
-	var label := Label3D.new()
-	label.text = inscription
-	label.font_size = 35
-	label.pixel_size = 0.0022
-	label.outline_size = 0
-	label.shaded = true
-	label.modulate = Color("#504e48")
-	label.position = Vector3(0, 0.59 + 0.031 * (index % 3), 0.101)
-	marker.add_child(label)
+	_engrave(marker, inscription, Vector3(0, 0.59 + 0.031 * (index % 3), 0.1015), width * 0.82)
 	_box(at + Vector3(0, 0.45, 0.104), Vector3(width * 0.46, 0.019, 0.009),
 		granite.darkened(0.36), false, "granite").reparent(marker)
 	marker.rotation = Vector3(0.026 * (index % 3 - 1), 0.052 * (index % 3 - 1), 0.028 * (index - 2))
+
+
+## Letra talhada: o fundo do sulco escuro e a borda de baixo pegando luz.
+## A inscrição encolhe até caber na face da pedra.
+func _engrave(marker: Node3D, inscription: String, at: Vector3, face_width: float) -> void:
+	var face := Fonts.face("cinzel")
+	var size := 40
+	var widest := 1.0
+	for line in inscription.split("\n"):
+		widest = maxf(widest, face.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+	var pixel := minf(0.0019, face_width / widest)
+	# [deslocamento em pixels, cor, profundidade]
+	for cut: Array in [[Vector2(1.6, -2.2), Color("#55524b"), 0.0], [Vector2.ZERO, Color("#0b0a09"), 0.0006]]:
+		var label := Label3D.new()
+		label.text = inscription
+		label.font = face
+		label.font_size = size
+		label.pixel_size = pixel
+		label.outline_size = 0
+		label.shaded = true
+		label.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
+		label.modulate = cut[1]
+		label.offset = cut[0]
+		label.position = at + Vector3(0, 0, cut[2])
+		marker.add_child(label)
 
 
 func _power_poles() -> Array[Vector3]:

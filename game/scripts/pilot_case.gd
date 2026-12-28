@@ -49,21 +49,21 @@ const STAGE_OPENED := [
 ]
 ## Nove provas, três por etapa, na ordem de Farm.proof_points(). "key" provoca um susto.
 const PROOFS := [
-	{"name": "folha de pagamento", "key": false,
+	{"name": "folha de pagamento", "hand": "ledger", "key": false,
 		"text": "Casarão — folha de pagamento: Safra de 1978. E. Moreira, tropeiro: pago. B. Salgado, ferrador: pago. T. Arruda, peão e guarda-livros: nome riscado com força, sem data de saída."},
-	{"name": "retrato rasgado", "key": false,
+	{"name": "retrato rasgado", "hand": "note", "key": false,
 		"text": "Alojamento — retrato dos peões: Três homens, um deles com o rosto recortado. No verso: “Elias, de lenço vermelho. Bento, com a pena de gaio. O terceiro é o Tomé.”"},
-	{"name": "carta sem envio", "key": true,
+	{"name": "carta sem envio", "hand": "note", "key": true,
 		"text": "Poço — carta nunca enviada: “Irmã, o livro verdadeiro está comigo. Se vierem me procurar, diga que sou o da sempre-viva no chapéu, como sempre. — T.”"},
-	{"name": "recibo rasgado", "key": false,
+	{"name": "recibo rasgado", "hand": "print", "key": false,
 		"text": "Celeiro — recibo VF-17 rasgado: Safra paga duas vezes. Assina S. Hargrove. Rabisco no verso: “O T. refez as contas. Rourke resolve antes da geada.”"},
 	{"name": "marcas de arrasto", "key": false,
 		"text": "Atrás do celeiro — terra congelada: Dois sulcos de calcanhar começam na soleira do celeiro e somem entre as árvores do bosque."},
-	{"name": "relógio parado", "key": true,
+	{"name": "relógio parado", "hand": "rough", "key": true,
 		"text": "Oficina — relógio e bilhete do ferrador: Ponteiros parados às 3h07, vidro partido. No bilhete: “O gerador apagou à 1h15. O capataz trouxe o relho: cabo com um R, manchado. O patrão só volta no trem das 23h40 de sábado.”"},
-	{"name": "livro do coveiro", "key": false,
+	{"name": "livro do coveiro", "hand": "sexton", "key": false,
 		"text": "Capela — livro do coveiro: Semana de 14·XI·1978, sem nome nem número: “Terra aberta de noite. Não fui eu. A patroa pagou para eu não perguntar.”"},
-	{"name": "diário de Margaret", "key": true,
+	{"name": "diário de Margaret", "hand": "diary", "key": true,
 		"text": "Capela — diário de Margaret: “Rourke diz que ele foi embora. Não o deixei sem chão: deitei-o onde o sino da capela ainda alcança.” Assinado: Margaret Hargrove."},
 	{"name": "observação das lápides", "key": false,
 		"text": "Cemitério — as lápides: Seis lápides em duas filas. A capela fica a leste. Nenhuma traz o nome dele."},
@@ -1124,7 +1124,8 @@ func _collect_proof(id: int, index: int) -> bool:
 func _show_document(index: int) -> void:
 	if index < 0 or index >= PROOFS.size():
 		return
-	hud.show_document(index, _document_title(index), _document_text(index), marks.get(index, []))
+	hud.show_document(index, _document_title(index), _document_text(index), marks.get(index, []),
+		PROOFS[index].get("hand", ""))
 
 
 func _document_title(index: int) -> String:

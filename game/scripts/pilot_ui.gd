@@ -2,6 +2,7 @@ extends CanvasLayer
 
 const UI := preload("res://scripts/ui_theme.gd")
 const Audio := preload("res://scripts/case_audio.gd")
+const Fonts := preload("res://scripts/fonts.gd")
 const PlayerSettings := preload("res://scripts/player_settings.gd")
 const BrightnessShader := preload("res://shaders/brightness.gdshader")
 const MarkedText := preload("res://scripts/ui/marked_text.gd")
@@ -40,6 +41,8 @@ var reader: PanelContainer
 var _reader_title: Label
 var reader_document := -1
 var _reader_body: RichTextLabel
+var _reader_paper: ColorRect
+var _reader_ruled := false
 var _reader_text := ""
 var _reader_marks: Array = []
 var _hovered_word := -1
@@ -83,6 +86,7 @@ func build(case_title: String, case_location: String, slots := 6) -> void:
 	layer = 2
 	PlayerSettings.load_settings()
 	PlayerSettings.apply_window()
+	PlayerSettings.apply_text.call_deferred(get_window())
 	_build_brightness()
 	layout = Control.new()
 	layout.theme = UI.shared()
@@ -160,11 +164,21 @@ func _option_slider(parent: Control, title: String, key: String, limits: Vector2
 	var percent := UI.label(row, _percent(slider.value), 13)
 	percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	percent.custom_minimum_size.x = 44
+	var apply := func() -> void:
+		PlayerSettings.set_value(key, slider.value)
+		_apply_brightness()
+		PlayerSettings.apply_text(get_window())
+		PlayerSettings.save_settings()
+	# O texto só muda ao soltar: mudar no meio do arraste foge do cursor.
+	var dragging := [false]
+	slider.drag_started.connect(func() -> void: dragging[0] = true)
+	slider.drag_ended.connect(func(_changed: bool) -> void:
+		dragging[0] = false
+		apply.call())
 	slider.value_changed.connect(func(value: float) -> void:
 		percent.text = _percent(value)
-		PlayerSettings.set_value(key, value)
-		_apply_brightness()
-		PlayerSettings.save_settings())
+		if key != "text_scale" or not dragging[0]:
+			apply.call())
 	option_sliders[key] = slider
 	return slider
 
@@ -300,7 +314,20 @@ func _build_reader() -> void:
 	_reader_title = UI.label(content, "", 22, UI.STAMP_RED, true)
 	_reader_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(HSeparator.new())
-	_reader_body = _rich_text(content, 21)
+	# A folha própria do documento fica sob o texto, dentro da pasta.
+	var sheet := PanelContainer.new()
+	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(sheet)
+	_reader_paper = ColorRect.new()
+	_reader_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sheet.add_child(_reader_paper)
+	var margins := MarginContainer.new()
+	margins.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side: String in ["left", "right", "top", "bottom"]:
+		margins.add_theme_constant_override("margin_" + side, 16)
+	sheet.add_child(margins)
+	_reader_body = _rich_text(margins, 21)
+	_reader_body.draw.connect(_draw_rules)
 	_reader_body.fit_content = true
 	_reader_body.scroll_active = false
 	_reader_body.meta_hover_started.connect(func(meta: Variant) -> void:
@@ -327,12 +354,49 @@ func _rich_text(parent: Control, size_px: int) -> RichTextLabel:
 	return text
 
 
-func show_document(index: int, title: String, text: String, marks: Array) -> void:
+## Cada documento tem a letra e o papel de quem o escreveu; sem "hand", é a
+## anotação datilografada dos próprios caçadores.
+const HANDS := {
+	"ledger": {"face": "im_fell_english", "size": 24, "ink": "#1f2a3a", "paper": "#cfd3bd", "ruled": true},
+	"note": {"face": "caveat", "size": 28, "ink": "#1d2746", "paper": "#d9cdb0", "ruled": false},
+	"print": {"face": "im_fell_english", "size": 23, "ink": "#3a2418", "paper": "#dcc9a0", "ruled": false},
+	"rough": {"face": "reenie_beanie", "size": 31, "ink": "#1c1a16", "paper": "#c9bb98", "ruled": false},
+	"sexton": {"face": "reenie_beanie", "size": 31, "ink": "#14130f", "paper": "#c3bb9e", "ruled": true},
+	"diary": {"face": "la_belle_aurore", "size": 27, "ink": "#3b1f2b", "paper": "#e4d6bd", "ruled": true},
+}
+
+
+func _apply_hand(hand: String) -> void:
+	var style: Dictionary = HANDS.get(hand, {})
+	_reader_ruled = style.get("ruled", false)
+	if style.is_empty():
+		_reader_body.remove_theme_font_override("normal_font")
+		_reader_body.add_theme_font_size_override("normal_font_size", 21)
+		_reader_body.add_theme_color_override("default_color", UI.INK)
+		_reader_paper.color = Color.TRANSPARENT
+	else:
+		_reader_body.add_theme_font_override("normal_font", Fonts.face(style.face))
+		_reader_body.add_theme_font_size_override("normal_font_size", style.size)
+		_reader_body.add_theme_color_override("default_color", Color(style.ink))
+		_reader_paper.color = Color(style.paper)
+	_reader_body.queue_redraw()
+
+
+func _draw_rules() -> void:
+	if not _reader_ruled:
+		return
+	for line in range(_reader_body.get_line_count()):
+		var y := _reader_body.get_line_offset(line) + _reader_body.get_line_height(line) - 3.0
+		_reader_body.draw_line(Vector2(0, y), Vector2(_reader_body.size.x, y), Color(0.16, 0.23, 0.36, 0.28), 1.0)
+
+
+func show_document(index: int, title: String, text: String, marks: Array, hand := "") -> void:
 	if finish.visible or pause_menu.visible:
 		return
 	close_wheel(false)
 	journal_panel.hide()
 	reader_document = index
+	_apply_hand(hand)
 	_reader_text = text
 	_reader_title.text = title
 	_painting = false
@@ -440,6 +504,7 @@ func _build_pause() -> void:
 	var options := UI.stack(content, 0)
 	focus_chain.append(_option_slider(options, "Brilho", "brightness", PlayerSettings.BRIGHTNESS_RANGE))
 	focus_chain.append(_option_slider(options, "Mouse", "sensitivity", PlayerSettings.SENSITIVITY_RANGE))
+	focus_chain.append(_option_slider(options, "Texto", "text_scale", PlayerSettings.TEXT_RANGE))
 	fullscreen_toggle = CheckButton.new()
 	fullscreen_toggle.text = "Tela cheia"
 	fullscreen_toggle.button_pressed = PlayerSettings.fullscreen
@@ -712,7 +777,10 @@ func _arrange() -> void:
 		var wanted: float = card.get_meta(&"width", 500.0)
 		var card_width := minf(wanted, center_x * 2.0 - 36.0)
 		card.size = Vector2(card_width, 0)
-		card.position = Vector2(center_x - card_width * 0.5, (height - card.size.y) * 0.5)
+		# Com o texto ampliado um cartão alto encolhe inteiro em vez de sair da tela.
+		var fit := minf(1.0, (height - 12.0) / maxf(1.0, card.size.y))
+		card.scale = Vector2(fit, fit)
+		card.position = Vector2(center_x - card_width * fit * 0.5, (height - card.size.y * fit) * 0.5)
 
 
 func _centered(parent: Control) -> CenterContainer:

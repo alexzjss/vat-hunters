@@ -57,6 +57,8 @@ preenchimento constante.
      cinco palavras, que a dupla tenha grifado. Os documentos trazem pistas
      falsas. Errar não diz qual campo, assusta quem conferiu e exige 30 s antes
      de outra tentativa. Regras em `game/scripts/case_sheet_rules.gd`.
+   - **Papéis.** Cada documento usa a letra e o papel de quem o escreveu
+     (`HANDS` em `pilot_ui.gd`); o menu ESC amplia o texto da interface até 130%.
 4. **Diário compartilhado.** Guarda os documentos achados, os trechos que a
    dupla grifou e as três perguntas do caso. Não lista lugares, contadores nem conclusões. O texto completo da
    história está em [PROPOSTA_FAZENDA.md](PROPOSTA_FAZENDA.md).

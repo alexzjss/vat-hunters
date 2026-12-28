@@ -35,6 +35,7 @@ Clique em **Jogar Solo (1 Jogador)** no lobby para investigar o caso sozinho, se
 | Segurar E perto do parceiro caído | Reanimar |
 | Clique ou arraste no documento aberto | Grifar ou apagar trechos (os dois veem) |
 | Aba **Ficha** do diário | Escolher um campo, preencher com um trecho grifado e conferir |
+| ESC → Imagem e controle | Brilho, mouse, tamanho do texto e tela cheia |
 | Tab / J | Diário das pistas compartilhadas; clique no título para reabrir um documento |
 | Esc | Menu para liberar o cursor ou voltar ao lobby |
 
