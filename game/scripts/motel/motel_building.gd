@@ -85,7 +85,7 @@ func _asphalt() -> void:
 	wear.puddle(Vector2(-9.8, 0.2), Vector2(1.3, 0.9), 8.0, Terrain.LOT_HEIGHT + 0.045)
 	wear.puddle(Vector2(8.9, 7.9), Vector2(1.9, 1.2), 11.0, Terrain.LOT_HEIGHT + 0.045)
 	wear.puddle(Vector2(0.6, -3.4), Vector2(1.4, 0.8), 13.0, Terrain.LOT_HEIGHT + 0.045)
-	wear.puddle(Vector2(-17.2, 12.0), Vector2(0.9, 2.1), 15.0)
+	wear.puddle(Vector2(-17.2, 12.0), Vector2(0.9, 2.1), 15.0, Terrain.height_at(-17.2, 12.0) + 0.06)
 
 
 func _asphalt_lines() -> void:
@@ -172,7 +172,12 @@ func _front_wall_segment(x0: float, x1: float, wall_h: float) -> void:
 
 func _door(index: int, x: float) -> void:
 	var frame_color := TRIM
-	_box(Vector3(x, PAD_TOP + 1.06, FRONT_Z + 0.10), Vector3(1.06, 2.12, 0.09), frame_color, false, "wood")
+	if index == OPEN_ROOM:
+		for side: float in [-1.0, 1.0]:
+			_box(Vector3(x + side * 0.5, PAD_TOP + 1.06, FRONT_Z + 0.10), Vector3(0.08, 2.12, 0.09), frame_color, false, "wood")
+		_box(Vector3(x, PAD_TOP + 2.1, FRONT_Z + 0.10), Vector3(1.06, 0.08, 0.09), frame_color, false, "wood")
+	else:
+		_box(Vector3(x, PAD_TOP + 1.06, FRONT_Z + 0.10), Vector3(1.06, 2.12, 0.09), frame_color, false, "wood")
 	if index == OPEN_ROOM:
 		# Door ajar into the room on a hinge pivot, showing the mirror interior.
 		var hinge := Node3D.new()
