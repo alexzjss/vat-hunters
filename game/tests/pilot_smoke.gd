@@ -63,7 +63,7 @@ func _run() -> void:
 	game.network.session_lost.connect(_on_session_lost)
 	while game.pilot == null:
 		await process_frame
-	var pilot := game.pilot
+	var pilot: Pilot = game.pilot as Pilot
 	await physics_frame
 	if pilot.peer_ids.size() != 2 or pilot.local_hunter == null or not pilot.local_hunter.camera.current:
 		_fail("O caso não iniciou com dois caçadores e uma câmera local.")
