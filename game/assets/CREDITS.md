@@ -116,3 +116,15 @@ O drone grave é sintetizado pelo jogo; não é um asset de terceiros.
 [OpenGrass](https://github.com/javimosch/opengrass/tree/b68e4cc9bc8465e8f5e96a14c892b2fa7aeeb094), de javimosch, sob MIT (licença incluída em `game/addons/open_grass/LICENSE`). A versão local usa referências explícitas aos scripts para clones sem cache e oculta grama fora dos limites da máscara fornecida pela fazenda.
 
 [godot-4-FPS-arms](https://github.com/gdquest-demos/godot-4-FPS-arms/tree/c76bc362b488e71c375837226eebdb15f5e4e5b2), de GDQuest: inércia angular amortecida de `arms_view.gd` adaptada sob MIT (aviso em `game/assets/GDQUEST-FPS-ARMS-LICENSE.txt`). Nenhum arquivo artístico CC BY-NC-SA da demonstração foi importado. Os equipamentos reutilizam as texturas CC0 de madeira e metal já creditadas acima.
+
+## Fontes
+
+Manuscritos dos documentos e inscrições das lápides, obtidas dos pacotes `@fontsource` (subconjunto latino), sob **SIL Open Font License 1.1** (aviso de cada uma em `game/assets/fonts/LICENSE-*.txt`). São livres, mas não CC0.
+
+- [Caveat](https://github.com/googlefonts/caveat), de The Caveat Project Authors.
+- [Reenie Beanie](https://fonts.google.com/specimen/Reenie+Beanie), de James Grieshaber.
+- [La Belle Aurore](https://fonts.google.com/specimen/La+Belle+Aurore), de Kimberly Geswein.
+- [IM Fell English](https://fonts.google.com/specimen/IM+Fell+English), de Igino Marini.
+- [Cinzel](https://github.com/NDISCOVER/Cinzel), de The Cinzel Project Authors.
+
+O rótulo do pote de sal (`ritual_salt.glb`) teve as letras enroladas em volta da lata.

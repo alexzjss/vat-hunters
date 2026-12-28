@@ -102,6 +102,7 @@ func _ready() -> void:
 	_stable_and_silo()
 	_capela()
 	_cemiterio(atmosphere)
+	_room_fills()
 	_porteiras()
 	_car()
 	_entrance_sign()
@@ -317,6 +318,7 @@ func _cemiterio(atmosphere: Atmosphere) -> void:
 		_box(gate + Vector3(x, 1.82, 0), Vector3(0.64, 0.12, 0.64), STONE, true, "granite")
 	_lantern(gate + Vector3(-1.24, 2.08, 0), 2.6)
 	_lantern(at + Vector3(4.9, 1.5, -4.2), 2.0)
+	_lantern(at + Vector3(-4.9, 1.5, -1.0), 1.5)
 	headstones_at = gate + Vector3(1.24, 1.25, 0.28)
 	_box(headstones_at, Vector3(0.42, 0.32, 0.04), Color("#4b4d50"), false, "granite")
 	graves.clear()
@@ -444,6 +446,23 @@ func set_gate(number: int, open: bool) -> void:
 
 
 ## Ordem das nove provas: três por etapa (casarão, celeiro, cemitério).
+## Luz de preenchimento dos cômodos e do cemitério: clareia tudo por igual,
+## o que é prova e o que não é.
+func _room_fills() -> void:
+	for at: Vector3 in [Vector3(-7.4, 2.5, -0.6), Vector3(-25.6, 2.4, 1.4), Vector3(8.1, 2.9, -30.6),
+			Vector3(19.4, 3.0, -65.2), Vector3(7.2, 2.8, -66.0)]:
+		var light := OmniLight3D.new()
+		light.add_to_group(&"room_fill")
+		light.position = at
+		light.light_color = Color("#ffc08a")
+		light.light_energy = 1.3
+		light.omni_range = 6.0
+		light.omni_attenuation = 0.8
+		light.light_specular = 0.1
+		Atmosphere.fade_light(light, 16.0)
+		add_child(light)
+
+
 func proof_points() -> Array[Vector3]:
 	return [house_clue_at, photo_at, letter_at, micro_clue_points[&"receipt"], micro_clue_points[&"drag"],
 		micro_clue_points[&"watch"], coveiro_at, margaret_at, headstones_at]
@@ -463,7 +482,11 @@ func show_grave(stage: int) -> void:
 	bones.visible = stage == 1 or stage == 2
 	ember.visible = stage == 3
 	flame.visible = stage == 3
-	if stage == 3 and fire_sound.stream != null and not fire_sound.playing:
+	# Sal, gasolina e labaredas: o fogo agora fica 45 s na tela.
+	_ritual_stage = ItemFx.show_ritual(self, _ritual_stage, stage, ember, flame)
+	if stage != 3:
+		fire_sound.stop()
+	elif fire_sound.stream != null and not fire_sound.playing:
 		fire_sound.play()
 
 

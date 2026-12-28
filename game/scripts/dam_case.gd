@@ -24,10 +24,9 @@ const SIGHT_ANGLE := 30.0
 const LURKING_COLD := 3
 var TARGETS: Array = []
 const CLUES := [
-	"Estação do guarda — diário: “Não é animal. Não enxerga, mas ouve tudo. O afogado da comporta voltou quando abriram a comporta velha. Corri uma vez e quase não conto a história. Som o atrai — fita, tiro, passo pesado.” Procurem o registro na sala de controle da barragem.",
+	"Estação do guarda — diário: “Não é animal. Não enxerga, mas ouve tudo. O afogado da comporta voltou quando abriram a comporta velha. Corri uma vez e quase não conto a história. Som o atrai — fita, tiro, passo pesado.”",
 	"Sala de controle — registro: “Afogamento de operário na tomada d'água, sem resgate do corpo. Ossos presos na grade de saída. Selo da concessionária: VF-17.” O ritual é na grade do canal de saída, abaixo da barragem."
 ]
-const DEDUCTION := "Dedução: a Sombra é cega e caça pelo som; o afogado está preso na grade de saída. Isca sonora afasta, silêncio esconde. O ritual é lá."
 const GRAVE_LOCKED := "Faltam provas. Investiguem a estação do guarda e a sala de controle."
 const RITUAL_PROMPTS := ["[E] Abrir a grade e expor os ossos", "[4] + [E/Clique] Salgar os ossos", "[5] + [E/Clique] Queimar os ossos"]
 const RITUAL_LOG := [
@@ -1134,7 +1133,7 @@ func _update_hud() -> void:
 	if kit == 1:
 		var emf := _emf_level(local_hunter.position)
 		var cold := _cold_level(local_hunter.position)
-		var celsius := roundi(lerpf(Equipment.AMBIENT_CELSIUS, -1.0, (cold - 1) / 4.0))
+		var celsius := roundi(lerpf(Equipment.AMBIENT_CELSIUS, Equipment.COLDEST_CELSIUS, (cold - 1) / 4.0))
 		var rose := emf > emf_level
 		emf_level = emf
 		local_hunter.equipment_view.set_emf(emf)
@@ -1186,7 +1185,7 @@ func _update_hud() -> void:
 			clues.append(CLUES[i])
 	var entries := PackedStringArray(["DIÁRIO DE CAMPO\n%s • %s" % [CASE_TITLE, CASE_LOCATION]])
 	entries.append_array(clues)
-	var deduction := DEDUCTION if _grave_found() else "Dedução pendente. Cruzem as pistas da estação e da sala de controle."
+	var deduction := "As ligações são suas. O diário guarda só o que vocês encontraram."
 	var ritual := "Local do ritual ainda não confirmado."
 	if outcome == 1:
 		ritual = VICTORY + " " + VICTORY_HOOK
@@ -1196,7 +1195,6 @@ func _update_hud() -> void:
 		entries.append(ritual)
 	elif _grave_found():
 		ritual = RITUAL_LOG[grave_stage]
-		entries.append(deduction)
 		entries.append(ritual)
 	hud.update_journal("\n\n".join(entries), "\n\n".join(clues) if not clues.is_empty() else "Nenhuma pista registrada.", deduction, ritual)
 

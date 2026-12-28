@@ -4,7 +4,8 @@ extends RefCounted
 ## HIDDEN ronda as coberturas sem ser visto, PEEK espia de uma delas e CHARGE investe.
 enum State { HIDDEN, PEEK, CHARGE }
 ## DORMANT: sem pistas, só sinais (sussurros); nunca se mostra por conta própria.
-enum Phase { EARLY, MID, LATE, DORMANT }
+## HUNT: já fere, mas só em emboscadas e pelas costas, com intervalos longos.
+enum Phase { EARLY, MID, LATE, DORMANT, HUNT }
 enum Cue { NONE, WHISPER, CHARGE, SCARE }
 
 ## Quinas, vãos de porta e beira do bosque: os únicos pontos em que ele espia.
@@ -45,6 +46,8 @@ const PHASES: Array[Dictionary] = [
 		"ambush": 8.0, "flank": 2, "flank_at": 3.2, "charge": 4.5, "speed": 3.6, "rest": 5.0, "whisper": Vector2(4, 8)},
 	{"hide": Vector2(22, 38), "near": 12.0, "far": 26.0, "peek": 2.5, "tolerance": 1.4, "flee": 10.0,
 		"ambush": 0.0, "flank": 0, "flank_at": 0.0, "charge": 1.5, "speed": 2.3, "rest": 20.0, "whisper": Vector2(18, 30)},
+	{"hide": Vector2(16, 26), "near": 6.0, "far": 18.0, "peek": 3.0, "tolerance": 1.6, "flee": 2.0,
+		"ambush": 6.0, "flank": 3, "flank_at": 4.5, "charge": 3.5, "speed": 2.8, "rest": 30.0, "whisper": Vector2(6, 11)},
 ]
 const LIGHT_LURE := 1.4
 const CREEP_SPEED := 2.5
@@ -102,7 +105,7 @@ func _begin_charge() -> void:
 
 
 func _escalate() -> void:
-	if phase == Phase.LATE:
+	if phase == Phase.LATE or phase == Phase.HUNT:
 		charge()
 	else:
 		scare()

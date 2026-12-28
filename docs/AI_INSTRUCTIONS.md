@@ -7,6 +7,8 @@ deve ler este arquivo **antes** de começar, junto com o `AGENTS.md` da raiz.
 Quando este documento divergir de uma instrução direta e atual do Alex, a
 instrução atual vence.
 
+**Para criar ou mudar um caso, leia também o [Guia de casos](GUIA_DE_CASOS.md).**
+
 ## 1. Regras do dono (Alex)
 
 - **Decisões de design são do Alex.** Sempre que houver uma escolha de design —
@@ -49,7 +51,8 @@ instrução atual vence.
 - **Assets externos:** somente CC0 ou domínio público confirmado **na página
   original da licença** (Poly Haven, ambientCG, Kenney, OpenGameArt etc.).
   Todo asset externo entra em `game/assets/CREDITS.md` com fonte, autoria e
-  licença. Estudos de IA ficam fora do jogo até revisão.
+  licença. **Exceção aprovada:** fontes tipográficas sob SIL OFL, com o aviso
+  de licença junto (`game/assets/fonts/`). Estudos de IA ficam fora do jogo até revisão.
 - **Tripo Studio — regra de créditos:** créditos do Tripo são gastos
   **estritamente** em assets hero difíceis que não podem ser construídos ou
   substituídos localmente. **Zero créditos Tripo** para props de rotina,
@@ -69,12 +72,12 @@ instrução atual vence.
   compartilhado (um item de cada): só quem pegou pode devolver.
 - **Munição de sal limitada:** a espingarda de sal grosso tem munição escassa,
   reabastecida no porta-malas.
-- **EMF e lanterna:** o leitor EMF indica pistas; a lanterna **pisca** perto de
-  manifestações da entidade (flicker como sinal de ameaça). O frio indica a
-  presença manifestada, separado do EMF.
+- **EMF e lanterna:** o leitor EMF reage só à aparição, nunca aponta pistas; a
+  lanterna **pisca** perto de manifestações da entidade (flicker como sinal de
+  ameaça). O frio indica a presença, separado do EMF.
 - **Micro-pistas ambientais e dedução:** os casos se apoiam em pistas
-  ambientais sutis espalhadas pelo cenário e na dedução registrada no diário
-  de campo — o confronto final deve fazer sentido à luz da história
+  sutis que o jogador acha, lê, grifa e liga na **ficha do caso**; o jogo não
+  conclui por ninguém. O confronto final deve fazer sentido à luz da história
   encontrada, nunca ser só um inimigo com mais vida.
 - **Campanha VF-17 — 4 casos:**
   1. **Fazenda (piloto)** — O Peão Sem Nome, fantasma vingativo.

@@ -9,10 +9,9 @@ const CASE2_LOCATION := "Vale da Serraria"
 const FLARE_SLOT := Equipment.FLARE_SLOT
 const FLARE_STOCK := 3
 const CASE2_CLUES := [
-	"Escritório — livro-caixa: “A serra parou na noite do nevoeiro. O mestre de obras vendeu a mata ao consórcio VF-17 e nunca saiu do galpão.” Procurem o registro da serra.",
+	"Escritório — livro-caixa: “A serra parou na noite do nevoeiro. O mestre de obras vendeu a mata ao consórcio VF-17 e nunca saiu do galpão.”",
 	"Galpão — registro de manutenção: “A lâmina-mãe manchou a névoa de vermelho. Ele anda dentro dela; só aparece quando a luz vermelha corta a fumaça.” Acendam sinalizadores antes do ataque.",
 ]
-const CASE2_DEDUCTION := "Dedução: o Espreitador é a névoa que cobre o crime da serraria. O coração de névoa está sob a lâmina-mãe; sal, fogo e luz vermelha quebram o vínculo."
 const HEART_LOCKED := "Faltam provas. Investiguem o escritório e o galpão da serra."
 const CASE2_RITUAL_PROMPTS := ["[E] Abrir o poço da lâmina-mãe", "[4] + [E/Clique] Salgar o coração de névoa", "[5] + [E/Clique] Queimar o coração sob a luz do sinalizador"]
 const CASE2_RITUAL_LOG := [
@@ -464,7 +463,7 @@ func _update_hud() -> void:
 	if kit == 1:
 		var emf := _emf_level(local_hunter.position)
 		var cold := _cold_level(local_hunter.position)
-		var celsius := roundi(lerpf(Equipment.AMBIENT_CELSIUS, -1.0, (cold - 1) / 4.0))
+		var celsius := roundi(lerpf(Equipment.AMBIENT_CELSIUS, Equipment.COLDEST_CELSIUS, (cold - 1) / 4.0))
 		var rose := emf > emf_level
 		emf_level = emf
 		local_hunter.equipment_view.set_emf(emf)
@@ -511,7 +510,7 @@ func _update_hud() -> void:
 			clues.append(CASE2_CLUES[i])
 	var entries := PackedStringArray(["DIÁRIO DE CAMPO\n%s • %s" % [CASE2_TITLE, CASE2_LOCATION]])
 	entries.append_array(clues)
-	var deduction := CASE2_DEDUCTION if _grave_found() else "Dedução pendente. Cruzem o livro-caixa com o registro da serra."
+	var deduction := "As ligações são suas. O diário guarda só o que vocês encontraram."
 	var ritual := "Local do ritual ainda não confirmado."
 	if outcome == 1:
 		ritual = CASE2_VICTORY + " " + CASE2_HOOK
@@ -521,7 +520,6 @@ func _update_hud() -> void:
 		entries.append(ritual)
 	elif _grave_found():
 		ritual = CASE2_RITUAL_LOG[grave_stage]
-		entries.append(deduction)
 		entries.append(ritual)
 	hud.update_journal("\n\n".join(entries), "\n\n".join(clues) if not clues.is_empty() else "Nenhuma pista registrada.", deduction, ritual)
 
