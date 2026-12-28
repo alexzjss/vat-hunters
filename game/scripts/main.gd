@@ -152,11 +152,14 @@ func _add_case_file(parent: Control, number: String, location: String, detail: S
 	parent.add_child(file)
 	if not case_id.is_empty():
 		file.mouse_filter = Control.MOUSE_FILTER_STOP
+		file.focus_mode = Control.FOCUS_ALL
 		case_files[case_id] = file
 		file.gui_input.connect(func(event: InputEvent) -> void:
-			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			var clicked := event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+			if clicked or event.is_action_pressed("ui_accept"):
 				selected_case = case_id
-				_refresh_case_files())
+				_refresh_case_files()
+				file.accept_event())
 	_style_case_file(file, active, false)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 11)
