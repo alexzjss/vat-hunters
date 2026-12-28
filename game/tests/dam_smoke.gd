@@ -139,7 +139,7 @@ func _verify_decoy(pilot: DamCase) -> bool:
 	# Larga a isca com o slot 7 e confirma que a criatura investiga o gravador.
 	var hunter := pilot.local_hunter
 	pilot.kit = 7
-	pilot._handle_action(1, 0, 7, Vector3.FORWARD)
+	pilot._handle_action(1, 1, 7, Vector3.FORWARD)
 	if not pilot.decoy_at.has(1):
 		_fail("O gravador não foi largado com o slot 7.")
 		return false
@@ -165,13 +165,13 @@ func _verify_decoy(pilot: DamCase) -> bool:
 	if owner != 1:
 		_fail("A mira não encontrou a isca para recolher.")
 		return false
-	pilot._handle_action(1, 0, 7, aim)
+	pilot._handle_action(1, 1, 7, aim)
 	# _handle_decoy recolhe via alcance da cabeça do caçador; garante pelo caminho direto.
 	if pilot.decoy_at.has(1):
 		pilot.local_hunter.position = pilot.decoy_at[1] + Vector3(0, 0, 1.4)
 		await physics_frame
 		var head_aim: Vector3 = ((pilot.decoy_at[1] as Vector3) + Vector3.UP * 0.1 - pilot.local_hunter.head.global_position).normalized()
-		pilot._handle_action(1, 0, 7, head_aim)
+		pilot._handle_action(1, 1, 7, head_aim)
 	if pilot.decoy_at.has(1):
 		_fail("A isca não foi recolhida.")
 		return false

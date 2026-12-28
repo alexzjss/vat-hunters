@@ -43,7 +43,28 @@ static func grounded(at: Vector3) -> Vector3:
 	return Terrain.grounded(at)
 
 
+func _perimeter() -> void:
+	# Muros invisíveis na borda do vale: ninguém cai para fora da malha do terreno.
+	var walls := [
+		[Vector3(0, 8, -97.5), Vector3(178, 26, 2.0)],
+		[Vector3(0, 8, 87.5), Vector3(178, 26, 2.0)],
+		[Vector3(-80.5, 8, -5), Vector3(2.0, 26, 200)],
+		[Vector3(80.5, 8, -5), Vector3(2.0, 26, 200)],
+	]
+	var body := StaticBody3D.new()
+	body.name = "PerimeterWalls"
+	for spec in walls:
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = spec[1]
+		shape.shape = box
+		shape.position = spec[0]
+		body.add_child(shape)
+	add_child(body)
+
+
 func _ready() -> void:
+	_perimeter()
 	var atmosphere := Atmosphere.new()
 	add_child(atmosphere)
 	var sky := _texture("res://assets/textures/sky_overcast.hdr")
