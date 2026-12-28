@@ -67,7 +67,7 @@ static func _sample(x: float, z: float) -> float:
 	height = lerpf(height, -4.7 + 4.6 * smoothstep(18.0, 42.0, absf(x)), shelf * 0.34)
 
 	var plunge := smoothstep(-20.0, -15.0, z) * (1.0 - smoothstep(-7.0, 3.0, z)) * (1.0 - smoothstep(8.0, 15.0, absf(x)))
-	height = lerpf(height, RIVER_LEVEL - 0.55, plunge * 0.90)
+	height = lerpf(height, RIVER_LEVEL - 1.10, plunge * 0.97)
 
 	var distance := road_distance(x, z)
 	var road := 1.0 - smoothstep(1.05, 3.1, distance)
