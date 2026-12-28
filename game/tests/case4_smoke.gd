@@ -232,6 +232,12 @@ func _interact_at(case: Motel, target: Vector3, slot: int) -> void:
 			var click := InputEventMouseButton.new()
 			click.button_index = MOUSE_BUTTON_LEFT
 			click.pressed = true
+			if slot == Equipment.UV_FLASHLIGHT_SLOT:
+				case._set_light_mode(Motel.LIGHT_OFF)
+				case._unhandled_input(click)
+				if not case.local_hunter.uv_lamp.visible:
+					_fail("O primeiro clique com a UV apagada deve acender a lanterna.")
+					return
 			case._unhandled_input(click)
 		else:
 			case._handle_action(1, 0, slot, aim)
