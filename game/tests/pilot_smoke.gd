@@ -1741,6 +1741,10 @@ func _verify_evidence(farm: Pilot.Farm) -> bool:
 
 func _verify_iron_meshes(root_node: Node) -> bool:
 	var meshes := [] if root_node == null else root_node.find_children("*", "MeshInstance3D", true, false)
+	# O visual do Tripo entra como "TripoModel"; a estrutura conferida é a do modelo base.
+	var skin := root_node.find_child("TripoModel", true, false) if root_node != null else null
+	if skin != null:
+		meshes = meshes.filter(func(mesh: Node) -> bool: return mesh != skin and not skin.is_ancestor_of(mesh))
 	if meshes.size() != 4:
 		_fail("A barra deve ter uma haste, duas pontas e uma empunhadura.")
 		return false

@@ -2,6 +2,10 @@
 ## Origem nos pés; frente em -Z.
 extends Node3D
 
+const HeroModel := preload("res://scripts/hero_model.gd")
+
+var _model: Node3D
+
 var _arms: Array[Node3D] = []
 var _legs: Array[Node3D] = []
 var _head: Node3D
@@ -9,6 +13,13 @@ var _phase := 0.0
 
 
 func _ready() -> void:
+	var model := HeroModel.load_model("creatures/rawhead")
+	if model != null and HeroModel.fit(model, PI / 2.0, Vector3.AXIS_Y, 1.55, Vector3.ZERO):
+		# Sem rig ainda: o corpo inteiro inclina e balança.
+		_model = Node3D.new()
+		_model.add_child(model)
+		add_child(_model)
+		return
 	var flesh := _skin(Color("#6e2a24"), 0.32)
 	var pale := _skin(Color("#8b6a5c"), 0.55)
 	var bone := _skin(Color("#c9bb9c"), 0.45)
@@ -49,6 +60,10 @@ func _ready() -> void:
 func animate(delta: float, speed: float, strike: float, stunned: bool) -> void:
 	_phase += delta * (2.4 + speed * 2.6)
 	var swing := sin(_phase) * clampf(speed / 3.0, 0.06, 0.8)
+	if _model != null:
+		_model.rotation = Vector3(-strike * 0.35, 0.0, sin(_phase * 14.0) * 0.12 if stunned else swing * 0.08)
+		_model.position.y = absf(swing) * 0.06
+		return
 	for i in range(2):
 		var side := 1.0 if i == 0 else -1.0
 		_legs[i].rotation.x = swing * side * 0.6

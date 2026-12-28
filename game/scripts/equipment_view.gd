@@ -1,6 +1,7 @@
 extends Node3D
 
 const MODEL_DIR := "res://assets/models/equipment/"
+const HeroItems := preload("res://scripts/hero_items.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const HunterRig := preload("res://scripts/fp_hunter_rig.gd")
 const TapeRecorder := preload("res://scripts/tape_recorder.gd")
@@ -963,7 +964,7 @@ func _load_model(asset: String) -> Node3D:
 
 
 func _mount_model(parent: Node3D, asset: String, at := Vector3.ZERO) -> Node3D:
-	var model := _load_model(asset)
+	var model := HeroItems.dress(_load_model(asset), asset)
 	model.name = asset
 	model.position += at
 	parent.add_child(model)

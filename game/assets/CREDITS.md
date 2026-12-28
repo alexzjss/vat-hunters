@@ -14,6 +14,28 @@ Gerados e exportados para o VAT Hunters pelo [Tripo Studio](https://studio.tripo
 | `vehicles/maverick_v8_gt.glb` | `01a2b92b-81c6-7a77-8dad-5fe89eb597af` | — |
 | `equipment/winchester_1200.glb` | `01a2b935-bbe5-797a-8b70-57de4170ad1e` | — |
 
+Criaturas e itens gerados pela mesma conta em 28/12/2026 (conector oficial do Tripo Studio), sob os mesmos termos. Sem rig. As texturas saíram em 2K (criaturas) e 1K (itens).
+
+| Arquivo em `models/` | ID do modelo no Tripo |
+| --- | --- |
+| `creatures/wendigo.glb` | `01a2bee9-d717-7ee0-8ad4-333fe5f6f2ff` |
+| `creatures/rawhead.glb` | `01a2beea-505e-73dc-8e59-1156cda6ef5e` |
+| `creatures/metamorfo_sem_rosto.glb` | `01a2beea-216c-7ada-8846-963057b44c62` |
+| `hero_items/flare_gun.glb` | `01a2beeb-1d2b-771e-9221-737d846d5bf8` |
+| `hero_items/molotov.glb` | `01a2beeb-013c-75c3-a3b0-f541b7236b43` |
+| `hero_items/stun_gun.glb` | `01a2beed-254b-7441-8d4e-b0fbad62bf09` |
+| `hero_items/power_cable.glb` | `01a2beed-6a88-7bd8-8c9e-1ddd21c4713d` |
+| `hero_items/fuses.glb` | `01a2beed-23c4-7082-bc09-bee7b084990d` |
+| `hero_items/silver_blade.glb` | `01a2beec-f713-732a-ae5b-f6f2fb672ab2` |
+| `hero_items/instant_camera.glb` | `01a2beed-b708-7602-98aa-9ab63024cc9d` |
+| `hero_items/emf_reader.glb` | `01a2beed-4835-71f8-be2d-88b00483495c` |
+| `hero_items/flashlight.glb` | `01a2beed-132a-7093-a7ed-bce839a1d2fe` |
+| `hero_items/iron_bar.glb` | `01a2beec-f792-7834-9461-c94a337f8c20` |
+| `hero_items/ritual_salt.glb` | `01a2beed-d879-7c69-9c79-52fbeddefd24` |
+| `hero_items/gas_can.glb` | `01a2beed-dc89-7cb2-a7ff-bcbb807bbbad` |
+| `hero_items/lighter.glb` | `01a2beee-c611-71b3-abe9-4421ee528b44` |
+| `hero_items/flare.glb` | `01a2beee-b064-7863-a284-1b620b510439` |
+
 ## Texturas PBR
 
 Mapas 1K `Diffuse` (albedo), `nor_gl` (normal OpenGL) e `Rough` (rugosidade), baixados da [API do Poly Haven](https://polyhaven.com/our-api) ([licença](https://polyhaven.com/license)):
