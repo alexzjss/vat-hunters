@@ -28,6 +28,7 @@ func _run() -> void:
 	game = MainScene.instantiate() as Main
 	root.add_child(game)
 	game.fixed_seed = 0
+	game.cinematics = false
 	var cases: Array = game.CaseCatalog.CASES
 	for index in range(cases.size()):
 		var id: String = cases[index].id

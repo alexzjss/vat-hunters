@@ -29,6 +29,7 @@ func _run() -> void:
 	game = MainScene.instantiate() as Main
 	root.add_child(game)
 	game.fixed_seed = 0
+	game.cinematics = false
 	var solo_button: Button = null
 	for button: Button in game.lobby.find_children("*", "Button", true, false):
 		if button.text == "Começar caçada":
@@ -45,7 +46,7 @@ func _run() -> void:
 		await process_frame
 	var pilot: Pilot = game.pilot as Pilot
 	await physics_frame
-	if pilot.peer_ids.size() != 1 or pilot.hunters.size() != 1 or pilot.local_hunter == null or not pilot.local_hunter.camera.current:
+	if pilot.peer_ids.size() != 1 or pilot.hunters.size() != 1 or pilot.local_hunter == null or pilot.arrival == null or not pilot.arrival.camera.current:
 		_fail("A caçada solo não iniciou com um único caçador local.")
 		return
 	var peer := root.multiplayer.multiplayer_peer

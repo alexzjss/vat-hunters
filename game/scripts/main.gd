@@ -26,6 +26,11 @@ var difficulty := Difficulty.CACADA
 var partner := 0
 ## Semente fixa para testes; -1 sorteia a cada caçada.
 var fixed_seed := -1
+## Partida e chegada animadas; os testes de jogo desligam a partida.
+var cinematics := true
+var _departing := false
+var _short_trip := false
+var _skip_votes: Dictionary = {}
 var _case_id := ""
 var _case_seconds := 0.0
 var _case_falls := 0
@@ -61,12 +66,15 @@ func _build_lobby() -> void:
 	lobby.difficulty_chosen.connect(_select_difficulty)
 	lobby.solo_opened.connect(func() -> void: lobby.open_board("solo", _progress()))
 	lobby.start_requested.connect(_start_hunt)
+	lobby.departure_finished.connect(_on_departure_finished)
+	lobby.departure_skip_held.connect(_on_departure_skip)
 	lobby.host_online_requested.connect(func() -> void: network.start_online(worker.text, "", true))
 	lobby.join_online_requested.connect(func() -> void: network.start_online(worker.text, code.text, false))
 	lobby.host_lan_requested.connect(func() -> void: network.host_lan())
 	lobby.join_lan_requested.connect(func() -> void: network.join_lan(address.text))
 	lobby.cancel_requested.connect(func() -> void:
 		partner = 0
+		_departing = false
 		network.stop())
 	_select_case(0)
 
@@ -122,15 +130,74 @@ func _show_choice(index: int, level: int) -> void:
 
 
 func _start_hunt() -> void:
-	if pilot != null:
+	if pilot != null or _departing:
+		return
+	if partner != 0 and not multiplayer.is_server():
 		return
 	if partner == 0:
+		network.stop()
+	_short_trip = Progress.travelled(selected_case)
+	if not cinematics:
+		_launch()
+		return
+	if partner != 0:
+		_depart.rpc_id(partner, lobby.board.selected, _short_trip)
+	_depart(lobby.board.selected, _short_trip)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _depart(index: int, short: bool) -> void:
+	_select_case(index)
+	_departing = true
+	_skip_votes = {}
+	var entry: Dictionary = CaseCatalog.CASES[lobby.board.selected]
+	lobby.depart(lobby.board.selected, entry.location, short, partner != 0)
+
+
+## Fim da viagem: o anfitrião (ou o solo) abre o caso; o convidado espera o aviso dele.
+func _on_departure_finished() -> void:
+	if partner == 0 or multiplayer.is_server():
+		_launch()
+
+
+func _launch() -> void:
+	_departing = false
+	if partner == 0:
 		_start_solo()
-	elif multiplayer.is_server():
+	else:
 		var pair := PackedInt32Array([1, partner])
 		var seed_value := _roll_seed()
-		_start_case.rpc_id(partner, pair, selected_case, seed_value, difficulty)
-		_start_case(pair, selected_case, seed_value, difficulty)
+		_start_case.rpc_id(partner, pair, selected_case, seed_value, difficulty, _short_trip)
+		_start_case(pair, selected_case, seed_value, difficulty, _short_trip)
+
+
+## Pular a viagem: sozinho basta segurar; em dupla, os dois precisam.
+func _on_departure_skip() -> void:
+	if partner == 0:
+		_end_departure()
+	elif multiplayer.is_server():
+		_vote_skip(1)
+	else:
+		_request_skip.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_skip() -> void:
+	if multiplayer.is_server():
+		_vote_skip(multiplayer.get_remote_sender_id())
+
+
+func _vote_skip(id: int) -> void:
+	_skip_votes[id] = true
+	if _departing and _skip_votes.has(1) and _skip_votes.has(partner):
+		_end_departure.rpc_id(partner)
+		_end_departure()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _end_departure() -> void:
+	if lobby.departure != null:
+		lobby.departure.finish()
 
 
 func _roll_seed() -> int:
@@ -138,29 +205,32 @@ func _roll_seed() -> int:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _start_case(pair: PackedInt32Array, case_id := Pilot.CASE_ID, seed_value := 0, level := Difficulty.CACADA) -> void:
+func _start_case(pair: PackedInt32Array, case_id := Pilot.CASE_ID, seed_value := 0, level := Difficulty.CACADA, short := false) -> void:
 	if pilot != null or pair.size() != 2 or not multiplayer.get_unique_id() in pair:
 		return
-	_start_case_instance(pair, case_id, seed_value, level)
+	_start_case_instance(pair, case_id, seed_value, level, short)
 
 
 func _start_solo() -> void:
 	if pilot != null:
 		return
 	partner = 0
+	_departing = false
 	network.stop()
-	_start_case_instance(PackedInt32Array([multiplayer.get_unique_id()]), selected_case, _roll_seed(), difficulty)
+	_start_case_instance(PackedInt32Array([multiplayer.get_unique_id()]), selected_case, _roll_seed(), difficulty, Progress.travelled(selected_case))
 
 
-func _start_case_instance(pair: PackedInt32Array, case_id: String, seed_value: int, level: int) -> void:
+func _start_case_instance(pair: PackedInt32Array, case_id: String, seed_value: int, level: int, short: bool) -> void:
 	var entry := CaseCatalog.definition(case_id)
 	pilot = (load(entry.scene) as PackedScene).instantiate()
 	pilot.peer_ids = pair
 	if pilot is Pilot:
 		pilot.case_seed = seed_value
 		pilot.difficulty = level
+		pilot.short_arrival = short
 	pilot.leave_requested.connect(_leave_case, CONNECT_DEFERRED)
 	add_child(pilot)
+	Progress.mark_travelled(entry.id)
 	_case_id = entry.id
 	_case_seconds = 0.0
 	_case_falls = 0
@@ -175,7 +245,9 @@ func _start_case_instance(pair: PackedInt32Array, case_id: String, seed_value: i
 func _process(delta: float) -> void:
 	if pilot == null or _case_recorded:
 		return
-	_case_seconds += delta
+	# A chegada não conta no tempo da nota.
+	if pilot.arrival == null:
+		_case_seconds += delta
 	for id: int in pilot.health:
 		if pilot.health[id] == 0 and _case_health.get(id, 100) > 0:
 			_case_falls += 1
@@ -203,6 +275,7 @@ func _leave_case() -> void:
 
 
 func _return_to_lobby(message: String) -> void:
+	_departing = false
 	if pilot != null:
 		remove_child(pilot)
 		pilot.queue_free()

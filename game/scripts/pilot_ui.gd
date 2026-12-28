@@ -24,7 +24,6 @@ var volume_rows: VBoxContainer
 var finish: PanelContainer
 var finish_message: Label
 var finish_back: Button
-var intro_panel: PanelContainer
 var _resume: Button
 var _stamp: Dossier.Stamp
 var _scrim: ColorRect
@@ -92,7 +91,6 @@ func build(case_title: String, case_location: String, slots := 6) -> void:
 	_build_pause()
 	_build_finish(case_title)
 	_build_journal(case_title, case_location)
-	_build_intro()
 	_arrange()
 
 
@@ -176,45 +174,8 @@ func use_trunk_guide(limit := 3) -> void:
 		.replace("4/5+E ou clique salgam e queimam os ossos", "Sal e gasolina na mão + E ou clique fazem o ritual")
 
 
-func _build_intro() -> void:
-	intro_panel = PanelContainer.new()
-	intro_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	intro_panel.add_theme_stylebox_override("panel", UI.box(Color("#05080DF5")))
-	layout.add_child(intro_panel)
-	intro_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var center := CenterContainer.new()
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	intro_panel.add_child(center)
-	var card := Dossier.sheet(center, Dossier.SHEET_TINT, 40, 30)
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.custom_minimum_size.x = 640
-	var content := Dossier.body(card, 11)
-	UI.label(content, "ARQUIVO FEDERAL  /  RELATÓRIO DE CHEGADA", 11, UI.FADED_INK)
-	var title := UI.label(content, "", 31, UI.INK, true)
-	title.name = "IntroTitle"
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var where := UI.label(content, "", 15, UI.STAMP_RED, true)
-	where.name = "IntroWhere"
-	content.add_child(HSeparator.new())
-	var flavor := UI.label(content, "O Maverick apaga o motor na estrada de lama. O rádio continua ligado, mastigando estática.\nFaróis acesos, geada no capô. O casarão espera na névoa.", 15)
-	flavor.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var skip := UI.label(content, "Pressione qualquer tecla para sair do carro", 12, UI.FADED_INK)
-	skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	intro_panel.hide()
-
-
 func set_field_guide(text: String) -> void:
 	_guide.text = text
-
-
-func show_intro(case_title: String, case_location: String) -> void:
-	(intro_panel.find_child("IntroTitle", true, false) as Label).text = case_title
-	(intro_panel.find_child("IntroWhere", true, false) as Label).text = case_location + "   ·   23h47"
-	intro_panel.show()
-
-
-func hide_intro() -> void:
-	intro_panel.hide()
 
 
 func _build_pause() -> void:
@@ -338,7 +299,7 @@ func close_wheel(commit: bool) -> void:
 func _wheel_allowed() -> bool:
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or DisplayServer.get_name() == "headless"
 	return visible and _base.visible and captured and not _vignette.visible and not (journal_panel.visible
-		or pause_menu.visible or finish.visible or intro_panel.visible)
+		or pause_menu.visible or finish.visible)
 
 
 ## A HUD recebe a entrada antes do caçador, então a roda segura o olhar e os cliques.

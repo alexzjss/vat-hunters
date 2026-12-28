@@ -62,6 +62,7 @@ Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL altern
   ```
   Passe `--loss` para os dois processos depois do `--` para verificar a derrota.
 - Lugares sorteados das pistas: `godot --headless --path game --script res://tests/clue_spots_smoke.gd`.
+- Partida e chegada animadas (solo; em dupla, `-- --host` e depois `-- --guest`): `godot --headless --path game --script res://tests/cinematics_smoke.gd`.
 - Cada caso no solo (derrota, segundo fôlego e vitória): `godot --headless --path game --script res://tests/solo_cases_smoke.gd`.
 - Solo do piloto (um processo, sem rede):
   ```sh

@@ -39,6 +39,10 @@ var _blurb: Label
 var _start: Button
 var _waiting: Label
 var _string := 1.0
+## Viagem em curso: índice do destino (-1 sem viagem) e quanto da rota foi desenhado.
+var _route_to := -1
+var _route := 0.0
+var _page: Control
 
 
 func build(cases: Array) -> void:
@@ -58,6 +62,7 @@ func build(cases: Array) -> void:
 	columns.add_child(_map)
 
 	var page := Dossier.sheet(columns, Dossier.SHEET_TINT, 20, 16)
+	_page = page
 	page.custom_minimum_size.x = 372
 	var side := Dossier.body(page, 10)
 	_title = UI.label(side, "", 12, UI.FADED_INK)
@@ -86,12 +91,35 @@ func open(new_mode: String, progress: Dictionary) -> void:
 	selected = clampi(selected, 0, _cases.size() - 1)
 	while selected > 0 and not unlocked(selected):
 		selected -= 1
+	_end_route()
 	_rebuild_pins()
 	_string = 0.0
 	show()
 	refresh()
 	if mode != "guest":
 		_start.grab_focus()
+
+
+## Mostra só o mapa, para a rota até o caso ser traçada.
+func show_route(index: int) -> void:
+	_route_to = index
+	_route = 0.0
+	_page.hide()
+	show()
+
+
+func set_route(drawn: float, dive: float) -> void:
+	_route = drawn
+	var target := _anchor(_route_to) + Vector2(0, PHOTO.y * 0.5)
+	_map.pivot_offset = target
+	_map.scale = Vector2.ONE * (1.0 + dive * dive * 3.0)
+	_map.queue_redraw()
+
+
+func _end_route() -> void:
+	_route_to = -1
+	_page.show()
+	_map.scale = Vector2.ONE
 
 
 func unlocked(index: int) -> bool:
@@ -258,6 +286,26 @@ func _draw_map() -> void:
 			points.append(from.lerp(to, t) + Vector2(0, sin(t * PI) * 34.0))
 		_map.draw_polyline(points, Color(0, 0, 0, 0.25), 4.0, true)
 		_map.draw_polyline(points, STRING, 2.5, true)
+	if _route_to >= 0:
+		_draw_route(font)
+
+
+## De onde estamos até o pino do destino, em tracejado.
+func _draw_route(font: Font) -> void:
+	var from := Vector2(0.06, 0.9) * _map.size
+	var to := _anchor(_route_to) + Vector2(0, PHOTO.y * 0.5 + 34.0)
+	var bend := Vector2(lerpf(from.x, to.x, 0.75), lerpf(from.y, to.y, 0.2))
+	var previous := from
+	for step in range(1, 41):
+		var t := step / 40.0
+		if t > _route:
+			break
+		var point := from.lerp(bend, t).lerp(bend.lerp(to, t), t)
+		if step % 2 == 1:
+			_map.draw_line(previous, point, STRING, 5.0, true)
+		previous = point
+	_map.draw_circle(from, 8.0, UI.STAMP_BLUE)
+	_map.draw_string(font, from + Vector2(-20, 26), "VOCÊS ESTÃO AQUI", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.STAMP_BLUE)
 
 
 func _wander(rng: RandomNumberGenerator, from: Vector2, to: Vector2, steps: int, sway: float) -> PackedVector2Array:

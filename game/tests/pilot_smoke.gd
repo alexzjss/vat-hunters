@@ -61,6 +61,7 @@ func _run() -> void:
 	game = MainScene.instantiate() as Main
 	root.add_child(game)
 	game.fixed_seed = 0
+	game.cinematics = false
 	lobby_probe = LobbyProbe.new()
 	lobby_probe.name = "LobbyProbe"
 	game.add_child(lobby_probe)
@@ -88,16 +89,16 @@ func _run() -> void:
 		await process_frame
 	var pilot := game.pilot as Pilot
 	await physics_frame
-	if pilot.peer_ids.size() != 2 or pilot.local_hunter == null or not pilot.local_hunter.camera.current:
+	if pilot.peer_ids.size() != 2 or pilot.local_hunter == null or pilot.arrival == null or not pilot.arrival.camera.current:
 		_fail("O caso não iniciou com dois caçadores e uma câmera local.")
 		return
-	if pilot.intro_left <= 0.0 or not pilot.hud.intro_panel.visible:
-		_fail("A chegada do Maverick deve abrir com o cartão de introdução.")
+	if pilot.intro_left <= 0.0 or pilot.arrival == null or not pilot.arrival.camera.current:
+		_fail("O caso deve abrir com a chegada em primeira pessoa.")
 		return
 	pilot._end_intro()
 	# Os sustos roteirizados são testados à parte, no roteiro do anfitrião.
 	pilot.moments_enabled = false
-	if pilot.hud.intro_panel.visible or pilot.intro_left != 0.0:
+	if pilot.arrival != null or pilot.intro_left != 0.0 or not pilot.local_hunter.camera.current or not pilot.hud.visible:
 		_fail("Pular a introdução deve liberar o controle.")
 		return
 	if not _verify_opening(pilot):

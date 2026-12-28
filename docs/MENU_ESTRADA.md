@@ -22,7 +22,7 @@ Tudo é original: nada de arte, música, personagens ou interface de outras obra
 - Caso novo é uma ficha em `scripts/cases/case_catalog.gd`; o menu a mostra sozinho.
 - Progresso em `user://progress.cfg`: resolvido, melhor tempo e menos quedas.
 
-## Etapa 3: rádio PX e mapa rodoviário (feita, aguardando aprovação)
+## Etapa 3: rádio PX e mapa rodoviário (feita e aprovada)
 
 - Só a Fazenda fica; Serraria, Represa e Motel saíram para ser refeitos (o código está no
   histórico, até o commit 86636d9).
@@ -36,15 +36,21 @@ Tudo é original: nada de arte, música, personagens ou interface de outras obra
   além de 8, ajustada pela dificuldade.
 - Sorteio por partida: lugar das pistas, começo da aparição, cartuchos e sal.
 
-## Etapa 4: partida e chegada
+## Etapa 4: partida e chegada (feita, aguardando aprovação)
 
-- Ao confirmar o caso, o menu some, o Maverick acelera e passa por uma placa com o
-  nome do caso. Corte: volta ao mapa, a rota se desenha e a câmera mergulha no pino.
-- Segurar para pular (no co-op, os dois).
-- Chegada em primeira pessoa, cinemática fixa: mãos no volante, primeira visão do
-  local e um mau presságio.
-- Dois irmãos de estrada. O Alex grava as falas; até lá, só legendas.
-- No co-op, o host dirige. No solo, o irmão fica no carro e fala por walkie-talkie.
+- Partida: o menu some, o Maverick acelera e passa pela placa com o nome do caso.
+  Corte para o mapa, a rota se desenha e a câmera mergulha no pino.
+- Chegada em primeira pessoa, cinemática fixa: mãos no volante, primeira visão da
+  fazenda e o presságio "rádio e vulto" (o rádio chia, o motor falha, há alguém na
+  estrada, o farol pisca e ele some).
+- Tom da conversa: leve, depois seco.
+- Nomes dos irmãos: **ainda não decididos** (legendas como "Motorista" e
+  "Passageiro", em `game/scripts/cinematics/arrival_lines.gd`).
+- Segurar Espaço (ou E) para pular; no co-op, os dois. A partir da segunda viagem ao
+  mesmo caso, partida e chegada são mais curtas.
+- No co-op o anfitrião dirige. No solo o irmão fica no carro e fala por walkie-talkie
+  (aviso em texto na chegada).
+- As vozes serão gravadas pelo Alex; até lá, só legendas.
 
 ## Depois
 

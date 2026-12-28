@@ -7,6 +7,7 @@ const Farm := preload("res://scripts/farm.gd")
 const Forest := preload("res://scripts/farm_forest.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
+const Seated := preload("res://scripts/cinematics/seated_hunter.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const PineNeedles := preload("res://shaders/pine_needles.gdshader")
 const Sky3D := preload("res://shaders/menu_sky.gdshader")
@@ -29,10 +30,15 @@ const TOUR := [
 ]
 const TOUR_SHOT := 9.0
 const BELT := 64.0
-const SIGNS := ["FAZENDA VALE FRIO  12", "VALE DA SERRARIA  48", "VALE DA REPRESA  63", "VALE DO MOTEL  90"]
+const SIGNS := ["FAZENDA VALE FRIO  12", "VALES DO SUL  80"]
 
 var touring := false
 var still := false
+
+var _leaving := 0.0
+var _leave_seconds := 0.0
+var _leave_sign: Node3D
+var _road_signs: Array[Node3D] = []
 
 var _camera: Camera3D
 var _car: Node3D
@@ -79,6 +85,33 @@ func set_touring(value: bool) -> void:
 	_tour_clock = 0.0
 
 
+## O carro acelera estrada adiante e passa por uma placa com o nome do destino.
+func depart(destination: String, seconds: float) -> void:
+	touring = false
+	still = false
+	_leaving = 0.0001
+	_leave_seconds = seconds
+	# Só a placa do destino fica na beira da estrada.
+	for sign: Node3D in _road_signs:
+		sign.hide()
+	_leave_sign = Node3D.new()
+	_car.get_parent().add_child(_leave_sign)
+	var green := _flat(Color("#14513a"), 0.45)
+	var steel := _flat(Color("#6c6862"), 0.4, 0.6)
+	for x: float in [-1.6, 1.6]:
+		_box(_leave_sign, Vector3(0.14, 3.0, 0.14), Vector3(x, 1.5, -0.08), steel)
+	_box(_leave_sign, Vector3(4.6, 1.3, 0.05), Vector3(0, 3.3, -0.03), _flat(Color("#d8d8cc"), 0.45))
+	_box(_leave_sign, Vector3(4.42, 1.14, 0.06), Vector3(0, 3.3, -0.015), green)
+	var text := Label3D.new()
+	text.text = destination.to_upper()
+	text.font_size = 80
+	text.pixel_size = 0.0037
+	text.modulate = Color("#f2f2e6")
+	text.position = Vector3(0, 3.3, 0.03)
+	_leave_sign.add_child(text)
+	_leave_sign.position = Vector3(6.2, 0, -SPEED * seconds * 0.85)
+
+
 func _process(delta: float) -> void:
 	_clock += delta
 	_travel += delta * (SPEED * (0.0 if still else 1.0))
@@ -90,6 +123,12 @@ func _process(delta: float) -> void:
 		(belt.node as Node3D).position.z = float(belt.offset) + fposmod(_travel, float(belt.length))
 	_car.position = CAR_AT + Vector3(sin(_clock * 0.53) * 0.07, sin(_clock * 17.0) * 0.004 + sin(_clock * 5.1) * 0.006, 0)
 	_car.rotation = Vector3(sin(_clock * 3.3) * 0.002, sin(_clock * 0.53 + 1.4) * 0.008, sin(_clock * 2.3) * 0.004)
+	if _leaving > 0.0:
+		_leaving += delta
+		var t := clampf(_leaving / _leave_seconds, 0.0, 1.0)
+		_car.position.z -= pow(t, 2.4) * 110.0
+		_car.position.x = lerpf(_car.position.x, 0.9, t)
+		_leave_sign.position.z += SPEED * delta
 	_animate_hunters()
 	_move_camera(delta)
 
@@ -332,6 +371,7 @@ func _build_signs(world: Node3D) -> void:
 	for i in range(SIGNS.size()):
 		var node := Node3D.new()
 		world.add_child(node)
+		_road_signs.append(node)
 		var holder := Node3D.new()
 		holder.position = Vector3(6.4, 0, 0)
 		holder.rotation.y = -0.12
@@ -363,8 +403,12 @@ func _build_car(world: Node3D) -> void:
 			_car.add_child(model)
 		else:
 			model.free()
-	_seat_hunter(1, Vector3(-0.40, 0.56, 0.30), true)
-	_seat_hunter(2, Vector3(0.40, 0.56, 0.30), false)
+	Seated.seat(_car, 1, Vector3(-0.40, 0.56, 0.30), true)
+	_passenger = Seated.seat(_car, 2, Vector3(0.40, 0.56, 0.30), false)
+	if _passenger != null:
+		_passenger_head = Seated.bone(_passenger, "Head")
+		if _passenger_head >= 0:
+			_head_rest = _passenger.get_bone_pose_rotation(_passenger_head)
 	for side: float in [-1.0, 1.0]:
 		var beam := SpotLight3D.new()
 		beam.position = Vector3(side * 0.66, 0.74, -2.35)
@@ -398,72 +442,6 @@ func _build_car(world: Node3D) -> void:
 	_lighter.light_energy = 0.0
 	_lighter.position = Vector3(0.3, 1.08, 0.0)
 	_car.add_child(_lighter)
-
-
-func _seat_hunter(number: int, hips_at: Vector3, driving: bool) -> void:
-	var hunter := HeroModel.load_model("characters/hunter_%d" % number)
-	if hunter == null:
-		return
-	if not HeroModel.fit(hunter, 0.0, Vector3.AXIS_Y, 1.72, Vector3.ZERO):
-		hunter.free()
-		return
-	var holder := Node3D.new()
-	_car.add_child(holder)
-	holder.add_child(hunter)
-	hunter.rotate_y(PI)
-	var skeletons := hunter.find_children("*", "Skeleton3D", true, false)
-	if skeletons.is_empty():
-		return
-	var skeleton := skeletons[0] as Skeleton3D
-	for side: float in [-1.0, 1.0]:
-		var prefix := "Left" if side < 0.0 else "Right"
-		# Direções no espaço do carro: -Z é a frente, -X a esquerda do motorista.
-		_aim(skeleton, prefix + "UpLeg", prefix + "Leg", Vector3(side * 0.12, -0.08, -1.0))
-		_aim(skeleton, prefix + "Leg", prefix + "Foot", Vector3(0, -0.8, -0.6))
-		_aim(skeleton, prefix + "Arm", prefix + "ForeArm", Vector3(side * 0.18, -0.85, -0.35))
-		var forearm := Vector3(-side * 0.14, 0.18, -1.0) if driving else Vector3(-side * 0.25, -0.1, -1.0)
-		_aim(skeleton, prefix + "ForeArm", prefix + "Hand", forearm)
-	var hips := _bone(skeleton, "Hips")
-	if hips >= 0:
-		var local := _relative(skeleton, holder) * skeleton.get_bone_global_pose(hips).origin
-		holder.position = hips_at - local
-	if not driving:
-		_passenger = skeleton
-		_passenger_head = _bone(skeleton, "Head")
-		if _passenger_head >= 0:
-			_head_rest = skeleton.get_bone_pose_rotation(_passenger_head)
-
-
-func _bone(skeleton: Skeleton3D, suffix: String) -> int:
-	for i in range(skeleton.get_bone_count()):
-		var bone_name := skeleton.get_bone_name(i)
-		if bone_name.ends_with("_" + suffix) or bone_name.ends_with(":" + suffix) or bone_name == suffix:
-			return i
-	return -1
-
-
-func _relative(node: Node3D, ancestor: Node3D) -> Transform3D:
-	var result := Transform3D.IDENTITY
-	var current := node
-	while current != null and current != ancestor:
-		result = current.transform * result
-		current = current.get_parent() as Node3D
-	return result
-
-
-## Gira o osso até que ele aponte para `toward`, dado no espaço do carro.
-func _aim(skeleton: Skeleton3D, bone_name: String, child_name: String, toward: Vector3) -> void:
-	var bone := _bone(skeleton, bone_name)
-	var child := _bone(skeleton, child_name)
-	if bone < 0 or child < 0:
-		return
-	var space := _relative(skeleton, _car).basis.orthonormalized()
-	var from := (skeleton.get_bone_global_pose(child).origin - skeleton.get_bone_global_pose(bone).origin).normalized()
-	var to := (space.inverse() * toward).normalized()
-	var turned := Basis(Quaternion(from, to)) * skeleton.get_bone_global_pose(bone).basis.orthonormalized()
-	var parent := skeleton.get_bone_parent(bone)
-	var parent_basis := Basis.IDENTITY if parent < 0 else skeleton.get_bone_global_pose(parent).basis.orthonormalized()
-	skeleton.set_bone_pose_rotation(bone, (parent_basis.inverse() * turned).orthonormalized().get_rotation_quaternion())
 
 
 func _build_sound() -> void:

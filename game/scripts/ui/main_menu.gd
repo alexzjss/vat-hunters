@@ -10,6 +10,7 @@ const Options := preload("res://scripts/ui/options_panel.gd")
 const Settings := preload("res://scripts/game_settings.gd")
 const Board := preload("res://scripts/ui/case_board.gd")
 const Radio := preload("res://scripts/ui/radio_px.gd")
+const Departure := preload("res://scripts/cinematics/departure.gd")
 
 ## Parado por este tempo, o menu some e a câmera passeia.
 const IDLE_SECONDS := 25.0
@@ -24,6 +25,8 @@ signal join_online_requested
 signal host_lan_requested
 signal join_lan_requested
 signal cancel_requested
+signal departure_finished
+signal departure_skip_held
 
 var address: LineEdit
 var worker: LineEdit
@@ -38,6 +41,7 @@ var _title: Control
 var _options: Control
 var _notice: Label
 var _idle := 0.0
+var departure: Departure
 
 
 func build(cases: Array, worker_url: String) -> void:
@@ -122,7 +126,31 @@ func _build_title() -> void:
 	_notice = Sign.text(column, "", 15, Sign.AMBER)
 
 
+## O menu sai de cena e começa a viagem até o caso.
+func depart(index: int, destination: String, short: bool, coop: bool) -> void:
+	cancel_departure()
+	_title.hide()
+	radio.hide()
+	_options.hide()
+	departure = Departure.new()
+	add_child(departure)
+	departure.finished.connect(func() -> void: departure_finished.emit())
+	departure.skip_held.connect(func() -> void: departure_skip_held.emit())
+	departure.start(_backdrop, board, index, destination, short, coop)
+
+
+func cancel_departure() -> void:
+	if departure != null:
+		departure.queue_free()
+		departure = null
+		# A cena da estrada volta ao normal.
+		if _backdrop != null:
+			_backdrop.queue_free()
+			_show_backdrop()
+
+
 func show_title() -> void:
+	cancel_departure()
 	board.hide()
 	radio.hide()
 	_options.hide()
@@ -173,7 +201,7 @@ func _open_options() -> void:
 
 
 func _process(delta: float) -> void:
-	if _backdrop == null:
+	if _backdrop == null or departure != null:
 		return
 	_backdrop.still = bool(Settings.get_value("calm_menu"))
 	if not _title.visible and not _backdrop.touring:
@@ -185,7 +213,7 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible or _backdrop == null:
+	if not visible or _backdrop == null or departure != null:
 		return
 	if not (event is InputEventMouseMotion or event is InputEventKey or event is InputEventMouseButton):
 		return
@@ -210,6 +238,9 @@ func _show_backdrop() -> void:
 
 ## A cena 3D sai da memória durante o caso e volta junto com o menu.
 func _on_visibility_changed() -> void:
+	if not visible and departure != null:
+		departure.queue_free()
+		departure = null
 	if not visible and _backdrop != null:
 		_backdrop.queue_free()
 		_backdrop = null

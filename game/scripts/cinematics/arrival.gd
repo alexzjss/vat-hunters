@@ -1,0 +1,221 @@
+extends Node3D
+
+## Chegada em primeira pessoa: o Maverick desce a estrada até a fazenda, o rádio chia,
+## o motor falha, há alguém na estrada e, quando o farol volta, não há mais.
+
+const Terrain := preload("res://scripts/farm_terrain.gd")
+const HeroModel := preload("res://scripts/hero_model.gd")
+const Audio := preload("res://scripts/case_audio.gd")
+const Seated := preload("res://scripts/cinematics/seated_hunter.gd")
+const HoldSkip := preload("res://scripts/cinematics/hold_skip.gd")
+const Lines := preload("res://scripts/cinematics/arrival_lines.gd")
+const Sign := preload("res://scripts/ui/road_sign.gd")
+
+## Trecho da estrada percorrido, da ponte até a entrada da fazenda (x, z).
+const PATH: Array[Vector2] = [
+	Vector2(3.4, 56), Vector2(6.6, 53), Vector2(6.6, 43), Vector2(5.1, 36),
+	Vector2(1.2, 30), Vector2(0.65, 22),
+]
+const FIGURE_AT := Vector2(0.2, 13.0)
+const BEAM_ENERGY := 14.0
+const SEATS := [Vector3(-0.40, 0.56, 0.30), Vector3(0.40, 0.56, 0.30)]
+
+var short := false
+## 0 dirige (anfitrião ou solo); 1 vai no passageiro.
+var seat_index := 0
+var elapsed := 0.0
+var skip: HoldSkip
+var camera: Camera3D
+var car: Node3D
+var caption: Label
+var speaker: Label
+var figure: Node3D
+var model: Node3D
+var _beams: Array[SpotLight3D] = []
+var _layer: CanvasLayer
+var _fade: ColorRect
+var _engine: AudioStreamPlayer
+var _static: AudioStreamPlayer
+var _lengths := PackedFloat32Array()
+
+
+func duration() -> float:
+	return Lines.SHORT_SECONDS if short else Lines.FULL_SECONDS
+
+
+func build(as_short: bool, seat_number: int, coop: bool) -> void:
+	short = as_short
+	seat_index = seat_number
+	var total := 0.0
+	for i in range(PATH.size()):
+		if i > 0:
+			total += PATH[i].distance_to(PATH[i - 1])
+		_lengths.append(total)
+	_build_car()
+	_build_figure()
+	_build_overlay(coop)
+	_engine = _sound("menu_engine", -10.0)
+	_static = _sound("radio_am", -60.0)
+	advance(0.0)
+	camera.make_current()
+
+
+## Posiciona tudo no instante `at` da cena.
+func advance(at: float) -> void:
+	elapsed = at
+	var length := duration()
+	var drive := clampf(elapsed / (length - 3.0), 0.0, 1.0)
+	_place_car(sin(drive * PI * 0.5) * _lengths[_lengths.size() - 1])
+	var omen := elapsed - (Lines.SHORT_OMEN if short else Lines.FULL_OMEN)
+	# Depois do chiado o motor falha e o farol pisca; o vulto some no escuro.
+	var trouble := omen > 0.8 and omen < 5.2
+	var pulse := 1.0
+	if trouble and omen > 3.4:
+		pulse = clampf(absf(sin(omen * 21.0) * sin(omen * 7.3)) * 1.8 - 0.4, 0.0, 1.0)
+	for beam in _beams:
+		beam.light_energy = BEAM_ENERGY * pulse
+	figure.visible = omen > 2.0 and omen < 4.6 and pulse > 0.05
+	if _engine != null:
+		_engine.pitch_scale = 0.55 + 0.12 * sin(omen * 17.0) if trouble else lerpf(1.0, 0.7, drive)
+	if _static != null:
+		_static.volume_db = -8.0 if omen > 0.0 and omen < 5.2 else -60.0
+	var line := ["", ""]
+	for entry: Array in (Lines.SHORT if short else Lines.FULL):
+		if elapsed >= entry[0] and elapsed < entry[0] + 3.2:
+			line = [entry[1], entry[2]]
+	speaker.text = line[0]
+	caption.text = line[1]
+	_fade.color.a = maxf(1.0 - elapsed / 1.2, clampf((elapsed - length + 1.2) / 1.2, 0.0, 1.0))
+
+
+func _place_car(distance: float) -> void:
+	var i := 1
+	while i < PATH.size() - 1 and _lengths[i] < distance:
+		i += 1
+	var from := PATH[i - 1]
+	var to := PATH[i]
+	var at := from.lerp(to, clampf(inverse_lerp(_lengths[i - 1], _lengths[i], distance), 0.0, 1.0))
+	var heading := (to - from).normalized()
+	car.position = Vector3(at.x, Terrain.height_at(at.x, at.y) + 0.02 + sin(elapsed * 17.0) * 0.004, at.y)
+	# A frente do carro é -Z; o giro suaviza as curvas.
+	var yaw := atan2(-heading.x, -heading.y)
+	car.rotation.y = yaw if elapsed <= 0.0 else lerp_angle(car.rotation.y, yaw, 0.08)
+
+
+func _build_car() -> void:
+	car = Node3D.new()
+	add_child(car)
+	model = HeroModel.load_model("vehicles/maverick_v8_gt")
+	if model != null:
+		if HeroModel.fit(model, PI / 2.0, Vector3.AXIS_Z, 4.6, Vector3.ZERO):
+			car.add_child(model)
+		else:
+			model.free()
+			model = null
+	var eye := Vector3(SEATS[seat_index].x, 1.32, 0.24)
+	for number in range(2):
+		var skeleton := Seated.seat(car, number + 1, SEATS[number], number == 0)
+		if skeleton == null or number != seat_index:
+			continue
+		var head := Seated.bone(skeleton, "Head")
+		if head >= 0:
+			eye = Seated.relative(skeleton, car) * skeleton.get_bone_global_pose(head).origin + Vector3(0, 0.16, -0.06)
+			# A própria cabeça sumiria dentro da câmera.
+			skeleton.set_bone_pose_scale(head, Vector3.ONE * 0.01)
+	camera = Camera3D.new()
+	camera.fov = 72.0
+	camera.near = 0.04
+	camera.position = eye
+	car.add_child(camera)
+	camera.rotation = Vector3(-0.17, 0.0 if seat_index == 0 else 0.14, 0)
+	for side: float in [-1.0, 1.0]:
+		var beam := SpotLight3D.new()
+		beam.position = Vector3(side * 0.66, 0.78, -2.45)
+		beam.rotation_degrees = Vector3(-7, 0, 0)
+		beam.light_color = Color("#ffe2bc")
+		beam.light_energy = BEAM_ENERGY
+		beam.light_volumetric_fog_energy = 2.0
+		beam.spot_range = 34.0
+		beam.spot_angle = 30.0
+		beam.spot_attenuation = 0.6
+		car.add_child(beam)
+		_beams.append(beam)
+	# Painel aceso e um resto de luar, para o interior e as mãos se lerem.
+	for lamp: Array in [["#ffb060", 0.55, Vector3(-0.4, 1.0, -0.42)], ["#7f95c8", 0.35, Vector3(0.0, 1.5, 0.1)]]:
+		var glow := OmniLight3D.new()
+		glow.light_color = Color(lamp[0])
+		glow.light_energy = lamp[1]
+		glow.omni_range = 1.3
+		glow.position = lamp[2]
+		car.add_child(glow)
+
+
+func _build_figure() -> void:
+	figure = Node3D.new()
+	figure.position = Vector3(FIGURE_AT.x, Terrain.height_at(FIGURE_AT.x, FIGURE_AT.y) + 1.2, FIGURE_AT.y)
+	figure.hide()
+	add_child(figure)
+	var ghost := HeroModel.load_model("characters/vengeful_ghost")
+	if ghost != null:
+		if HeroModel.fit(ghost, PI / 2.0, Vector3.AXIS_Y, 1.88, Vector3.DOWN * 1.2):
+			figure.add_child(ghost)
+			# De frente para quem chega (+Z).
+			figure.rotation.y = PI
+			# Braços caídos: parado na estrada, não de braços abertos.
+			for found: Node in ghost.find_children("*", "Skeleton3D", true, false):
+				for side: float in [-1.0, 1.0]:
+					var prefix := "Left" if side < 0.0 else "Right"
+					Seated.aim(figure, found as Skeleton3D, prefix + "Arm", prefix + "ForeArm", Vector3(-side * 0.12, -1.0, 0.0))
+					Seated.aim(figure, found as Skeleton3D, prefix + "ForeArm", prefix + "Hand", Vector3(-side * 0.06, -1.0, 0.0))
+		else:
+			ghost.free()
+
+
+func _build_overlay(coop: bool) -> void:
+	_layer = CanvasLayer.new()
+	_layer.layer = 8
+	add_child(_layer)
+	_fade = ColorRect.new()
+	_fade.color = Color(0, 0, 0, 1)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layer.add_child(_fade)
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for top in [true, false]:
+		var bar := ColorRect.new()
+		bar.color = Color.BLACK
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_layer.add_child(bar)
+		bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE if top else Control.PRESET_BOTTOM_WIDE)
+		if top:
+			bar.offset_bottom = 34
+		else:
+			bar.offset_top = -44
+	var words := VBoxContainer.new()
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layer.add_child(words)
+	words.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	words.offset_top = -108
+	words.offset_bottom = -40
+	speaker = Sign.text(words, "", 13, Sign.AMBER)
+	caption = Sign.text(words, "", 21)
+	for label: Label in [speaker, caption]:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.add_theme_color_override("font_outline_color", Color.BLACK)
+		label.add_theme_constant_override("outline_size", 8)
+	skip = HoldSkip.new()
+	_layer.add_child(skip)
+	if coop:
+		skip.set_note("Segurem [Espaço] para pular (os dois)")
+
+
+func _sound(clip: String, volume: float) -> AudioStreamPlayer:
+	var stream := Audio.loop(Audio.clip("res://assets/audio/%s.ogg" % clip))
+	if stream == null:
+		return null
+	var player := AudioStreamPlayer.new()
+	player.stream = stream
+	player.bus = &"SFX"
+	player.volume_db = volume
+	add_child(player)
+	player.play()
+	return player

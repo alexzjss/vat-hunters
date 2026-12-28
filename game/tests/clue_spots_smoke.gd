@@ -21,6 +21,7 @@ func _initialize() -> void:
 func _run() -> void:
 	game = MainScene.instantiate() as Main
 	root.add_child(game)
+	game.cinematics = false
 	var seen := {}
 	var broken := PackedStringArray()
 	for seed_value: int in SEEDS:

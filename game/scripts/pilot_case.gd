@@ -2,6 +2,8 @@ extends Node3D
 
 const SoloRules := preload("res://scripts/cases/solo_rules.gd")
 const Difficulty := preload("res://scripts/cases/difficulty.gd")
+const Arrival := preload("res://scripts/cinematics/arrival.gd")
+const ArrivalLines := preload("res://scripts/cinematics/arrival_lines.gd")
 const AtmospherePost := preload("res://scripts/atmosphere_post.gd")
 const ShotgunAmmo := preload("res://scripts/shotgun_ammo.gd")
 const SpiritBurst := preload("res://scripts/spirit_burst.gd")
@@ -42,7 +44,6 @@ const SHELLS_SPREAD := 4
 const GHOST_STARTS: Array[Vector3] = [
 	Vector3(-8, 1.2, -9), Vector3(-12.9, 1.2, -3.4), Vector3(-3.1, 1.2, -3.4), Vector3(-31.0, 1.2, -1.0), Vector3(19.0, 1.2, -4.0),
 ]
-const INTRO_SECONDS := 9.0
 const HORROR_FIRST_SECONDS := 45.0
 const STAGE_TITLES := ["Quem era?", "Como morreu?", "Onde está?"]
 const STAGE_PLACES := ["Casarão, alojamento e poço", "Celeiro, estábulo e oficina", "Capela e cemitério"]
@@ -124,6 +125,9 @@ var trunk_shells := TRUNK_SHELLS_START
 var trunk_case: TrunkCase
 var targets: Array = []
 var intro_left := 0.0
+var short_arrival := false
+var arrival: Arrival
+var _arrival_votes: Dictionary = {}
 var horror_clock := 0.0
 var car_flicker_left := 0.0
 var horror_sound: AudioStreamPlayer3D
@@ -253,11 +257,10 @@ func _ready() -> void:
 	_build_hud()
 	hud.use_trunk_guide(_loadout_limit())
 	_build_horror_nodes()
-	intro_left = INTRO_SECONDS
 	horror_clock = HORROR_FIRST_SECONDS
-	hud.show_intro(CASE_TITLE, CASE_LOCATION)
+	_start_arrival()
 	farm.flicker_radio(-2.0, 1.12)
-	_show_notice("Vale Frio. Outra noite de geada. Peguem até %d itens na maleta e comecem pelo casarão." % _loadout_limit())
+	_show_notice(_opening_notice())
 	_sync_cursor()
 	_sync_hands()
 
@@ -267,12 +270,73 @@ func _build_horror_nodes() -> void:
 		Vector3.ZERO, &"Ghost", 0.0, 5.5)
 
 
+func _opening_notice() -> String:
+	var radio: String = ArrivalLines.WALKIE + " " if _solo() else ""
+	return radio + "Vale Frio. Outra noite de geada. Peguem até %d itens na maleta e comecem pelo casarão." % _loadout_limit()
+
+
+## A chegada em primeira pessoa. O carro parado e os corpos ficam fora de cena enquanto dura.
+func _start_arrival() -> void:
+	arrival = Arrival.new()
+	add_child(arrival)
+	var seat := 0 if multiplayer.get_unique_id() == peer_ids[0] else 1
+	arrival.build(short_arrival, seat, not _solo())
+	if arrival.model != null:
+		farm._add_pentagram(arrival.model)
+	arrival.skip.held.connect(_on_arrival_skip)
+	intro_left = arrival.duration()
+	_show_parked(false)
+	farm.flicker_radio(-18.0, 1.0)
+
+
+func _show_parked(shown: bool) -> void:
+	var parked := farm.get_node_or_null("maverick_v8_gt") as Node3D
+	if parked != null:
+		parked.visible = shown
+	farm.set_headlight_power(1.0 if shown else 0.0)
+	for hunter: Hunter in hunters.values():
+		hunter.visible = shown
+	hud.visible = shown
+
+
+## Pular a chegada: sozinho basta segurar; em dupla, os dois precisam.
+func _on_arrival_skip() -> void:
+	if _solo():
+		_end_intro()
+	elif multiplayer.is_server():
+		_vote_arrival(1)
+	else:
+		_request_arrival_skip.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_arrival_skip() -> void:
+	if multiplayer.is_server():
+		_vote_arrival(multiplayer.get_remote_sender_id())
+
+
+func _vote_arrival(id: int) -> void:
+	_arrival_votes[id] = true
+	if _arrival_votes.size() >= peer_ids.size():
+		_finish_arrival.rpc()
+
+
+@rpc("authority", "call_local", "reliable")
+func _finish_arrival() -> void:
+	_end_intro()
+
+
 func _end_intro() -> void:
-	if intro_left <= 0.0 and not hud.intro_panel.visible:
+	if arrival == null:
 		return
 	intro_left = 0.0
-	hud.hide_intro()
+	arrival.hide()
+	arrival.queue_free()
+	arrival = null
+	_show_parked(true)
+	local_hunter.camera.make_current()
 	farm.flicker_radio(-10.0, 1.0)
+	_show_notice(_opening_notice())
 	_sync_cursor()
 
 
@@ -334,8 +398,9 @@ func _process(delta: float) -> void:
 	local_hunter.equipment_view.set_threat(1.0 - smoothstep(2.3, 13.0, distance) if manifested and not local_hunter.downed else 0.0)
 	flicker_phase += delta
 	farm.flicker_porch(flicker_phase, ghost.global_position, manifested)
-	if intro_left > 0.0:
+	if arrival != null:
 		intro_left = maxf(0.0, intro_left - delta)
+		arrival.advance(arrival.duration() - intro_left)
 		if intro_left == 0.0:
 			_end_intro()
 	if car_flicker_left > 0.0:
@@ -472,9 +537,10 @@ func _physics_process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if intro_left > 0.0 and ((event is InputEventKey or event is InputEventMouseButton) and event.pressed):
-		_end_intro()
-		get_viewport().set_input_as_handled()
+	# Na chegada só se segura para pular: nada de diário, roda ou interação.
+	if arrival != null:
+		if event is InputEventKey or event is InputEventMouseButton:
+			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("journal"):
 		_set_journal_open(not journal_panel.visible)
@@ -501,7 +567,8 @@ func _has_overlay() -> bool:
 
 func _sync_cursor() -> void:
 	var can_capture := not _has_overlay() and (DisplayServer.get_name() == "headless" or get_window().has_focus())
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if can_capture else Input.MOUSE_MODE_VISIBLE
+	var resting := Input.MOUSE_MODE_HIDDEN if arrival != null and not pause_menu.visible else Input.MOUSE_MODE_VISIBLE
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if can_capture else resting
 	if not can_capture:
 		_stop_revive()
 
