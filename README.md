@@ -26,6 +26,7 @@ Clique em **Jogar Solo (1 Jogador)** no lobby para investigar o caso sozinho, se
 | 1 | Leitor: EMF 1–5 (pistas) e temperatura (ameaça), independentes |
 | 2 / 3 + clique esquerdo | Dispersar temporariamente com a espingarda de sal / barra de ferro |
 | 4 / 5 + E ou clique esquerdo | Salgar os ossos / concluir o ritual com gasolina e isqueiro |
+| Segurar Q + mouse | Roda de equipamento: aponte o item e solte para empunhar |
 | E | Investigar, abrir o porta-malas (montar carga) ou expor os ossos |
 | Segurar E perto do parceiro caído | Reanimar |
 | Tab / J | Diário das pistas compartilhadas |

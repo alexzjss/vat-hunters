@@ -1257,6 +1257,7 @@ func _build_hud() -> void:
 	hud.resume_requested.connect(_set_pause_open.bind(false))
 	hud.leave_requested.connect(_on_leave_pressed)
 	hud.volume_changed.connect(_save_mix_volume)
+	hud.bind_wheel(_wheel_entries, func() -> int: return kit, _select_kit)
 	hud.loadout_confirmed.connect(_confirm_loadout)
 	hud.loadout_canceled.connect(_cancel_loadout)
 	action = hud.action
@@ -1265,6 +1266,11 @@ func _build_hud() -> void:
 	pause_menu = hud.pause_menu
 	finish = hud.finish
 	finish_message = hud.finish_message
+
+
+func _wheel_entries() -> Array:
+	var id := multiplayer.get_unique_id()
+	return PilotUI.wheel_entries(loadout.get(id, []), supplies.get(id, []))
 
 
 func _save_mix_volume(linear: float, bus: StringName) -> void:

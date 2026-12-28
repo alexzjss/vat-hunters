@@ -105,6 +105,7 @@ func _build_hud() -> void:
 	hud.resume_requested.connect(_set_pause_open.bind(false))
 	hud.leave_requested.connect(func() -> void: leave_requested.emit())
 	hud.volume_changed.connect(_save_mix_volume)
+	hud.bind_wheel(_wheel_entries, func() -> int: return kit, _select_kit)
 	action = hud.action
 	journal = hud.journal
 	journal_panel = hud.journal_panel
@@ -531,3 +532,9 @@ func _play_flare_throw(id: int) -> void:
 	var hunter: Hunter = hunters[id]
 	if hunter.is_local:
 		hunter.equipment_view.throw_flare()
+
+
+func _wheel_entries() -> Array:
+	var slots := range(1, Equipment.FLASHLIGHT_SLOT + 1)
+	slots.append_array([FLARE_SLOT])
+	return PilotUI.wheel_entries(slots, supplies.get(multiplayer.get_unique_id(), []))

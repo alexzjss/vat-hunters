@@ -102,8 +102,12 @@ instrução atual vence.
 
 - **Tema de terror frio e sombrio**, com identidade de **"Dossiê de Campo
   Federal"** (papéis de arquivo, carimbos, documentos).
-- **SEM hotbar de gameplay.** Nenhuma barra de slots visível durante o jogo.
-  Equipamento se troca por teclas/inputs com indicação mínima.
+- **SEM hotbar fixa.** Nenhuma barra de slots fica na tela durante o jogo. A
+  troca de equipamento é pela **roda radial** (segurar Q, apontar, soltar —
+  `game/scripts/ui/item_wheel.gd`) ou pelas teclas numéricas.
+- **Direção da UI (escolha do Alex):** dossiê físico (pasta kraft, fichas,
+  carimbos, máquina de escrever) e menu principal sobre uma **cena 3D viva** do
+  Maverick na estrada (`game/scripts/ui/`).
 - **Prompts contextuais mínimos:** só a ação disponível no momento, perto da
   mira, sem poluir a tela.
 - **Sem barra de HP:** dano é indicado por **vinheta vermelha progressiva**
