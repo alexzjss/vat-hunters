@@ -291,6 +291,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 		if slot == 2:
 			if items[0] <= 0:
 				_notify(id, "Sem cartuchos. O porta-malas ainda é o almoxarifado.")
+				_play_gesture.rpc(id, &"dry")
 				return
 			items[0] -= 1
 		cooldown[id] = 0.85 if slot == 2 else 0.6
@@ -303,6 +304,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 			elif flare.owner_id == id:
 				_notify(id, "O sinalizador precisa ficar com um caçador enquanto o outro ataca.")
 			else:
+				_play_impact.rpc(id, slot, ghost.global_position)
 				banished_for = 8.0
 				ghost_ai.vanish()
 				_sync_apparition()
@@ -330,6 +332,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 			elif grave_stage == 1 and slot == 4 and items[1] > 0:
 				items[1] -= 1
 				grave_stage = 2
+				_play_gesture.rpc(id, &"salt")
 				_notify(id, CASE2_RITUAL_LOG[2])
 			elif grave_stage == 2 and slot == 5 and items[2] > 0:
 				var flare := _flare_lighting_stalker()
@@ -341,6 +344,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 					return
 				items[2] -= 1
 				grave_stage = 3
+				_play_gesture.rpc(id, &"gas")
 				outcome = 1
 			else:
 				_notify(id, "A ordem importa: expor, salgar, depois queimar sob a luz vermelha.")
@@ -440,14 +444,14 @@ func _update_hud() -> void:
 		var emf := _emf_level(local_hunter.position)
 		var cold := _cold_level(local_hunter.position)
 		var celsius := roundi(lerpf(Equipment.AMBIENT_CELSIUS, -1.0, (cold - 1) / 4.0))
+		var rose := emf > emf_level
 		emf_level = emf
 		local_hunter.equipment_view.set_emf(emf)
 		local_hunter.equipment_view.set_cold(cold, celsius)
-		if outcome == 0 and emf_sound.stream != null and not local_hunter.downed and emf > 1 and emf_cooldown == 0.0:
+		if outcome == 0 and emf_sound.stream != null and not local_hunter.downed and rose:
 			emf_sound.volume_db = -24.0 + emf * 1.5
 			emf_sound.pitch_scale = 0.8 + emf * 0.08
 			emf_sound.play()
-			emf_cooldown = 1.56 - emf * 0.24
 	else:
 		emf_level = 1
 	var prompt := ""
@@ -533,3 +537,5 @@ func _play_flare_throw(id: int) -> void:
 	var hunter: Hunter = hunters[id]
 	if hunter.is_local:
 		hunter.equipment_view.throw_flare()
+	else:
+		hunter.play_gesture(&"flare")

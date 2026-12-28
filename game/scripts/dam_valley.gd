@@ -4,6 +4,7 @@
 ## Reutiliza atmosfera, floresta, montanhas, evidências e props da fazenda.
 extends Node3D
 
+const ItemFx := preload("res://scripts/item_fx.gd")
 const Terrain := preload("res://scripts/dam_terrain.gd")
 const Forest := preload("res://scripts/dam_forest.gd")
 const Detail := preload("res://scripts/dam_detail.gd")
@@ -22,6 +23,7 @@ const METAL := Color("#2b2e33")
 const RUST := Color("#5f4434")
 const STATION_LAMP_ENERGY := 3.6
 
+var _ritual_stage := 0
 var station_clue := Vector3.ZERO
 var control_clue := Vector3.ZERO
 var cache_clue := Vector3.ZERO
@@ -363,6 +365,7 @@ func show_remains(stage: int) -> void:
 		ember.visible = stage >= 3
 	if flame != null:
 		flame.visible = stage >= 3
+	_ritual_stage = ItemFx.show_ritual(self, _ritual_stage, mini(stage, 3), ember, flame)
 
 
 func flicker_station(phase: float, stalker_at: Vector3, manifested: bool) -> void:

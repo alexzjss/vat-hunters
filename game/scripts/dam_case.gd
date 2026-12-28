@@ -7,6 +7,7 @@ signal leave_requested
 
 const Valley := preload("res://scripts/dam_valley.gd")
 const TapeRecorder := preload("res://scripts/tape_recorder.gd")
+const ItemAudio := preload("res://scripts/item_audio.gd")
 const Hunter := preload("res://scripts/hunter.gd")
 const Equipment := preload("res://scripts/equipment_view.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
@@ -114,7 +115,6 @@ var _duck_recovery := 0.0
 var _chase_mix := 0.0
 var _score_mix := 1.0
 var _played_banish := false
-var emf_cooldown := 0.0
 var whisper_cooldown := 0.0
 var atmosphere_post: AtmospherePost
 var flicker_phase := 0.0
@@ -213,6 +213,11 @@ func _build_ghost_visual() -> void:
 func _process(delta: float) -> void:
 	_update_music(delta)
 	_update_emf_whistle(delta)
+	for owner in decoy_at:
+		var prop := decoy_nodes.get(owner) as Node3D
+		if prop != null:
+			for reel in prop.find_children("Reel*", "MeshInstance3D", false, false):
+				(reel as Node3D).rotate_y(delta * 3.4)
 	var manifested := outcome == 0 and ghost.visible
 	if manifested:
 		_update_ghost_visual(delta)
@@ -300,7 +305,7 @@ func _update_emf_whistle(delta: float) -> void:
 			emf_whistle.pitch_scale = 0.75 + emf_level * 0.16
 			emf_whistle.play()
 		emf_whistle.pitch_scale = move_toward(emf_whistle.pitch_scale, 0.75 + emf_level * 0.16, 2.5 * delta)
-	var target_db := -28.0 + emf_level * 3.0 if active else SILENT_DB
+	var target_db := -40.0 + emf_level * 3.0 if active else SILENT_DB
 	var target_level := db_to_linear(target_db)
 	var level := db_to_linear(emf_whistle.volume_db)
 	level = move_toward(level, target_level, 1.4 * delta)
@@ -329,7 +334,6 @@ func _physics_process(delta: float) -> void:
 			else:
 				revive_elapsed = minf(REVIVE_SECONDS, revive_elapsed + delta)
 	notice_time = maxf(0, notice_time - delta)
-	emf_cooldown = maxf(0, emf_cooldown - delta)
 	whisper_cooldown = maxf(0, whisper_cooldown - delta)
 	_ritual_animation_wait = maxf(0.0, _ritual_animation_wait - delta)
 	if _ritual_animation_wait == 0.0:
@@ -508,6 +512,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 		if slot == 2:
 			if items[0] <= 0:
 				_notify(id, "Sem cartuchos. O almoxarifado está no acampamento, junto à estrada.")
+				_play_gesture.rpc(id, &"dry")
 				return
 			items[0] -= 1
 		cooldown[id] = 0.85 if slot == 2 else 0.6
@@ -515,6 +520,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 		shot_noise.append({"at": hunter.position, "left": SHOT_NOISE_SECONDS if slot == 2 else 0.5})
 		var distance := 11.0 if slot == 2 else 2.4
 		if _ghost_in_weapon_sight(origin, aim, distance, slot == 2 and not hunter.is_local):
+			_play_impact.rpc(id, slot, ghost.global_position)
 			banished_for = 8.0
 			ghost_ai.vanish()
 			_sync_apparition()
@@ -543,10 +549,12 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 			elif grave_stage == 1 and slot == 4 and items[1] > 0:
 				items[1] -= 1
 				grave_stage = 2
+				_play_gesture.rpc(id, &"salt")
 				_notify(id, RITUAL_LOG[2])
 			elif grave_stage == 2 and slot == 5 and items[2] > 0:
 				items[2] -= 1
 				grave_stage = 3
+				_play_gesture.rpc(id, &"gas")
 				outcome = 1
 			else:
 				_notify(id, "A ordem importa: sal, depois fogo. Se faltar material, voltem ao acampamento.")
@@ -565,6 +573,7 @@ func _handle_decoy(id: int, hunter: Hunter, origin: Vector3, aim: Vector3) -> vo
 	var pickup := _aims_at_decoy(origin, aim)
 	if pickup != 0:
 		decoy_at.erase(pickup)
+		_play_gesture.rpc(id, &"recorder_take")
 		_sync_decoys()
 		_notify(id, "Isca sonora recolhida. O vale voltou a escutar vocês.")
 		return
@@ -587,6 +596,7 @@ func _handle_decoy(id: int, hunter: Hunter, origin: Vector3, aim: Vector3) -> vo
 		drop = hunter.position - hunter.global_basis.z * 1.1
 		drop.y = Valley.terrain_height(drop.x, drop.z) + 0.12
 	decoy_at[id] = drop
+	_play_gesture.rpc(id, &"recorder")
 	_sync_decoys()
 	_notify(id, "Gravador ligado. Estática e vozes — ela vai ouvir.")
 	_send_state()
@@ -619,10 +629,16 @@ func _apply_decoys(deployed: Dictionary) -> void:
 				var player := prop.get_node_or_null("DecoySound") as AudioStreamPlayer3D
 				if player != null and player.stream != null and not player.playing:
 					player.play()
+				var tape := prop.get_node_or_null("TapeHiss") as AudioStreamPlayer3D
+				if tape != null and tape.stream != null and not tape.playing:
+					tape.play()
 			else:
 				var silent := prop.get_node_or_null("DecoySound") as AudioStreamPlayer3D
 				if silent != null:
 					silent.stop()
+				var quiet := prop.get_node_or_null("TapeHiss") as AudioStreamPlayer3D
+				if quiet != null:
+					quiet.stop()
 
 
 func _build_decoy_prop() -> Node3D:
@@ -633,6 +649,8 @@ func _build_decoy_prop() -> Node3D:
 	var sound := Audio.spatial(prop, Audio.loop(Audio.clip("res://assets/audio/radio_am.ogg")), -8.0, 21.0,
 		Vector3.UP * 0.08, &"SFX", 0.0, 5.0)
 	sound.name = "DecoySound"
+	var hiss := Audio.spatial(prop, ItemAudio.looped("tape_hiss"), -10.0, 14.0, Vector3.UP * 0.08)
+	hiss.name = "TapeHiss"
 	return prop
 
 
@@ -897,6 +915,16 @@ func _play_ghost(pitch: float) -> void:
 
 
 @rpc("authority", "call_local", "reliable")
+func _play_gesture(id: int, gesture: StringName) -> void:
+	(hunters[id] as Hunter).play_gesture(gesture)
+
+
+@rpc("authority", "call_local", "reliable")
+func _play_impact(id: int, slot: int, at: Vector3) -> void:
+	(hunters[id] as Hunter).play_impact(slot, at)
+
+
+@rpc("authority", "call_local", "reliable")
 func _play_attack(id: int, slot: int) -> void:
 	var hunter: Hunter = hunters[id]
 	hunter.play_attack(slot)
@@ -1069,14 +1097,14 @@ func _update_hud() -> void:
 		var emf := _emf_level(local_hunter.position)
 		var cold := _cold_level(local_hunter.position)
 		var celsius := roundi(lerpf(Equipment.AMBIENT_CELSIUS, -1.0, (cold - 1) / 4.0))
+		var rose := emf > emf_level
 		emf_level = emf
 		local_hunter.equipment_view.set_emf(emf)
 		local_hunter.equipment_view.set_cold(cold, celsius)
-		if outcome == 0 and emf_sound.stream != null and not local_hunter.downed and emf > 1 and emf_cooldown == 0.0:
+		if outcome == 0 and emf_sound.stream != null and not local_hunter.downed and rose:
 			emf_sound.volume_db = -24.0 + emf * 1.5
 			emf_sound.pitch_scale = 0.8 + emf * 0.08
 			emf_sound.play()
-			emf_cooldown = 1.56 - emf * 0.24
 	else:
 		emf_level = 1
 	var prompt := ""

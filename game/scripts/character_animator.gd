@@ -19,6 +19,11 @@ var _cycle := 0.0
 var _movement := 0.0
 var _attack_slot := 0
 var _attack_time := 0.0
+var _gesture := &""
+var _gesture_time := 0.0
+
+const GESTURE_SECONDS := {&"salt": 0.9, &"gas": 1.4, &"chalk": 1.3, &"flare": 0.75,
+	&"recorder": 0.7, &"recorder_take": 0.7, &"pickup": 0.6, &"dry": 0.3}
 
 
 func bind(model: Node3D) -> bool:
@@ -66,6 +71,12 @@ func attack(slot: int) -> void:
 		_attack_time = 0.0
 
 
+func gesture(kind: StringName) -> void:
+	if is_bound() and GESTURE_SECONDS.has(kind):
+		_gesture = kind
+		_gesture_time = 0.0
+
+
 func update_hunter(delta: float, speed_ratio: float, look_pitch: float, downed: bool, reviving: bool) -> void:
 	if not is_bound():
 		return
@@ -105,6 +116,8 @@ func update_hunter(delta: float, speed_ratio: float, look_pitch: float, downed: 
 			_arm(limb, side, 61.0 - 6.0 * sprint, 4.0 - step * gait * (22.0 + 13.0 * sprint),
 				15.0 + (12.0 * swing + 55.0 * sprint) * gait, lerpf(24.0 + 4.0 * gait, 62.0, sprint))
 		_attack_pose()
+		if _gesture != &"":
+			hips += _gesture_pose(delta)
 	if _attack_slot != 0:
 		_attack_time += delta
 		if _attack_time >= (0.35 if _attack_slot == 2 else 0.55):
@@ -160,6 +173,44 @@ func _attack_pose() -> void:
 		_rotate("Spine2", Vector3(-9, sweep * 0.45, 5) * arc)
 		_rotate("RightShoulder", Vector3(0, sweep * 0.35, 5) * arc)
 		_arm("Right", 1.0, lerpf(5.0, 60.0, smoothstep(0.13, 0.32, _attack_time)), 65, 32, 66, arc)
+
+
+## Braços e tronco das ações cosméticas; devolve o deslocamento do quadril.
+func _gesture_pose(delta: float) -> Vector3:
+	_gesture_time += delta
+	var length: float = GESTURE_SECONDS[_gesture]
+	if _gesture_time >= length:
+		_gesture = &""
+		return Vector3.ZERO
+	var progress := _gesture_time / length
+	var weight := smoothstep(0.0, 0.18, progress) * (1.0 - smoothstep(0.8, 1.0, progress))
+	var drop := Vector3.ZERO
+	match _gesture:
+		&"salt":
+			_rotate("Spine1", Vector3(-10, sin(progress * TAU) * 12.0, 0) * weight)
+			_arm("Right", 1.0, 62, 62 + 6 * sin(_gesture_time * 26.0), 40, 45, weight)
+		&"gas":
+			_rotate("Spine1", Vector3(-16, -8, 0) * weight)
+			_arm("Right", 1.0, 58, 48, 52, 60, weight)
+			_arm("Left", -1.0, 64, lerpf(30.0, 88.0, smoothstep(0.55, 0.8, progress)), 45, 50, weight)
+		&"chalk":
+			drop = Vector3(0, -0.34, 0) * weight
+			_rotate("Spine", Vector3(-24, lerpf(-18.0, 18.0, progress), 0) * weight)
+			for limb: String in ["Left", "Right"]:
+				_rotate(limb + "UpLeg", Vector3(52, 0, 0) * weight)
+				_rotate(limb + "Leg", Vector3(-78, 0, 0) * weight)
+				_rotate(limb + "Foot", Vector3(26, 0, 0) * weight)
+			_arm("Right", 1.0, 68, 42 + 10 * sin(_gesture_time * 14.0), 18, 55, weight)
+		&"flare":
+			var throw := smoothstep(0.4, 0.55, progress)
+			_rotate("Spine2", Vector3(0, lerpf(-22.0, 18.0, throw), 0) * weight)
+			_arm("Right", 1.0, lerpf(20.0, 58.0, throw), lerpf(-30.0, 96.0, throw), lerpf(92.0, 14.0, throw), 55, weight)
+		&"dry":
+			_arm("Right", 1.0, 74, 46, 86, 62, weight)
+		_:
+			_rotate("Spine", Vector3(-14, 0, 0) * weight)
+			_arm("Right", 1.0, 66, 54, 34, 30, weight)
+	return drop
 
 
 func update_ghost(delta: float, pose: GhostPose, travel: float, look_pitch: float) -> void:

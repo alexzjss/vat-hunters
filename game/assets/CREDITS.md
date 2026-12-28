@@ -98,7 +98,9 @@ Os arquivos Ogg Vorbis de [Estrada Sem Sinal](audio/MANIFEST.json) são distribu
 | --- | --- | --- |
 | `audio/music_exploration.ogg`, `music_chase.ogg`, `music_banish.ogg`, `radio_am.ogg` | Trilha de guitarra e gravação de rádio AM originais; percussão na perseguição e no banimento | VAT Hunters |
 | `audio/power_hum.ogg`, `owl.ogg`, `car_tick.ogg` | Zumbido da rede elétrica, coruja e estalos do sedã sintetizados | VAT Hunters |
-| `audio/shotgun.ogg`, `iron.ogg`, `emf.ogg`, `emf_whistle.ogg` | Efeitos originais de espingarda de sal, barra de ferro e leitor EMF | VAT Hunters |
+| `audio/emf.ogg`, `emf_whistle.ogg` | Relé e oscilador originais do leitor EMF | VAT Hunters |
+| `audio/shotgun.ogg`, `iron.ogg`, `audio/items/*.ogg` | Sons dos itens, gerados por `tools/build_item_sounds.py`: síntese original e edição de gravações CC0 | VAT Hunters |
+| Gravações-base de `audio/items/` e `shotgun.ogg` | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2), [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx), [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) (CC0 1.0) | rubberduck |
 | `audio/wind.ogg` | [wind whoosh loop](https://opengameart.org/content/wind-whoosh-loop), `wind woosh loop.ogg`, remasterizado em estéreo | SketchMan3 |
 | `audio/creak.ogg` | [Various Sound Effects](https://opengameart.org/content/various-sound-effects), `floor_creak2.wav`, remasterizado | laleksic |
 | `audio/step_1.ogg` a `step_3.ogg` | [Footsteps](https://opengameart.org/content/footsteps-0), `01-footstep.ogg` a `03-footstep.ogg`, normalizados | GboxMikeFozzy |

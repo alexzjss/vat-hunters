@@ -5,6 +5,11 @@ const HeroModel := preload("res://scripts/hero_model.gd")
 const HunterRig := preload("res://scripts/fp_hunter_rig.gd")
 const TapeRecorder := preload("res://scripts/tape_recorder.gd")
 const ItemProps := preload("res://scripts/item_props.gd")
+const ItemAudio := preload("res://scripts/item_audio.gd")
+const ItemFx := preload("res://scripts/item_fx.gd")
+const DRAW_SOUNDS := ["draw_soft", "draw_metal", "draw_metal", "draw_liquid", "draw_liquid", "draw_soft", "draw_soft", "draw_soft", "draw_soft", "draw_soft"]
+## Cliques Geiger por segundo em cada nível do EMF (índice = nível).
+const GEIGER_RATE := [0.0, 0.0, 3.0, 7.0, 13.0, 24.0]
 const FLASHLIGHT_SLOT := 6
 const UV_FLASHLIGHT_SLOT := 7
 const RITUAL_CHALK_SLOT := 8
@@ -150,6 +155,14 @@ var threat := 0.0
 var _breathing_phase := 0.0
 var _camera_kick := Vector3.ZERO
 var _camera_shift := 0.0
+var _crouch := 0.0
+var _geiger_wait := 0.0
+var _static_wait := 0.0
+var _buzz_wait := 0.0
+var _slap_wait := 0.0
+var _dips := 0
+var _dip_window := 0.0
+var _uv_player: AudioStreamPlayer
 var _reviving := false
 var _revive_weight := 0.0
 
@@ -271,6 +284,8 @@ func select_slot(slot: int) -> void:
 		return
 	selected = slot
 	_cancel_motion()
+	ItemAudio.play(self, "stow", -10.0)
+	ItemAudio.play(self, DRAW_SOUNDS[slot - 1], -5.0, randf_range(0.96, 1.05), 0.07)
 	transition = create_tween().set_trans(Tween.TRANS_QUAD)
 	var old := items[shown - 1]
 	transition.tween_property(old, "position", _slot_position(shown) + LOWERED, 0.085)
@@ -290,6 +305,7 @@ func _cancel_motion() -> void:
 	forend.transform = Transform3D.IDENTITY
 	can_grip.transform = Transform3D.IDENTITY
 	lighter_grip.transform = Transform3D(Basis.IDENTITY, LIGHTER_AT)
+	_crouch = 0.0
 
 
 func _raise_slot(slot: int) -> void:
@@ -353,7 +369,10 @@ func _process(delta: float) -> void:
 	_pose_grips(true)
 	var pulse := 0.75 + sin(breath * (4.0 + em_level * 1.6)) * 0.24
 	for i in mini(em_level, leds.size()):
-		leds[i].emission_energy_multiplier = pulse * (0.8 + em_level * 0.15)
+		var tremor := randf_range(0.35, 1.25) if em_level >= 3 and i == em_level - 1 else 1.0
+		leds[i].emission_energy_multiplier = pulse * (0.8 + em_level * 0.15) * tremor
+	_update_geiger(delta)
+	_update_lamp_faults(delta)
 	if fuel_flame.visible:
 		fuel_flame.scale = Vector3(1.0, 0.88 + sin(breath * 25.0) * 0.12, 1.0)
 
@@ -364,6 +383,7 @@ func _update_camera(delta: float, inhale: float) -> void:
 		var stride := _pace_blend * 0.009
 		camera.rotation = _camera_kick + Vector3(sin(phase * 2.0) * stride * 0.55 + inhale * threat * 0.003, 0, cos(phase) * stride * 0.62)
 		camera.position.z = _camera_shift
+		camera.position.y = -_crouch
 	_camera_kick = _camera_kick.lerp(Vector3.ZERO, 1.0 - exp(-13.5 * delta))
 	_camera_shift = lerpf(_camera_shift, 0.0, 1.0 - exp(-16.0 * delta))
 
@@ -391,6 +411,54 @@ func _pose_grips(visible_only: bool) -> void:
 		revive_grip.pose(self, 0.45)
 
 
+func _update_geiger(delta: float) -> void:
+	if selected != 1 or not visible or _reviving or em_level < 2:
+		return
+	_geiger_wait -= delta
+	if _geiger_wait <= 0.0:
+		# Intervalos aleatórios, como um contador de verdade.
+		_geiger_wait = -log(randf_range(0.02, 1.0)) / GEIGER_RATE[em_level]
+		ItemAudio.play(self, "geiger", -13.0 + em_level, randf_range(0.85, 1.2))
+	if em_level >= 5:
+		_static_wait -= delta
+		if _static_wait <= 0.0:
+			_static_wait = randf_range(0.7, 1.7)
+			ItemAudio.play(self, "emf_static", -12.0, randf_range(0.8, 1.2))
+	var busy := (motion != null and motion.is_running()) or (transition != null and transition.is_running())
+	if em_level >= 4 and not busy and _revive_weight == 0.0:
+		var shake := 0.0009 if em_level == 4 else 0.0022
+		items[0].position = ITEM_AT + Vector3(randf_range(-shake, shake), randf_range(-shake, shake), 0)
+
+
+## A lanterna zumbe quando pisca; se insistir, o caçador dá um tapa nela.
+func _update_lamp_faults(delta: float) -> void:
+	_buzz_wait = maxf(0.0, _buzz_wait - delta)
+	_slap_wait = maxf(0.0, _slap_wait - delta)
+	_dip_window = maxf(0.0, _dip_window - delta)
+	if _dip_window == 0.0:
+		_dips = 0
+	if flashlight_lens == null or not flashlight_lens.emission_enabled or flashlight_lens.emission_energy_multiplier > 0.6:
+		return
+	if _buzz_wait > 0.0:
+		return
+	_buzz_wait = 0.45
+	ItemAudio.play(self, "flash_buzz", -11.0, randf_range(0.9, 1.15))
+	_dips += 1
+	_dip_window = 2.0
+	var busy := (motion != null and motion.is_running()) or (transition != null and transition.is_running())
+	if _dips >= 3 and _slap_wait == 0.0 and selected == FLASHLIGHT_SLOT and visible and not _reviving and not busy:
+		_slap_wait = 9.0
+		_dips = 0
+		ItemAudio.play(self, "flash_slap", -4.0, 1.0, 0.11)
+		var item := items[FLASHLIGHT_SLOT - 1]
+		motion = create_tween().set_trans(Tween.TRANS_CUBIC)
+		motion.tween_property(item, "position", FLASHLIGHT_AT + Vector3(0.05, 0.025, 0.03), 0.11)
+		motion.parallel().tween_property(item, "rotation:z", -0.28, 0.11)
+		motion.tween_property(item, "position", FLASHLIGHT_AT + Vector3(0.015, -0.035, 0.0), 0.05)
+		motion.tween_property(item, "position", FLASHLIGHT_AT, 0.2).set_ease(Tween.EASE_OUT)
+		motion.parallel().tween_property(item, "rotation:z", 0.0, 0.2)
+
+
 func set_emf(level: int) -> void:
 	level = clampi(level, 0, 5)
 	if level == em_level:
@@ -413,12 +481,24 @@ func set_cold(level: int, celsius: int) -> void:
 
 
 func set_flashlight(on: bool) -> void:
+	if flashlight_lens.emission_enabled != on:
+		ItemAudio.play(self, "flash_click", -6.0, 1.05 if on else 0.92)
 	flashlight_lens.emission_enabled = on
 
 
 func set_uv_flashlight(on: bool) -> void:
 	if uv_flashlight_lens == null:
 		return
+	if uv_flashlight_lens.emission_enabled != on and is_inside_tree():
+		ItemAudio.play(self, "flash_click", -6.0, 0.8)
+		if _uv_player == null:
+			_uv_player = AudioStreamPlayer.new()
+			_uv_player.stream = ItemAudio.looped("uv_hum")
+			_uv_player.bus = &"SFX"
+			_uv_player.volume_db = -19.0
+			add_child(_uv_player)
+		if _uv_player.stream != null:
+			_uv_player.playing = on
 	uv_flashlight_lens.emission_enabled = on
 	uv_flashlight_lens.emission_energy_multiplier = 1.35 if on else 0.35
 
@@ -431,34 +511,80 @@ func attack(slot: int) -> void:
 	var item := items[slot - 1]
 	motion = create_tween().set_trans(Tween.TRANS_CUBIC)
 	if slot == 2:
-		_camera_kick += Vector3(0.088, -0.013, -0.021)
-		_camera_shift = 0.022
+		_camera_kick += Vector3(0.135, -0.022, -0.038)
+		_camera_shift = 0.042
 		muzzle_flash.show()
-		motion.tween_property(item, "position", ITEM_AT + Vector3(0.018, 0.023, 0.095), 0.048).set_ease(Tween.EASE_OUT)
-		motion.parallel().tween_property(item, "rotation:x", 0.24, 0.048).set_ease(Tween.EASE_OUT)
+		var muzzle := item.transform * SHOTGUN_MUZZLE
+		ItemFx.puff(self, muzzle, Color(0.55, 0.56, 0.6, 0.11), 0.11, 10, Vector3(0, 0.12, -0.9), 1.1, 2)
+		ItemFx.spray(self, muzzle, Color("#eef2f2"), 0.006, 42, Vector3(0, 0.3, -4.0), 0.4, 11.0, true, 2)
+		ItemAudio.play(self, "shotgun_pump", -5.0, 1.0, 0.2)
+		ItemAudio.play(self, "shell_drop", -10.0, randf_range(0.9, 1.1), 0.78)
+		motion.tween_property(item, "position", ITEM_AT + Vector3(0.028, 0.045, 0.145), 0.048).set_ease(Tween.EASE_OUT)
+		motion.parallel().tween_property(item, "rotation:x", 0.38, 0.048).set_ease(Tween.EASE_OUT)
 		motion.tween_callback(muzzle_flash.hide)
 		motion.tween_property(item, "position", ITEM_AT + Vector3(0.001, -0.017, 0.022), 0.14)
 		motion.parallel().tween_property(item, "rotation:x", -0.035, 0.14)
 		motion.tween_property(forend, "position:z", 0.058, 0.13)
-		motion.parallel().tween_property(item, "rotation:z", -0.075, 0.13)
+		motion.parallel().tween_property(item, "rotation:z", -0.11, 0.13)
+		motion.tween_callback(_eject_shell)
 		motion.tween_interval(0.035)
 		motion.tween_property(forend, "position:z", 0.0, 0.15)
 		motion.parallel().tween_property(item, "rotation:z", 0.04, 0.15)
 		motion.tween_property(item, "position", ITEM_AT, 0.18).set_ease(Tween.EASE_OUT)
 		motion.parallel().tween_property(item, "rotation", Vector3(0, 0.26, 0), 0.18)
 	else:
-		motion.tween_property(item, "position", ITEM_AT + Vector3(0.10, 0.01, 0.075), 0.16)
-		motion.parallel().tween_property(item, "rotation", Vector3(0.36, 0.18, -0.55), 0.16)
+		_camera_kick += Vector3(0.012, -0.028, -0.02)
+		motion.tween_property(item, "position", ITEM_AT + Vector3(0.14, 0.055, 0.12), 0.17).set_ease(Tween.EASE_OUT)
+		motion.parallel().tween_property(item, "rotation", Vector3(0.55, 0.28, -0.82), 0.17)
 		motion.tween_callback(_iron_followthrough)
-		motion.tween_property(item, "position", ITEM_AT + Vector3(-0.32, -0.042, -0.115), 0.135)
-		motion.parallel().tween_property(item, "rotation", Vector3(-0.54, -0.54, 0.78), 0.135)
-		motion.tween_property(item, "position", ITEM_AT, 0.29).set_ease(Tween.EASE_OUT)
+		motion.tween_property(item, "position", ITEM_AT + Vector3(-0.32, -0.06, -0.14), 0.12).set_ease(Tween.EASE_IN)
+		motion.parallel().tween_property(item, "rotation", Vector3(-0.72, -0.68, 1.02), 0.12)
+		motion.tween_property(item, "position", ITEM_AT + Vector3(-0.36, -0.085, -0.10), 0.07)
+		motion.tween_property(item, "position", ITEM_AT, 0.28).set_ease(Tween.EASE_OUT)
 		motion.parallel().tween_property(item, "rotation", Vector3.ZERO, 0.29)
 
 
 func _iron_followthrough() -> void:
-	_camera_kick += Vector3(-0.025, 0.032, 0.049)
-	_camera_shift = 0.009
+	_camera_kick += Vector3(-0.042, 0.055, 0.075)
+	_camera_shift = 0.014
+
+
+func _eject_shell() -> void:
+	ItemFx.toss(self, items[1].position + Vector3(0.03, 0.035, -0.02), Color("#6f241d"), 0.011, 0.05,
+		Vector3(0.75, 0.9, 0.12))
+
+
+## Gatilho sem cartucho.
+func dry_fire() -> void:
+	if not visible or _reviving or selected != 2:
+		return
+	_cancel_motion()
+	_show_slot(2)
+	ItemAudio.play(self, "shotgun_dry", -3.0)
+	motion = create_tween().set_trans(Tween.TRANS_SINE)
+	motion.tween_property(items[1], "rotation:x", -0.05, 0.05)
+	motion.tween_property(items[1], "rotation:x", 0.0, 0.18)
+
+
+func play_pickup() -> void:
+	ItemAudio.play(self, "pickup", -4.0)
+
+
+## Aperta a tecla do gravador antes de pousar ou depois de recolher.
+func play_recorder(deployed: bool) -> void:
+	ItemAudio.play(self, "tape_button" if deployed else "tape_clunk", -3.0)
+	if not visible or _reviving or selected != TAPE_RECORDER_SLOT:
+		return
+	_cancel_motion()
+	_show_slot(TAPE_RECORDER_SLOT)
+	var item := items[TAPE_RECORDER_SLOT - 1]
+	motion = create_tween().set_trans(Tween.TRANS_SINE)
+	motion.tween_property(item, "position", ITEM_AT + Vector3(-0.07, 0.01, -0.06), 0.14)
+	motion.parallel().tween_property(item, "rotation", Vector3(0.35, -0.12, 0.0), 0.14)
+	motion.tween_property(item, "position", ITEM_AT + Vector3(-0.07, -0.015, -0.06), 0.06)
+	motion.tween_property(item, "position", ITEM_AT + (Vector3(0, -0.16, -0.12) if deployed else Vector3.ZERO), 0.2)
+	motion.tween_property(item, "position", ITEM_AT, 0.24)
+	motion.parallel().tween_property(item, "rotation", Vector3.ZERO, 0.24)
 
 
 func play_chalk() -> void:
@@ -468,11 +594,23 @@ func play_chalk() -> void:
 	_show_slot(RITUAL_CHALK_SLOT)
 	var item := items[RITUAL_CHALK_SLOT - 1]
 	motion = create_tween().set_trans(Tween.TRANS_SINE)
+	# Agacha e traça o arco em três riscos.
+	motion.tween_property(self, "_crouch", 0.55, 0.28)
+	motion.parallel().tween_property(item, "position", ITEM_AT + Vector3(-0.19, -0.09, -0.12), 0.28)
+	motion.parallel().tween_property(item, "rotation", Vector3(-0.85, 0.18, -0.34), 0.28)
 	for i in range(3):
-		motion.tween_property(item, "position", ITEM_AT + Vector3(-0.11 + i * 0.09, -0.06, -0.13), 0.11)
-		motion.parallel().tween_property(item, "rotation", Vector3(-0.72, 0.18, -0.34 + i * 0.18), 0.11)
-	motion.tween_property(item, "position", ITEM_AT, 0.2)
-	motion.parallel().tween_property(item, "rotation", Vector3.ZERO, 0.2)
+		motion.tween_callback(_chalk_stroke.bind(i))
+		motion.tween_property(item, "position", ITEM_AT + Vector3(-0.11 + i * 0.09, -0.06 - 0.05 * sin(i + 1.0), -0.17), 0.24)
+		motion.parallel().tween_property(item, "rotation", Vector3(-0.92, 0.18, -0.18 + i * 0.2), 0.24)
+	motion.tween_property(self, "_crouch", 0.0, 0.3)
+	motion.parallel().tween_property(item, "position", ITEM_AT, 0.3)
+	motion.parallel().tween_property(item, "rotation", Vector3.ZERO, 0.3)
+
+
+func _chalk_stroke(index: int) -> void:
+	ItemAudio.play(self, "chalk_%d" % (index + 1), -5.0, randf_range(0.93, 1.07))
+	var at := items[RITUAL_CHALK_SLOT - 1].position + Vector3(0, -0.04, -0.05)
+	ItemFx.puff(self, at, Color(0.5, 0.5, 0.48, 0.3), 0.05, 8, Vector3(0, 0.12, 0), 0.6, 2)
 
 
 func play_ritual(slot: int) -> void:
@@ -485,9 +623,12 @@ func play_ritual(slot: int) -> void:
 	if slot == 4:
 		motion.tween_property(item, "position", ITEM_AT + Vector3(-0.08, 0.03, -0.16), 0.19)
 		motion.parallel().tween_property(item, "rotation", Vector3(-1.12, 0.14, -0.30), 0.19)
-		for i in range(3):
+		motion.tween_callback(_pour_salt)
+		for i in range(6):
 			motion.tween_property(item, "rotation:x", -1.49 if i % 2 == 0 else -0.96, 0.085)
+			motion.parallel().tween_property(item, "position", ITEM_AT + Vector3(-0.17 + i * 0.045, 0.03, -0.16), 0.085)
 	else:
+		motion.tween_callback(_pour_gas)
 		motion.tween_property(can_grip, "rotation:z", -1.12, 0.27)
 		motion.parallel().tween_property(can_grip, "position", Vector3(-0.084, -0.025, -0.104), 0.27)
 		motion.tween_interval(0.13)
@@ -497,11 +638,28 @@ func play_ritual(slot: int) -> void:
 		motion.parallel().tween_property(lighter_grip, "rotation:x", -0.22, 0.23)
 		motion.tween_callback(fuel_flame.show)
 		motion.tween_interval(0.22)
-		motion.tween_callback(fuel_flame.hide)
+		motion.tween_property(lighter_grip, "position", LIGHTER_AT + Vector3(0.2, 0.09, -0.3), 0.11)
+		motion.tween_callback(_throw_flame)
 		motion.tween_property(can_grip, "transform", Transform3D.IDENTITY, 0.23)
 		motion.parallel().tween_property(lighter_grip, "transform", Transform3D(Basis.IDENTITY, LIGHTER_AT), 0.23)
 	motion.tween_property(item, "position", ITEM_AT, 0.23)
 	motion.parallel().tween_property(item, "rotation", Vector3.ZERO, 0.23)
+
+
+func _pour_salt() -> void:
+	ItemFx.spray(self, items[3].position + Vector3(-0.05, -0.02, -0.08), Color("#eef1f1"), 0.006, 150,
+		Vector3(-0.35, 0.05, -0.55), 0.55, 9.0, false, 2)
+
+
+func _pour_gas() -> void:
+	ItemFx.spray(self, items[4].position + Vector3(-0.09, -0.01, -0.11), Color("#8a6a2a"), 0.008, 70,
+		Vector3(-0.3, -0.15, -0.5), 0.45, 6.0, false, 2)
+
+
+func _throw_flame() -> void:
+	ItemFx.spray(self, items[4].position + lighter_grip.position + Vector3(0, 0.05, 0), Color("#ff9b3c"),
+		0.012, 34, Vector3(-0.3, 0.2, -2.4), 0.5, 14.0, true, 2)
+	fuel_flame.hide()
 
 
 func _build_tape_recorder(recorder: Node3D) -> void:
@@ -551,7 +709,15 @@ func throw_flare() -> void:
 	_cancel_motion()
 	_show_slot(FLARE_SLOT)
 	var item := items[FLARE_SLOT - 1]
+	ItemAudio.play(self, "flare_cap", -4.0)
+	ItemAudio.play(self, "flare_strike", -5.0, 1.0, 0.07)
+	ItemFx.toss(self, ITEM_AT + Vector3(-0.02, 0.05, -0.05), Color("#1c1a18"), 0.014, 0.035,
+		Vector3(-0.7, 0.8, -0.2))
 	motion = create_tween().set_trans(Tween.TRANS_CUBIC)
+	motion.tween_property(item, "rotation", Vector3(0.3, 0.1, -0.35), 0.07)
+	motion.tween_callback(func() -> void:
+		ItemFx.spray(self, item.position + Vector3(0, 0.05, -0.08), Color("#ff5a32"), 0.008, 30,
+			Vector3(0, 0.7, -0.5), 0.3, 55.0, true, 2))
 	motion.tween_property(item, "position", ITEM_AT + Vector3(-0.12, 0.09, 0.10), 0.12).set_ease(Tween.EASE_OUT)
 	motion.parallel().tween_property(item, "rotation", Vector3(-0.72, -0.32, 0.58), 0.12)
 	motion.tween_property(item, "position", ITEM_AT + Vector3(0.10, -0.02, -0.20), 0.13).set_ease(Tween.EASE_IN)

@@ -142,7 +142,6 @@ var _duck_recovery := 0.0
 var _chase_mix := 0.0
 var _score_mix := 1.0
 var _played_banish := false
-var emf_cooldown := 0.0
 var whisper_cooldown := 0.0
 var atmosphere_post: AtmospherePost
 var transition: CaseTransition
@@ -397,7 +396,7 @@ func _update_emf_whistle(delta: float) -> void:
 			emf_whistle.pitch_scale = 0.75 + emf_level * 0.16
 			emf_whistle.play()
 		emf_whistle.pitch_scale = move_toward(emf_whistle.pitch_scale, 0.75 + emf_level * 0.16, 2.5 * delta)
-	var target_db := -28.0 + emf_level * 3.0 if active else SILENT_DB
+	var target_db := -40.0 + emf_level * 3.0 if active else SILENT_DB
 	var target_level := db_to_linear(target_db)
 	var level := db_to_linear(emf_whistle.volume_db)
 	level = move_toward(level, target_level, 1.4 * delta)
@@ -433,7 +432,6 @@ func _physics_process(delta: float) -> void:
 			horror_clock = randf_range(17.0, 31.0)
 			_trigger_horror_event()
 	notice_time = maxf(0, notice_time - delta)
-	emf_cooldown = maxf(0, emf_cooldown - delta)
 	whisper_cooldown = maxf(0, whisper_cooldown - delta)
 	_ritual_animation_wait = maxf(0.0, _ritual_animation_wait - delta)
 	if _ritual_animation_wait == 0.0:
@@ -644,6 +642,8 @@ func _apply_loadout(id: int, slots: Array) -> void:
 		if not _holder(slot) in [0, id]:
 			_notify(id, _held_by_partner(slot))
 			return
+	if clean.size() > loadout.get(id, []).size():
+		_play_gesture.rpc(id, &"pickup")
 	loadout[id] = clean
 	var items: Array = supplies[id]
 	if 2 in clean:
@@ -731,12 +731,14 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 		if slot == 2:
 			if items[0] <= 0:
 				_notify(id, "Sem cartuchos. O porta-malas ainda é o almoxarifado.")
+				_play_gesture.rpc(id, &"dry")
 				return
 			items[0] -= 1
 		cooldown[id] = 0.85 if slot == 2 else 0.6
 		_play_attack.rpc(id, slot)
 		var distance := 11.0 if slot == 2 else 2.4
 		if _ghost_in_weapon_sight(origin, aim, distance, slot == 2 and not hunter.is_local):
+			_play_impact.rpc(id, slot, ghost.global_position)
 			banished_for = 8.0
 			ghost_ai.vanish()
 			_sync_apparition()
@@ -764,10 +766,12 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 			elif grave_stage == 1 and slot == 4 and items[1] > 0 and 4 in loadout.get(id, []):
 				items[1] -= 1
 				grave_stage = 2
+				_play_gesture.rpc(id, &"salt")
 				_notify(id, RITUAL_LOG[2])
 			elif grave_stage == 2 and slot == 5 and items[2] > 0 and 5 in loadout.get(id, []):
 				items[2] -= 1
 				grave_stage = 3
+				_play_gesture.rpc(id, &"gas")
 				outcome = 1
 			else:
 				_notify(id, "A ordem importa: sal, depois fogo. Se faltar material, voltem ao carro.")
@@ -1027,6 +1031,16 @@ func _play_ghost(pitch: float) -> void:
 		ghost_sound.pitch_scale = pitch
 		ghost_sound.play()
 		whisper_cooldown = 9.0
+
+
+@rpc("authority", "call_local", "reliable")
+func _play_gesture(id: int, gesture: StringName) -> void:
+	(hunters[id] as Hunter).play_gesture(gesture)
+
+
+@rpc("authority", "call_local", "reliable")
+func _play_impact(id: int, slot: int, at: Vector3) -> void:
+	(hunters[id] as Hunter).play_impact(slot, at)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -1439,14 +1453,14 @@ func _update_hud() -> void:
 		var emf := _emf_level(local_hunter.position)
 		var cold := _cold_level(local_hunter.position)
 		var celsius := roundi(lerpf(Equipment.AMBIENT_CELSIUS, -1.0, (cold - 1) / 4.0))
+		var rose := emf > emf_level
 		emf_level = emf
 		local_hunter.equipment_view.set_emf(emf)
 		local_hunter.equipment_view.set_cold(cold, celsius)
-		if outcome == 0 and emf_sound.stream != null and not local_hunter.downed and emf > 1 and emf_cooldown == 0.0:
+		if outcome == 0 and emf_sound.stream != null and not local_hunter.downed and rose:
 			emf_sound.volume_db = -24.0 + emf * 1.5
 			emf_sound.pitch_scale = 0.8 + emf * 0.08
 			emf_sound.play()
-			emf_cooldown = 1.56 - emf * 0.24
 	else:
 		emf_level = 1
 	var prompt := ""
