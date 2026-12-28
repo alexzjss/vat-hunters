@@ -47,17 +47,41 @@ func build(as_short: bool, seat_number: int, coop: bool) -> void:
 	short = as_short
 	seat_index = seat_number
 	var total := 0.0
-	for i in range(PATH.size()):
+	var path := _path()
+	for i in range(path.size()):
 		if i > 0:
-			total += PATH[i].distance_to(PATH[i - 1])
+			total += path[i].distance_to(path[i - 1])
 		_lengths.append(total)
 	_build_car()
-	_build_figure()
+	_build_extras()
 	_build_overlay(coop)
 	_engine = _sound("menu_engine", -10.0)
 	_static = _sound("radio_am", -60.0)
 	advance(0.0)
 	camera.make_current()
+
+
+func _path() -> Array[Vector2]:
+	return PATH
+
+
+func _build_extras() -> void:
+	_build_figure()
+
+
+## Mostra a fala do instante atual; cada fala fica `hold` segundos.
+func _subtitle(script: Array, hold := 3.2) -> void:
+	var line := ["", ""]
+	for entry: Array in script:
+		if elapsed >= entry[0] and elapsed < entry[0] + hold:
+			line = [entry[1], entry[2]]
+	speaker.text = line[0]
+	caption.text = line[1]
+
+
+func _fade_edges() -> void:
+	var length := duration()
+	_fade.color.a = maxf(1.0 - elapsed / 1.2, clampf((elapsed - length + 1.2) / 1.2, 0.0, 1.0))
 
 
 ## Posiciona tudo no instante `at` da cena.
@@ -79,21 +103,17 @@ func advance(at: float) -> void:
 		_engine.pitch_scale = 0.55 + 0.12 * sin(omen * 17.0) if trouble else lerpf(1.0, 0.7, drive)
 	if _static != null:
 		_static.volume_db = -8.0 if omen > 0.0 and omen < 5.2 else -60.0
-	var line := ["", ""]
-	for entry: Array in (Lines.SHORT if short else Lines.FULL):
-		if elapsed >= entry[0] and elapsed < entry[0] + 3.2:
-			line = [entry[1], entry[2]]
-	speaker.text = line[0]
-	caption.text = line[1]
-	_fade.color.a = maxf(1.0 - elapsed / 1.2, clampf((elapsed - length + 1.2) / 1.2, 0.0, 1.0))
+	_subtitle(Lines.SHORT if short else Lines.FULL)
+	_fade_edges()
 
 
 func _place_car(distance: float) -> void:
+	var path := _path()
 	var i := 1
-	while i < PATH.size() - 1 and _lengths[i] < distance:
+	while i < path.size() - 1 and _lengths[i] < distance:
 		i += 1
-	var from := PATH[i - 1]
-	var to := PATH[i]
+	var from := path[i - 1]
+	var to := path[i]
 	var at := from.lerp(to, clampf(inverse_lerp(_lengths[i - 1], _lengths[i], distance), 0.0, 1.0))
 	var heading := (to - from).normalized()
 	car.position = Vector3(at.x, Terrain.height_at(at.x, at.y) + 0.02 + sin(elapsed * 17.0) * 0.004, at.y)
@@ -196,10 +216,15 @@ func _build_overlay(coop: bool) -> void:
 	words.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	words.offset_top = -108
 	words.offset_bottom = -40
+	# Falas longas quebram a linha antes de encostar no "segure para pular".
+	words.offset_left = 320
+	words.offset_right = -320
+	words.alignment = BoxContainer.ALIGNMENT_END
 	speaker = Sign.text(words, "", 13, Sign.AMBER)
 	caption = Sign.text(words, "", 21)
 	for label: Label in [speaker, caption]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.add_theme_color_override("font_outline_color", Color.BLACK)
 		label.add_theme_constant_override("outline_size", 8)
 	skip = HoldSkip.new()

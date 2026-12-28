@@ -205,55 +205,50 @@ func _run() -> void:
 
 func _verify_transition_sync(pilot: Pilot) -> bool:
 	var wait := 0.0
-	while pilot.transition == null and wait < 8.0:
+	while pilot.dawn == null and wait < 8.0:
 		await process_frame
 		wait += 0.02
-	if pilot.transition == null or not pilot.transition.playing:
-		_fail("A transição cinematográfica não iniciou após o relatório de vitória.")
+	if pilot.dawn == null:
+		_fail("A volta ao amanhecer não começou após o relatório de vitória.")
 		return false
-	var transition := pilot.transition
-	if transition.valley != 1 or transition.VALLEYS[transition.valley]["title"] != "Próximo Vale":
-		_fail("A transição deve apontar para o próximo vale da campanha.")
+	var dawn := pilot.dawn
+	if dawn.camera == null or not dawn.camera.current or dawn.car == null:
+		_fail("A volta precisa da câmera dentro do Maverick.")
 		return false
-	if transition.camera == null or not transition.camera.current or transition.car == null or transition.rain == null:
-		_fail("A transição precisa de câmera atual, Maverick e chuva.")
+	if dawn.seat_index != (0 if hosting else 1):
+		_fail("Na volta o anfitrião dirige e o convidado vai no passageiro.")
 		return false
 	if pilot.finish.visible or pilot.hud.visible:
-		_fail("O relatório e o HUD devem sair de cena durante a transição.")
+		_fail("O relatório e o HUD devem sair de cena durante a volta.")
 		return false
-	var z0: float = transition.car.position.z
-	await create_timer(0.6).timeout
-	if transition.car.position.z >= z0:
-		_fail("O Maverick não avança pela estrada durante a transição.")
+	var z0: float = dawn.car.position.z
+	await create_timer(4.0).timeout
+	if dawn.car.position.z <= z0:
+		_fail("O Maverick não deixa a fazenda durante a volta.")
 		return false
-	var shots := {}
-	for shot: Dictionary in transition.SHOTS:
-		shots[shot["kind"]] = true
-	for expected in ["wide", "low_front", "side", "chase", "arrival"]:
-		if not shots.has(expected):
-			_fail("Faltou o enquadramento %s na sequência de transição." % expected)
-			return false
 	if hosting:
 		var confirm_wait := 0.0
 		while not lobby_probe.guest_saw_transition and confirm_wait < 10.0:
 			await process_frame
 			confirm_wait += 0.02
 		if not lobby_probe.guest_saw_transition:
-			_fail("O convidado não acompanhou a transição sincronizada.")
+			_fail("O convidado não acompanhou a volta.")
 			return false
-		transition.skip_requested.emit()
-		print("TRANSITION PASS: cinematic plays toward Vale da Serraria with rain, Maverick and camera cuts")
+		dawn.skip.complete()
+		await create_timer(0.5).timeout
+		print("TRANSITION PASS: dawn return plays in first person; host voted to skip")
 		return true
 	lobby_probe.confirm_transition.rpc_id(1)
+	await create_timer(0.3).timeout
+	dawn.skip.complete()
 	var end_wait := 0.0
-	while is_instance_valid(transition) and not transition.ended and end_wait < 10.0:
+	while game.pilot != null and end_wait < 10.0:
 		await process_frame
 		end_wait += 0.02
-	if not is_instance_valid(transition) or not transition.ended:
-		if game.pilot != null:
-			_fail("O encerramento sincronizado da transição não chegou ao convidado.")
-			return false
-	print("TRANSITION PASS: guest followed the host skip in sync")
+	if game.pilot != null:
+		_fail("Os dois seguraram e a volta não terminou no convidado.")
+		return false
+	print("TRANSITION PASS: guest skipped together with the host")
 	return true
 
 

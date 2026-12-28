@@ -228,6 +228,7 @@ func _start_case_instance(pair: PackedInt32Array, case_id: String, seed_value: i
 		pilot.case_seed = seed_value
 		pilot.difficulty = level
 		pilot.short_arrival = short
+		pilot.solved_before = Progress.solved(entry.id)
 	pilot.leave_requested.connect(_leave_case, CONNECT_DEFERRED)
 	add_child(pilot)
 	Progress.mark_travelled(entry.id)
@@ -251,6 +252,7 @@ func _process(delta: float) -> void:
 	for id: int in pilot.health:
 		if pilot.health[id] == 0 and _case_health.get(id, 100) > 0:
 			_case_falls += 1
+			pilot.falls = _case_falls
 		_case_health[id] = pilot.health[id]
 		var chamber: int = pilot.supplies[id][0]
 		_case_shots += maxi(0, int(_case_chambers.get(id, chamber)) - chamber)
@@ -262,6 +264,7 @@ func _process(delta: float) -> void:
 		var falls := _case_falls
 		if pilot.peer_ids.size() == 1 and level != Difficulty.PESADELO and not pilot.second_wind:
 			falls += 1
+		pilot.falls = falls
 		var grade := Rating.grade(_case_seconds, falls, _case_shots, level)
 		Progress.record(_case_id, _case_seconds, falls, grade, level)
 		pilot.finish_message.text += "\nNota %s • %s • %d queda(s) • %d tiro(s)" % [grade, Difficulty.NAMES[level], falls, _case_shots]

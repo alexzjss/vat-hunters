@@ -20,7 +20,7 @@ const CharacterAnimator := preload("res://scripts/character_animator.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const GhostAI := preload("res://scripts/ghost_ai.gd")
 const PilotUI := preload("res://scripts/pilot_ui.gd")
-const CaseTransition := preload("res://scripts/case_transition.gd")
+const DawnReturn := preload("res://scripts/cinematics/dawn_return.gd")
 const TrunkCase := preload("res://scripts/trunk_case.gd")
 const CASE_ID := "case_01_peao_sem_nome"
 const CASE_TITLE := "O Peão Sem Nome"
@@ -188,7 +188,12 @@ var _score_mix := 1.0
 var _played_banish := false
 var whisper_cooldown := 0.0
 var atmosphere_post: AtmospherePost
-var transition: CaseTransition
+var dawn: DawnReturn
+## Preenchidos por quem abre o caso: decidem a versão da volta.
+var solved_before := false
+var falls := 0
+var _dawn_votes: Dictionary = {}
+var _dawn_over := false
 var departure_started := false
 var flicker_phase := 0.0
 var hud: PilotUI
@@ -532,13 +537,15 @@ func _physics_process(delta: float) -> void:
 		ghost_sound.play()
 		whisper_cooldown = 9.0
 	_update_hud()
-	if departure_started and multiplayer.is_server() and transition != null and transition.playing and transition.elapsed >= CaseTransition.DURATION - 0.05:
-		_end_departure()
+	if dawn != null and not _dawn_over:
+		dawn.advance(minf(dawn.duration(), dawn.elapsed + delta))
+		if multiplayer.is_server() and dawn.elapsed >= dawn.duration():
+			_end_departure()
 
 
 func _input(event: InputEvent) -> void:
 	# Na chegada só se segura para pular: nada de diário, roda ou interação.
-	if arrival != null:
+	if arrival != null or dawn != null:
 		if event is InputEventKey or event is InputEventMouseButton:
 			get_viewport().set_input_as_handled()
 		return
@@ -1539,7 +1546,7 @@ func _begin_departure() -> void:
 	if outcome != 1 or departure_started:
 		return
 	departure_started = true
-	_start_transition.rpc(CaseTransition.valley_after(0))
+	_start_transition.rpc(solved_before, falls > 0)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -1549,49 +1556,59 @@ func _request_departure() -> void:
 
 
 @rpc("authority", "call_local", "reliable")
-func _start_transition(next_valley: int) -> void:
-	if transition != null or outcome != 1:
+func _start_transition(short: bool, hurt: bool) -> void:
+	if dawn != null or outcome != 1:
 		return
 	departure_started = true
 	finish.hide()
 	pause_menu.hide()
 	journal_panel.hide()
-	hud.hide()
-	farm.hide()
 	ghost.hide()
-	for hunter: Hunter in hunters.values():
-		hunter.hide()
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	transition = CaseTransition.new(next_valley)
-	transition.name = "CaseTransition"
-	add_child(transition)
-	transition.skip_requested.connect(_on_transition_skip)
-	transition.play()
+	_show_parked(false)
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	dawn = DawnReturn.new()
+	dawn.name = "DawnReturn"
+	dawn.hurt = hurt
+	add_child(dawn)
+	var seat := 0 if multiplayer.get_unique_id() == peer_ids[0] else 1
+	dawn.build(short, seat, not _solo())
+	dawn.light(farm)
+	if dawn.model != null:
+		farm._add_pentagram(dawn.model)
+	dawn.skip.held.connect(_on_dawn_skip)
 
 
-func _on_transition_skip() -> void:
-	if multiplayer.is_server():
+## Pular a volta: sozinho basta segurar; em dupla, os dois precisam.
+func _on_dawn_skip() -> void:
+	if _solo():
 		_end_departure()
+	elif multiplayer.is_server():
+		_vote_dawn(1)
 	else:
-		_request_transition_skip.rpc_id(1)
+		_request_dawn_skip.rpc_id(1)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _request_transition_skip() -> void:
+func _request_dawn_skip() -> void:
 	if multiplayer.is_server():
+		_vote_dawn(multiplayer.get_remote_sender_id())
+
+
+func _vote_dawn(id: int) -> void:
+	_dawn_votes[id] = true
+	if _dawn_votes.size() >= peer_ids.size():
 		_end_departure()
 
 
 func _end_departure() -> void:
-	if transition == null or transition.ended:
+	if dawn == null or _dawn_over:
 		return
 	_finish_transition.rpc()
 
 
 @rpc("authority", "call_local", "reliable")
 func _finish_transition() -> void:
-	if transition != null:
-		transition.finish_now()
+	_dawn_over = true
 	leave_requested.emit()
 
 

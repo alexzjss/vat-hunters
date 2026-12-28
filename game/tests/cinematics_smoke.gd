@@ -90,6 +90,26 @@ func _solo() -> void:
 	if pilot.arrival != null:
 		return _fail("Segurar deve pular a chegada.")
 	print("CINEMATICS PASS: viagem curta e pulada")
+	# A volta ao amanhecer: completa com queda na primeira vitória.
+	pilot.outcome = 1
+	pilot.falls = 1
+	pilot.solved_before = false
+	pilot._begin_departure()
+	if pilot.dawn == null or pilot.dawn.short or pilot.hud.visible:
+		return _fail("A primeira volta deve ser a completa.")
+	pilot.dawn.advance(2.0)
+	if pilot.dawn.caption.text != Lines.DAWN_HURT:
+		return _fail("Com queda, o passageiro reclama da pancada.")
+	pilot.dawn.advance(15.0)
+	if pilot.dawn.caption.text != Lines.RUMOR:
+		return _fail("O rádio precisa trazer o boato do próximo caso.")
+	pilot.dawn.advance(pilot.dawn.duration() - 0.05)
+	while game.pilot != null:
+		await process_frame
+	await process_frame
+	if not game.lobby.visible:
+		return _fail("Depois da volta vem o menu.")
+	print("CINEMATICS PASS: volta ao amanhecer")
 	quit(0)
 
 

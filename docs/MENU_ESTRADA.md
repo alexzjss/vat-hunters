@@ -52,6 +52,15 @@ Tudo é original: nada de arte, música, personagens ou interface de outras obra
   (aviso em texto na chegada).
 - As vozes serão gravadas pelo Alex; até lá, só legendas.
 
+## Etapa 5: retorno ao amanhecer (feita, aguardando aprovação)
+
+- Substitui a antiga cena em terceira pessoa rumo ao "Próximo Vale".
+- Primeira pessoa, cinemática fixa: o olhar começa para trás (a fazenda ficando, o sol
+  nascendo) e volta para a estrada.
+- Conversa de alívio e, no rádio, um boato vago que aponta para o próximo caso.
+- Se alguém caiu na caçada, o passageiro reclama da pancada.
+- Caso já resolvido antes: versão curta. Segurar para pular (no co-op, os dois).
+
 ## Depois
 
-- Retorno ao amanhecer após vencer, Garagem e Diário de caçador.
+- Garagem e Diário de caçador.
