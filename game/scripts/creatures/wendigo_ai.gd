@@ -45,14 +45,12 @@ func setup(points: Array, links: Array, canopy: Array, seed_value: int) -> void:
 	perch = perches[0] if not perches.is_empty() else Vector3.ZERO
 
 
-## Portas fechadas: cortam as ligações que as atravessam.
-func set_barrier(z: float, open: bool) -> void:
+## Área fechada (porteira ou galeria): os pontos de navegação dentro dela saem da malha.
+func set_region(area: Rect2, open: bool) -> void:
 	for id in graph.get_point_ids():
-		for other in graph.get_point_connections(id):
-			var a := graph.get_point_position(id)
-			var b := graph.get_point_position(other)
-			if (a.z - z) * (b.z - z) <= 0.0 and a.z != b.z:
-				graph.set_point_disabled(id if a.z < z else other, not open)
+		var at := graph.get_point_position(id)
+		if area.has_point(Vector2(at.x, at.z)):
+			graph.set_point_disabled(id, not open)
 
 
 func grounded_state() -> bool:

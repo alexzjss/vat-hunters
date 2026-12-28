@@ -2,7 +2,7 @@
 
 Como construir ou converter um caso do VAT Hunters. O piloto (Fazenda Vale Frio)
 é a implementação de referência; o Alex aprovou este padrão em dezembro de 2026.
-Os casos 2–4 ainda não seguem tudo isto: ao mexer em um deles, converta para
+Os casos 3 e 4 ainda não seguem tudo isto: ao mexer em um deles, converta para
 este padrão. Decisões novas de design continuam sendo do Alex.
 
 ## 1. Investigação: o jogo não entrega nada
@@ -77,9 +77,9 @@ Ao escrever um caso:
 | Círculo de sal | `game/scripts/salt_circle.gd` |
 | Fontes (com e sem cache) | `game/scripts/fonts.gd` |
 
-Os casos 2–4 estendem `game/scripts/cases/hunt_case.gd`, que reaproveita a HUD do
-piloto mas ainda não usa documentos, grifo nem ficha. Converter os três pede
-extrair o que é comum antes de copiar.
+O `game/scripts/cases/hunt_case.gd`, base dos casos 2–4, já traz documentos, grifo
+e ficha (ganchos `documents`, `sheet_stages`, `stage_titles`) e reaproveita a HUD
+do piloto. O Caso 2 é o exemplo; para converter o 3 e o 4, sobrescreva os ganchos.
 
 ## 5. Verificação
 
