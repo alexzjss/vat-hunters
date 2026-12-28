@@ -102,3 +102,216 @@ static func _mesh(parent: Node3D, node_name: String, mesh: Mesh, material: Mater
 	instance.rotation_degrees = rotation_degrees
 	parent.add_child(instance)
 	return instance
+
+
+## Item procedural pelo nome do asset, ou null se não houver.
+static func build(asset: String) -> Node3D:
+	match asset:
+		"uv_flashlight": return uv_flashlight()
+		"ritual_chalk": return ritual_chalk()
+		"flare_gun": return flare_gun()
+		"molotov": return molotov()
+		"stun_gun": return stun_gun()
+		"power_cable": return power_cable()
+		"fuses": return fuses()
+		"silver_blade": return silver_blade()
+		"instant_camera": return instant_camera()
+	return null
+
+
+## Pistola sinalizadora de cano grosso; aponta para -Z.
+static func flare_gun() -> Node3D:
+	var root := Node3D.new()
+	root.name = "flare_gun"
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color("#9a3a1f")
+	paint.roughness = 0.45
+	paint.metallic = 0.35
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color("#2a2b2e")
+	steel.metallic = 0.85
+	steel.roughness = 0.38
+	var barrel := CylinderMesh.new()
+	barrel.top_radius = 0.03
+	barrel.bottom_radius = 0.03
+	barrel.height = 0.17
+	_mesh(root, "Barrel", barrel, paint, Vector3(0, 0.035, -0.07), Vector3(90, 0, 0))
+	var mouth := CylinderMesh.new()
+	mouth.top_radius = 0.035
+	mouth.bottom_radius = 0.035
+	mouth.height = 0.022
+	_mesh(root, "Mouth", mouth, steel, Vector3(0, 0.035, -0.155), Vector3(90, 0, 0))
+	var frame := BoxMesh.new()
+	frame.size = Vector3(0.04, 0.045, 0.11)
+	_mesh(root, "Frame", frame, paint, Vector3(0, 0.012, 0.02))
+	var grip := BoxMesh.new()
+	grip.size = Vector3(0.036, 0.115, 0.048)
+	_mesh(root, "Grip", grip, steel, Vector3(0, -0.055, 0.058), Vector3(-16, 0, 0))
+	var hammer := BoxMesh.new()
+	hammer.size = Vector3(0.012, 0.03, 0.018)
+	_mesh(root, "Hammer", hammer, steel, Vector3(0, 0.045, 0.072), Vector3(25, 0, 0))
+	return root
+
+
+## Garrafa com pano no gargalo.
+static func molotov() -> Node3D:
+	var root := Node3D.new()
+	root.name = "molotov"
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.28, 0.36, 0.2, 0.78)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.roughness = 0.08
+	var cloth := StandardMaterial3D.new()
+	cloth.albedo_color = Color("#b8a98c")
+	cloth.roughness = 0.95
+	var liquid := StandardMaterial3D.new()
+	liquid.albedo_color = Color("#8a5a16")
+	liquid.roughness = 0.2
+	var body := CylinderMesh.new()
+	body.top_radius = 0.04
+	body.bottom_radius = 0.042
+	body.height = 0.15
+	_mesh(root, "Bottle", body, glass, Vector3.ZERO)
+	var fill := CylinderMesh.new()
+	fill.top_radius = 0.035
+	fill.bottom_radius = 0.036
+	fill.height = 0.095
+	_mesh(root, "Fuel", fill, liquid, Vector3(0, -0.022, 0))
+	var neck := CylinderMesh.new()
+	neck.top_radius = 0.015
+	neck.bottom_radius = 0.032
+	neck.height = 0.065
+	_mesh(root, "Neck", neck, glass, Vector3(0, 0.107, 0))
+	var rag := BoxMesh.new()
+	rag.size = Vector3(0.03, 0.075, 0.012)
+	_mesh(root, "Rag", rag, cloth, Vector3(0.008, 0.17, 0), Vector3(0, 0, -18))
+	return root
+
+
+static func _paint(color: String, metal := 0.0, rough := 0.5) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(color)
+	material.metallic = metal
+	material.roughness = rough
+	return material
+
+
+## Arma de choque de dois eletrodos; aponta para -Z.
+static func stun_gun() -> Node3D:
+	var root := Node3D.new()
+	root.name = "stun_gun"
+	var shell := _paint("#c79a1c", 0.1, 0.45)
+	var black := _paint("#17181a", 0.3, 0.6)
+	var body := BoxMesh.new()
+	body.size = Vector3(0.05, 0.065, 0.14)
+	_mesh(root, "Body", body, shell, Vector3(0, 0.025, -0.03))
+	var grip := BoxMesh.new()
+	grip.size = Vector3(0.04, 0.11, 0.052)
+	_mesh(root, "Grip", grip, black, Vector3(0, -0.05, 0.03), Vector3(-14, 0, 0))
+	var pin := CylinderMesh.new()
+	pin.top_radius = 0.006
+	pin.bottom_radius = 0.008
+	pin.height = 0.045
+	for side in [-1.0, 1.0]:
+		_mesh(root, "Pin%d" % int(side + 2), pin, _paint("#c9ccd1", 0.9, 0.25), Vector3(side * 0.015, 0.035, -0.12), Vector3(90, 0, 0))
+	return root
+
+
+## Cabo grosso enrolado, com a garra exposta.
+static func power_cable() -> Node3D:
+	var root := Node3D.new()
+	root.name = "power_cable"
+	var rubber := _paint("#141414", 0.0, 0.55)
+	for i in range(4):
+		var coil := TorusMesh.new()
+		coil.inner_radius = 0.075 + i * 0.004
+		coil.outer_radius = 0.095 + i * 0.004
+		_mesh(root, "Coil%d" % i, coil, rubber, Vector3(0, 0, i * 0.018 - 0.027), Vector3(90, i * 5, 0))
+	var clamp := BoxMesh.new()
+	clamp.size = Vector3(0.028, 0.075, 0.022)
+	_mesh(root, "Clamp", clamp, _paint("#a5231b", 0.4, 0.4), Vector3(0, -0.12, 0.0))
+	var copper := CylinderMesh.new()
+	copper.top_radius = 0.007
+	copper.bottom_radius = 0.004
+	copper.height = 0.05
+	_mesh(root, "Copper", copper, _paint("#b56a35", 0.9, 0.3), Vector3(0, -0.175, 0.0))
+	return root
+
+
+## Três fusíveis de cartucho numa caixa de papelão.
+static func fuses() -> Node3D:
+	var root := Node3D.new()
+	root.name = "fuses"
+	var box := BoxMesh.new()
+	box.size = Vector3(0.11, 0.045, 0.085)
+	_mesh(root, "Box", box, _paint("#8a6f45", 0.0, 0.9), Vector3(0, -0.01, 0))
+	var tube := CylinderMesh.new()
+	tube.top_radius = 0.011
+	tube.bottom_radius = 0.011
+	tube.height = 0.085
+	for i in range(3):
+		var x := (i - 1) * 0.03
+		_mesh(root, "Fuse%d" % i, tube, _paint("#d8d2c2", 0.0, 0.3), Vector3(x, 0.022, 0), Vector3(90, 0, 0))
+		var cap := CylinderMesh.new()
+		cap.top_radius = 0.012
+		cap.bottom_radius = 0.012
+		cap.height = 0.016
+		for end in [-1.0, 1.0]:
+			_mesh(root, "Cap%d_%d" % [i, int(end + 2)], cap, _paint("#b9a36a", 0.85, 0.35), Vector3(x, 0.022, end * 0.042), Vector3(90, 0, 0))
+	return root
+
+
+## Faca de caça com lâmina de prata, apontando para -Z.
+static func silver_blade() -> Node3D:
+	var root := Node3D.new()
+	root.name = "silver_blade"
+	var silver := _paint("#e8ecf2", 0.45, 0.28)
+	var blade := BoxMesh.new()
+	blade.size = Vector3(0.008, 0.038, 0.19)
+	_mesh(root, "Blade", blade, silver, Vector3(0, 0.002, -0.15))
+	var tip := PrismMesh.new()
+	tip.size = Vector3(0.038, 0.06, 0.008)
+	_mesh(root, "Tip", tip, silver, Vector3(0, 0.002, -0.273), Vector3(0, 90, -90))
+	var guard := BoxMesh.new()
+	guard.size = Vector3(0.022, 0.07, 0.016)
+	_mesh(root, "Guard", guard, _paint("#6d5a34", 0.9, 0.4), Vector3(0, 0, -0.048))
+	var grip := CylinderMesh.new()
+	grip.top_radius = 0.018
+	grip.bottom_radius = 0.02
+	grip.height = 0.11
+	_mesh(root, "Grip", grip, _paint("#3a2418", 0.0, 0.8), Vector3(0, 0, 0.014), Vector3(90, 0, 0))
+	return root
+
+
+## Câmera instantânea; a lente aponta para -Z.
+static func instant_camera() -> Node3D:
+	var root := Node3D.new()
+	root.name = "instant_camera"
+	var cream := _paint("#6b6152", 0.0, 0.7)
+	var black := _paint("#141416", 0.3, 0.4)
+	var body := BoxMesh.new()
+	body.size = Vector3(0.135, 0.1, 0.075)
+	_mesh(root, "Body", body, cream, Vector3.ZERO)
+	var face := BoxMesh.new()
+	face.size = Vector3(0.137, 0.045, 0.077)
+	_mesh(root, "Band", face, black, Vector3(0, -0.028, 0))
+	var lens := CylinderMesh.new()
+	lens.top_radius = 0.03
+	lens.bottom_radius = 0.034
+	lens.height = 0.035
+	_mesh(root, "Lens", lens, black, Vector3(0, 0.0, -0.052), Vector3(90, 0, 0))
+	var flash := BoxMesh.new()
+	flash.size = Vector3(0.035, 0.022, 0.01)
+	_mesh(root, "Flash", flash, _paint("#eef2f6", 0.6, 0.15), Vector3(-0.042, 0.032, -0.04))
+	var shutter := CylinderMesh.new()
+	shutter.top_radius = 0.012
+	shutter.bottom_radius = 0.012
+	shutter.height = 0.012
+	_mesh(root, "Button", shutter, _paint("#b12a1e", 0.2, 0.4), Vector3(0.042, 0.056, 0))
+	var finder := BoxMesh.new()
+	finder.size = Vector3(0.04, 0.03, 0.012)
+	_mesh(root, "Finder", finder, black, Vector3(-0.03, 0.028, 0.042))
+	var slit := BoxMesh.new()
+	slit.size = Vector3(0.1, 0.008, 0.004)
+	_mesh(root, "PhotoSlot", slit, black, Vector3(0, -0.006, 0.039))
+	return root

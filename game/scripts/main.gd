@@ -140,9 +140,11 @@ func _start_hunt() -> void:
 	if not cinematics:
 		_launch()
 		return
+	# A viagem é para o caso escolhido no jogo, o mesmo que vai abrir no fim dela.
+	var index := CaseCatalog.CASES.find(CaseCatalog.definition(selected_case))
 	if partner != 0:
-		_depart.rpc_id(partner, lobby.board.selected, _short_trip)
-	_depart(lobby.board.selected, _short_trip)
+		_depart.rpc_id(partner, index, _short_trip)
+	_depart(index, _short_trip)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -150,8 +152,8 @@ func _depart(index: int, short: bool) -> void:
 	_select_case(index)
 	_departing = true
 	_skip_votes = {}
-	var entry: Dictionary = CaseCatalog.CASES[lobby.board.selected]
-	lobby.depart(lobby.board.selected, entry.location, short, partner != 0)
+	var entry: Dictionary = CaseCatalog.CASES[index]
+	lobby.depart(index, entry.location, short, partner != 0)
 
 
 ## Fim da viagem: o anfitrião (ou o solo) abre o caso; o convidado espera o aviso dele.
@@ -220,13 +222,15 @@ func _start_solo() -> void:
 	_start_case_instance(PackedInt32Array([multiplayer.get_unique_id()]), selected_case, _roll_seed(), difficulty, Progress.travelled(selected_case))
 
 
-func _start_case_instance(pair: PackedInt32Array, case_id: String, seed_value: int, level: int, short: bool) -> void:
+func _start_case_instance(pair: PackedInt32Array, case_id: String, seed_value: int, level: int, short := false) -> void:
 	var entry := CaseCatalog.definition(case_id)
 	pilot = (load(entry.scene) as PackedScene).instantiate()
 	pilot.peer_ids = pair
+	# Todos os casos sorteiam pela semente e respeitam a dificuldade.
+	pilot.case_seed = seed_value
+	pilot.difficulty = level
+	# A chegada e a volta filmadas existem, por enquanto, só na fazenda.
 	if pilot is Pilot:
-		pilot.case_seed = seed_value
-		pilot.difficulty = level
 		pilot.short_arrival = short
 		pilot.solved_before = Progress.solved(entry.id)
 	pilot.leave_requested.connect(_leave_case, CONNECT_DEFERRED)
@@ -247,12 +251,13 @@ func _process(delta: float) -> void:
 	if pilot == null or _case_recorded:
 		return
 	# A chegada não conta no tempo da nota.
-	if pilot.arrival == null:
+	if not (pilot is Pilot and pilot.arrival != null):
 		_case_seconds += delta
 	for id: int in pilot.health:
 		if pilot.health[id] == 0 and _case_health.get(id, 100) > 0:
 			_case_falls += 1
-			pilot.falls = _case_falls
+			if pilot is Pilot:
+				pilot.falls = _case_falls
 		_case_health[id] = pilot.health[id]
 		var chamber: int = pilot.supplies[id][0]
 		_case_shots += maxi(0, int(_case_chambers.get(id, chamber)) - chamber)
@@ -264,7 +269,8 @@ func _process(delta: float) -> void:
 		var falls := _case_falls
 		if pilot.peer_ids.size() == 1 and level != Difficulty.PESADELO and not pilot.second_wind:
 			falls += 1
-		pilot.falls = falls
+		if pilot is Pilot:
+			pilot.falls = falls
 		var grade := Rating.grade(_case_seconds, falls, _case_shots, level)
 		Progress.record(_case_id, _case_seconds, falls, grade, level)
 		pilot.finish_message.text += "\nNota %s • %s • %d queda(s) • %d tiro(s)" % [grade, Difficulty.NAMES[level], falls, _case_shots]

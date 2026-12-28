@@ -4,6 +4,7 @@ const Progress := preload("res://scripts/progress.gd")
 const MainScene := preload("res://scenes/main.tscn")
 const Main := preload("res://scripts/main.gd")
 const Pilot := preload("res://scripts/pilot_case.gd")
+const Solver := preload("res://tests/sheet_solver.gd")
 const SMOKE_TIMEOUT_SECONDS := 55.0
 
 var game: Main
@@ -61,6 +62,8 @@ func _run() -> void:
 		return
 	pilot._end_intro()
 	pilot.moments_enabled = false
+	pilot.hold_scale = 0.0
+	pilot.burn_seconds = 0.0
 	pilot._update_hud()
 	if pilot.hud.finish.visible or pilot.journal_panel.visible or pilot.pause_menu.visible:
 		_fail("Os painéis do dossiê devem iniciar fechados no solo.")
@@ -187,16 +190,19 @@ func _verify_investigation_and_ritual(pilot: Pilot) -> bool:
 		return false
 	for index in range(9):
 		await _interact_at(pilot, pilot.targets[index], _stand_for(pilot, index), 1)
+		if index % 3 == 2:
+			Solver.solve(pilot, root.multiplayer.get_unique_id(), index / 3 + 1)
 	if not pilot._grave_found() or not pilot.vale.gate_open[0] or not pilot.vale.gate_open[1]:
 		_fail("As três etapas solo não foram reunidas.")
 		return false
-	print("SOLO CLUES PASS: nine proofs recorded alone and both gates opened")
+	print("SOLO CLUES PASS: nine proofs read, three sheets checked and both gates opened")
+	pilot.hud.close_document()
 	var id := root.multiplayer.get_unique_id()
 	# O porta-malas monta a carga solo: leitor, sal e gasolina cabem no limite de três itens.
 	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(Pilot.Farm.TRUNK.x, 0.04, Pilot.Farm.TRUNK.z + 1.4))
 	await physics_frame
 	pilot._apply_loadout(id, [1, 4, 5])
-	if pilot.loadout.get(id, []) != [1, 4, 5] or pilot.supplies[id][1] != 1 or pilot.supplies[id][2] != 1:
+	if pilot.loadout.get(id, []) != [1, 4, 5] or pilot.supplies[id][1] != Pilot.SALT_STOCK or pilot.supplies[id][2] != 1:
 		_fail("O porta-malas não montou a carga solo.")
 		return false
 	print("SOLO TRUNK PASS: solo loadout carries salt and fuel")
@@ -214,13 +220,13 @@ func _verify_investigation_and_ritual(pilot: Pilot) -> bool:
 	if pilot.grave_stage != 2:
 		_fail("O sal não avançou o ritual no solo.")
 		return false
-	if pilot.supplies[id][1] != 0:
+	if pilot.supplies[id][1] != Pilot.SALT_STOCK - 1:
 		_fail("O sal deve ser consumido no ritual solo.")
 		return false
 	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(Pilot.Farm.TRUNK.x, 0.04, Pilot.Farm.TRUNK.z + 1.4))
 	await physics_frame
 	pilot._apply_loadout(id, [1, 4, 5])
-	if pilot.supplies[id][1] != 1:
+	if pilot.supplies[id][1] != Pilot.SALT_STOCK:
 		_fail("O porta-malas não reabasteceu o sal do caçador solo.")
 		return false
 	await _interact_at(pilot, grave, grave_stand, 5)

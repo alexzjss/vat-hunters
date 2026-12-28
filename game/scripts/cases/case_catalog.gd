@@ -1,6 +1,9 @@
 extends RefCounted
 
 const Pilot := preload("res://scripts/pilot_case.gd")
+const Wendigo := preload("res://scripts/cases/wendigo_case.gd")
+const Hospital := preload("res://scripts/cases/hospital_case.gd")
+const Shapeshifter := preload("res://scripts/cases/shapeshifter_case.gd")
 
 ## Um caso novo é só mais uma ficha aqui: o menu e o carregamento leem desta lista.
 ## A cena precisa ter `peer_ids`, `leave_requested`, `outcome` e `health`.
@@ -19,6 +22,45 @@ const CASES := [
 		"headline": "Geada fora de época castiga Vale Frio",
 		"text": "Fazenda Vale Frio. A lavoura queimou numa noite só e os peões não querem mais dormir lá.",
 		"clipping": "Vale Frio amanhece sem geada",
+	},
+	{
+		"id": Wendigo.CASE_ID,
+		"title": Wendigo.CASE_TITLE,
+		"location": Wendigo.CASE_LOCATION,
+		"scene": "res://scenes/wendigo_case.tscn",
+		"briefing": "A neve fechou a mina de prata e três pessoas sumiram. Há vozes na mata que não soltam vapor. Levem fogo.",
+		"map": Vector2(0.41, 0.23),
+		"photo": "res://assets/ui/case_vale_do_corvo.jpg",
+		"format": "bilhete",
+		"headline": "",
+		"text": "Três sumiram depois que a neve fechou a mina. Tem voz chamando na mata, e ela não solta vapor. Tragam fogo.",
+		"clipping": "Estrada da mina reabre",
+	},
+	{
+		"id": Hospital.CASE_ID,
+		"title": Hospital.CASE_TITLE,
+		"location": Hospital.CASE_LOCATION,
+		"scene": "res://scenes/hospital_case.tscn",
+		"briefing": "Três sumiram desde que a ala infantil reabriu. O porão está alagado e as crianças já sabiam o nome do que mora lá.",
+		"map": Vector2(0.66, 0.4),
+		"photo": "res://assets/ui/case_sao_lazaro.jpg",
+		"format": "radio",
+		"headline": "",
+		"text": "Aqui é do São Lázaro. O porão encheu d’água e três não voltaram. As crianças dizem que ele tem nome. Câmbio.",
+		"clipping": "São Lázaro volta a ter luz",
+	},
+	{
+		"id": Shapeshifter.CASE_ID,
+		"title": Shapeshifter.CASE_TITLE,
+		"location": Shapeshifter.CASE_LOCATION,
+		"scene": "res://scenes/shapeshifter_case.tscn",
+		"briefing": "Em Porto Amaro tem gente sendo vista em dois lugares. Fotografem antes de confiar. Levem prata.",
+		"map": Vector2(0.8, 0.74),
+		"photo": "res://assets/ui/case_porto_amaro.jpg",
+		"format": "manchete",
+		"headline": "Moradores juram ver os próprios vizinhos em dobro",
+		"text": "Porto Amaro. Delegacia acumula queixas de gente vista em dois lugares na mesma hora.",
+		"clipping": "Porto Amaro dorme de porta aberta",
 	},
 ]
 

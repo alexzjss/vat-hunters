@@ -24,8 +24,8 @@ Tudo é original: nada de arte, música, personagens ou interface de outras obra
 
 ## Etapa 3: rádio PX e mapa rodoviário (feita e aprovada)
 
-- Só a Fazenda fica; Serraria, Represa e Motel saíram para ser refeitos (o código está no
-  histórico, até o commit 86636d9).
+- Serraria, Represa e Motel saíram (o código está no histórico, até o commit 86636d9). Os
+  casos 2 a 4 são os novos: Wendigo, Cabeça-Crua e Sem Rosto (`docs/casos/`).
 - Multijogador conecta pelo rádio PX: o código da sala é a frequência. Com o par formado,
   o anfitrião escolhe no mapa e dá a partida; o convidado acompanha.
 - Mapa rodoviário: fotos presas, barbante do caso resolvido ao próximo, carimbo, rabisco,
@@ -52,9 +52,11 @@ Tudo é original: nada de arte, música, personagens ou interface de outras obra
   (aviso em texto na chegada).
 - As vozes serão gravadas pelo Alex; até lá, só legendas.
 
-## Etapa 5: retorno ao amanhecer (feita, aguardando aprovação)
+## Etapa 5: retorno ao amanhecer (feita e aprovada)
 
-- Substitui a antiga cena em terceira pessoa rumo ao "Próximo Vale".
+- Substitui a antiga cena em terceira pessoa rumo ao próximo vale.
+- Por enquanto a chegada e a volta filmadas existem só na Fazenda; os casos 2 a 4 têm a
+  partida pelo mapa e começam direto.
 - Primeira pessoa, cinemática fixa: o olhar começa para trás (a fazenda ficando, o sol
   nascendo) e volta para a estrada.
 - Conversa de alívio e, no rádio, um boato vago que aponta para o próximo caso.

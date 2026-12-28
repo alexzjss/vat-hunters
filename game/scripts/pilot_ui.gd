@@ -2,6 +2,11 @@ extends CanvasLayer
 
 const UI := preload("res://scripts/ui_theme.gd")
 const Audio := preload("res://scripts/case_audio.gd")
+const Fonts := preload("res://scripts/fonts.gd")
+const PlayerSettings := preload("res://scripts/player_settings.gd")
+const BrightnessShader := preload("res://shaders/brightness.gdshader")
+const MarkedText := preload("res://scripts/ui/marked_text.gd")
+const CaseSheet := preload("res://scripts/ui/case_sheet.gd")
 const Dossier := preload("res://scripts/ui/dossier.gd")
 const ItemWheel := preload("res://scripts/ui/item_wheel.gd")
 const DamageShader := preload("res://shaders/hud_damage.gdshader")
@@ -14,6 +19,10 @@ const BUS_LABELS := {
 signal resume_requested
 signal leave_requested
 signal volume_changed(level: float, bus: StringName)
+## O leitor precisa do cursor: o caso solta ou recaptura o mouse.
+signal reader_toggled
+signal mark_requested(document: int, word: int, on: bool)
+signal document_requested(document: int)
 
 var layout: Control
 var action: Label
@@ -21,9 +30,27 @@ var journal: Label
 var journal_panel: PanelContainer
 var pause_menu: PanelContainer
 var volume_rows: VBoxContainer
+var option_sliders: Dictionary = {}
+var fullscreen_toggle: CheckButton
+var _brightness: ColorRect
 var finish: PanelContainer
 var finish_message: Label
 var finish_back: Button
+var reader: PanelContainer
+var _reader_title: Label
+var reader_document := -1
+var _reader_body: RichTextLabel
+var _reader_paper: ColorRect
+var _reader_ruled := false
+var _reader_text := ""
+var _reader_marks: Array = []
+var _hovered_word := -1
+var _painting := false
+var _paint_on := true
+var _clue_page: RichTextLabel
+var _clue_text := ""
+var case_sheet: CaseSheet
+var _health_seen := 100
 var _resume: Button
 var _stamp: Dossier.Stamp
 var _scrim: ColorRect
@@ -56,6 +83,8 @@ var _wheel_current: Callable
 func build(case_title: String, case_location: String, slots := 6) -> void:
 	equipment_slots = slots
 	layer = 2
+	PlayerSettings.load_settings()
+	_build_brightness()
 	layout = Control.new()
 	layout.theme = UI.shared()
 	layout.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -91,7 +120,62 @@ func build(case_title: String, case_location: String, slots := 6) -> void:
 	_build_pause()
 	_build_finish(case_title)
 	_build_journal(case_title, case_location)
+	_build_reader()
 	_arrange()
+
+
+## Camada própria entre o mundo e a HUD: o brilho não lava o papel da interface.
+func _build_brightness() -> void:
+	var filter := CanvasLayer.new()
+	filter.layer = 1
+	add_child(filter)
+	_brightness = ColorRect.new()
+	_brightness.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var material := ShaderMaterial.new()
+	material.shader = BrightnessShader
+	_brightness.material = material
+	filter.add_child(_brightness)
+	_brightness.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_apply_brightness()
+
+
+func _apply_brightness() -> void:
+	(_brightness.material as ShaderMaterial).set_shader_parameter(&"gamma", PlayerSettings.brightness)
+	_brightness.visible = not is_equal_approx(PlayerSettings.brightness, 1.0)
+
+
+func _option_slider(parent: Control, title: String, key: String, limits: Vector2) -> HSlider:
+	var row := UI.row(parent, 12)
+	var label := UI.label(row, title, 14)
+	label.custom_minimum_size.x = 110
+	var slider := HSlider.new()
+	slider.focus_mode = Control.FOCUS_ALL
+	slider.min_value = limits.x
+	slider.max_value = limits.y
+	slider.step = 0.05
+	slider.value = PlayerSettings.value_of(key)
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.custom_minimum_size = Vector2(180, 18)
+	row.add_child(slider)
+	var percent := UI.label(row, _percent(slider.value), 13)
+	percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	percent.custom_minimum_size.x = 44
+	var apply := func() -> void:
+		PlayerSettings.set_value(key, slider.value)
+		_apply_brightness()
+		PlayerSettings.save_settings()
+	# O texto só muda ao soltar: mudar no meio do arraste foge do cursor.
+	var dragging := [false]
+	slider.drag_started.connect(func() -> void: dragging[0] = true)
+	slider.drag_ended.connect(func(_changed: bool) -> void:
+		dragging[0] = false
+		apply.call())
+	slider.value_changed.connect(func(value: float) -> void:
+		percent.text = _percent(value)
+		if key != "text_scale" or not dragging[0]:
+			apply.call())
+	option_sliders[key] = slider
+	return slider
 
 
 func _build_hud() -> void:
@@ -170,18 +254,174 @@ func _build_journal(case_title: String, case_location: String) -> void:
 
 ## Caso com coleta na maleta: o guia do menu ESC explica a coleta e as teclas 1–3.
 func use_trunk_guide(limit := 3) -> void:
-	_guide.text = _guide.text.replace("(ou 1–6)", "(ou 1–%d)\nClique pega/devolve na maleta · E reabastece" % limit) \
-		.replace("4/5+E ou clique salgam e queimam os ossos", "Sal e gasolina na mão + E ou clique fazem o ritual")
+	_guide.text = _guide.text.replace("(ou 1–6)", "(ou 1–%d)\nClique pega/devolve na maleta · E reabastece\nGrifem os documentos e preencham a Ficha no dossiê\nSal na mão + clique no chão risca um círculo" % limit) \
+		.replace("4/5+E ou clique salgam e queimam os ossos", "Na cova, segure E ou o clique para cavar, salgar e queimar")
 
 
 func set_field_guide(text: String) -> void:
 	_guide.text = text
 
 
+## Documento aberto em tamanho de leitura; fecha com E, Esc ou clique, sem pausar.
+func _build_reader() -> void:
+	reader = _overlay_card(Dossier.SHEET_TINT)
+	reader.set_meta(&"width", 640.0)
+	reader.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var content := Dossier.body(reader, 12)
+	UI.label(content, "PEÇA RECOLHIDA EM CAMPO", 11, UI.FADED_INK)
+	_reader_title = UI.label(content, "", 22, UI.STAMP_RED, true)
+	_reader_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(HSeparator.new())
+	# A folha própria do documento fica sob o texto, dentro da pasta.
+	var sheet := PanelContainer.new()
+	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(sheet)
+	_reader_paper = ColorRect.new()
+	_reader_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sheet.add_child(_reader_paper)
+	var margins := MarginContainer.new()
+	margins.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side: String in ["left", "right", "top", "bottom"]:
+		margins.add_theme_constant_override("margin_" + side, 16)
+	sheet.add_child(margins)
+	_reader_body = _rich_text(margins, 21)
+	_reader_body.draw.connect(_draw_rules)
+	_reader_body.fit_content = true
+	_reader_body.scroll_active = false
+	_reader_body.meta_hover_started.connect(func(meta: Variant) -> void:
+		_hovered_word = int(str(meta))
+		if _painting:
+			_paint(_hovered_word))
+	_reader_body.meta_hover_ended.connect(func(_meta: Variant) -> void: _hovered_word = -1)
+	var footer := UI.row(content, 10)
+	var hint := UI.label(footer, "Clique ou arraste para grifar", 12, UI.FADED_INK)
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UI.button(footer, "[E] Guardar", close_document)
+
+
+func _rich_text(parent: Control, size_px: int) -> RichTextLabel:
+	var text := RichTextLabel.new()
+	text.bbcode_enabled = true
+	text.meta_underlined = false
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.add_theme_color_override("default_color", UI.INK)
+	text.add_theme_font_size_override("normal_font_size", size_px)
+	text.add_theme_constant_override("line_separation", 8)
+	parent.add_child(text)
+	return text
+
+
+## Cada documento tem a letra e o papel de quem o escreveu; sem "hand", é a
+## anotação datilografada dos próprios caçadores.
+const HANDS := {
+	"ledger": {"face": "im_fell_english", "size": 24, "ink": "#1f2a3a", "paper": "#cfd3bd", "ruled": true},
+	"note": {"face": "caveat", "size": 28, "ink": "#1d2746", "paper": "#d9cdb0", "ruled": false},
+	"print": {"face": "im_fell_english", "size": 23, "ink": "#3a2418", "paper": "#dcc9a0", "ruled": false},
+	"rough": {"face": "reenie_beanie", "size": 31, "ink": "#1c1a16", "paper": "#c9bb98", "ruled": false},
+	"sexton": {"face": "reenie_beanie", "size": 31, "ink": "#14130f", "paper": "#c3bb9e", "ruled": true},
+	"diary": {"face": "la_belle_aurore", "size": 27, "ink": "#3b1f2b", "paper": "#e4d6bd", "ruled": true},
+}
+
+
+func _apply_hand(hand: String) -> void:
+	var style: Dictionary = HANDS.get(hand, {})
+	_reader_ruled = style.get("ruled", false)
+	if style.is_empty():
+		_reader_body.remove_theme_font_override("normal_font")
+		_reader_body.add_theme_font_size_override("normal_font_size", 21)
+		_reader_body.add_theme_color_override("default_color", UI.INK)
+		_reader_paper.color = Color.TRANSPARENT
+	else:
+		_reader_body.add_theme_font_override("normal_font", Fonts.face(style.face))
+		_reader_body.add_theme_font_size_override("normal_font_size", style.size)
+		_reader_body.add_theme_color_override("default_color", Color(style.ink))
+		_reader_paper.color = Color(style.paper)
+	_reader_body.queue_redraw()
+
+
+func _draw_rules() -> void:
+	if not _reader_ruled:
+		return
+	for line in range(_reader_body.get_line_count()):
+		var y := _reader_body.get_line_offset(line) + _reader_body.get_line_height(line) - 3.0
+		_reader_body.draw_line(Vector2(0, y), Vector2(_reader_body.size.x, y), Color(0.16, 0.23, 0.36, 0.28), 1.0)
+
+
+func show_document(index: int, title: String, text: String, marks: Array, hand := "") -> void:
+	if finish.visible or pause_menu.visible:
+		return
+	close_wheel(false)
+	journal_panel.hide()
+	reader_document = index
+	_apply_hand(hand)
+	_reader_text = text
+	_reader_title.text = title
+	_painting = false
+	_hovered_word = -1
+	set_document_marks(marks)
+	reader.show()
+	_crosshair.hide()
+	_arrange()
+	reader_toggled.emit()
+
+
+func set_document_marks(marks: Array) -> void:
+	_reader_marks = marks.duplicate()
+	_reader_body.text = MarkedText.bbcode(_reader_text, _reader_marks, true)
+
+
+func close_document() -> void:
+	if reader == null or not reader.visible:
+		return
+	reader.hide()
+	reader_document = -1
+	_painting = false
+	_crosshair.visible = _base.visible
+	reader_toggled.emit()
+
+
+## Pinta (ou apaga) uma palavra; quem decide o estado final é o anfitrião.
+func _paint(word: int) -> void:
+	if word >= 0 and (word in _reader_marks) != _paint_on:
+		mark_requested.emit(reader_document, word, _paint_on)
+
+
+## Pistas clicáveis: troca a página de texto simples por uma com os documentos.
+func enable_documents() -> void:
+	_clue_page = _rich_text(_page_box(0), 15)
+	_clue_page.fit_content = true
+	_clue_page.scroll_active = false
+	_clue_page.meta_clicked.connect(func(meta: Variant) -> void: document_requested.emit(int(str(meta))))
+
+
+## A aba de dedução vira a ficha que a dupla preenche.
+func enable_sheet() -> void:
+	case_sheet = CaseSheet.new()
+	_page_box(1).add_child(case_sheet)
+	_tabs.set_tab_title(1, "Ficha")
+
+
+## Esconde o texto simples de uma aba e devolve uma coluna no lugar dele.
+func _page_box(index: int) -> VBoxContainer:
+	var scroll: ScrollContainer = _pages[index].get_parent()
+	var box := UI.stack(scroll, 0)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pages[index].reparent(box)
+	_pages[index].hide()
+	return box
+
+
+func set_clue_page(bbcode: String) -> void:
+	if _clue_page != null and bbcode != _clue_text:
+		_clue_text = bbcode
+		_clue_page.text = bbcode
+
+
 func _build_pause() -> void:
 	pause_menu = _overlay_card(Dossier.SHEET_TINT)
 	pause_menu.set_meta(&"width", 540.0)
-	var content := Dossier.body(pause_menu, 7)
+	var content := Dossier.body(pause_menu, 4)
 	var header := UI.row(content)
 	var heading := UI.label(header, "Menu da investigação", 24, UI.INK, true)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -192,10 +432,10 @@ func _build_pause() -> void:
 	UI.label(content, "GUIA RÁPIDO DE CAMPO", 13, UI.INK, true)
 	_guide = UI.label(content, "WASD mover · Shift correr · mouse olhar\nSegure Q: roda de equipamento (ou 1–6)\nF lanterna · clique usa/ataca com o item · R recarrega\nE investigar/usar · segurar E reanimar\n4/5+E ou clique salgam e queimam os ossos\nTab/J dossiê de campo · Esc abrir ou fechar este menu", 13)
 	_guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_guide.add_theme_constant_override("line_spacing", 3)
+	_guide.add_theme_constant_override("line_spacing", 0)
 	content.add_child(HSeparator.new())
 	UI.label(content, "ÁUDIO", 13, UI.INK, true)
-	volume_rows = UI.stack(content, 2)
+	volume_rows = UI.stack(content, 0)
 	var focus_chain: Array[Control] = []
 	for bus: StringName in Audio.BUSES:
 		var row := UI.row(volume_rows, 12)
@@ -207,7 +447,7 @@ func _build_pause() -> void:
 		slider.step = 0.01
 		slider.value = Audio.get_bus_linear(bus)
 		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		slider.custom_minimum_size = Vector2(180, 21)
+		slider.custom_minimum_size = Vector2(180, 18)
 		slider.tooltip_text = label.text
 		row.add_child(slider)
 		var percent := UI.label(row, _percent(slider.value), 13)
@@ -217,6 +457,22 @@ func _build_pause() -> void:
 			percent.text = _percent(level)
 			volume_changed.emit(level, bus))
 		focus_chain.append(slider)
+	content.add_child(HSeparator.new())
+	UI.label(content, "IMAGEM E CONTROLE", 13, UI.INK, true)
+	var options := UI.stack(content, 0)
+	focus_chain.append(_option_slider(options, "Brilho", "brightness", PlayerSettings.BRIGHTNESS_RANGE))
+	focus_chain.append(_option_slider(options, "Mouse", "sensitivity", PlayerSettings.SENSITIVITY_RANGE))
+	focus_chain.append(_option_slider(options, "Texto", "text_scale", PlayerSettings.TEXT_RANGE))
+	fullscreen_toggle = CheckButton.new()
+	fullscreen_toggle.text = "Tela cheia"
+	fullscreen_toggle.button_pressed = PlayerSettings.is_fullscreen()
+	fullscreen_toggle.add_theme_font_size_override("font_size", 14)
+	for state: StringName in [&"font_color", &"font_pressed_color", &"font_hover_color", &"font_focus_color", &"font_hover_pressed_color"]:
+		fullscreen_toggle.add_theme_color_override(state, UI.INK)
+	fullscreen_toggle.toggled.connect(func(on: bool) -> void:
+		PlayerSettings.set_fullscreen(on))
+	options.add_child(fullscreen_toggle)
+	focus_chain.append(fullscreen_toggle)
 	UI.label(content, "↑ / ↓ Selecionar   ·   ← / → Ajustar   ·   Esc Retomar", 11, UI.FADED_INK)
 	var buttons := UI.row(content, 10)
 	_resume = UI.button(buttons, "Retomar investigação", func() -> void: resume_requested.emit(), &"PrimaryButton")
@@ -299,12 +555,26 @@ func close_wheel(commit: bool) -> void:
 func _wheel_allowed() -> bool:
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or DisplayServer.get_name() == "headless"
 	return visible and _base.visible and captured and not _vignette.visible and not (journal_panel.visible
-		or pause_menu.visible or finish.visible)
+		or pause_menu.visible or finish.visible or reader.visible)
 
 
 ## A HUD recebe a entrada antes do caçador, então a roda segura o olhar e os cliques.
 func _input(event: InputEvent) -> void:
 	if wheel == null:
+		return
+	if reader.visible:
+		if event.is_action_pressed("interact") or event.is_action_pressed("ui_cancel"):
+			close_document()
+			get_viewport().set_input_as_handled()
+			return
+		if event.is_action_pressed("journal"):
+			close_document()
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			# A primeira palavra define se o arrasto grifa ou apaga.
+			_painting = event.pressed
+			if _painting and _hovered_word >= 0:
+				_paint_on = not _hovered_word in _reader_marks
+				_paint(_hovered_word)
 		return
 	if not wheel.visible:
 		if event.is_action_pressed("item_wheel") and _wheel_allowed():
@@ -331,6 +601,7 @@ func _notification(what: int) -> void:
 func set_journal_open(open: bool) -> void:
 	if open:
 		close_wheel(false)
+		close_document()
 	journal_panel.visible = open
 	_arrange()
 	if open and not pause_menu.visible:
@@ -345,6 +616,7 @@ func set_journal_open(open: bool) -> void:
 func set_pause_open(open: bool) -> void:
 	if open:
 		close_wheel(false)
+		close_document()
 	pause_menu.visible = open
 	_scrim.visible = open or finish.visible
 	_arrange()
@@ -357,6 +629,7 @@ func set_pause_open(open: bool) -> void:
 func show_result(won: bool, message: String) -> void:
 	set_pause_open(false)
 	close_wheel(false)
+	close_document()
 	_base.hide()
 	_vignette.hide()
 	_damage.hide()
@@ -384,6 +657,10 @@ func flag_clue() -> void:
 
 
 func update_health(hp: int) -> void:
+	# Um golpe tira o papel da frente.
+	if hp < _health_seen:
+		close_document()
+	_health_seen = hp
 	var severity := clampf(1.0 - hp / 100.0, 0.0, 1.0)
 	_damage.visible = hp > 0 and severity > 0.0 and not finish.visible
 	if _damage.visible:
@@ -417,6 +694,10 @@ func update_equipment(_slot: int) -> void:
 	pass
 
 
+func set_ring_key(key: String) -> void:
+	_revive.key = key
+
+
 func update_field(downed: bool, partner_distance: float, angle: float, revive_progress: float, prompt: String, notice: String) -> void:
 	if finish.visible:
 		return
@@ -445,12 +726,17 @@ func _arrange() -> void:
 	var paper_width := minf(465.0, width * 0.40) if both else minf(465.0, width - 48.0)
 	var center_x := (width - paper_width - 24.0) * 0.5 if both else width * 0.5
 	journal_panel.position = Vector2(width - paper_width - 24, 22)
-	journal_panel.size = Vector2(paper_width, clampf(height - 154.0, 300, 520))
-	for card: PanelContainer in [pause_menu, finish]:
+	journal_panel.size = Vector2(paper_width, clampf(height - 60.0, 300, 660))
+	for card: PanelContainer in [pause_menu, finish, reader]:
+		if card == null:
+			continue
 		var wanted: float = card.get_meta(&"width", 500.0)
 		var card_width := minf(wanted, center_x * 2.0 - 36.0)
 		card.size = Vector2(card_width, 0)
-		card.position = Vector2(center_x - card_width * 0.5, (height - card.size.y) * 0.5)
+		# Com o texto ampliado um cartão alto encolhe inteiro em vez de sair da tela.
+		var fit := minf(1.0, (height - 12.0) / maxf(1.0, card.size.y))
+		card.scale = Vector2(fit, fit)
+		card.position = Vector2(center_x - card_width * fit * 0.5, (height - card.size.y * fit) * 0.5)
 
 
 func _centered(parent: Control) -> CenterContainer:
@@ -523,6 +809,7 @@ class Bearing extends Control:
 
 class Ring extends Control:
 	var progress := 0.0
+	var key := "E"
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(50, 50)
@@ -533,7 +820,7 @@ class Ring extends Control:
 		draw_arc(size * 0.5, 20, 0, TAU, 48, Color("#526371"), 3, true)
 		if progress > 0.0:
 			draw_arc(size * 0.5, 20, -PI * 0.5, TAU * progress - PI * 0.5, 48, Color("#E0B978"), 3, true)
-		draw_string(ThemeDB.fallback_font, Vector2(size.x * 0.5 - 5, size.y * 0.5 + 5), "E", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#D8D2C5"))
+		draw_string(ThemeDB.fallback_font, Vector2(size.x * 0.5 - 5, size.y * 0.5 + 5), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#D8D2C5"))
 
 
 class Vignette extends Control:

@@ -67,10 +67,9 @@ func _close() -> void:
 
 
 func _hurt(case: Node, id: String) -> void:
-	# O motel tem um ponto único de dano; nos outros o teste zera a vida pelo mesmo caminho do ataque.
-	if case.has_method("_damage_hunter"):
-		for i in range(4):
-			case._damage_hunter(1, 25)
+	# As caçadas novas têm um ponto único de dano.
+	if case.has_method("creature_damage"):
+		case.damage(1, 100)
 		return
 	var hunter: Node3D = case.hunters[1]
 	var frames := 0

@@ -9,6 +9,9 @@ const ItemPreview := preload("res://scripts/ui_item_preview.gd")
 const NAMES := [
 	"Leitor EMF", "Espingarda de sal", "Barra de ferro", "Sal ritual", "Gasolina e isqueiro",
 	"Lanterna", "Lanterna UV", "Giz ritual", "Sinalizador", "Gravador de fita",
+	"Pistola sinalizadora", "Coquetel incendiário",
+	"Arma de choque", "Cabo de força", "Fusíveis",
+	"Lâmina de prata", "Câmera instantânea",
 ]
 const EMPTY_HINT := "Mãos vazias.\nPeguem os itens no porta-malas."
 const TAG_SIZE := Vector2(138, 104)

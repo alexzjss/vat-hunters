@@ -4,6 +4,7 @@ const Progress := preload("res://scripts/progress.gd")
 const MainScene := preload("res://scenes/main.tscn")
 const Main := preload("res://scripts/main.gd")
 const Pilot := preload("res://scripts/pilot_case.gd")
+const Solver := preload("res://tests/sheet_solver.gd")
 const GhostAI := preload("res://scripts/ghost_ai.gd")
 const EquipmentView := preload("res://scripts/equipment_view.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
@@ -98,6 +99,8 @@ func _run() -> void:
 	pilot._end_intro()
 	# Os sustos roteirizados são testados à parte, no roteiro do anfitrião.
 	pilot.moments_enabled = false
+	pilot.hold_scale = 0.0
+	pilot.burn_seconds = 0.0
 	if pilot.arrival != null or pilot.intro_left != 0.0 or not pilot.local_hunter.camera.current or not pilot.hud.visible:
 		_fail("Pular a introdução deve liberar o controle.")
 		return
@@ -320,7 +323,7 @@ func _verify_opening(pilot: Pilot) -> bool:
 		_fail("A abertura não apresenta o caso e o aviso de chegada esperados.")
 		return false
 	pilot._update_hud()
-	var opening := "DIÁRIO DE CAMPO\nO Peão Sem Nome • Fazenda Vale Frio\n\nGeada, de novo. Peguem o equipamento na maleta do porta-malas — cabem 3 itens por caçador. Objetivo: Quem era? (Casarão, alojamento e poço)."
+	var opening := "DIÁRIO DE CAMPO\nO Peão Sem Nome • Fazenda Vale Frio\n\nGeada, de novo. Peguem o equipamento na maleta do porta-malas — cabem 3 itens por caçador. Descubram quem era, como morreu e onde está."
 	if pilot.journal.text != opening:
 		_fail("O diário inicial não deve revelar pistas nem desfecho.")
 		return false
@@ -1405,6 +1408,22 @@ func _verify_ghost_stage(pilot: Pilot) -> bool:
 	var ritual := pilot._ghost_phase()
 	pilot.grave_stage = 0
 	pilot.targets_checked = clues
+	var growth := []
+	pilot.moments_enabled = true
+	growth.append(pilot._ghost_phase())
+	for found: int in [1, 3, 6]:
+		var checked := [false, false, false, false, false, false, false, false, false]
+		for i in range(found):
+			checked[i] = true
+		pilot.targets_checked = checked
+		pilot.solved = [found >= 3, found >= 6, false]
+		growth.append(pilot._ghost_phase())
+	pilot.targets_checked = clues
+	pilot.solved = [false, false, false]
+	pilot.moments_enabled = false
+	if growth != [GhostAI.Phase.DORMANT, GhostAI.Phase.EARLY, GhostAI.Phase.MID, GhostAI.Phase.HUNT]:
+		_fail("A assombração deve crescer a cada etapa: %s." % str(growth))
+		return false
 	if investigating != GhostAI.Phase.DORMANT or ritual != GhostAI.Phase.LATE:
 		_fail("Fora dos momentos marcados, o fantasma só se solta no ritual.")
 		return false
@@ -1923,6 +1942,7 @@ func _verify_reader(pilot: Pilot) -> bool:
 	var original_ghost := pilot.ghost.position
 	var original_visibility := pilot.ghost.visible
 	var original_clues := pilot.targets_checked
+	var original_solved := pilot.solved
 	var original_dispersed := pilot.ghost_dispersed
 	var away := Pilot.Farm.grounded(Vector3(0, 0.05, 13.4))
 	var view := hunter.equipment_view
@@ -1930,49 +1950,48 @@ func _verify_reader(pilot: Pilot) -> bool:
 
 	pilot._select_kit(1)
 
-	# Ameaça sem pista: só a temperatura reage à aparição.
+	# Aparição à vista: leitor e termômetro reagem.
 	hunter.position = away
 	pilot.ghost.position = away + Vector3.UP * 1.2
 	pilot.ghost.show()
 	pilot._update_hud()
-	if not _reads(pilot, 1, 5):
-		_fail("A aparição deve baixar a temperatura sem alterar o EMF.")
+	if not _reads(pilot, 5, 5):
+		_fail("A aparição junto ao caçador deve subir o EMF e baixar a temperatura.")
 		return false
-	if not temperature.is_visible_in_tree() or temperature.text != "-1 °C":
-		_fail("O visor deve mostrar -1 °C junto à aparição.")
+	if not temperature.is_visible_in_tree() or temperature.text != "-8 °C":
+		_fail("O visor deve mostrar -8 °C junto à aparição.")
 		return false
 	pilot.ghost.position = away + Vector3.BACK * 4.0
 	pilot._update_hud()
-	if not _reads(pilot, 1, 3) or temperature.text != "6 °C":
+	if not _reads(pilot, 3, 3) or temperature.text != "-3 °C":
 		_fail("O visor deve acompanhar uma leitura intermediária.")
 		return false
 
 	pilot.ghost.hide()
 	pilot.ghost_dispersed = false
 	pilot._update_hud()
-	if not _reads(pilot, 1, Pilot.LURKING_COLD) or temperature.text != "6 °C":
+	if not _reads(pilot, 1, Pilot.LURKING_COLD) or temperature.text != "-3 °C":
 		_fail("A aparição oculta deve ser sentida pelo frio, mais fraco.")
 		return false
 	pilot.ghost_dispersed = true
 
-	# Pista sem ameaça: só o EMF reage ao vestígio, mesmo com a aparição dispersa em cima dele.
+	# Uma prova por perto não mexe no leitor: achar é com os olhos.
 	for clue: Vector3 in [pilot.targets[0], pilot.targets[1]]:
 		hunter.position = clue - Vector3.UP * 1.25
-		pilot.ghost.position = hunter.position + Vector3.UP * 1.2
-		pilot.ghost.hide()
 		pilot._update_hud()
-		if pilot._emf_level(hunter.position) < 4 or not _reads(pilot, pilot._emf_level(hunter.position), 1):
-			_fail("Um vestígio deve subir o EMF sem esfriar o ambiente.")
+		if pilot._emf_level(hunter.position) != 1:
+			_fail("O EMF não pode apontar onde está uma prova.")
 			return false
 
-	# Pista e ameaça juntas.
+	# Aparição à vista: EMF e frio sobem juntos.
+	pilot.ghost.position = hunter.position + Vector3.UP * 1.2
 	pilot.ghost.show()
 	pilot._update_hud()
-	if not _reads(pilot, pilot._emf_level(hunter.position), 5) or pilot._emf_level(hunter.position) < 4:
+	if pilot._emf_level(hunter.position) < 4 or not _reads(pilot, pilot._emf_level(hunter.position), 5):
 		_fail("EMF e frio devem ser lidos ao mesmo tempo.")
 		return false
 
-	# O cemitério só responde ao EMF e a fraqueza só aparece com as três etapas.
+	# O cemitério e a fraqueza só aparece com as três etapas.
 	pilot.ghost.hide()
 	var cemetery := Pilot.Farm.Terrain.VALE_CEMETERY
 	hunter.position = Pilot.Farm.grounded(Vector3(cemetery.x, 0.04, cemetery.y))
@@ -1981,14 +2000,15 @@ func _verify_reader(pilot: Pilot) -> bool:
 		for i in range(9):
 			checked.append(i < found)
 		pilot.targets_checked = checked
+		pilot.solved = [found >= 3, found >= 6, found >= 9]
 		pilot._update_hud()
 		var all: bool = found == 9
-		if (pilot._emf_level(hunter.position) > 1) != (found >= 6) or pilot.journal.text.contains("FRAQUEZA") != all or pilot._cold_level(hunter.position) != 1:
+		if pilot._emf_level(hunter.position) != 1 or pilot.journal.text.contains(Pilot.RITUAL_LOG[0]) != all or pilot._cold_level(hunter.position) != 1:
 			_fail("O diário ou o EMF do cemitério não respeitam as três etapas.")
 			return false
 
-	if temperature.text != "13 °C":
-		_fail("O visor deve voltar a 13 °C sem a aparição.")
+	if temperature.text != "2 °C":
+		_fail("O visor deve voltar a 2 °C sem a aparição.")
 		return false
 	pilot._select_kit(2)
 	view.transition.custom_step(0.25)
@@ -1997,15 +2017,16 @@ func _verify_reader(pilot: Pilot) -> bool:
 		return false
 	pilot._select_kit(1)
 	view.transition.custom_step(0.25)
-	print("TEMPERATURE PASS: 13 °C ambient, 6 °C intermediate, -1 °C near the ghost, hidden when stowed")
+	print("TEMPERATURE PASS: 2 °C ambient, -3 °C intermediate, -8 °C near the ghost, hidden when stowed")
 	hunter.position = original_at
 	pilot.ghost.position = original_ghost
 	pilot.ghost.visible = original_visibility
 	pilot.targets_checked = original_clues
+	pilot.solved = original_solved
 	pilot.ghost_dispersed = original_dispersed
 	pilot._update_hud()
 	pilot._select_kit(Pilot.Equipment.FLASHLIGHT_SLOT)
-	print("READER PASS: independent EMF clues and cold threat, journal deduction in either order")
+	print("READER PASS: EMF and cold follow the apparition only; proofs stay silent")
 	return true
 
 
@@ -2126,6 +2147,7 @@ func _host_scenario(pilot: Pilot) -> void:
 
 	if not await _investigate(pilot, guest_id):
 		return
+	pilot.hud.close_document()
 	var correct: int = pilot.FIRST_GRAVE_TARGET + pilot.vale.layout.correct
 	var grave: Vector3 = pilot.targets[correct]
 	var stand := _stand_for(pilot, correct)
@@ -2188,6 +2210,10 @@ func _investigate(pilot: Pilot, guest_id: int) -> bool:
 		_fail("Uma prova da etapa 2 foi aceita antes de fechar a etapa 1.")
 		return false
 	await _collect(pilot, 0)
+	if not pilot.hud.reader.visible or not pilot.hud._reader_body.get_parsed_text().begins_with("Safra de 1978."):
+		_fail("Examinar uma prova deve abrir o documento para leitura.")
+		return false
+	pilot.hud.close_document()
 	pilot._update_hud()
 	if not pilot.journal.text.contains("Casarão — folha de pagamento") or pilot.journal.text.contains("Alojamento — retrato"):
 		_fail("A primeira prova não entrou sozinha no diário.")
@@ -2198,6 +2224,23 @@ func _investigate(pilot: Pilot, guest_id: int) -> bool:
 	var health: int = pilot.health[1]
 	_calm(pilot)
 	await _collect(pilot, 2)
+	if pilot.stage_done(1) or pilot.vale.gate_open[0]:
+		_fail("Achar as provas não pode fechar a etapa sozinho.")
+		return false
+	_calm(pilot)
+	pilot.moments_enabled = false
+	Solver.fill(pilot, 1, 1, {"nome": "Bento"})
+	pilot._apply_check(1, 1)
+	if pilot.stage_done(1) or pilot.notice != Pilot.SHEET_WRONG or pilot.sheet_cooldown <= 0.0:
+		_fail("Uma ficha errada deve ser recusada sem dizer o campo.")
+		return false
+	Solver.fill(pilot, 1, 1)
+	pilot._apply_check(1, 1)
+	if pilot.stage_done(1):
+		_fail("A ficha não pode ser conferida durante a pausa do erro.")
+		return false
+	pilot.moments_enabled = true
+	Solver.solve(pilot, 1, 1)
 	if not pilot.stage_done(1) or not pilot.vale.gate_open[0] or pilot.vale.gate_open[1]:
 		_fail("Fechar a etapa 1 deve abrir somente a primeira porteira.")
 		return false
@@ -2217,17 +2260,22 @@ func _investigate(pilot: Pilot, guest_id: int) -> bool:
 	pilot.moments_enabled = false
 	_calm(pilot)
 	await _collect(pilot, 4)
+	Solver.solve(pilot, 1, 2)
 	if not pilot.stage_done(2) or not pilot.vale.gate_open[1]:
 		_fail("Fechar a etapa 2 não abriu a porteira do bosque.")
 		return false
 	for index in [6, 7, 8]:
 		await _collect(pilot, index)
+	if pilot._grave_found():
+		_fail("As nove provas sem a última ficha não liberam o ritual.")
+		return false
+	Solver.solve(pilot, 1, 3)
 	if not pilot._grave_found():
-		_fail("As nove provas não revelaram a fraqueza.")
+		_fail("A ficha completa não liberou o ritual.")
 		return false
 	pilot._update_hud()
-	if not pilot.journal.text.contains("FRAQUEZA"):
-		_fail("O diário não indicou o ritual depois das três etapas.")
+	if not pilot.journal.text.contains(Pilot.RITUAL_LOG[0]) or pilot.journal.text.contains("Margaret Hargrove o enterrou"):
+		_fail("O diário deve liberar o ritual sem entregar a conclusão.")
 		return false
 	# Cova errada: gasta sal e provoca investida, sem abrir nada.
 	var wrong: int = pilot.FIRST_GRAVE_TARGET + (correct + 1) % 6
@@ -2484,7 +2532,7 @@ func _verify_loadout(pilot: Pilot) -> bool:
 		if not await _click_cradle(pilot, slot, true):
 			return false
 	# A reserva é dividida: o parceiro pode ter gasto um cartucho do bolso antes.
-	if pilot.loadout[id] != [4, 2, 5] or pilot.supplies[id].slice(0, 3) != [6, 1, 1] or pilot.supplies[id][3] < 5:
+	if pilot.loadout[id] != [4, 2, 5] or pilot.supplies[id].slice(0, 3) != [6, Pilot.SALT_STOCK, 1] or pilot.supplies[id][3] < 5:
 		_fail("Os itens clicados não chegaram com munição, sal e gasolina.")
 		return false
 	if hosting:

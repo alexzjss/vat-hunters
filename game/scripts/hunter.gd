@@ -5,11 +5,14 @@ signal weapon_fired(slot: int)
 const Settings := preload("res://scripts/game_settings.gd")
 const SPEED := 4.1
 const SPRINT_SPEED := 6.15
-const FLASHLIGHT_ENERGY := 4.5
+const FLASHLIGHT_ENERGY := 8.0
 const FLASHLIGHT_FOG_ENERGY := 2.1
-const FLASHLIGHT_BEAM_OPACITY := 0.105
+const FLASHLIGHT_BEAM_OPACITY := 0.12
 const EYE_HEIGHT := 1.65
+const SNEAK_SPEED := 1.8
+var water_drag := 1.0
 const WEAPON_OFFSET := Vector3(0, 1.35, 0)
+const PlayerSettings := preload("res://scripts/player_settings.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const ShotgunAmmo := preload("res://scripts/shotgun_ammo.gd")
 const EquipmentView := preload("res://scripts/equipment_view.gd")
@@ -87,7 +90,7 @@ func _ready() -> void:
 	lamp.light_cull_mask = 1 | Wear.PUDDLE_LAYER
 	lamp.light_volumetric_fog_energy = FLASHLIGHT_FOG_ENERGY
 	lamp.spot_range = 27
-	lamp.spot_angle = 23
+	lamp.spot_angle = 27
 	lamp.shadow_enabled = true
 	lamp.light_size = 0.08
 	lamp.shadow_blur = 1.6
@@ -191,6 +194,9 @@ func _physics_process(delta: float) -> void:
 		movement = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := transform.basis * Vector3(movement.x, 0, movement.y)
 	var speed := SPRINT_SPEED if Input.is_action_pressed("sprint") else SPEED
+	# Casos alagados: a água freia e Ctrl anda sem fazer barulho.
+	if water_drag < 1.0:
+		speed = SNEAK_SPEED if Input.is_key_pressed(KEY_CTRL) else speed * water_drag
 	velocity.x = direction.x * speed
 	velocity.z = direction.z * speed
 	if not is_on_floor():
@@ -465,7 +471,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		equipment_view.feed_motion(equipment_view.pace, event.screen_relative)
 		# Atribuir o ângulo reconstrói a base; rotate_y acumularia erro e distorceria a mira.
-		var look: Vector2 = event.relative * 0.0025 * float(Settings.get_value("sensitivity"))
+		var look: Vector2 = event.relative * PlayerSettings.look_speed()
 		if Settings.get_value("invert_y"):
 			look.y = -look.y
 		rotation.y = wrapf(rotation.y - look.x, -PI, PI)

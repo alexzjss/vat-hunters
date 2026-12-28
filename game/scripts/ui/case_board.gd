@@ -207,7 +207,7 @@ func _rebuild_pins() -> void:
 		var pin := Pin.new()
 		pin.index = i
 		pin.entry = _cases[i]
-		pin.image = load(_cases[i].photo)
+		pin.image = _photo(_cases[i].photo)
 		pin.locked = not unlocked(i)
 		pin.result = _progress.get(_cases[i].id, {})
 		pin.size = PHOTO + Vector2(18, 48)
@@ -220,6 +220,14 @@ func _rebuild_pins() -> void:
 		_map.add_child(pin)
 		_pins.append(pin)
 	_place_pins()
+
+
+## Sem o cache do editor o JPEG é lido direto do arquivo.
+static func _photo(path: String) -> Texture2D:
+	# No jogo exportado só existe o recurso importado, sem o JPEG de origem.
+	if ResourceLoader.exists(path) and (not FileAccess.file_exists(path) or DirAccess.dir_exists_absolute("res://.godot/imported")):
+		return load(path)
+	return ImageTexture.create_from_image(Image.load_from_file(path))
 
 
 func _place_pins() -> void:

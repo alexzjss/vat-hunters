@@ -7,6 +7,8 @@ deve ler este arquivo **antes** de começar, junto com o `AGENTS.md` da raiz.
 Quando este documento divergir de uma instrução direta e atual do Alex, a
 instrução atual vence.
 
+**Para criar ou mudar um caso, leia também o [Guia de casos](GUIA_DE_CASOS.md).**
+
 ## 1. Regras do dono (Alex)
 
 - **Decisões de design são do Alex.** Sempre que houver uma escolha de design —
@@ -49,7 +51,8 @@ instrução atual vence.
 - **Assets externos:** somente CC0 ou domínio público confirmado **na página
   original da licença** (Poly Haven, ambientCG, Kenney, OpenGameArt etc.).
   Todo asset externo entra em `game/assets/CREDITS.md` com fonte, autoria e
-  licença. Estudos de IA ficam fora do jogo até revisão.
+  licença. **Exceção aprovada:** fontes tipográficas sob SIL OFL, com o aviso
+  de licença junto (`game/assets/fonts/`). Estudos de IA ficam fora do jogo até revisão.
 - **Tripo Studio — regra de créditos:** créditos do Tripo são gastos
   **estritamente** em assets hero difíceis que não podem ser construídos ou
   substituídos localmente. **Zero créditos Tripo** para props de rotina,
@@ -69,19 +72,19 @@ instrução atual vence.
   compartilhado (um item de cada): só quem pegou pode devolver.
 - **Munição de sal limitada:** a espingarda de sal grosso tem munição escassa,
   reabastecida no porta-malas.
-- **EMF e lanterna:** o leitor EMF indica pistas; a lanterna **pisca** perto de
-  manifestações da entidade (flicker como sinal de ameaça). O frio indica a
-  presença manifestada, separado do EMF.
+- **EMF e lanterna:** o leitor EMF reage só à aparição, nunca aponta pistas; a
+  lanterna **pisca** perto de manifestações da entidade (flicker como sinal de
+  ameaça). O frio indica a presença, separado do EMF.
 - **Micro-pistas ambientais e dedução:** os casos se apoiam em pistas
-  ambientais sutis espalhadas pelo cenário e na dedução registrada no diário
-  de campo — o confronto final deve fazer sentido à luz da história
+  sutis que o jogador acha, lê, grifa e liga na **ficha do caso**; o jogo não
+  conclui por ninguém. O confronto final deve fazer sentido à luz da história
   encontrada, nunca ser só um inimigo com mais vida.
-- **Campanha VF-17** (em 28/12/2026 só a Fazenda está no jogo; os casos 2 a 4
-  foram retirados para serem refeitos; a lista abaixo é o histórico):
+- **Campanha VF-17** (Serraria, Represa e Motel saíram em 28/12/2026; os casos
+  2 a 4 são os novos, detalhados em `docs/casos/`):
   1. **Fazenda (piloto)** — O Peão Sem Nome, fantasma vingativo.
-  2. **Serraria** — equipamento novo: **sinalizador (flare)**.
-  3. **Represe/presa (dam)** — equipamento novo: **gravador de fita**.
-  4. **Motel** — equipamento novo: **lanterna UV + giz (chalk)**.
+  2. **Vale do Corvo** — Wendigo: gasolina, isqueiro, pistola sinalizadora e coquetel.
+  3. **Hospital São Lázaro** — Cabeça-Crua: arma de choque, cabo e fusíveis.
+  4. **Porto Amaro** — Metamorfo: lâmina de prata e câmera instantânea.
 - **IA da entidade — stalking progressivo em todos os casos:** a entidade
   **primeiro espreita e assusta** (espiar de cantos, sombras, sustos, aparições
   breves) e só depois escala para dano. Essa progressão vale para todos os

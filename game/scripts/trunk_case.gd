@@ -4,6 +4,7 @@ extends Node3D
 
 const HeroModel := preload("res://scripts/hero_model.gd")
 const Equipment := preload("res://scripts/equipment_view.gd")
+const ItemProps := preload("res://scripts/item_props.gd")
 
 ## Base da maleta, apoiada sobre a tampa traseira (medida na malha do Maverick).
 const PLACE := Vector3(-3, 1.29, 14.50)
@@ -23,7 +24,15 @@ const CRADLES := [
 	Rect2(-0.135, -0.140, 0.235, 0.245), # gasolina e isqueiro
 	Rect2(-0.405, -0.140, 0.235, 0.245), # lanterna
 ]
+## Berços para casos com sete itens: três em cima, quatro embaixo.
+const CRADLES_SEVEN := [
+	Rect2(0.390, -0.140, 0.250, 0.245), Rect2(0.130, -0.140, 0.250, 0.245), Rect2(-0.130, -0.140, 0.250, 0.245),
+	Rect2(-0.390, -0.140, 0.250, 0.245), Rect2(0.345, 0.138, 0.340, 0.245), Rect2(0.0, 0.138, 0.340, 0.245),
+	Rect2(-0.345, 0.138, 0.340, 0.245),
+]
 
+## Itens nos berços, na ordem de CRADLES_ALL; cada caso escolhe os seus.
+var slots: Array = [1, 2, 3, 4, 5, 6]
 var _items: Array[Node3D] = []
 var _foams: Array[MeshInstance3D] = []
 var _hovered := 0
@@ -75,11 +84,15 @@ func build(shell: Material) -> void:
 	lamp.omni_range = 1.1
 	add_child(lamp)
 
-	for i in range(CRADLES.size()):
-		var area: Rect2 = CRADLES[i]
+	for i in range(slots.size()):
+		var area: Rect2 = _cradle(i)
 		var bed := _box(self, Vector3(area.position.x, 0.0225, area.position.y), Vector3(area.size.x - 0.018, 0.006, area.size.y - 0.018), cradle)
 		_foams.append(bed)
-		_items.append(_build_item(i, area))
+		_items.append(_build_item(slots[i] - 1, area))
+
+
+func _cradle(index: int) -> Rect2:
+	return (CRADLES_SEVEN if slots.size() > 6 else CRADLES)[index]
 
 
 ## Slot (1–6) do berço sob a mira, ou 0. Vale também para berços vazios, onde se devolve o item.
@@ -93,26 +106,26 @@ func slot_at(origin: Vector3, aim: Vector3) -> int:
 	if distance < 0.0 or distance > REACH:
 		return 0
 	var hit := from + direction * distance
-	for i in range(CRADLES.size()):
-		var area: Rect2 = CRADLES[i]
+	for i in range(slots.size()):
+		var area: Rect2 = _cradle(i)
 		if absf(hit.x - area.position.x) <= area.size.x / 2.0 and absf(hit.z - area.position.y) <= area.size.y / 2.0:
-			return i + 1
+			return slots[i]
 	return 0
 
 
 ## Ponto do mundo no centro do berço de um slot.
 func cradle_point(slot: int) -> Vector3:
-	var area: Rect2 = CRADLES[slot - 1]
+	var area: Rect2 = _cradle(slots.find(slot))
 	return global_transform * Vector3(area.position.x, PICK_HEIGHT, area.position.y)
 
 
 func show_taken(taken: Array) -> void:
 	for i in range(_items.size()):
-		_items[i].visible = not (i + 1) in taken
+		_items[i].visible = not slots[i] in taken
 
 
 func is_stocked(slot: int) -> bool:
-	return _items[slot - 1].visible
+	return _items[slots.find(slot)].visible
 
 
 func highlight(slot: int) -> void:
@@ -126,8 +139,9 @@ func highlight(slot: int) -> void:
 func _set_overlay(slot: int, overlay: Material) -> void:
 	if slot == 0:
 		return
-	_foams[slot - 1].material_overlay = overlay
-	for mesh: MeshInstance3D in _items[slot - 1].find_children("*", "MeshInstance3D", true, false):
+	var index := slots.find(slot)
+	_foams[index].material_overlay = overlay
+	for mesh: MeshInstance3D in _items[index].find_children("*", "MeshInstance3D", true, false):
 		mesh.material_overlay = overlay
 
 
@@ -138,6 +152,8 @@ func _build_item(index: int, area: Rect2) -> Node3D:
 	var model := HeroModel.load_model("equipment/" + Equipment.ITEM_ASSETS[index])
 	if model == null and index == 1:
 		model = HeroModel.load_model("equipment/" + Equipment.SHOTGUN_FALLBACK)
+	if model == null:
+		model = ItemProps.build(Equipment.ITEM_ASSETS[index])
 	if model == null:
 		return holder
 	var content := Node3D.new()

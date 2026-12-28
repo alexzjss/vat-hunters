@@ -8,6 +8,8 @@ const ITEM_ROTATIONS := [
 	Vector3(-12, -24, 9), Vector3(-10, 73, 5), Vector3(-15, 70, 13),
 	Vector3(-11, -24, -5), Vector3(-9, -18, 0), Vector3(-14, 65, -16),
 	Vector3(-14, 65, -16), Vector3(-18, -35, 62), Vector3(-18, 38, 8), Vector3(-13, -30, 6),
+	Vector3(-12, 62, 8), Vector3(-10, -20, 6), Vector3(-10, 70, 10), Vector3(-14, 25, 0), Vector3(38, -25, 0),
+	Vector3(-8, 80, 30), Vector3(-10, 150, 0),
 ]
 
 
@@ -30,6 +32,8 @@ func build(slot: int) -> void:
 		model = ItemProps.uv_flashlight()
 	if model == null and slot == Equipment.RITUAL_CHALK_SLOT - 1:
 		model = ItemProps.ritual_chalk()
+	if model == null:
+		model = ItemProps.build(Equipment.ITEM_ASSETS[slot])
 	if model == null:
 		return
 	var display := Node3D.new()
