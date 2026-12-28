@@ -64,6 +64,9 @@ instrução atual vence.
 - **Modos:** 1 jogador Solo e 2 jogadores Co-op. Ambos devem sempre funcionar.
 - **Chegada e loadout:** os caçadores chegam no Maverick e começam de mãos
   vazias; cada jogador escolhe **3 itens** no porta-malas (loadout por jogador).
+  No Caso 1 os itens ficam visíveis numa maleta aberta sobre a traseira:
+  clique pega, clique no berço vazio devolve, **E** reabastece. O estoque é
+  compartilhado (um item de cada): só quem pegou pode devolver.
 - **Munição de sal limitada:** a espingarda de sal grosso tem munição escassa,
   reabastecida no porta-malas.
 - **EMF e lanterna:** o leitor EMF indica pistas; a lanterna **pisca** perto de
@@ -104,7 +107,9 @@ instrução atual vence.
   Federal"** (papéis de arquivo, carimbos, documentos).
 - **SEM hotbar fixa.** Nenhuma barra de slots fica na tela durante o jogo. A
   troca de equipamento é pela **roda radial** (segurar Q, apontar, soltar —
-  `game/scripts/ui/item_wheel.gd`) ou pelas teclas numéricas.
+  `game/scripts/ui/item_wheel.gd`) ou pelas teclas numéricas. A exceção pedida
+  pelo Alex são os itens pegos na maleta (Caso 1), mostrados no canto com as
+  teclas 1–3; a roda usa a mesma numeração.
 - **Direção da UI (escolha do Alex):** dossiê físico (pasta kraft, fichas,
   carimbos, máquina de escrever) e menu principal sobre uma **cena 3D viva** do
   Maverick na estrada (`game/scripts/ui/`).

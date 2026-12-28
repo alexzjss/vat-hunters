@@ -86,6 +86,9 @@ func _run() -> void:
 	if pilot._target_at(pilot.local_hunter.head.global_position, Vector3.FORWARD) != -1:
 		_fail("O detector de alvos aceitou uma direção vazia.")
 		return
+	if not await _walks_into_office(pilot):
+		_fail("O caçador não consegue entrar no escritório andando.")
+		return
 	if hosting:
 		if route == "loss":
 			await _host_loss(pilot)
@@ -106,6 +109,26 @@ func _run() -> void:
 	verified = true
 	print("SAWMILL PASS: ", "host" if hosting else "guest", " / ", route, " / ", "WebRTC" if online else "ENet")
 	quit()
+
+
+func _walks_into_office(pilot: SawmillCase) -> bool:
+	var hunter: SawmillCase.Hunter = pilot.local_hunter
+	var spawn := hunter.position
+	var center := Sawmill.grounded(Sawmill.OFFICE_CENTER)
+	hunter.set_physics_process(false)
+	hunter.position = Sawmill.grounded(Vector3(center.x, 0.05, center.z + 4.0))
+	hunter.velocity = Vector3.ZERO
+	for frame in range(120):
+		await physics_frame
+		hunter.velocity.x = 0.0
+		hunter.velocity.z = -SawmillCase.Hunter.SPEED if hunter.position.z > center.z + 1.0 else 0.0
+		hunter.velocity.y = 0.0 if hunter.is_on_floor() else hunter.velocity.y - 17.0 / Engine.physics_ticks_per_second
+		hunter.move_and_slide()
+	var entered := hunter.position.z < center.z + 1.5
+	hunter.position = spawn
+	hunter.velocity = Vector3.ZERO
+	hunter.set_physics_process(true)
+	return entered
 
 
 func _host_win(pilot: SawmillCase) -> void:

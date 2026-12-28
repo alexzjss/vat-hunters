@@ -89,7 +89,7 @@ func _rebuild() -> void:
 		tag.add_child(preview)
 		preview.position = Vector2(9, 16)
 		preview.size = Vector2(120, 62)
-		var number := UI.label(tag, str(entry.slot % 10), 13, UI.STAMP_RED, true)
+		var number := UI.label(tag, str(entry.get("key", entry.slot % 10)), 13, UI.STAMP_RED, true)
 		number.position = Vector2(8, 3)
 		var title := UI.label(tag, NAMES[entry.slot - 1], 11)
 		title.position = Vector2(2, 80)

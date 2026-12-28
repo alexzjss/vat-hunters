@@ -6,7 +6,6 @@ const Dossier := preload("res://scripts/ui/dossier.gd")
 const ItemWheel := preload("res://scripts/ui/item_wheel.gd")
 const ItemPreview := preload("res://scripts/ui_item_preview.gd")
 const DamageShader := preload("res://shaders/hud_damage.gdshader")
-const LOADOUT_SLOTS := 6
 const JOURNAL_TABS := ["Pistas", "Dedução", "Ritual"]
 const BUS_LABELS := {
 	&"Master": "Geral", &"Music": "Música", &"Ambience": "Ambiente", &"SFX": "Efeitos",
@@ -16,8 +15,6 @@ const BUS_LABELS := {
 signal resume_requested
 signal leave_requested
 signal volume_changed(level: float, bus: StringName)
-signal loadout_confirmed(slots: Array)
-signal loadout_canceled
 
 var layout: Control
 var action: Label
@@ -28,12 +25,10 @@ var volume_rows: VBoxContainer
 var finish: PanelContainer
 var finish_message: Label
 var finish_back: Button
-var loadout_panel: PanelContainer
-var loadout_buttons: Array[Button] = []
-var loadout_count: Label
-var loadout_confirm: Button
+var bag_row: HBoxContainer
+var bag_keys: Array[int] = []
 var intro_panel: PanelContainer
-var _loadout_pick: Array = []
+var _bag_selected := 0
 var _resume: Button
 var _stamp: Dossier.Stamp
 var _scrim: ColorRect
@@ -46,6 +41,7 @@ var _tabs: TabContainer
 var _pages: Array[Label] = []
 var _clue_badge: Label
 var _vignette: Vignette
+var _guide: Label
 var _damage: ColorRect
 var _damage_material: ShaderMaterial
 var _revive: Ring
@@ -96,7 +92,6 @@ func build(case_title: String, case_location: String, slots := 6) -> void:
 	_build_pause()
 	_build_finish(case_title)
 	_build_journal(case_title, case_location)
-	_build_loadout()
 	_build_intro()
 	_arrange()
 
@@ -161,113 +156,50 @@ func _build_journal(case_title: String, case_location: String) -> void:
 	journal_panel.hide()
 
 
-const ITEM_BLURBS := [
-	"Mede vestígios estáticos e o frio da aparição.",
-	"Cartuchos de sal grosso. Dispersa a aparição por pouco tempo.",
-	"Ferro frio. Curto alcance, sem munição.",
-	"Necessário para o ritual na cova.",
-	"Necessário para queimar os ossos.",
-	"Ilumina a névoa; a aparição odeia o feixe.",
-]
+## Caso com coleta na maleta: os itens carregados aparecem no canto, nas teclas 1–3.
+func enable_bag() -> void:
+	bag_row = HBoxContainer.new()
+	bag_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bag_row.add_theme_constant_override("separation", 8)
+	bag_row.alignment = BoxContainer.ALIGNMENT_END
+	layout.add_child(bag_row)
+	layout.move_child(bag_row, _damage.get_index() + 1)
+	bag_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	bag_row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	bag_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bag_row.position = layout.size - Vector2(20, 20)
+	_guide.text = _guide.text.replace("(ou 1–6)", "(ou 1–3)\nClique pega/devolve na maleta · E reabastece") \
+		.replace("4/5+E ou clique salgam e queimam os ossos", "Sal e gasolina na mão + E ou clique fazem o ritual")
 
 
-func _build_loadout() -> void:
-	loadout_panel = _overlay_card(Dossier.KRAFT_TINT)
-	loadout_panel.set_meta(&"width", 780.0)
-	var content := Dossier.body(loadout_panel, 8)
-	UI.label(content, "PORTA-MALAS DO MAVERICK   /   ALMOXARIFADO", 12, UI.INK)
-	var header := UI.row(content, 16)
-	var heading := UI.label(header, "Requisição de equipamento", 24, UI.INK, true)
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	loadout_count = UI.label(header, "", 16, UI.STAMP_RED, true)
-	var hint := UI.label(content, "Escolham com cuidado: cabem 3 itens por caçador e o estoque de cartuchos é contado.", 13)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	content.add_child(grid)
-	for i in range(LOADOUT_SLOTS):
-		var card := Button.new()
-		card.toggle_mode = true
-		card.focus_mode = Control.FOCUS_ALL
-		card.custom_minimum_size = Vector2(230, 178)
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var chosen := UI.box(Color("#F6EFD9"), UI.STAMP_RED)
-		chosen.set_border_width_all(3)
-		card.add_theme_stylebox_override("normal", UI.box(Color("#E6DCC3D0"), Color(UI.INK, 0.35)))
-		card.add_theme_stylebox_override("hover", UI.box(Color("#F1E8CF"), UI.INK))
-		card.add_theme_stylebox_override("pressed", chosen)
-		card.add_theme_stylebox_override("hover_pressed", chosen)
-		card.toggled.connect(func(on: bool) -> void: _toggle_loadout(i + 1, on))
-		grid.add_child(card)
-		var inner := UI.stack(card, 2)
-		inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
-		var photo := Control.new()
-		photo.name = "Photo"
-		photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		photo.custom_minimum_size.y = 78
-		inner.add_child(photo)
-		UI.label(inner, "%d · %s" % [i + 1, ItemWheel.NAMES[i]], 13, UI.INK, true)
-		var blurb := UI.label(inner, ITEM_BLURBS[i], 11, UI.FADED_INK)
-		blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var mark := UI.label(card, "NA MOCHILA", 11, UI.STAMP_RED, true)
-		mark.name = "Mark"
-		mark.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 7)
-		mark.hide()
-		card.toggled.connect(func(on: bool) -> void: mark.visible = on)
-		loadout_buttons.append(card)
-	var row := UI.row(content, 10)
-	row.alignment = BoxContainer.ALIGNMENT_END
-	UI.button(row, "Fechar sem mexer", func() -> void: loadout_canceled.emit())
-	loadout_confirm = UI.button(row, "Pegar itens e fechar", func() -> void: loadout_confirmed.emit(_loadout_pick.duplicate()), &"PrimaryButton")
-
-
-func _toggle_loadout(slot: int, on: bool) -> void:
-	if on:
-		if not slot in _loadout_pick:
-			_loadout_pick.append(slot)
-	else:
-		_loadout_pick.erase(slot)
-	if _loadout_pick.size() > 3:
-		_loadout_pick.erase(slot)
-		loadout_buttons[slot - 1].set_pressed_no_signal(false)
-		(loadout_buttons[slot - 1].get_node("Mark") as Control).hide()
-	_refresh_loadout()
-
-
-func _refresh_loadout() -> void:
-	loadout_count.text = "%d / 3 itens escolhidos" % _loadout_pick.size()
-	loadout_confirm.disabled = _loadout_pick.is_empty()
-
-
-func open_loadout(owned: Array, reserve: int) -> void:
-	close_wheel(false)
-	_loadout_pick = owned.duplicate()
-	for i in range(loadout_buttons.size()):
-		var card := loadout_buttons[i]
-		card.set_pressed_no_signal(i + 1 in owned)
-		(card.get_node("Mark") as Control).visible = i + 1 in owned
-		card.tooltip_text = "Cartuchos no porta-malas: %d" % reserve if i == 1 else ITEM_BLURBS[i]
-		# As fotos dos itens só são reveladas na primeira abertura.
-		var photo := card.find_child("Photo", true, false) as Control
-		if photo.get_child_count() == 0:
-			var preview := ItemPreview.new()
-			preview.build(i)
-			photo.add_child(preview)
-			preview.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_refresh_loadout()
-	loadout_panel.show()
-	_scrim.show()
-	_arrange()
-	if not loadout_buttons.is_empty():
-		loadout_buttons[0].grab_focus()
-
-
-func close_loadout() -> void:
-	loadout_panel.hide()
-	_scrim.visible = pause_menu.visible or finish.visible
-	_arrange()
+func update_bag(slots: Array, selected: int) -> void:
+	if bag_row == null:
+		return
+	bag_row.visible = not (finish.visible or pause_menu.visible or journal_panel.visible or intro_panel.visible or wheel.visible)
+	if slots == bag_keys and selected == _bag_selected:
+		return
+	bag_keys.assign(slots)
+	_bag_selected = selected
+	for card in bag_row.get_children():
+		bag_row.remove_child(card)
+		card.queue_free()
+	for i in range(bag_keys.size()):
+		var slot := bag_keys[i]
+		var card := _tag(bag_row)
+		if slot == selected:
+			var chosen := UI.box(Color("#F6EFD9"), UI.STAMP_RED, 10, 7)
+			chosen.set_border_width_all(3)
+			card.add_theme_stylebox_override("panel", chosen)
+		var body := UI.stack(card, 2)
+		UI.label(body, str(i + 1), 17, UI.STAMP_RED, true)
+		var preview := ItemPreview.new()
+		preview.custom_minimum_size = Vector2(104, 62)
+		preview.build(slot - 1)
+		body.add_child(preview)
+		var caption := UI.label(body, ItemWheel.NAMES[slot - 1], 11, UI.INK if slot == selected else UI.FADED_INK)
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bag_row.reset_size()
+	bag_row.position = layout.size - bag_row.size - Vector2(20, 20)
 
 
 func _build_intro() -> void:
@@ -297,6 +229,10 @@ func _build_intro() -> void:
 	intro_panel.hide()
 
 
+func set_field_guide(text: String) -> void:
+	_guide.text = text
+
+
 func show_intro(case_title: String, case_location: String) -> void:
 	(intro_panel.find_child("IntroTitle", true, false) as Label).text = case_title
 	(intro_panel.find_child("IntroWhere", true, false) as Label).text = case_location + "   ·   23h47"
@@ -319,9 +255,9 @@ func _build_pause() -> void:
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(HSeparator.new())
 	UI.label(content, "GUIA RÁPIDO DE CAMPO", 13, UI.INK, true)
-	var tutorial := UI.label(content, "WASD mover · Shift correr · mouse olhar\nSegure Q: roda de equipamento (ou 1–6)\nF lanterna · clique usa/ataca com o item\nE investigar/usar · segurar E reanimar\n4/5+E ou clique salgam e queimam os ossos\nTab/J dossiê de campo · Esc abrir ou fechar este menu", 13)
-	tutorial.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tutorial.add_theme_constant_override("line_spacing", 3)
+	_guide = UI.label(content, "WASD mover · Shift correr · mouse olhar\nSegure Q: roda de equipamento (ou 1–6)\nF lanterna · clique usa/ataca com o item\nE investigar/usar · segurar E reanimar\n4/5+E ou clique salgam e queimam os ossos\nTab/J dossiê de campo · Esc abrir ou fechar este menu", 13)
+	_guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_guide.add_theme_constant_override("line_spacing", 3)
 	content.add_child(HSeparator.new())
 	UI.label(content, "ÁUDIO", 13, UI.INK, true)
 	volume_rows = UI.stack(content, 2)
@@ -428,7 +364,7 @@ func close_wheel(commit: bool) -> void:
 func _wheel_allowed() -> bool:
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or DisplayServer.get_name() == "headless"
 	return visible and _base.visible and captured and not _vignette.visible and not (journal_panel.visible
-		or pause_menu.visible or finish.visible or loadout_panel.visible or intro_panel.visible)
+		or pause_menu.visible or finish.visible or intro_panel.visible)
 
 
 ## A HUD recebe a entrada antes do caçador, então a roda segura o olhar e os cliques.
@@ -552,12 +488,11 @@ func _arrange() -> void:
 	var center_x := (width - paper_width - 24.0) * 0.5 if both else width * 0.5
 	journal_panel.position = Vector2(width - paper_width - 24, 22)
 	journal_panel.size = Vector2(paper_width, clampf(height - 154.0, 300, 520))
-	for card: PanelContainer in [pause_menu, finish, loadout_panel]:
+	for card: PanelContainer in [pause_menu, finish]:
 		var wanted: float = card.get_meta(&"width", 500.0)
-		var middle := width * 0.5 if card == loadout_panel else center_x
-		var card_width := minf(wanted, middle * 2.0 - 36.0)
+		var card_width := minf(wanted, center_x * 2.0 - 36.0)
 		card.size = Vector2(card_width, 0)
-		card.position = Vector2(middle - card_width * 0.5, (height - card.size.y) * 0.5)
+		card.position = Vector2(center_x - card_width * 0.5, (height - card.size.y) * 0.5)
 
 
 func _centered(parent: Control) -> CenterContainer:
