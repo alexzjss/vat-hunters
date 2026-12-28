@@ -463,7 +463,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		equipment_view.feed_motion(equipment_view.pace, event.screen_relative)
-		rotate_y(-event.relative.x * 0.0025)
+		# Atribuir o ângulo reconstrói a base; rotate_y acumularia erro e distorceria a mira.
+		rotation.y = wrapf(rotation.y - event.relative.x * 0.0025, -PI, PI)
 		head.rotation.x = clampf(head.rotation.x - event.relative.y * 0.0025, -1.42, 1.42)
 
 
