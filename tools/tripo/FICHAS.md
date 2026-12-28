@@ -81,3 +81,36 @@ Preencha **Seu toque** em cada uma (ou escreva "ok"). Nada é gerado antes disso
 ### 16. Câmera instantânea
 - Sugestão: câmera dos anos 90, plástico preto gasto, fita adesiva.
 - Seu toque:
+
+## Itens que já estão no jogo sem modelo da Tripo
+
+Hoje usam modelos locais simples. Todos constam como hero assets aprovados em
+`docs/AI_INSTRUCTIONS.md`, menos o sinalizador.
+
+### 17. Leitor EMF
+- Sugestão: caixa artesanal cinza, ponteiro analógico, fileira de LEDs, fita isolante.
+- Seu toque:
+
+### 18. Lanterna pesada
+- Sugestão: lanterna longa de alumínio preto amassado, lente grossa.
+- Seu toque:
+
+### 19. Barra de ferro
+- Sugestão: barra forjada enferrujada, ponta achatada, couro enrolado no punho.
+- Seu toque:
+
+### 20. Sal ritual
+- Sugestão: lata antiga de sal com rótulo gasto e tampa de metal.
+- Seu toque:
+
+### 21. Galão de gasolina
+- Sugestão: galão metálico vermelho desbotado, amassado, tampa com corrente.
+- Seu toque:
+
+### 22. Isqueiro anos 90
+- Sugestão: isqueiro de metal com tampa, prata riscada.
+- Seu toque:
+
+### 23. Sinalizador
+- Sugestão: bastão vermelho de papelão encerado, tampa plástica preta.
+- Seu toque:
