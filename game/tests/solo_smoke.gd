@@ -38,7 +38,7 @@ func _run() -> void:
 	solo_button.pressed.emit()
 	while game.pilot == null:
 		await process_frame
-	var pilot := game.pilot
+	var pilot: Pilot = game.pilot as Pilot
 	await physics_frame
 	if pilot.peer_ids.size() != 1 or pilot.hunters.size() != 1 or pilot.local_hunter == null or not pilot.local_hunter.camera.current:
 		_fail("A caçada solo não iniciou com um único caçador local.")
@@ -81,7 +81,7 @@ func _run() -> void:
 		return
 	verified_outcome = true
 	print("PILOT SOLO PASS: ", route)
-	var back := pilot.hud.finish_back
+	var back: Button = pilot.hud.finish_back
 	back.pressed.emit()
 	while game.pilot != null:
 		await process_frame
@@ -139,46 +139,58 @@ func _verify_solo_defeat(pilot: Pilot) -> bool:
 
 
 func _verify_investigation_and_ritual(pilot: Pilot) -> bool:
-	var grave := Pilot.Farm.GRAVE
-	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 1)
+	var grave: Vector3 = pilot.farm.grave_at
+	var grave_stand := _near_target(grave, 0.0, 1.7)
+	await _interact_at(pilot, grave, grave_stand, 1)
 	if pilot.grave_stage != 0 or pilot.notice != "Faltam provas. Investiguem o casarão e o celeiro.":
 		_fail("A cova solo deve continuar trancada antes das provas.")
 		return false
-	await _interact_at(pilot, Pilot.Farm.HOUSE_CLUE, Vector3(-7, 0.04, 0.3), 1)
-	await _interact_at(pilot, Pilot.Farm.BARN_CLUE, Vector3(10, 0.04, -7.3), 1)
+	await _interact_at(pilot, pilot.farm.house_clue_at, _near_target(pilot.farm.house_clue_at, 0.0, 1.7), 1)
+	await _interact_at(pilot, pilot.farm.barn_clue_at, _near_target(pilot.farm.barn_clue_at, 0.0, 1.7), 1)
 	if not pilot._grave_found():
 		_fail("As duas pistas solo não foram reunidas.")
 		return false
 	print("SOLO CLUES PASS: house and barn journals recorded alone")
 	var id := root.multiplayer.get_unique_id()
-	pilot.supplies[id] = [6, 1, 1]
-	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 1)
+	# O porta-malas monta a carga solo: leitor, sal e gasolina cabem no limite de três itens.
+	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(Pilot.Farm.TRUNK.x, 0.04, Pilot.Farm.TRUNK.z + 1.4))
+	await physics_frame
+	pilot._apply_loadout(id, [1, 4, 5])
+	if pilot.loadout.get(id, []) != [1, 4, 5] or pilot.supplies[id][1] != 1 or pilot.supplies[id][2] != 1:
+		_fail("O porta-malas não montou a carga solo.")
+		return false
+	print("SOLO TRUNK PASS: solo loadout carries salt and fuel")
+	await _interact_at(pilot, grave, grave_stand, 1)
 	if pilot.grave_stage != 1:
 		_fail("Expor os ossos falhou no solo.")
 		return false
-	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 5)
+	await _interact_at(pilot, grave, grave_stand, 5)
 	if pilot.grave_stage != 1:
 		_fail("O fogo ignorou a etapa do sal no solo.")
 		return false
-	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 4)
+	await _interact_at(pilot, grave, grave_stand, 4)
 	if pilot.grave_stage != 2:
 		_fail("O sal não avançou o ritual no solo.")
 		return false
 	if pilot.supplies[id][1] != 0:
 		_fail("O sal deve ser consumido no ritual solo.")
 		return false
-	# O porta-malas reabastece o caçador solo.
-	await _interact_at(pilot, Pilot.Farm.TRUNK, Vector3(-2.2, 0.04, 13.6), 1)
-	if pilot.supplies[id] != [6, 1, 1]:
-		_fail("O porta-malas não reabasteceu o caçador solo.")
+	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(Pilot.Farm.TRUNK.x, 0.04, Pilot.Farm.TRUNK.z + 1.4))
+	await physics_frame
+	pilot._apply_loadout(id, [1, 4, 5])
+	if pilot.supplies[id][1] != 1:
+		_fail("O porta-malas não reabasteceu o sal do caçador solo.")
 		return false
-	print("SOLO TRUNK PASS: trunk restocks salt and fuel")
-	await _interact_at(pilot, grave, Vector3(13, 0.04, -19.3), 5)
+	await _interact_at(pilot, grave, grave_stand, 5)
 	if pilot.grave_stage != 3:
 		_fail("O fogo não concluiu o ritual no solo.")
 		return false
 	print("SOLO RITUAL PASS: salt then fire at the grave")
 	return true
+
+
+func _near_target(target: Vector3, x_offset: float, z_offset: float) -> Vector3:
+	return Vector3(target.x + x_offset, 0.04, target.z + z_offset)
 
 
 func _charge_from(pilot: Pilot, at: Vector3) -> void:

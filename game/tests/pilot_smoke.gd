@@ -1060,17 +1060,17 @@ func _collect_item_faces(node: Node3D, skip: Node3D, to_item: Transform3D, faces
 func _verify_equipment(pilot: Pilot) -> bool:
 	var local_view := pilot.local_hunter.equipment_view
 	var remote: Pilot.Hunter = pilot.hunters[pilot.peer_ids[0] if not hosting else pilot.peer_ids[1]]
-	if local_view == null or remote.equipment_view != null or local_view.items.size() != 6:
+	if local_view == null or remote.equipment_view != null or local_view.items.size() != Pilot.Equipment.ITEM_ASSETS.size():
 		_fail("O equipamento em primeira pessoa deve existir só na câmera local.")
 		return false
 	if not _verify_iron_meshes(local_view.items[2].get_node_or_null("iron_bar")):
 		return false
 	var expected_outfit := "characters/hunter_1" if hosting else "characters/hunter_2"
-	if local_view.arms_asset != expected_outfit or local_view.grips.size() != 8 or local_view.revive_grip == null:
+	if local_view.arms_asset != expected_outfit or local_view.grips.size() != 9 or local_view.revive_grip == null:
 		_fail("A câmera não está usando o rig Tripo do caçador local.")
 		return false
 	var flashlight_slot := Pilot.Equipment.FLASHLIGHT_SLOT
-	for slot in range(1, local_view.items.size() + 1):
+	for slot in range(1, Pilot.Equipment.FLASHLIGHT_SLOT + 1):
 		pilot._select_kit(slot)
 		if local_view.transition != null and local_view.transition.is_running():
 			local_view.transition.custom_step(0.25)

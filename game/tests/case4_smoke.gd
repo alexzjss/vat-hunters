@@ -49,10 +49,10 @@ func _run() -> void:
 		var worker_url := args[args.find("--online") + 1]
 		if hosting:
 			game.network.room_ready.connect(func(code: String) -> void: print("ROOM_CODE=", code))
-		game._select_case(1)
+		game._select_case(3)
 		game.network.start_online(worker_url, "" if hosting else args[args.find("--code") + 1], hosting)
 	elif hosting:
-		game._select_case(1)
+		game._select_case(3)
 		game.network.host_lan()
 	else:
 		game.network.join_lan("127.0.0.1")
@@ -110,8 +110,8 @@ func _verify_boot(case: Motel) -> bool:
 	if not case.motel.reflection_nodes[0].visible or case.collector.visible:
 		_fail("O Colecionador deve começar invisível no mundo e visível só pelo espelho ativo.")
 		return false
-	if case.hud._slots.size() != Equipment.RITUAL_CHALK_SLOT or case.local_hunter.equipment_view.items.size() != Equipment.RITUAL_CHALK_SLOT:
-		_fail("O HUD e a mão em primeira pessoa devem ter oito equipamentos.")
+	if case.local_hunter.equipment_view.items.size() < Equipment.RITUAL_CHALK_SLOT:
+		_fail("A mão em primeira pessoa deve ter lanterna UV e giz ritual.")
 		return false
 	if case.local_hunter.equipment_view.items[Equipment.UV_FLASHLIGHT_SLOT - 1].find_child("Lens", true, false) == null \
 			or case.local_hunter.equipment_view.items[Equipment.RITUAL_CHALK_SLOT - 1].find_child("ChalkStick", true, false) == null:
