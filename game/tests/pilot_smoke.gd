@@ -254,6 +254,16 @@ func _verify_cursor(pilot: Pilot) -> bool:
 		_fail("Recuperar o foco deve capturar o cursor novamente.")
 		return false
 	pilot._set_pause_open(true)
+	if paused:
+		_fail("Esc jamais deve pausar a simulação cooperativa.")
+		return false
+	var guide := false
+	for label: Label in pilot.pause_menu.find_children("*", "Label", true, false):
+		if label.text.contains("GUIA RÁPIDO DE CAMPO") or label.text.contains("4+E salgar os ossos"):
+			guide = true
+	if not guide:
+		_fail("O menu Esc deve conter o tutorial conciso em português.")
+		return false
 	pilot.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	await process_frame
 	var click := InputEventMouseButton.new()
@@ -277,9 +287,15 @@ func _verify_cursor(pilot: Pilot) -> bool:
 func _verify_opening(pilot: Pilot) -> bool:
 	var lobby_copy := game.lobby.find_children("*", "Label", true, false)
 	var has_briefing := false
+	var board_cases := {}
 	for label: Label in lobby_copy:
 		if label.text == "Caso piloto: O Peão Sem Nome • Fazenda Vale Frio":
 			has_briefing = true
+		board_cases[label.text] = true
+	for case_name: String in ["Fazenda Vale Frio", "Vale da Serraria", "Vale da Represa", "Vale do Motel"]:
+		if not board_cases.has(case_name):
+			_fail("O quadro VF-17 do lobby perdeu o caso: " + case_name)
+			return false
 	if Pilot.CASE_ID != "case_01_peao_sem_nome" or not has_briefing or not pilot.notice.contains("Confiram o porta-malas."):
 		_fail("A abertura não apresenta o caso e o aviso de chegada esperados.")
 		return false
@@ -296,20 +312,9 @@ func _verify_opening(pilot: Pilot) -> bool:
 
 func _verify_field_hud(pilot: Pilot) -> bool:
 	var hud := pilot.hud
-	if hud._damage.visible or hud._slots.size() != 6:
-		_fail("O HUD deve iniciar sem dano e mostrar seis itens.")
+	if hud._damage.visible or not hud.layout.find_children("*", "TextureRect", true, false).is_empty():
+		_fail("O HUD deve iniciar sem dano e sem blocos visuais de hotbar.")
 		return false
-	for i in range(hud._slots.size()):
-		var contents := hud._slots[i].get_child(0) as VBoxContainer
-		var preview := contents.get_child(0) as TextureRect
-		var key := contents.get_child(1) as Label
-		var viewport := preview.get_child(0) as SubViewport
-		if contents.get_child_count() != 2 or key.text != str(i + 1) or preview.texture == null \
-				or not viewport.own_world_3d or not viewport.transparent_bg or viewport.get_camera_3d() == null:
-			_fail("Cada atalho deve mostrar apenas a tecla e a prévia 3D do equipamento.")
-			return false
-		if i == 2 and not _verify_iron_meshes(viewport):
-			return false
 	var last_severity := 0.0
 	for hp: int in [75, 50, 25]:
 		hud.update_health(hp)
@@ -327,7 +332,7 @@ func _verify_field_hud(pilot: Pilot) -> bool:
 	if hud._damage.visible or hud._vignette.visible:
 		_fail("A vida restaurada deve limpar a vinheta.")
 		return false
-	print("FIELD HUD PASS: six model previews, progressive damage and cold downed vignette")
+	print("FIELD HUD PASS: no hotbar blocks, progressive damage and cold downed vignette")
 	return true
 
 
@@ -1129,10 +1134,6 @@ func _verify_equipment(pilot: Pilot) -> bool:
 	local_view.select_slot(0)
 	if local_view.selected != flashlight_slot or not local_view.items[flashlight_slot - 1].visible:
 		_fail("Um slot inválido alterou o equipamento.")
-		return false
-	pilot._update_hud()
-	if pilot.hud._slot_keys[flashlight_slot - 1].get_theme_color("font_color") != Pilot.PilotUI.UI.LIGHT_AMBER:
-		_fail("O slot da lanterna selecionada deve ficar destacado.")
 		return false
 	pilot._set_flashlight(false)
 	if pilot.local_hunter.lamp.visible or local_view.flashlight_lens.emission_enabled:

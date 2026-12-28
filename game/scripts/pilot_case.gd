@@ -449,6 +449,7 @@ func _set_journal_open(open: bool) -> void:
 
 
 func _set_pause_open(open: bool) -> void:
+	get_tree().paused = false
 	hud.set_pause_open(open)
 	_sync_cursor()
 
@@ -1117,7 +1118,6 @@ func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: 
 		_set_flashlight(kit == Equipment.FLASHLIGHT_SLOT)
 	_sync_hands()
 	farm.show_grave(stage)
-	hud.update_loadout(loadout.get(multiplayer.get_unique_id(), []))
 	if result != 0:
 		ghost.hide()
 		for hunter: Hunter in hunters.values():
@@ -1301,7 +1301,6 @@ func _update_hud() -> void:
 	var id := multiplayer.get_unique_id()
 	var partner := peer_ids[1] if id == peer_ids[0] else peer_ids[0]
 	hud.update_health(health[id])
-	hud.update_equipment(kit)
 	if kit == 1:
 		var emf := _emf_level(local_hunter.position)
 		var cold := _cold_level(local_hunter.position)

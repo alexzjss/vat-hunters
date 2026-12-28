@@ -35,30 +35,50 @@ func _build_lobby() -> void:
 	lobby = CanvasLayer.new()
 	add_child(lobby)
 	var backdrop := ColorRect.new()
-	backdrop.color = UI.SLATE
+	backdrop.color = Color("#081018")
 	backdrop.theme = UI.shared()
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	lobby.add_child(backdrop)
+	var frost := ColorRect.new()
+	frost.color = Color("#13223238")
+	frost.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.add_child(frost)
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	backdrop.add_child(center)
 	var card := PanelContainer.new()
-	card.custom_minimum_size.x = 650
-	var surface := UI.box(UI.METAL, UI.BORDER, 30, 24)
+	card.custom_minimum_size = Vector2(1030, 0)
+	var surface := UI.box(Color("#0E1720F5"), Color("#344657D8"), 27, 22)
 	surface.border_width_top = 3
-	surface.shadow_color = Color(0, 0, 0, 0.45)
-	surface.shadow_size = 16
+	surface.shadow_color = Color(0, 0, 0, 0.62)
+	surface.shadow_size = 22
 	card.add_theme_stylebox_override("panel", surface)
 	center.add_child(card)
-	var menu := UI.stack(card, 11)
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 24)
+	card.add_child(columns)
+	var board := UI.stack(columns, 9)
+	board.custom_minimum_size.x = 330
+	UI.label(board, "ARQUIVO FEDERAL   /   SELO VF-17", 13, UI.LIGHT_AMBER)
+	UI.label(board, "Quadro de Casos", 31, UI.PAPER, true)
+	var board_note := UI.label(board, "Quatro vales sob a mesma geada. Apenas o caso piloto está liberado para investigação.", 14, UI.MUTED)
+	board_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	board.add_child(HSeparator.new())
+	_add_case_file(board, "01", "Fazenda Vale Frio", "O Peão Sem Nome", "CASO ATIVO", true)
+	_add_case_file(board, "02", "Vale da Serraria", "Registro lacrado", "EM APURAÇÃO", false)
+	_add_case_file(board, "03", "Vale da Represa", "Registro lacrado", "EM APURAÇÃO", false)
+	_add_case_file(board, "04", "Vale do Motel", "Registro lacrado", "EM APURAÇÃO", false)
+	columns.add_child(VSeparator.new())
+	var menu := UI.stack(columns, 10)
+	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UI.label(menu, "ARQUIVO FEDERAL   /   CASO PILOTO", 14, UI.LIGHT_AMBER)
-	UI.label(menu, "VAT HUNTERS", 42, UI.PAPER, true)
+	UI.label(menu, "VAT HUNTERS", 40, UI.PAPER, true)
 	UI.label(menu, "Caso piloto: %s • %s" % [Pilot.CASE_TITLE, Pilot.CASE_LOCATION], 17)
 	var briefing := UI.label(menu, "Outra fazenda isolada. Outra noite de geada. Confiram o porta-malas antes da neblina; comecem pelo casarão ou pelo celeiro.", 15, UI.MUTED)
 	briefing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_build_case_board(menu)
 	menu.add_child(HSeparator.new())
 	var tabs := TabContainer.new()
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	menu.add_child(tabs)
 	var open := VBoxContainer.new()
 	open.name = "Abertura de Caso"
@@ -119,35 +139,24 @@ func _build_lobby() -> void:
 		_return_to_lobby("Conexão cancelada."))
 
 
-func _build_case_board(menu: VBoxContainer) -> void:
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 10)
-	menu.add_child(header)
-	UI.label(header, "QUADRO DE CASOS   /   CAMPANHA VF-17", 13, UI.LIGHT_AMBER)
-	var board := GridContainer.new()
-	board.columns = 4
-	board.add_theme_constant_override("h_separation", 8)
-	menu.add_child(board)
-	var episodes := [
-		{"tag": "EP. 01", "title": "Fazenda Vale Frio", "detail": "O Peão Sem Nome — fantasma vingativo", "status": "DISPONÍVEL", "open": true},
-		{"tag": "EP. 02", "title": "Vale a investigar", "detail": "Registros VF-17 apontam um segundo vale", "status": "EM ELABORAÇÃO", "open": false},
-		{"tag": "EP. 03", "title": "Vale a investigar", "detail": "Registros VF-17 apontam um terceiro vale", "status": "EM ELABORAÇÃO", "open": false},
-		{"tag": "EP. 04", "title": "Vale a investigar", "detail": "Registros VF-17 apontam um quarto vale", "status": "EM ELABORAÇÃO", "open": false},
-	]
-	for episode: Dictionary in episodes:
-		var slot := PanelContainer.new()
-		slot.custom_minimum_size = Vector2(148, 118)
-		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var rim := Color("#C89B54B8") if episode["open"] else Color("#A8B6C32E")
-		slot.add_theme_stylebox_override("panel", UI.box(Color("#1B2837DD") if episode["open"] else Color("#0E151D99"), rim, 9, 8))
-		board.add_child(slot)
-		var body := UI.stack(slot, 3)
-		UI.label(body, episode["tag"] as String, 12, UI.LIGHT_AMBER if episode["open"] else UI.MUTED)
-		var title := UI.label(body, episode["title"] as String, 15, UI.PAPER if episode["open"] else UI.MUTED, episode["open"] as bool)
-		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var detail := UI.label(body, episode["detail"] as String, 11, UI.MUTED)
-		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		UI.label(body, episode["status"] as String, 11, Color("#8FD6A0") if episode["open"] else Color("#7E8B99"))
+func _add_case_file(parent: Control, number: String, location: String, detail: String, state: String, active: bool) -> void:
+	var file := PanelContainer.new()
+	var fill := Color("#172534E8") if active else Color("#101A24B8")
+	var edge := Color("#C89B54A8") if active else Color("#3B4A59A8")
+	file.add_theme_stylebox_override("panel", UI.box(fill, edge, 13, 9))
+	parent.add_child(file)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 11)
+	file.add_child(row)
+	var index := UI.label(row, number, 19, UI.LIGHT_AMBER if active else UI.MUTED, true)
+	index.custom_minimum_size.x = 28
+	var copy := UI.stack(row, 1)
+	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UI.label(copy, location, 16, UI.PAPER if active else UI.MUTED, true)
+	var detail_label := UI.label(copy, detail, 12, UI.MUTED)
+	detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var stamp := UI.label(row, state, 10, UI.LIGHT_AMBER if active else Color("#778896"))
+	stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 
 func _on_pair_ready(other: int) -> void:
