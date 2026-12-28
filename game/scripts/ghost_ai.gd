@@ -3,7 +3,8 @@ extends RefCounted
 
 ## HIDDEN ronda as coberturas sem ser visto, PEEK espia de uma delas e CHARGE investe.
 enum State { HIDDEN, PEEK, CHARGE }
-enum Phase { EARLY, MID, LATE }
+## DORMANT: sem pistas, só sinais (sussurros); nunca se mostra por conta própria.
+enum Phase { EARLY, MID, LATE, DORMANT }
 enum Cue { NONE, WHISPER, CHARGE, SCARE }
 
 ## Quinas, vãos de porta e beira do bosque: os únicos pontos em que ele espia.
@@ -36,12 +37,14 @@ const COVER: Array[Dictionary] = [
 ]
 ## Por fase: pausas e distâncias em segundos e metros. "flank" = 1 investida pelas costas a cada N aparições.
 const PHASES: Array[Dictionary] = [
-	{"hide": Vector2(22, 38), "near": 12.0, "far": 26.0, "peek": 2.5, "tolerance": 0.35, "flee": 10.0,
+	{"hide": Vector2(22, 38), "near": 12.0, "far": 26.0, "peek": 2.5, "tolerance": 1.4, "flee": 10.0,
 		"ambush": 0.0, "flank": 0, "flank_at": 0.0, "charge": 1.5, "speed": 2.3, "rest": 20.0, "whisper": Vector2(9, 16)},
-	{"hide": Vector2(9, 15), "near": 7.0, "far": 18.0, "peek": 4.0, "tolerance": 1.0, "flee": 3.5,
+	{"hide": Vector2(9, 15), "near": 7.0, "far": 18.0, "peek": 4.0, "tolerance": 2.0, "flee": 2.0,
 		"ambush": 6.0, "flank": 3, "flank_at": 4.5, "charge": 1.8, "speed": 3.0, "rest": 12.0, "whisper": Vector2(7, 12)},
-	{"hide": Vector2(3, 6), "near": 5.0, "far": 16.0, "peek": 2.0, "tolerance": 0.4, "flee": 0.0,
+	{"hide": Vector2(3, 6), "near": 5.0, "far": 16.0, "peek": 2.0, "tolerance": 1.2, "flee": 0.0,
 		"ambush": 8.0, "flank": 2, "flank_at": 3.2, "charge": 4.5, "speed": 3.6, "rest": 5.0, "whisper": Vector2(4, 8)},
+	{"hide": Vector2(22, 38), "near": 12.0, "far": 26.0, "peek": 2.5, "tolerance": 1.4, "flee": 10.0,
+		"ambush": 0.0, "flank": 0, "flank_at": 0.0, "charge": 1.5, "speed": 2.3, "rest": 20.0, "whisper": Vector2(18, 30)},
 ]
 const LIGHT_LURE := 1.4
 const CREEP_SPEED := 2.5
@@ -136,6 +139,8 @@ func advance(delta: float, at: Vector3, stage: Phase, preys: Array[Dictionary], 
 	timer -= delta
 	match state:
 		State.HIDDEN:
+			if phase == Phase.DORMANT:
+				timer = maxf(timer, RETRY)
 			if timer <= 0.0:
 				return _appear(at, target, preys, sightline)
 			whisper_left -= delta

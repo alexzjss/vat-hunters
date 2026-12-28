@@ -10,6 +10,7 @@ const FLASHLIGHT_BEAM_OPACITY := 0.105
 const EYE_HEIGHT := 1.65
 const WEAPON_OFFSET := Vector3(0, 1.35, 0)
 const Audio := preload("res://scripts/case_audio.gd")
+const ShotgunAmmo := preload("res://scripts/shotgun_ammo.gd")
 const EquipmentView := preload("res://scripts/equipment_view.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 const Wear := preload("res://scripts/farm_wear.gd")
@@ -293,7 +294,6 @@ func play_impact(slot: int, at: Vector3) -> void:
 	var point := world.to_local(at)
 	if slot == 2:
 		ItemAudio.play_at(world, "salt_sizzle", point, 2.0, 30.0)
-		ItemFx.spray(world, point, Color("#f4f7f7"), 0.016, 48, Vector3(0, 1.8, 0), 0.6, 75.0, true)
 	ItemAudio.play_at(world, "iron_spirit", point, 0.0, 34.0, 1.0 if slot == 3 else 0.82)
 	ItemFx.puff(world, point, Color(0.2, 0.25, 0.3, 0.4), 0.55, 22, Vector3(0, 0.7, 0), 1.3)
 
@@ -302,7 +302,6 @@ func play_impact(slot: int, at: Vector3) -> void:
 func play_gesture(gesture: StringName) -> void:
 	if is_local:
 		match gesture:
-			&"dry": equipment_view.dry_fire()
 			&"pickup": equipment_view.play_pickup()
 			&"recorder": equipment_view.play_recorder(true)
 			&"recorder_take": equipment_view.play_recorder(false)
@@ -340,6 +339,31 @@ func _update_lamp_click() -> void:
 		ItemAudio.play_at(self, "flash_click", WEAPON_OFFSET, -5.0, 10.0)
 	_lamp_was_on = lamp.visible
 	_uv_was_on = uv_lamp.visible
+
+
+## Sequência de cartuchos entrando na recarga.
+func play_shell_sound(shells: int) -> void:
+	var player: Node = AudioStreamPlayer.new() if is_local else AudioStreamPlayer3D.new()
+	player.set(&"stream", ShotgunAmmo.click_stream())
+	player.set(&"bus", &"SFX")
+	add_child(player)
+	for i in range(shells):
+		player.call(&"play")
+		await get_tree().create_timer(0.28).timeout
+		if not is_instance_valid(player):
+			return
+	player.queue_free()
+
+
+func play_reload() -> void:
+	if equipment_view != null:
+		equipment_view.reload()
+	play_shell_sound(3)
+
+
+func play_dry_fire() -> void:
+	if equipment_view != null:
+		equipment_view.dry_fire()
 
 
 func _build_attack_flash() -> void:

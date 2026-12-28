@@ -82,6 +82,8 @@ func _run() -> void:
 		_fail("A chegada do Maverick deve abrir com o cartão de introdução.")
 		return
 	pilot._end_intro()
+	# Os sustos roteirizados são testados à parte, no roteiro do anfitrião.
+	pilot.moments_enabled = false
 	if pilot.hud.intro_panel.visible or pilot.intro_left != 0.0:
 		_fail("Pular a introdução deve liberar o controle.")
 		return
@@ -141,8 +143,8 @@ func _run() -> void:
 	if hosting:
 		pilot.loadout[1] = [2, 4, 5]
 		pilot.loadout[pilot.peer_ids[1]] = [1, 2, 3]
-		pilot.supplies[1] = [6, 1, 1]
-		pilot.supplies[pilot.peer_ids[1]] = [6, 1, 1]
+		pilot.supplies[1] = [6, 1, 1, 6]
+		pilot.supplies[pilot.peer_ids[1]] = [6, 1, 1, 6]
 		pilot._send_state()
 		if route == "win" and not _verify_guest_shot_history(pilot):
 			return
@@ -308,11 +310,11 @@ func _verify_opening(pilot: Pilot) -> bool:
 		if not board_cases.has(case_name):
 			_fail("O quadro VF-17 do lobby perdeu o caso: " + case_name)
 			return false
-	if Pilot.CASE_ID != "case_01_peao_sem_nome" or not has_briefing or not pilot.notice.contains("porta-malas"):
+	if Pilot.CASE_ID != "case_01_peao_sem_nome" or not has_briefing or not pilot.notice.contains("maleta"):
 		_fail("A abertura não apresenta o caso e o aviso de chegada esperados.")
 		return false
 	pilot._update_hud()
-	var opening := "DIÁRIO DE CAMPO\nO Peão Sem Nome • Fazenda Vale Frio\n\nGeada, de novo. Peguem o equipamento na maleta do porta-malas — cabem 3 itens por caçador. Investiguem o casarão e o celeiro."
+	var opening := "DIÁRIO DE CAMPO\nO Peão Sem Nome • Fazenda Vale Frio\n\nGeada, de novo. Peguem o equipamento na maleta do porta-malas — cabem 3 itens por caçador. Objetivo: Quem era? (Casarão, alojamento e poço)."
 	if pilot.journal.text != opening:
 		_fail("O diário inicial não deve revelar pistas nem desfecho.")
 		return false
@@ -370,7 +372,7 @@ func _verify_ending(pilot: Pilot, expected: int) -> bool:
 	if expected == 1:
 		var victory := "Fantasma banido. A geada cedeu."
 		if pilot.finish_message.text != victory + "\n" + hook or not pilot.journal.text.ends_with(victory + " " + hook) \
-			or not pilot.journal.text.contains("Casarão — diário: “") or not pilot.journal.text.contains("Celeiro — registro: “") \
+			or not pilot.journal.text.contains("Casarão — folha de pagamento") or not pilot.journal.text.contains("Capela — diário de Margaret") \
 			or pilot.journal.text.contains("Queimem os ossos"):
 			_fail("O desfecho de vitória perdeu pistas, o banimento ou o gancho do selo.")
 			return false
@@ -402,7 +404,7 @@ func _verify_assets(pilot: Pilot) -> bool:
 		return false
 	var patch := Vector3(4, 0, 9)
 	var image := grass.mask.get_image()
-	for point: Vector2 in [Vector2(0, 12), Vector2(-8, 1), Vector2(10, -8), Vector2(patch.x, patch.z)]:
+	for point: Vector2 in [Vector2(0, 12), Vector2(-8, 1), Vector2(8, -30), Vector2(patch.x, patch.z)]:
 		var uv := (point - grass.mask_rect.position) / grass.mask_rect.size
 		var pixel := Vector2i((uv * Vector2(image.get_size() - Vector2i.ONE)).round())
 		var planted := image.get_pixelv(pixel).r > 0.0
@@ -474,7 +476,7 @@ func _verify_valley(pilot: Pilot) -> bool:
 		return false
 	var grass := farm.get_node("TerrainDetail/FieldGrass") as OpenGrass
 	var mask := grass.mask.get_image()
-	for point: Vector2 in [bridge, Vector2(24, 14), Vector2(28, -14), Vector2(-36, -38), Vector2(-26, -20), Vector2(-10.8, -77)]:
+	for point: Vector2 in [bridge, Vector2(26, -30), Vector2(-20, -30), Vector2(6, -69), Vector2(-27, 3), Vector2(-10.8, -77)]:
 		var uv := (point - grass.mask_rect.position) / grass.mask_rect.size
 		var pixel := Vector2i((uv * Vector2(mask.get_size() - Vector2i.ONE)).round())
 		if mask.get_pixelv(pixel).r > 0.0:
@@ -514,7 +516,7 @@ func _verify_valley(pilot: Pilot) -> bool:
 		if terrain.intersect_point(point_query).is_empty():
 			_fail("Falta colisão em " + floor_name)
 			return false
-	var gate := Pilot.Farm.grounded(Vector3(-36, 0.9, -33.29))
+	var gate := Pilot.Farm.grounded(Vector3(6, 0.9, -64.29))
 	point_query.position = gate
 	if not terrain.intersect_point(point_query).is_empty():
 		_fail("O portão aberto do cemitério está bloqueado.")
@@ -603,7 +605,7 @@ func _verify_landmark_entries(pilot: Pilot) -> bool:
 	walker.add_child(shape.duplicate())
 	pilot.add_child(walker)
 	var step := 1.0 / Engine.physics_ticks_per_second
-	for start: Vector3 in [Vector3(23.8, 0.01, 16.7), Vector3(25.62, 0.01, -10.0)]:
+	for start: Vector3 in [Vector3(25.8, 0.01, -27.3), Vector3(-22.38, 0.01, -26.0)]:
 		walker.position = Pilot.Farm.grounded(start)
 		walker.velocity = Vector3.ZERO
 		for frame in range(45):
@@ -697,7 +699,7 @@ func _verify_prop_collisions(pilot: Pilot) -> bool:
 	if counts["pine_sapling_small"] != 16 or counts["wooden_crate_02"] != 2:
 		_fail("Nem todos os pinheiros e caixotes têm colisão.")
 		return false
-	for at: Vector3 in [Vector3(3.3, 1, 10.9), Vector3(16.8, 1, -0.9)]:
+	for at: Vector3 in [Vector3(3.3, 1, 10.9), Vector3(12.0, 1, -20.0)]:
 		query.position = pilot.farm.to_global(Pilot.Farm.grounded(at))
 		if world.intersect_point(query).is_empty():
 			_fail("O poste de energia não tem colisão ativa.")
@@ -810,7 +812,7 @@ func _verify_trunk_collision(pilot: Pilot) -> bool:
 		_fail("O caçador atravessou o painel traseiro.")
 		return false
 	var eye := motion.from.origin + result.get_travel() + Vector3.UP * Pilot.Hunter.EYE_HEIGHT
-	if pilot._target_at(eye, eye.direction_to(trunk)) != 3:
+	if pilot._target_at(eye, eye.direction_to(trunk)) != pilot.TRUNK_TARGET:
 		_fail("O porta-malas não pode ser alcançado ao encostar no carro.")
 		return false
 	print("TRUNK COLLISION PASS: rear panel blocks hunters and resupply remains reachable")
@@ -1387,24 +1389,41 @@ func _verify_ghost_ai() -> bool:
 
 
 func _verify_ghost_stage(pilot: Pilot) -> bool:
-	if pilot.ghost.visible or pilot.ghost_dispersed or pilot._ghost_phase() != GhostAI.Phase.EARLY:
+	if pilot.ghost.visible or pilot.ghost_dispersed or pilot._ghost_phase() != GhostAI.Phase.DORMANT:
 		_fail("O caso deve começar sem aparição à vista.")
 		return false
 	var clues := pilot.targets_checked
-	var phases := []
-	for found: Array in [[true, false, false, false, false, false, false], [false, true, false, false, false, false, false], [true, true, false, false, false, false, false]]:
-		pilot.targets_checked = found
-		phases.append(pilot._ghost_phase())
+	pilot.targets_checked = [true, true, true, true, true, true, true, true, true]
+	var investigating := pilot._ghost_phase()
+	pilot.grave_stage = 1
+	var ritual := pilot._ghost_phase()
+	pilot.grave_stage = 0
 	pilot.targets_checked = clues
-	if phases != [GhostAI.Phase.MID, GhostAI.Phase.MID, GhostAI.Phase.LATE]:
-		_fail("A fase do fantasma não acompanha as pistas.")
+	if investigating != GhostAI.Phase.DORMANT or ritual != GhostAI.Phase.LATE:
+		_fail("Fora dos momentos marcados, o fantasma só se solta no ritual.")
+		return false
+	var dormant := GhostAI.new()
+	for step in 600:
+		dormant.advance(0.5, Vector3.ZERO, GhostAI.Phase.DORMANT, _prey(Vector3(0, 0, 8)), _open_sight)
+	if dormant.shown():
+		_fail("Sem pistas, o fantasma não pode se mostrar.")
 		return false
 	var sphere := SphereShape3D.new()
 	sphere.radius = 0.25
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = sphere
 	query.collision_mask = 1
-	for spot in GhostAI.COVER:
+	var covers: Array[Dictionary] = []
+	covers.assign(GhostAI.COVER)
+	for stage in range(1, 4):
+		covers = pilot.vale.region_cover(stage)
+		for spot in covers:
+			query.transform.origin = Pilot.Farm.grounded(spot.at + Vector3.UP * 1.2)
+			if not pilot.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+				_fail("Cobertura da etapa %d dentro de um colisor: %s" % [stage, spot.at])
+				return false
+	covers = []
+	for spot in covers:
 		query.transform.origin = Pilot.Farm.grounded(spot.at + Vector3.UP * 1.2)
 		if not pilot.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
 			_fail("Cobertura dentro de um colisor: %s" % spot.at)
@@ -1686,7 +1705,7 @@ func _verify_evidence(farm: Pilot.Farm) -> bool:
 			return false
 	farm.fire_sound.stop()
 	farm.show_grave(0)
-	for clue in [["FarmhouseDiary", farm.house_clue_at], ["BarnRegister", farm.barn_clue_at]]:
+	for clue in [["FarmhouseDiary", farm.house_clue_at], ["BarnRegister", farm.coveiro_at]]:
 		var book := farm.get_node_or_null(clue[0]) as Node3D
 		if book == null or book.position != clue[1] or book.find_children("*", "MeshInstance3D", true, false).size() < 12:
 			_fail("O livro não foi montado no ponto de interação da pista.")
@@ -1947,15 +1966,19 @@ func _verify_reader(pilot: Pilot) -> bool:
 		_fail("EMF e frio devem ser lidos ao mesmo tempo.")
 		return false
 
-	# O túmulo só emite EMF e a dedução só aparece com as duas pistas, em qualquer ordem.
+	# O cemitério só responde ao EMF e a fraqueza só aparece com as três etapas.
 	pilot.ghost.hide()
-	hunter.position = Pilot.Farm.grounded(Vector3(pilot.targets[2].x, 0.04, pilot.targets[2].z + 0.5))
-	for found: Array in [[false, false, false, false, false, false, false], [true, false, false, false, false, false, false], [false, true, false, false, false, false, false], [true, true, false, false, false, false, false]]:
-		pilot.targets_checked = found
+	var cemetery := Pilot.Farm.Terrain.VALE_CEMETERY
+	hunter.position = Pilot.Farm.grounded(Vector3(cemetery.x, 0.04, cemetery.y))
+	for found: int in [0, 3, 6, 9]:
+		var checked := []
+		for i in range(9):
+			checked.append(i < found)
+		pilot.targets_checked = checked
 		pilot._update_hud()
-		var both: bool = found[0] and found[1]
-		if (pilot._emf_level(hunter.position) > 1) != both or pilot.journal.text.contains("IDENTIDADE CONFIRMADA") != both or pilot._cold_level(hunter.position) != 1:
-			_fail("O diário ou o EMF do túmulo não respeitam as duas pistas.")
+		var all: bool = found == 9
+		if (pilot._emf_level(hunter.position) > 1) != (found >= 6) or pilot.journal.text.contains("FRAQUEZA") != all or pilot._cold_level(hunter.position) != 1:
+			_fail("O diário ou o EMF do cemitério não respeitam as três etapas.")
 			return false
 
 	if temperature.text != "13 °C":
@@ -2095,35 +2118,18 @@ func _host_scenario(pilot: Pilot) -> void:
 		_fail("O fantasma não se dispersou após o disparo de sal.")
 		return
 
-	var grave: Vector3 = pilot.targets[2]
-	await _interact_at(pilot, grave, _clue_stand(grave), 1)
-	if pilot.grave_stage != 0:
-		_fail("O túmulo foi aberto antes da investigação.")
+	if not await _investigate(pilot, guest_id):
 		return
-	if pilot.notice != "Faltam provas. Investiguem o casarão e o celeiro.":
-		_fail("A tentativa de abrir a cova cedo não indicou as provas que faltam.")
-		return
-	await _interact_at(pilot, pilot.targets[0], _clue_stand(pilot.targets[0]), 1)
+	var correct: int = pilot.FIRST_GRAVE_TARGET + pilot.vale.layout.correct
+	var grave: Vector3 = pilot.targets[correct]
+	var stand := _stand_for(pilot, correct)
+	await _interact_at(pilot, grave, stand, 1)
 	pilot._update_hud()
-	if not pilot.journal.text.contains("Os donos o mataram no celeiro, na geada.") or pilot.journal.text.contains("Selo do comprador: VF-17") \
-		or not pilot.journal.text.contains("Procure a cova sem nome no bosque atrás do celeiro.") or pilot.journal.text.contains("Cova sem nome confirmada."):
-		_fail("A primeira pista deve orientar a busca sem revelar a segunda pista ou liberar a cova.")
-		return
-	while not pilot.targets_checked[1]:
-		await physics_frame
-	if not pilot._grave_found():
-		_fail("Pistas dos dois caçadores não foram reunidas.")
-		return
-	pilot._update_hud()
-	if not pilot.journal.text.contains("Selo do comprador: VF-17") or not pilot.journal.text.ends_with("Cova sem nome confirmada. Ele sabe. Exponham os ossos."):
-		_fail("A segunda pista não confirmou a cova no diário.")
-		return
-	await _interact_at(pilot, grave, _clue_stand(grave), 1)
-	pilot._update_hud()
-	if not pilot.journal.text.ends_with("O frio sobe da cova. Salguem os ossos."):
+	if pilot.grave_stage != 1 or not pilot.journal.text.ends_with("O frio sobe da cova. Salguem os ossos."):
 		_fail("O diário não indicou o sal depois de expor os ossos.")
 		return
-	await _interact_at(pilot, grave, _clue_stand(grave), 5)
+	_calm(pilot)
+	await _interact_at(pilot, grave, stand, 5)
 	if pilot.grave_stage != 1:
 		_fail("O fogo ignorou a etapa do sal.")
 		return
@@ -2133,7 +2139,8 @@ func _host_scenario(pilot: Pilot) -> void:
 	if pilot.local_hunter.equipment_view.fuel_flame.visible:
 		_fail("Uma tentativa de fogo rejeitada mostrou a ignição.")
 		return
-	await _interact_at(pilot, grave, _clue_stand(grave), 4)
+	_calm(pilot)
+	await _interact_at(pilot, grave, stand, 4)
 	var view := pilot.local_hunter.equipment_view
 	if view.motion == null or not view.motion.is_running():
 		_fail("O sal aceito não iniciou o gesto em primeira pessoa.")
@@ -2146,7 +2153,8 @@ func _host_scenario(pilot: Pilot) -> void:
 	if not pilot.journal.text.ends_with("O frio atravessa o sal. Queimem os ossos."):
 		_fail("O diário não indicou o fogo depois do sal.")
 		return
-	await _interact_at(pilot, grave, _clue_stand(grave), 5)
+	_calm(pilot)
+	await _interact_at(pilot, grave, stand, 5)
 	if view.motion == null or not view.motion.is_running():
 		_fail("O fogo aceito não iniciou o gesto em primeira pessoa.")
 		return
@@ -2159,6 +2167,80 @@ func _host_scenario(pilot: Pilot) -> void:
 		_fail("O gesto não acendeu o isqueiro.")
 		return
 	print("FP RITUAL PASS: rejected early fire, accepted salt shake, pour and ignition")
+
+
+## Três etapas, sustos sem dano, cova errada e, por fim, as três provas juntas.
+func _investigate(pilot: Pilot, guest_id: int) -> bool:
+	var correct: int = pilot.vale.layout.correct
+	var right: int = pilot.FIRST_GRAVE_TARGET + correct
+	await _interact_at(pilot, pilot.targets[right], _stand_for(pilot, right), 1)
+	if pilot.grave_stage != 0 or pilot.notice != pilot.GRAVE_LOCKED:
+		_fail("A cova foi aberta antes da investigação.")
+		return false
+	await _collect(pilot, 3)
+	if pilot.targets_checked[3]:
+		_fail("Uma prova da etapa 2 foi aceita antes de fechar a etapa 1.")
+		return false
+	await _collect(pilot, 0)
+	pilot._update_hud()
+	if not pilot.journal.text.contains("Casarão — folha de pagamento") or pilot.journal.text.contains("Alojamento — retrato"):
+		_fail("A primeira prova não entrou sozinha no diário.")
+		return false
+	while not pilot.targets_checked[1]:
+		await physics_frame
+	pilot.moments_enabled = true
+	var health: int = pilot.health[1]
+	_calm(pilot)
+	await _collect(pilot, 2)
+	if not pilot.stage_done(1) or not pilot.vale.gate_open[0] or pilot.vale.gate_open[1]:
+		_fail("Fechar a etapa 1 deve abrir somente a primeira porteira.")
+		return false
+	if not pilot.ghost.visible or pilot.moment_left <= 0.0:
+		_fail("Fechar a etapa não mostrou o vulto na porteira.")
+		return false
+	_calm(pilot)
+	pilot.moments_enabled = false
+	await _collect(pilot, 3)
+	pilot.moments_enabled = true
+	await _collect(pilot, 5)
+	for frame in range(20):
+		await physics_frame
+	if not pilot.targets_checked[5] or pilot.health[1] != health:
+		_fail("O susto da prova-chave não pode causar dano.")
+		return false
+	pilot.moments_enabled = false
+	_calm(pilot)
+	await _collect(pilot, 4)
+	if not pilot.stage_done(2) or not pilot.vale.gate_open[1]:
+		_fail("Fechar a etapa 2 não abriu a porteira do bosque.")
+		return false
+	for index in [6, 7, 8]:
+		await _collect(pilot, index)
+	if not pilot._grave_found():
+		_fail("As nove provas não revelaram a fraqueza.")
+		return false
+	pilot._update_hud()
+	if not pilot.journal.text.contains("FRAQUEZA"):
+		_fail("O diário não indicou o ritual depois das três etapas.")
+		return false
+	# Cova errada: gasta sal e provoca investida, sem abrir nada.
+	var wrong: int = pilot.FIRST_GRAVE_TARGET + (correct + 1) % 6
+	var salt: int = pilot.supplies[1][1]
+	await _interact_at(pilot, pilot.targets[wrong], _stand_for(pilot, wrong), 1)
+	if pilot.grave_stage != 0 or pilot.supplies[1][1] != maxi(0, salt - 1) or not pilot.ghost.visible:
+		_fail("A cova errada deve gastar o sal e atrair o fantasma.")
+		return false
+	_calm(pilot)
+	pilot.health[1] = 100
+	pilot.health[guest_id] = 100
+	pilot.supplies[1][1] = salt
+	pilot._send_state()
+	print("STAGES PASS: gating, gates, scripted moments without damage and wrong-grave penalty")
+	return true
+
+
+func _collect(pilot: Pilot, index: int) -> void:
+	await _interact_at(pilot, pilot.targets[index], _stand_for(pilot, index), 1)
 
 
 func _guest_scenario(pilot: Pilot) -> void:
@@ -2182,17 +2264,129 @@ func _guest_scenario(pilot: Pilot) -> void:
 		return
 	print("GHOST PASS: guest received banishment and return")
 	pilot._update_hud()
-	if not pilot.journal.text.contains("Casarão — diário: “") or pilot.journal.text.contains("Celeiro — registro: “"):
-		_fail("A pista do casarão não chegou sozinha ao diário do convidado.")
+	while not pilot.targets_checked[0]:
+		await physics_frame
+	pilot._update_hud()
+	if not pilot.journal.text.contains("Casarão — folha de pagamento") or pilot.journal.text.contains("Alojamento — retrato"):
+		_fail("A prova do casarão não chegou sozinha ao diário do convidado.")
 		return
-	pilot.local_hunter.position = Pilot.Farm.grounded(_clue_stand(pilot.targets[1]))
+	pilot.local_hunter.position = Pilot.Farm.grounded(_stand_for(pilot, 1))
 	await create_timer(0.22).timeout
 	var aim := pilot.local_hunter.head.global_position.direction_to(pilot.targets[1])
 	pilot._request_action.rpc_id(1, 0, 1, aim)
 
 
-func _clue_stand(target: Vector3) -> Vector3:
+func _verify_map(pilot: Pilot) -> bool:
+	var space := pilot.farm.get_world_3d().direct_space_state
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.34
+	capsule.height = 1.5
+	var head := pilot.local_hunter.head.position.y
+	var home := pilot.local_hunter.position
+	pilot.local_hunter.position = Vector3(60, 0.04, 70)
+	for opened in range(3):
+		for number: int in [1, 2]:
+			pilot.vale.set_gate(number, opened >= number)
+		await create_timer(1.8).timeout
+		await physics_frame
+		var reach := _flood(space, capsule, Vector2(0, 13))
+		var north := 0.0
+		for cell: Vector2i in reach:
+			north = minf(north, cell.y * STEP)
+		var limit: float = [Pilot.Farm.Terrain.GATE_ONE.y, Pilot.Farm.Terrain.GATE_TWO.y, -96.0][opened]
+		if north < limit:
+			_fail("A porteira fechada deixou passar: z=%.1f na etapa %d." % [north, opened + 1])
+			return false
+		var last := 2 if opened < 2 else 3
+		for index in range(pilot.targets.size() - 1):
+			var stage := index / 3 + 1 if index < 9 else 3
+			if stage != opened + 1:
+				continue
+			if not _reachable_target(pilot, reach, head, index):
+				_fail("Alvo %d inalcançável na etapa %d (%s)." % [index, stage, pilot.targets[index]])
+				return false
+		if opened == 0 and not _reachable_target(pilot, reach, head, pilot.TRUNK_TARGET):
+			_fail("O porta-malas ficou inalcançável.")
+			return false
+	for number: int in [1, 2]:
+		pilot.vale.set_gate(number, false)
+	await create_timer(1.8).timeout
+	pilot.local_hunter.position = home
+	print("MAP PASS: gates hold each region and all proofs, six graves and trunk are reachable")
+	return true
+
+
+const STEP := 0.4
+
+
+func _flood(space: PhysicsDirectSpaceState3D, capsule: CapsuleShape3D, from: Vector2) -> Dictionary:
+	var start := Vector2i((from / STEP).round())
+	var seen := {start: true}
+	var queue: Array[Vector2i] = [start]
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = capsule
+	query.collision_mask = 1
+	while not queue.is_empty():
+		var cell: Vector2i = queue.pop_back()
+		for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next := cell + step
+			var at := Vector2(next) * STEP
+			if seen.has(next) or absf(at.x) > 45.0 or at.y > 22.0 or at.y < -90.0:
+				continue
+			query.transform = Transform3D(Basis.IDENTITY,
+				Vector3(at.x, Pilot.Farm.terrain_height(at.x, at.y) + 1.15, at.y))
+			if space.intersect_shape(query, 1).is_empty():
+				seen[next] = true
+				queue.append(next)
+	return seen
+
+
+func _reachable_target(pilot: Pilot, reach: Dictionary, head: float, index: int) -> bool:
+	var target: Vector3 = pilot.targets[index]
+	var center := Vector2i((Vector2(target.x, target.z) / STEP).round())
+	for x in range(-6, 7):
+		for z in range(-6, 7):
+			var cell := center + Vector2i(x, z)
+			if not reach.has(cell):
+				continue
+			var at := Vector2(cell) * STEP
+			var eye := Vector3(at.x, Pilot.Farm.terrain_height(at.x, at.y) + head, at.y)
+			if pilot._target_at(eye, eye.direction_to(target)) == index:
+				return true
+	return false
+
+
+## Ponto livre de onde o alvo é selecionado pela mira.
+func _stand_for(pilot: Pilot, index: int) -> Vector3:
+	var target: Vector3 = pilot.targets[index]
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.34
+	capsule.height = 1.5
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = capsule
+	query.collision_mask = 1
+	for radius: float in [1.5, 1.2, 1.8, 2.1, 0.9]:
+		for i in range(16):
+			var angle := PI * 0.5 - i * TAU / 16.0 if i % 2 == 0 else PI * 0.5 + i * TAU / 16.0
+			var at := Vector3(target.x + cos(angle) * radius, 0.04, target.z + sin(angle) * radius)
+			var ground := Pilot.Farm.terrain_height(at.x, at.z)
+			query.transform.origin = Vector3(at.x, ground + 1.15, at.z)
+			if not pilot.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+				continue
+			var eye := Vector3(at.x, ground + 0.04 + Pilot.Hunter.EYE_HEIGHT, at.z)
+			if pilot._target_at(eye, eye.direction_to(target)) == index:
+				return at
+	_fail("Sem posição para interagir com o alvo %d." % index)
 	return Vector3(target.x, 0.04, target.z + 1.7)
+
+
+func _calm(pilot: Pilot) -> void:
+	pilot.moment_left = 0.0
+	pilot.banished_for = 0.0
+	pilot.attack_timer = 5.0
+	pilot.ghost.position = pilot.ghost_spawn
+	pilot.ghost_ai.vanish()
+	pilot._sync_apparition()
 
 
 ## Os dois se revezam na maleta: há um item de cada, então o que um pega some para o outro.
@@ -2257,7 +2451,7 @@ func _await_trunk(step: int) -> void:
 
 func _verify_loadout(pilot: Pilot) -> bool:
 	var id: int = root.multiplayer.get_unique_id()
-	if not pilot.loadout[id].is_empty() or pilot.supplies[id] != [0, 0, 0]:
+	if not pilot.loadout[id].is_empty() or pilot.supplies[id] != [0, 0, 0, 0]:
 		_fail("Os caçadores devem começar de mãos vazias.")
 		return false
 	pilot._select_kit(2)
@@ -2271,7 +2465,7 @@ func _verify_loadout(pilot: Pilot) -> bool:
 	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(trunk.x, 0.02, trunk.z - 0.45))
 	await physics_frame
 	var aim := pilot.local_hunter.head.global_position.direction_to(trunk)
-	if pilot._target_at(pilot.local_hunter.head.global_position, aim) != 3:
+	if pilot._target_at(pilot.local_hunter.head.global_position, aim) != pilot.TRUNK_TARGET:
 		_fail("A mira deve alcançar o porta-malas na traseira do Maverick.")
 		return false
 	for slot in range(1, 7):
@@ -2283,12 +2477,13 @@ func _verify_loadout(pilot: Pilot) -> bool:
 	for slot in [4, 2, 5]:
 		if not await _click_cradle(pilot, slot, true):
 			return false
-	if pilot.loadout[id] != [4, 2, 5] or pilot.supplies[id] != [6, 1, 1]:
+	# A reserva é dividida: o parceiro pode ter gasto um cartucho do bolso antes.
+	if pilot.loadout[id] != [4, 2, 5] or pilot.supplies[id].slice(0, 3) != [6, 1, 1] or pilot.supplies[id][3] < 5:
 		_fail("Os itens clicados não chegaram com munição, sal e gasolina.")
 		return false
 	if hosting:
 		var spent := reserve_before - pilot.trunk_shells
-		if spent < 6 or spent > 12:
+		if spent < 12 or spent > 24:
 			_fail("Os cartuchos devem sair da reserva contada do porta-malas.")
 			return false
 	_aim_cradle(pilot, 6)
@@ -2303,10 +2498,9 @@ func _verify_loadout(pilot: Pilot) -> bool:
 	if pilot.loadout[id] != [4, 5, 2]:
 		_fail("Devolver e pegar de novo deve reordenar as teclas 1 a 3.")
 		return false
-	pilot._update_hud()
-	var listed: Array[int] = [4, 5, 2]
-	if pilot.hud.bag_keys != listed:
-		_fail("O canto da tela deve listar os itens na ordem das teclas.")
+	var listed: Array = pilot._wheel_entries().map(func(entry: Dictionary) -> Array: return [entry.key, entry.slot])
+	if listed != [[1, 4], [2, 5], [3, 2]]:
+		_fail("A roda deve listar os itens na ordem das teclas.")
 		return false
 	# A tecla escolhe pela posição na carga, não pelo tipo do item.
 	pilot.local_hunter.head.rotation.x = 0.0
@@ -2373,6 +2567,17 @@ func _verify_primary_click(pilot: Pilot) -> bool:
 		_fail("O clique que recaptura o mouse deve disparar a espingarda no mesmo clique.")
 		return false
 	print("PRIMARY CLICK PASS: recapture click fires the equipped shotgun")
+	await create_timer(1.0).timeout
+	var spare: int = pilot.supplies[id][3]
+	pilot._send_action(5)
+	limit = Time.get_ticks_msec() + 2500
+	while pilot.supplies[id][0] != 6 and Time.get_ticks_msec() < limit:
+		await process_frame
+	if pilot.supplies[id][0] != 6 or pilot.supplies[id][3] != spare - 1:
+		_fail("Recarregar deve passar cartuchos do bolso para a arma.")
+		return false
+	await create_timer(1.7).timeout
+	print("RELOAD PASS: pocket shells refill the shotgun")
 	return true
 
 

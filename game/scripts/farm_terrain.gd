@@ -32,7 +32,60 @@ const SHORTCUT_PATH: Array[Vector2] = [
 	Vector2(-4, -30), Vector2(2.4, -25.0), Vector2(8, -24),
 ]
 
+## Planta do Vale Frio (Caso 1). A Serraria continua usando a planta antiga acima.
+const VALE_BARN := Vector2(8, -30)
+const VALE_STABLE := Vector2(-20, -30)
+const VALE_SHED := Vector2(26, -30)
+const VALE_BUNKHOUSE := Vector2(-27, 2)
+const VALE_GARDEN := Vector2(17, 3)
+const VALE_CEMETERY := Vector2(6, -69)
+const VALE_CHAPEL := Vector2(20, -64)
+## Porteiras que separam as três etapas; x acompanha a estrada.
+const GATE_ONE := Vector2(1.1, -15)
+const GATE_TWO := Vector2(1.9, -47)
+const VALE_CLEARINGS: Array[Rect2] = [
+	Rect2(-4, 43, 23, 10),
+	Rect2(-33, -4, 15, 19),
+	Rect2(12, -2, 11, 10),
+	Rect2(2, -36, 13, 12),
+	Rect2(-29, -36, 17, 11),
+	Rect2(22, -34, 9, 9),
+	Rect2(-1, -76, 14, 14),
+	Rect2(9, -69, 16, 17),
+]
+const VALE_PATHS: Array = [
+	[Vector2(-0.6, 9), Vector2(-13, 10.5), Vector2(-22, 9), Vector2(-27, 6.5)],
+	[Vector2(-0.3, 4), Vector2(8, 4.5), Vector2(14.5, 5)],
+	[Vector2(1.6, -19), Vector2(5, -23), Vector2(8, -25.5)],
+	[Vector2(1.6, -19), Vector2(-8, -22.5), Vector2(-20, -23.5)],
+	[Vector2(1.6, -19), Vector2(14, -21.5), Vector2(26, -25)],
+	[Vector2(2.2, -49), Vector2(5.5, -57), Vector2(6, -63.5)],
+	[Vector2(5.5, -59), Vector2(13, -58.5), Vector2(20, -59.5)],
+]
+
+static var vale_frio := false
 static var _grid_heights := PackedFloat32Array()
+
+
+static func use_layout(new_farm: bool) -> void:
+	if vale_frio != new_farm:
+		vale_frio = new_farm
+		_grid_heights.clear()
+
+
+static func clearings() -> Array[Rect2]:
+	return VALE_CLEARINGS if vale_frio else LANDMARK_CLEARINGS
+
+
+## Onde a floresta não pode plantar, além de estradas e clareiras.
+static func forest_blocked(point: Vector2) -> bool:
+	if not vale_frio:
+		return (absf(point.x) < 18.0 and point.y > -16.0 and point.y < 24.0) or point.distance_to(Vector2(13, -21)) < 4.4
+	if absf(point.x) < 18.0 and point.y > -13.0 and point.y < 24.0:
+		return true
+	if absf(point.x) < 14.0 and point.y > -44.0 and point.y < -17.0:
+		return true
+	return absf(point.y - GATE_ONE.y) < 1.6 or absf(point.y - GATE_TWO.y) < 1.6
 
 
 static func _lane_distance(point: Vector2, lane: Array[Vector2]) -> float:
@@ -45,7 +98,14 @@ static func _lane_distance(point: Vector2, lane: Array[Vector2]) -> float:
 static func road_distance(x: float, z: float) -> float:
 	var point := Vector2(x, z)
 	var turns := minf(_lane_distance(point, HOUSE_TURN) + 0.37, _lane_distance(point, BARN_TURN) + 0.34)
-	return minf(minf(_lane_distance(point, ROAD), turns), _lane_distance(point, SHORTCUT_PATH) + 1.12)
+	if not vale_frio:
+		return minf(minf(_lane_distance(point, ROAD), turns), _lane_distance(point, SHORTCUT_PATH) + 1.12)
+	var distance := minf(_lane_distance(point, ROAD), _lane_distance(point, HOUSE_TURN) + 0.37)
+	for path: Array in VALE_PATHS:
+		var lane: Array[Vector2] = []
+		lane.assign(path)
+		distance = minf(distance, _lane_distance(point, lane) + 0.6)
+	return distance
 
 
 static func road_grade(z: float) -> float:
@@ -81,6 +141,8 @@ static func _sample(x: float, z: float, distance := INF) -> float:
 	height = lerpf(height, road_grade(BRIDGE_CENTER.y) - 0.85, creek)
 	height = lerpf(height, 0.0, _pad_weight(point, Vector2(-2.6, 15.7), Vector2(4.25, 3.7), 2.0))
 	height = lerpf(height, HOUSE_PAD, _pad_weight(point, Vector2(-8, 1.7), Vector2(4.8, 5.45), 2.5))
+	if vale_frio:
+		return _vale_pads(point, height)
 	height = lerpf(height, BARN_PAD, _pad_weight(point, Vector2(10, -8), Vector2(4.8, 3.8), 2.0))
 	height = lerpf(height, 0.15, _pad_weight(point, GENERATOR_CENTER, Vector2(3.0, 2.8), 3.0))
 	height = lerpf(height, 0.22, _pad_weight(point, STABLE_CENTER, Vector2(7.0, 4.65), 3.4))
@@ -88,6 +150,16 @@ static func _sample(x: float, z: float, distance := INF) -> float:
 	height = lerpf(height, cemetery, _pad_weight(point, GRAVEYARD_CENTER, Vector2(5.8, 5.4), 4.4))
 	var hollow := 1.0 - smoothstep(2.5, 6.2, point.distance_to(Vector2(13, -21.4)))
 	return lerpf(height, GRAVE_FLOOR, hollow)
+
+
+static func _vale_pads(point: Vector2, height: float) -> float:
+	height = lerpf(height, BARN_PAD, _pad_weight(point, VALE_BARN, Vector2(4.8, 3.8), 2.0))
+	height = lerpf(height, 0.15, _pad_weight(point, VALE_SHED, Vector2(3.0, 2.8), 3.0))
+	height = lerpf(height, 0.22, _pad_weight(point, VALE_STABLE, Vector2(7.0, 4.65), 3.4))
+	height = lerpf(height, 0.2, _pad_weight(point, VALE_BUNKHOUSE, Vector2(4.2, 3.4), 2.5))
+	height = lerpf(height, 0.1, _pad_weight(point, VALE_GARDEN, Vector2(4.5, 3.5), 2.5))
+	height = lerpf(height, 0.45, _pad_weight(point, VALE_CEMETERY, Vector2(5.8, 5.4), 3.5))
+	return lerpf(height, 0.4, _pad_weight(point, VALE_CHAPEL, Vector2(3.4, 4.0), 2.0))
 
 
 static func _grid_height(x: float, z: float) -> float:

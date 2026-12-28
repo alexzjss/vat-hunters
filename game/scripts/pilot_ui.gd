@@ -2,10 +2,9 @@ extends CanvasLayer
 
 const UI := preload("res://scripts/ui_theme.gd")
 const Audio := preload("res://scripts/case_audio.gd")
-const ItemPreview := preload("res://scripts/ui_item_preview.gd")
+const Dossier := preload("res://scripts/ui/dossier.gd")
+const ItemWheel := preload("res://scripts/ui/item_wheel.gd")
 const DamageShader := preload("res://shaders/hud_damage.gdshader")
-const PaperShader := preload("res://shaders/journal_paper.gdshader")
-const INK := Color("#231C14")
 const JOURNAL_TABS := ["Pistas", "Dedução", "Ritual"]
 const BUS_LABELS := {
 	&"Master": "Geral", &"Music": "Música", &"Ambience": "Ambiente", &"SFX": "Efeitos",
@@ -25,17 +24,14 @@ var volume_rows: VBoxContainer
 var finish: PanelContainer
 var finish_message: Label
 var finish_back: Button
-var bag_row: HBoxContainer
-var bag_keys: Array[int] = []
 var intro_panel: PanelContainer
-var _bag_selected := 0
 var _resume: Button
-var _stamp: Label
+var _stamp: Dossier.Stamp
 var _scrim: ColorRect
 var _base: Control
 var _status: Label
 var _partner: Label
-var _crosshair: Label
+var _crosshair: Crosshair
 var _action_panel: PanelContainer
 var _tabs: TabContainer
 var _pages: Array[Label] = []
@@ -48,6 +44,14 @@ var _revive: Ring
 var _bearing: Bearing
 var _clue_until := 0
 var equipment_slots := 6
+var _ammo: Label
+var _ammo_seen := Vector2i(-1, -1)
+var _ammo_until := 0
+var _hit_until := 0
+var wheel: ItemWheel
+var _wheel_entries: Callable
+var _wheel_pick: Callable
+var _wheel_current: Callable
 
 
 func build(case_title: String, case_location: String, slots := 6) -> void:
@@ -77,8 +81,11 @@ func build(case_title: String, case_location: String, slots := 6) -> void:
 	layout.add_child(_base)
 	_base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_hud()
+	wheel = ItemWheel.new()
+	layout.add_child(wheel)
+	wheel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_scrim = ColorRect.new()
-	_scrim.color = Color("#0B141DE0")
+	_scrim.color = Color("#05090ECC")
 	layout.add_child(_scrim)
 	_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_scrim.hide()
@@ -90,172 +97,109 @@ func build(case_title: String, case_location: String, slots := 6) -> void:
 
 
 func _build_hud() -> void:
-	_crosshair = UI.label(_base, "+", 17, Color("#D8D2C5B0"))
-	_crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_crosshair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_crosshair = Crosshair.new()
+	_base.add_child(_crosshair)
 	_crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_crosshair.offset_left = -10
 	_crosshair.offset_right = 10
 	_crosshair.offset_top = -12
 	_crosshair.offset_bottom = 12
+	_ammo = UI.label(_base, "", 14, UI.LIGHT_AMBER)
+	_ammo.add_theme_color_override("font_shadow_color", UI.SLATE)
+	_ammo.add_theme_constant_override("shadow_offset_y", 2)
+	_ammo.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_ammo.offset_left = -330
+	_ammo.offset_right = -28
+	_ammo.offset_top = -48
+	_ammo.offset_bottom = -22
+	_ammo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_ammo.hide()
 	var bottom := UI.stack(_base, 7)
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	bottom.offset_left = -290
-	bottom.offset_right = 290
+	bottom.offset_left = -310
+	bottom.offset_right = 310
 	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	bottom.offset_bottom = -18
-	var center := CenterContainer.new()
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bottom.add_child(center)
-	_status = UI.label(center, "DERRUBADO — AGUARDE O PARCEIRO", 18, Color("#D2E7F6"))
-	_status.add_theme_color_override("font_shadow_color", UI.SLATE)
-	_status.add_theme_constant_override("shadow_offset_y", 2)
-	var marker := HBoxContainer.new()
-	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.offset_bottom = -22
+	var center := _centered(bottom)
+	_status = _field_text(center, "DERRUBADO — AGUARDE O PARCEIRO", 19, Color("#D2E7F6"))
+	var marker := UI.row(bottom, 8)
 	marker.alignment = BoxContainer.ALIGNMENT_CENTER
-	bottom.add_child(marker)
 	_bearing = Bearing.new()
 	marker.add_child(_bearing)
-	_partner = UI.label(marker, "", 14, UI.LIGHT_AMBER)
-	_partner.add_theme_color_override("font_shadow_color", UI.SLATE)
-	_partner.add_theme_constant_override("shadow_offset_y", 2)
-	var revive_center := CenterContainer.new()
-	revive_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bottom.add_child(revive_center)
+	_partner = _field_text(marker, "", 14, UI.LIGHT_AMBER)
 	_revive = Ring.new()
-	revive_center.add_child(_revive)
-	var prompt_center := CenterContainer.new()
-	prompt_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bottom.add_child(prompt_center)
-	_action_panel = _hud_panel(prompt_center)
-	action = UI.label(_action_panel, "", 15)
+	_centered(bottom).add_child(_revive)
+	_action_panel = _tag(_centered(bottom))
+	action = UI.label(_action_panel, "", 14)
 	action.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
 func _build_journal(case_title: String, case_location: String) -> void:
-	journal_panel = PanelContainer.new()
-	journal_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	layout.add_child(journal_panel)
-	var sheet := ColorRect.new()
-	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var paper := ShaderMaterial.new()
-	paper.shader = PaperShader
-	sheet.material = paper
-	journal_panel.add_child(sheet)
-	var inset := MarginContainer.new()
-	inset.add_theme_constant_override("margin_left", 23)
-	inset.add_theme_constant_override("margin_right", 21)
-	inset.add_theme_constant_override("margin_top", 17)
-	inset.add_theme_constant_override("margin_bottom", 17)
-	journal_panel.add_child(inset)
-	var body := UI.stack(inset, 10)
-	UI.label(body, "ARQUIVO FEDERAL  /  CADERNO COMPARTILHADO", 12, Color("#64563D"))
-	_ink_label(body, "Diário de Campo", 28)
-	var case_label := _ink_label(body, "%s • %s" % [case_title, case_location], 15)
+	journal_panel = Dossier.sheet(layout, Dossier.SHEET_TINT, 24, 18)
+	var content := Dossier.body(journal_panel, 8)
+	UI.label(content, "ARQUIVO FEDERAL  /  CADERNO COMPARTILHADO", 11, UI.FADED_INK)
+	UI.label(content, "Diário de Campo", 27, UI.INK, true)
+	var case_label := UI.label(content, "%s • %s" % [case_title, case_location], 13, UI.FADED_INK)
 	case_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tabs = TabContainer.new()
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_tabs.add_theme_stylebox_override("panel", UI.box(Color("#F5E5BE19"), Color("#5B422B5A"), 9, 9))
-	_tabs.add_theme_stylebox_override("tab_selected", UI.box(Color("#4E3829DD"), Color("#3C2C21"), 13, 7))
-	_tabs.add_theme_stylebox_override("tab_unselected", UI.box(Color("#78543526"), Color("#6E4E385A"), 13, 7))
-	_tabs.add_theme_stylebox_override("tab_hovered", UI.box(Color("#78543543"), Color("#6E4E3870"), 13, 7))
-	_tabs.add_theme_color_override("font_unselected_color", INK)
-	_tabs.add_theme_color_override("font_hovered_color", INK)
-	body.add_child(_tabs)
+	content.add_child(_tabs)
 	for tab: String in JOURNAL_TABS:
 		var scroll := ScrollContainer.new()
 		scroll.name = tab
 		scroll.follow_focus = true
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		_tabs.add_child(scroll)
-		var page := _ink_label(scroll, "", 16)
+		var page := UI.label(scroll, "", 15)
 		page.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		page.add_theme_constant_override("line_spacing", 5)
 		_pages.append(page)
-	var footer := HBoxContainer.new()
-	body.add_child(footer)
-	var shortcut := _ink_label(footer, "[Tab / J] Fechar dossiê", 13)
+	var footer := UI.row(content)
+	var shortcut := UI.label(footer, "[Tab / J] Fechar dossiê", 12, UI.FADED_INK)
 	shortcut.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_clue_badge = UI.label(footer, "●  Nova pista", 13, Color("#735118"))
+	_clue_badge = UI.label(footer, "● NOVA PISTA", 13, UI.STAMP_RED, true)
 	_clue_badge.hide()
 	journal = Label.new()
 	journal.hide()
 	journal_panel.add_child(journal)
+	var clip := Dossier.Clip.new()
+	journal_panel.add_child(clip)
+	clip.size_flags_horizontal = Control.SIZE_SHRINK_END
+	clip.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	journal_panel.hide()
 
 
-const ITEM_NAMES := ["Leitor EMF", "Espingarda de sal", "Barra de ferro", "Sal ritual", "Gasolina e isqueiro", "Lanterna"]
-## Caso com coleta na maleta: os itens carregados aparecem no canto, nas teclas 1–3.
-func enable_bag() -> void:
-	bag_row = HBoxContainer.new()
-	bag_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bag_row.add_theme_constant_override("separation", 8)
-	bag_row.alignment = BoxContainer.ALIGNMENT_END
-	layout.add_child(bag_row)
-	layout.move_child(bag_row, _damage.get_index() + 1)
-	bag_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	bag_row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	bag_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	bag_row.position = layout.size - Vector2(20, 20)
-	_guide.text = _guide.text.replace("1–6 equipar · F lanterna", "clique pega/devolve na maleta · E reabastece\n1–3 equipar · F lanterna") \
+## Caso com coleta na maleta: o guia do menu ESC explica a coleta e as teclas 1–3.
+func use_trunk_guide() -> void:
+	_guide.text = _guide.text.replace("(ou 1–6)", "(ou 1–3)\nClique pega/devolve na maleta · E reabastece") \
 		.replace("4/5+E ou clique salgam e queimam os ossos", "Sal e gasolina na mão + E ou clique fazem o ritual")
-
-
-func update_bag(slots: Array, selected: int) -> void:
-	if bag_row == null:
-		return
-	bag_row.visible = not (finish.visible or pause_menu.visible or journal_panel.visible or intro_panel.visible)
-	if slots == bag_keys and selected == _bag_selected:
-		return
-	bag_keys.assign(slots)
-	_bag_selected = selected
-	for card in bag_row.get_children():
-		bag_row.remove_child(card)
-		card.queue_free()
-	for i in range(bag_keys.size()):
-		var slot := bag_keys[i]
-		var card := _hud_panel(bag_row)
-		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if slot == selected:
-			card.add_theme_stylebox_override("panel", UI.box(Color("#1B2733F2"), UI.AMBER, 10, 8))
-		var body := UI.stack(card, 2)
-		UI.label(body, str(i + 1), 17, UI.LIGHT_AMBER, true)
-		var preview := ItemPreview.new()
-		preview.custom_minimum_size = Vector2(104, 62)
-		preview.build(slot - 1)
-		body.add_child(preview)
-		var caption := UI.label(body, ITEM_NAMES[slot - 1], 12, UI.PAPER if slot == selected else UI.MUTED)
-		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	bag_row.reset_size()
-	bag_row.position = layout.size - bag_row.size - Vector2(20, 20)
 
 
 func _build_intro() -> void:
 	intro_panel = PanelContainer.new()
 	intro_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var surface := UI.box(Color("#070C12F5"), Color("#070C12F5"), 0, 0)
-	intro_panel.add_theme_stylebox_override("panel", surface)
+	intro_panel.add_theme_stylebox_override("panel", UI.box(Color("#05080DF5")))
 	layout.add_child(intro_panel)
 	intro_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center := CenterContainer.new()
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	intro_panel.add_child(center)
-	var card := VBoxContainer.new()
+	var card := Dossier.sheet(center, Dossier.SHEET_TINT, 40, 30)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_theme_constant_override("separation", 9)
-	center.add_child(card)
-	var title := UI.label(card, "", 34, UI.PAPER, true)
+	card.custom_minimum_size.x = 640
+	var content := Dossier.body(card, 11)
+	UI.label(content, "ARQUIVO FEDERAL  /  RELATÓRIO DE CHEGADA", 11, UI.FADED_INK)
+	var title := UI.label(content, "", 31, UI.INK, true)
 	title.name = "IntroTitle"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var where := UI.label(card, "", 17, UI.LIGHT_AMBER)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var where := UI.label(content, "", 15, UI.STAMP_RED, true)
 	where.name = "IntroWhere"
-	where.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var flavor := UI.label(card, "O Maverick apaga o motor na estrada de lama. O rádio continua ligado, mastigando estática.
-Faróis acesos, geada no capô. O casarão espera na névoa.", 15, UI.MUTED)
+	content.add_child(HSeparator.new())
+	var flavor := UI.label(content, "O Maverick apaga o motor na estrada de lama. O rádio continua ligado, mastigando estática.\nFaróis acesos, geada no capô. O casarão espera na névoa.", 15)
 	flavor.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	flavor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var skip := UI.label(card, "Pressione qualquer tecla para sair do carro", 13, UI.MUTED)
-	skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var skip := UI.label(content, "Pressione qualquer tecla para sair do carro", 12, UI.FADED_INK)
+	skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	intro_panel.hide()
 
 
@@ -273,35 +217,28 @@ func hide_intro() -> void:
 	intro_panel.hide()
 
 
-func _ink_label(parent: Control, value: String, size_px: int) -> Label:
-	var ink := UI.label(parent, value, size_px, INK, true)
-	ink.add_theme_color_override("font_shadow_color", Color("#61463156"))
-	ink.add_theme_constant_override("shadow_offset_x", 1)
-	ink.add_theme_constant_override("shadow_offset_y", 1)
-	return ink
-
-
 func _build_pause() -> void:
-	pause_menu = _overlay_card()
-	var body := UI.stack(pause_menu, 10)
-	UI.label(body, "AJUSTES DE CAMPO   /   ÁUDIO", 13, UI.LIGHT_AMBER)
-	UI.label(body, "Menu da investigação", 28, UI.PAPER, true)
-	var notice := UI.label(body, "Sessão cooperativa ativa — a partida não pausa.", 15, UI.LIGHT_AMBER)
+	pause_menu = _overlay_card(Dossier.SHEET_TINT)
+	pause_menu.set_meta(&"width", 540.0)
+	var content := Dossier.body(pause_menu, 7)
+	var header := UI.row(content)
+	var heading := UI.label(header, "Menu da investigação", 24, UI.INK, true)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(Dossier.Stamp.new("SEM PAUSA", UI.STAMP_RED, 13))
+	var notice := UI.label(content, "Sessão cooperativa ativa — a partida não pausa.", 13, UI.STAMP_RED)
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_child(HSeparator.new())
-	UI.label(body, "GUIA RÁPIDO DE CAMPO", 13, UI.LIGHT_AMBER)
-	_guide = UI.label(body, "WASD mover · Shift correr · mouse olhar\n1–6 equipar · F lanterna · clique usa/ataca com o item\nE investigar/usar · segurar E reanimar\n4/5+E ou clique salgam e queimam os ossos\nTab/J dossiê de campo · Esc abrir ou fechar este menu", 14, UI.PAPER)
+	content.add_child(HSeparator.new())
+	UI.label(content, "GUIA RÁPIDO DE CAMPO", 13, UI.INK, true)
+	_guide = UI.label(content, "WASD mover · Shift correr · mouse olhar\nSegure Q: roda de equipamento (ou 1–6)\nF lanterna · clique usa/ataca com o item · R recarrega\nE investigar/usar · segurar E reanimar\n4/5+E ou clique salgam e queimam os ossos\nTab/J dossiê de campo · Esc abrir ou fechar este menu", 13)
 	_guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_guide.add_theme_constant_override("line_spacing", 4)
-	body.add_child(HSeparator.new())
-	UI.label(body, "ÁUDIO", 13, UI.LIGHT_AMBER)
-	volume_rows = UI.stack(body, 4)
+	_guide.add_theme_constant_override("line_spacing", 3)
+	content.add_child(HSeparator.new())
+	UI.label(content, "ÁUDIO", 13, UI.INK, true)
+	volume_rows = UI.stack(content, 2)
 	var focus_chain: Array[Control] = []
 	for bus: StringName in Audio.BUSES:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		volume_rows.add_child(row)
-		var label := UI.label(row, BUS_LABELS[bus], 15)
+		var row := UI.row(volume_rows, 12)
+		var label := UI.label(row, BUS_LABELS[bus], 14)
 		label.custom_minimum_size.x = 110
 		var slider := HSlider.new()
 		slider.focus_mode = Control.FOCUS_ALL
@@ -309,19 +246,21 @@ func _build_pause() -> void:
 		slider.step = 0.01
 		slider.value = Audio.get_bus_linear(bus)
 		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		slider.custom_minimum_size = Vector2(180, 24)
+		slider.custom_minimum_size = Vector2(180, 21)
 		slider.tooltip_text = label.text
 		row.add_child(slider)
-		var percent := UI.label(row, _percent(slider.value), 14, UI.LIGHT_AMBER)
+		var percent := UI.label(row, _percent(slider.value), 13)
 		percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		percent.custom_minimum_size.x = 42
+		percent.custom_minimum_size.x = 44
 		slider.value_changed.connect(func(level: float) -> void:
 			percent.text = _percent(level)
 			volume_changed.emit(level, bus))
 		focus_chain.append(slider)
-	UI.label(body, "↑ / ↓ Selecionar   ·   ← / → Ajustar   ·   Esc Retomar", 12, UI.MUTED)
-	_resume = UI.button(body, "Retomar investigação", func() -> void: resume_requested.emit(), &"PrimaryButton")
-	var leave := UI.button(body, "Voltar ao lobby", func() -> void: leave_requested.emit())
+	UI.label(content, "↑ / ↓ Selecionar   ·   ← / → Ajustar   ·   Esc Retomar", 11, UI.FADED_INK)
+	var buttons := UI.row(content, 10)
+	_resume = UI.button(buttons, "Retomar investigação", func() -> void: resume_requested.emit(), &"PrimaryButton")
+	_resume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var leave := UI.button(buttons, "Voltar ao lobby", func() -> void: leave_requested.emit())
 	focus_chain.append(_resume)
 	focus_chain.append(leave)
 	for i in range(focus_chain.size()):
@@ -331,21 +270,106 @@ func _build_pause() -> void:
 
 
 func _build_finish(case_title: String) -> void:
-	finish = _overlay_card()
-	var body := UI.stack(finish, 12)
-	UI.label(body, "ARQUIVO FEDERAL   /   RELATÓRIO FINAL", 13, UI.LIGHT_AMBER)
-	var heading := UI.label(body, "Relatório de Encerramento de Caso", 25, UI.PAPER, true)
+	finish = _overlay_card(Dossier.SHEET_TINT)
+	var content := Dossier.body(finish, 12)
+	UI.label(content, "ARQUIVO FEDERAL   /   RELATÓRIO FINAL", 11, UI.FADED_INK)
+	var heading := UI.label(content, "Relatório de Encerramento de Caso", 22, UI.INK, true)
 	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	UI.label(body, case_title, 16, UI.MUTED)
-	body.add_child(HSeparator.new())
-	_stamp = UI.label(body, "", 17, UI.LIGHT_AMBER, true)
-	finish_message = UI.label(body, "", 17)
+	UI.label(content, case_title, 14, UI.FADED_INK)
+	content.add_child(HSeparator.new())
+	_stamp = Dossier.Stamp.new("", UI.STAMP_RED, 24)
+	_stamp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	content.add_child(_stamp)
+	finish_message = UI.label(content, "", 15)
 	finish_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	finish_back = UI.button(body, "Voltar ao lobby", func() -> void: leave_requested.emit(), &"PrimaryButton")
-	UI.label(body, "[Tab / J] Consultar diário de campo", 12, UI.MUTED)
+	finish_back = UI.button(content, "Voltar ao lobby", func() -> void: leave_requested.emit(), &"PrimaryButton")
+	UI.label(content, "[Tab / J] Consultar diário de campo", 12, UI.FADED_INK)
+
+
+## Liga a roda ao caso: `entries` lista o que o caçador carrega, `current` diz o que
+## está na mão e `pick` empunha o slot escolhido.
+func bind_wheel(entries: Callable, current: Callable, pick: Callable) -> void:
+	_wheel_current = current
+	_wheel_entries = entries
+	_wheel_pick = pick
+
+
+## Monta as entradas da roda a partir dos slots carregados e do estoque [cartuchos, sal, gasolina].
+static func wheel_entries(slots: Array, stock: Array) -> Array:
+	var list := []
+	var ordered := slots.duplicate()
+	ordered.sort()
+	for slot: int in ordered:
+		var note := ""
+		if stock.size() >= 3:
+			match slot:
+				2:
+					note = "%d cartuchos de sal" % stock[0]
+				4:
+					note = "Sal para o ritual: %d" % stock[1]
+				5:
+					note = "Combustível: %d" % stock[2]
+		list.append({"slot": slot, "note": note})
+	return list
+
+
+func open_wheel(current := 0) -> void:
+	if not _wheel_entries.is_valid() or wheel.visible:
+		return
+	wheel.open(_wheel_entries.call(), current)
+	_crosshair.hide()
+
+
+func move_wheel(motion: Vector2) -> void:
+	if wheel.visible:
+		wheel.point(motion)
+
+
+func close_wheel(commit: bool) -> void:
+	if wheel == null or not wheel.visible:
+		return
+	var slot: int = wheel.selected_slot()
+	wheel.hide()
+	_crosshair.visible = _base.visible
+	if commit and slot != 0 and _wheel_pick.is_valid():
+		_wheel_pick.call(slot)
+
+
+func _wheel_allowed() -> bool:
+	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or DisplayServer.get_name() == "headless"
+	return visible and _base.visible and captured and not _vignette.visible and not (journal_panel.visible
+		or pause_menu.visible or finish.visible or intro_panel.visible)
+
+
+## A HUD recebe a entrada antes do caçador, então a roda segura o olhar e os cliques.
+func _input(event: InputEvent) -> void:
+	if wheel == null:
+		return
+	if not wheel.visible:
+		if event.is_action_pressed("item_wheel") and _wheel_allowed():
+			open_wheel(_wheel_current.call() if _wheel_current.is_valid() else 0)
+			get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseMotion:
+		move_wheel(event.relative)
+	elif event.is_action_released("item_wheel"):
+		close_wheel(true)
+	elif event.is_action_pressed("journal") or event.is_action_pressed("ui_cancel"):
+		close_wheel(false)
+		return
+	elif not event is InputEventMouseButton:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		close_wheel(false)
 
 
 func set_journal_open(open: bool) -> void:
+	if open:
+		close_wheel(false)
 	journal_panel.visible = open
 	_arrange()
 	if open and not pause_menu.visible:
@@ -358,6 +382,8 @@ func set_journal_open(open: bool) -> void:
 
 
 func set_pause_open(open: bool) -> void:
+	if open:
+		close_wheel(false)
 	pause_menu.visible = open
 	_scrim.visible = open or finish.visible
 	_arrange()
@@ -369,11 +395,12 @@ func set_pause_open(open: bool) -> void:
 
 func show_result(won: bool, message: String) -> void:
 	set_pause_open(false)
+	close_wheel(false)
 	_base.hide()
 	_vignette.hide()
 	_damage.hide()
 	_stamp.text = "CASO ENCERRADO" if won else "BAIXA EM CAMPO"
-	_stamp.add_theme_color_override("font_color", UI.LIGHT_AMBER if won else Color("#F1A8A8"))
+	_stamp.ink = UI.STAMP_BLUE if won else UI.STAMP_RED
 	finish_back.theme_type_variation = &"PrimaryButton" if won else &"DangerButton"
 	finish_back.text = "Seguir para o próximo vale" if won else "Voltar ao lobby"
 	finish_message.text = message
@@ -402,6 +429,29 @@ func update_health(hp: int) -> void:
 		_damage_material.set_shader_parameter(&"severity", severity)
 
 
+## Contador discreto: aparece ao atirar ou recarregar e fica fixo com a arma vazia.
+func update_ammo(holding_shotgun: bool, loaded: int, pocket: int) -> void:
+	var now := Time.get_ticks_msec()
+	var reading := Vector2i(loaded, pocket)
+	if reading != _ammo_seen or not holding_shotgun:
+		_ammo_until = now + 2800 if holding_shotgun else 0
+		_ammo_seen = reading if holding_shotgun else Vector2i(-1, -1)
+	var empty := loaded == 0
+	_ammo.visible = holding_shotgun and (empty or now < _ammo_until)
+	if empty:
+		_ammo.text = "ARMA VAZIA — [R] recarregar" if pocket > 0 else "SEM CARTUCHOS"
+	else:
+		_ammo.text = "Cartuchos %d  ·  bolso %d" % [loaded, pocket]
+	var hit := now < _hit_until
+	if _crosshair.hit != hit:
+		_crosshair.hit = hit
+		_crosshair.queue_redraw()
+
+
+func hit_marker() -> void:
+	_hit_until = Time.get_ticks_msec() + 450
+
+
 func update_equipment(_slot: int) -> void:
 	pass
 
@@ -411,7 +461,9 @@ func update_field(downed: bool, partner_distance: float, angle: float, revive_pr
 		return
 	_vignette.visible = downed
 	_status.visible = downed
-	_crosshair.visible = not downed and not journal_panel.visible and not pause_menu.visible
+	if downed:
+		close_wheel(false)
+	_crosshair.visible = not downed and not wheel.visible and not journal_panel.visible and not pause_menu.visible
 	_bearing.get_parent().visible = partner_distance >= 0.0
 	_bearing.angle = angle
 	_bearing.queue_redraw()
@@ -429,35 +481,48 @@ func _arrange() -> void:
 	var width := layout.size.x
 	var height := layout.size.y
 	var both := journal_panel.visible and (finish.visible or pause_menu.visible)
-	var paper_width := minf(465.0, width * 0.43) if both else minf(465.0, width - 48.0)
+	var paper_width := minf(465.0, width * 0.40) if both else minf(465.0, width - 48.0)
 	var center_x := (width - paper_width - 24.0) * 0.5 if both else width * 0.5
 	journal_panel.position = Vector2(width - paper_width - 24, 22)
-	journal_panel.size = Vector2(paper_width, clampf(height - 154.0, 300, 490))
+	journal_panel.size = Vector2(paper_width, clampf(height - 154.0, 300, 520))
 	for card: PanelContainer in [pause_menu, finish]:
-		var card_width := minf(500.0, center_x * 2.0 - 36.0)
+		var wanted: float = card.get_meta(&"width", 500.0)
+		var card_width := minf(wanted, center_x * 2.0 - 36.0)
 		card.size = Vector2(card_width, 0)
 		card.position = Vector2(center_x - card_width * 0.5, (height - card.size.y) * 0.5)
 
 
-func _hud_panel(parent: Control) -> PanelContainer:
+func _centered(parent: Control) -> CenterContainer:
+	var center := CenterContainer.new()
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(center)
+	return center
+
+
+## Texto solto sobre o mundo, com sombra para ler na névoa.
+func _field_text(parent: Control, value: String, size_px: int, tint: Color) -> Label:
+	var text := UI.label(parent, value, size_px, tint, true)
+	text.add_theme_color_override("font_outline_color", Color(UI.NIGHT, 0.85))
+	text.add_theme_constant_override("outline_size", 4)
+	return text
+
+
+## Etiqueta de papel para o prompt contextual.
+func _tag(parent: Control) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var surface := UI.box(Color("#101A24DD"), Color("#43566BBA"), 10, 8)
-	surface.shadow_color = Color(0, 0, 0, 0.4)
-	surface.shadow_size = 4
+	var surface := UI.box(Color(UI.PAPER, 0.93), Color(UI.INK, 0.6), 14, 7)
+	surface.border_width_left = 6
+	surface.shadow_color = Color(0, 0, 0, 0.5)
+	surface.shadow_size = 5
+	surface.shadow_offset = Vector2(2, 3)
 	panel.add_theme_stylebox_override("panel", surface)
 	parent.add_child(panel)
 	return panel
 
 
-func _overlay_card() -> PanelContainer:
-	var panel := PanelContainer.new()
-	var surface := UI.box(Color("#131D28FC"), UI.BORDER, 23, 19)
-	surface.border_width_top = 3
-	surface.shadow_color = Color(0, 0, 0, 0.55)
-	surface.shadow_size = 14
-	panel.add_theme_stylebox_override("panel", surface)
-	layout.add_child(panel)
+func _overlay_card(tint: Color) -> PanelContainer:
+	var panel := Dossier.sheet(layout, tint, 26, 18)
 	panel.minimum_size_changed.connect(_arrange, CONNECT_DEFERRED)
 	panel.hide()
 	return panel
@@ -465,6 +530,22 @@ func _overlay_card() -> PanelContainer:
 
 func _percent(level: float) -> String:
 	return "%d%%" % roundi(level * 100.0)
+
+
+class Crosshair extends Control:
+	var hit := false
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		if hit:
+			# Acerto: a mira abre um X âmbar por um instante.
+			for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+				draw_line(size * 0.5 + corner * 3.0, size * 0.5 + corner * 8.0, Color("#ffcf7a"), 2.0, true)
+			return
+		draw_circle(size * 0.5, 3.0, Color(0, 0, 0, 0.5), true, -1, true)
+		draw_circle(size * 0.5, 1.7, Color("#D8D2C5CC"), true, -1, true)
 
 
 class Bearing extends Control:

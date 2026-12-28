@@ -33,12 +33,10 @@ func populate(bark: StandardMaterial3D) -> void:
 	while planted < TREE_COUNT:
 		var x := rng.randf_range(-84, 84)
 		var z := rng.randf_range(-102, 88)
-		if absf(x) < 18.0 and z > -16.0 and z < 24.0:
-			continue
 		var point := Vector2(x, z)
-		if point.distance_to(Vector2(13, -21)) < 4.4 or Terrain.road_distance(x, z) < 2.5:
+		if Terrain.forest_blocked(point) or Terrain.road_distance(x, z) < 2.5:
 			continue
-		if Terrain.LANDMARK_CLEARINGS.any(func(area: Rect2) -> bool: return area.grow(1.7).has_point(point)):
+		if Terrain.clearings().any(func(area: Rect2) -> bool: return area.grow(1.7).has_point(point)):
 			continue
 		if extra_clear_areas.any(func(area: Rect2) -> bool: return area.grow(1.2).has_point(point)):
 			continue

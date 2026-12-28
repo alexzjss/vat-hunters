@@ -7,6 +7,7 @@ const HeroModel := preload("res://scripts/hero_model.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const UI := preload("res://scripts/ui_theme.gd")
+const PaperShader := preload("res://shaders/journal_paper.gdshader")
 
 signal finished
 signal skip_requested
@@ -161,7 +162,7 @@ func _update_overlay(delta: float) -> void:
 	var fade_out := clampf((elapsed - (DURATION - 1.1)) / 1.1, 0.0, 1.0)
 	if card_window > 0.0:
 		card.modulate.a = minf(clampf(card_window / 1.6, 0.0, 1.0), 1.0 - fade_out)
-		card_backdrop.modulate.a = card.modulate.a * 0.72
+		card_backdrop.modulate.a = card.modulate.a
 	fade.color.a = fade_out
 
 
@@ -542,7 +543,9 @@ func _build_overlay() -> void:
 	letterbox_bottom.anchor_right = 1.0
 	layer.add_child(letterbox_bottom)
 	card_backdrop = ColorRect.new()
-	card_backdrop.color = Color(0.02, 0.03, 0.05, 1)
+	var paper := ShaderMaterial.new()
+	paper.shader = PaperShader
+	card_backdrop.material = paper
 	card_backdrop.modulate.a = 0.0
 	card_backdrop.size = Vector2(560, 120)
 	card_backdrop.position = (viewport_size - card_backdrop.size) / 2.0
@@ -552,13 +555,16 @@ func _build_overlay() -> void:
 	card.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	card.modulate.a = 0.0
 	card.add_theme_font_size_override("font_size", 30)
-	card.add_theme_color_override("font_color", Color("#e3d7bd"))
+	card.add_theme_font_override("font", UI.title_font())
+	card.add_theme_color_override("font_color", UI.INK)
+	card.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	card.size = Vector2(560, 104)
 	card.position = (viewport_size - card.size) / 2.0
 	layer.add_child(card)
 	skip_label = Label.new()
 	skip_label.text = SKIP_HINT
-	skip_label.add_theme_font_size_override("font_size", 15)
+	skip_label.add_theme_font_override("font", UI.title_font())
+	skip_label.add_theme_font_size_override("font_size", 14)
 	skip_label.add_theme_color_override("font_color", Color(0.85, 0.82, 0.75, 0.65))
 	skip_label.position = Vector2(viewport_size.x - 210, viewport_size.y - 42)
 	layer.add_child(skip_label)
