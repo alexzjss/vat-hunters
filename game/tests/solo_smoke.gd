@@ -32,6 +32,9 @@ func _run() -> void:
 	if solo_button == null:
 		_fail("O lobby não apresenta o botão de caçada solo.")
 		return
+	# Regressão: hospedar LAN antes do solo não pode deixar o jogo sem autoridade offline.
+	game.network.host_lan()
+	await process_frame
 	solo_button.pressed.emit()
 	while game.pilot == null:
 		await process_frame
@@ -46,6 +49,9 @@ func _run() -> void:
 		return
 	if game.lobby.visible or game.network.occupied:
 		_fail("O lobby deve ceder lugar ao caso sem ocupar a rede.")
+		return
+	if not root.multiplayer.is_server() or root.multiplayer.get_unique_id() != 1:
+		_fail("O solo depois da LAN precisa restaurar a autoridade local offline.")
 		return
 	pilot._update_hud()
 	if pilot.hud.finish.visible or pilot.journal_panel.visible or pilot.pause_menu.visible:
