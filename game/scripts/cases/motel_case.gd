@@ -521,7 +521,7 @@ func _update_uv_exposure(delta: float) -> void:
 		if _aims_at(origin, aim, collector.global_position + Vector3.UP * 0.7, 10.5, 0.86):
 			exposed = true
 		for i in range(trail_until.size()):
-			if _aims_at(origin, aim, MotelEnvironment.MIRROR_ANCHORS[i] + Vector3.UP * 0.05, 9.0, 1.05):
+			if i == collector_ai.mirror_index and _aims_at(origin, aim, MotelEnvironment.MIRROR_ANCHORS[i] + Vector3.UP * 0.05, 9.0, 1.05):
 				trail_until[i] = TRAIL_SECONDS
 	if exposed:
 		collector_ai.expose(UV_EXPOSE_SECONDS)

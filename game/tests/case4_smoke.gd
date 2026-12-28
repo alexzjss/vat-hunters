@@ -137,6 +137,7 @@ func _host_win(case: Motel) -> void:
 		return
 	# Prove the UV beam reveals the office-mirror trail and exposes the creature before scripting the trap.
 	case._set_light_mode(Motel.LIGHT_UV)
+	case.collector_ai.mirror_index = 4
 	case.collector.position = MotelEnvironment.MIRROR_ANCHORS[4]
 	await _aim_hunter_at(case, MotelEnvironment.MIRROR_ANCHORS[4] + Vector3.UP * 0.05)
 	case._update_uv_exposure(0.1)
