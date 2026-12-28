@@ -14,6 +14,7 @@ const CANOPY_SITES: Array[Vector2] = [
 ]
 var rng := RandomNumberGenerator.new()
 var perimeter_perches: Array[Vector3] = []
+var extra_clear_areas: Array[Rect2] = []
 var _batches: Array[Array] = [[], [], [], [], [], []]
 var _instances: Array[MultiMesh] = []
 var _distant_instances: Array[MultiMesh] = []
@@ -38,6 +39,8 @@ func populate(bark: StandardMaterial3D) -> void:
 		if point.distance_to(Vector2(13, -21)) < 4.4 or Terrain.road_distance(x, z) < 2.5:
 			continue
 		if Terrain.LANDMARK_CLEARINGS.any(func(area: Rect2) -> bool: return area.grow(1.7).has_point(point)):
+			continue
+		if extra_clear_areas.any(func(area: Rect2) -> bool: return area.grow(1.2).has_point(point)):
 			continue
 		var cell := Vector2i((point / 2.25).floor())
 		if occupied.has(cell):

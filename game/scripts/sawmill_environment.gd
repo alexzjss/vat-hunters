@@ -8,6 +8,9 @@ const OLD_METAL := Color("#464a50")
 const SAWDUST := Color("#88745b")
 const PALE_WOOD := Color("#a78d70")
 const DARK_WOOD := Color("#4f443d")
+const CLEAR_AREAS: Array[Rect2] = [
+	Rect2(-2, 4, 12, 7), Rect2(8, 8, 13, 8), Rect2(18, 8, 12, 9), Rect2(24, -8, 8, 20),
+]
 
 
 func _ready() -> void:
@@ -32,6 +35,7 @@ func _ready() -> void:
 
 	var forest := Forest.new()
 	forest.name = "Forest"
+	forest.extra_clear_areas = CLEAR_AREAS
 	add_child(forest)
 	forest.populate(_material(Color("#675750"), "bark"))
 	var landscape := Landscape.new()
@@ -48,9 +52,7 @@ func _ready() -> void:
 
 	var detail := Detail.new()
 	detail.name = "TerrainDetail"
-	detail.extra_clear_areas = [
-		Rect2(-2, 4, 12, 7), Rect2(8, 8, 13, 8), Rect2(18, 8, 12, 9), Rect2(24, -8, 8, 20),
-	]
+	detail.extra_clear_areas = CLEAR_AREAS
 	add_child(detail)
 	detail.populate()
 
