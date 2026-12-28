@@ -414,8 +414,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 		_play_attack.rpc(id, slot)
 		var distance := 10.0 if slot == 2 else 2.4
 		if collector_corporeal and _aims_at(origin, aim, collector.global_position + Vector3.UP * 0.65, distance, 0.72):
-			collector_ai.manifest_left = 0.0
-			collector_ai.teleport_left = 0.05
+			collector_ai.disperse()
 			_notify(id, "O corpo se desfez em vidro. Ele ainda corre pelos espelhos.")
 			_play_collector.rpc(1.24)
 		elif slot == 2:

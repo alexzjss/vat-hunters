@@ -61,6 +61,16 @@ func advance(delta: float, at: Vector3, mirrors: Array[Vector3], preys: Array[Di
 	return at.move_toward(anchor + drift, 1.35 * delta)
 
 
+func disperse() -> void:
+	if state == State.TRAPPED or state == State.BANISHED:
+		return
+	uv_hold = 0.0
+	manifest_left = 0.0
+	target = 0
+	state = State.LURKING
+	teleport_left = minf(teleport_left, 0.05)
+
+
 func trap_if_inside(at: Vector3, circle_center: Vector3, circle_radius: float) -> bool:
 	if state != State.BANISHED and _inside_circle(at, circle_center, circle_radius):
 		state = State.TRAPPED
