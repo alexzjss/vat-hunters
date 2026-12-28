@@ -27,9 +27,9 @@ const OPENING := "Vale do Motel. Hóspedes somem, mas os espelhos continuam ocup
 const GEAR_LOCKED := "A lanterna UV e o giz estão no porta-malas do carro."
 const CIRCLE_LOCKED := "Faltam provas. Cruzem recepção, quarto 7 e letreiro antes de arriscar o círculo."
 const RITUAL_LOG := [
-	"O círculo ainda está aberto. Sigam o rastro UV e fechem cada trecho com o giz [8] + [E].",
+	"O círculo ainda está aberto. Sigam o rastro UV e fechem cada trecho com o giz [8] + [E/Clique].",
 	"O giz cortou a passagem. Esperem o Colecionador cruzar para o espelho dentro do círculo.",
-	"Preso no círculo. Firme-o sob a lanterna UV [7] e banam-no com [E].",
+	"Preso no círculo. Firme-o sob a lanterna UV [7] e banam-no com [E/Clique].",
 ]
 const VICTORY := "Colecionador banido. Todos os espelhos do motel voltaram a refletir só os vivos."
 const VICTORY_HOOK := "No verso do espelho do escritório, o selo VF-17 marca o quarto vale."
@@ -286,11 +286,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_released("interact"):
 		_stop_revive()
+	var recapture_click := false
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		if event is InputEventMouseButton and event.pressed and not _has_overlay():
 			_sync_cursor()
-			get_viewport().set_input_as_handled()
-		return
+			recapture_click = event.is_action_pressed("defend")
+			if not recapture_click:
+				get_viewport().set_input_as_handled()
+				return
+		else:
+			return
 	if local_hunter.downed:
 		return
 	for i in range(1, Equipment.RITUAL_CHALK_SLOT + 1):
@@ -303,8 +308,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_light_mode(LIGHT_OFF if local_hunter.uv_lamp.visible else LIGHT_UV)
 		else:
 			_select_kit(Equipment.FLASHLIGHT_SLOT)
-	if event.is_action_pressed("defend") and kit in [2, 3]:
-		_send_action(1)
+	if event.is_action_pressed("defend"):
+		_primary_use()
 	if event.is_action_pressed("interact"):
 		if _downed_partner(multiplayer.get_unique_id()) != 0:
 			holding_revive = true
@@ -312,6 +317,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			_send_action(2)
 		else:
 			_send_action(0)
+
+
+func _primary_use() -> void:
+	if kit in [2, 3]:
+		_send_action(1)
+	elif kit in [4, 5, Equipment.RITUAL_CHALK_SLOT]:
+		_send_action(0)
+	elif kit == Equipment.FLASHLIGHT_SLOT:
+		_set_light_mode(LIGHT_OFF if local_hunter.lamp.visible else LIGHT_NORMAL)
+	elif kit == Equipment.UV_FLASHLIGHT_SLOT:
+		var aim := -local_hunter.head.global_basis.z
+		if _target_at(local_hunter.head.global_position, aim) == 5:
+			_send_action(0)
+		else:
+			_set_light_mode(LIGHT_OFF if local_hunter.uv_lamp.visible else LIGHT_UV)
 
 
 func _select_kit(slot: int) -> void:
@@ -483,7 +503,7 @@ func _update_collector(delta: float) -> void:
 		preys.append({"id": id, "at": hunter.position, "ahead": -hunter.global_basis.z, "lit": light_modes.get(id, LIGHT_OFF) != LIGHT_OFF})
 	var previous := collector.position
 	collector.position = collector_ai.advance(delta, collector.position, MotelEnvironment.MIRROR_ANCHORS, preys,
-		MotelEnvironment.CIRCLE_CENTER, MotelEnvironment.CIRCLE_RADIUS, circle_steps == CIRCLE_STEPS)
+		MotelEnvironment.CIRCLE_CENTER, MotelEnvironment.CIRCLE_RADIUS, circle_steps == CIRCLE_STEPS, _collector_aggression())
 	collector.position.y = 0.08
 	if collector_ai.state == CollectorAI.State.TRAPPED and _last_collector_state != CollectorAI.State.TRAPPED:
 		for id in peer_ids:
@@ -498,7 +518,7 @@ func _update_collector(delta: float) -> void:
 		if nearest != 0:
 			var toward: Vector3 = hunters[nearest].position - collector.position
 			collector.rotation.y = atan2(-toward.x, -toward.z)
-	if collector_ai.state == CollectorAI.State.MANIFEST and attack_timer == 0.0:
+	if collector_ai.state == CollectorAI.State.MANIFEST and _collector_aggression() >= 2 and attack_timer == 0.0:
 		var target := _nearest_collector_target()
 		if target != 0 and _collector_gap(hunters[target]) < 1.35 and _collector_reaches(hunters[target]):
 			attack_timer = COLLECTOR_ATTACK_SECONDS
@@ -694,6 +714,16 @@ func _aims_at(origin: Vector3, aim: Vector3, at: Vector3, max_range: float, radi
 	return depth > 0.0 and offset.length() <= max_range and (offset - depth * aim).length() <= radius and _clear_line(origin, at)
 
 
+func _collector_aggression() -> int:
+	var clues := 0
+	for found: bool in clues_checked:
+		if found:
+			clues += 1
+	if clues >= clues_checked.size():
+		return 2
+	return 1 if clues >= 1 else 0
+
+
 func _clues_complete() -> bool:
 	return clues_checked[0] and clues_checked[1] and clues_checked[2]
 
@@ -872,11 +902,11 @@ func _update_hud() -> void:
 				elif not _clues_complete():
 					prompt = CIRCLE_LOCKED
 				elif circle_steps < CIRCLE_STEPS:
-					prompt = "[8] + [E] Fechar trecho do círculo (%d/%d)" % [circle_steps, CIRCLE_STEPS]
+					prompt = "[8] + [E/Clique] Fechar trecho do círculo (%d/%d)" % [circle_steps, CIRCLE_STEPS]
 				else:
 					prompt = "Círculo fechado. Aguardem o reflexo entrar."
 			5:
-				prompt = "[7] UV acesa + [E] Banir o Colecionador" if collector_ai.state == CollectorAI.State.TRAPPED else "Ele não está preso no círculo."
+				prompt = "[7] UV acesa + [E/Clique] Banir o Colecionador" if collector_ai.state == CollectorAI.State.TRAPPED else "Ele não está preso no círculo."
 	hud.update_field(local_hunter.downed, partner_distance, bearing, revive_progress, prompt, notice if notice_time > 0.0 else "")
 	var entries := PackedStringArray(["DIÁRIO DE CAMPO\n%s • %s" % [CASE_TITLE, CASE_LOCATION]])
 	var clues := PackedStringArray()

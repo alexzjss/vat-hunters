@@ -14,15 +14,32 @@ const CASE2_CLUES := [
 ]
 const CASE2_DEDUCTION := "Dedução: o Espreitador é a névoa que cobre o crime da serraria. O coração de névoa está sob a lâmina-mãe; sal, fogo e luz vermelha quebram o vínculo."
 const HEART_LOCKED := "Faltam provas. Investiguem o escritório e o galpão da serra."
-const CASE2_RITUAL_PROMPTS := ["[E] Abrir o poço da lâmina-mãe", "[4] + [E] Salgar o coração de névoa", "[5] + [E] Queimar o coração sob a luz do sinalizador"]
+const CASE2_RITUAL_PROMPTS := ["[E] Abrir o poço da lâmina-mãe", "[4] + [E/Clique] Salgar o coração de névoa", "[5] + [E/Clique] Queimar o coração sob a luz do sinalizador"]
 const CASE2_RITUAL_LOG := [
 	"Poço da lâmina-mãe localizado. Abram a tampa de ferro.",
-	"O coração de névoa pulsa no poço. Salguem-no [4] + [E].",
-	"O sal prende a névoa. Um caçador mantém o sinalizador no Espreitador; o outro queima o coração [5] + [E].",
+	"O coração de névoa pulsa no poço. Salguem-no [4] + [E/Clique].",
+	"O sal prende a névoa. Um caçador mantém o sinalizador no Espreitador; o outro queima o coração [5] + [E/Clique].",
 ]
 const CASE2_VICTORY := "Espreitador banido. A névoa recuou para o rio."
 const CASE2_HOOK := "A lâmina-mãe tinha o selo VF-17 gravado sob a ferrugem."
 const CASE2_DEFEAT := "Os dois caçadores caíram. A serraria voltou a serrar sozinha na névoa."
+const SAWMILL_COVER: Array[Dictionary] = [
+	{"kind": &"corner", "at": Vector3(18.0, 0, 7.0)},
+	{"kind": &"corner", "at": Vector3(30.0, 0, 7.0)},
+	{"kind": &"corner", "at": Vector3(18.0, 0, 20.8)},
+	{"kind": &"corner", "at": Vector3(30.0, 0, 20.8)},
+	{"kind": &"door", "at": Vector3(24.0, 0, 20.9)},
+	{"kind": &"corner", "at": Vector3(25.0, 0, -16.8)},
+	{"kind": &"corner", "at": Vector3(31.0, 0, -16.8)},
+	{"kind": &"corner", "at": Vector3(25.0, 0, -11.4)},
+	{"kind": &"corner", "at": Vector3(31.0, 0, -11.4)},
+	{"kind": &"door", "at": Vector3(28.0, 0, -11.1)},
+	{"kind": &"tree", "at": Vector3(10.0, 0, -4.0)},
+	{"kind": &"tree", "at": Vector3(8.0, 0, 20.0)},
+	{"kind": &"tree", "at": Vector3(36.0, 0, 3.0)},
+	{"kind": &"tree", "at": Vector3(38.0, 0, 24.0)},
+	{"kind": &"tree", "at": Vector3(15.0, 0, 29.0)},
+]
 
 var flares: Dictionary = {}
 var flare_sequence := 0
@@ -44,6 +61,7 @@ func _ready() -> void:
 	_ghost_visual_at = ghost_spawn
 	add_child(ghost)
 	ghost.hide()
+	ghost_ai.cover = SAWMILL_COVER
 	_build_ghost_visual()
 	ghost_sound = Audio.spatial(ghost, Audio.clip("res://assets/audio/ghost.ogg"), -4.0, 22.0,
 		Vector3.ZERO, &"Ghost", 0.0, 5.5)
@@ -175,11 +193,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_released("interact"):
 		_stop_revive()
+	var recapture_click := false
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		if event is InputEventMouseButton and event.pressed and not _has_overlay():
 			_sync_cursor()
-			get_viewport().set_input_as_handled()
-		return
+			recapture_click = event.is_action_pressed("defend")
+			if not recapture_click:
+				get_viewport().set_input_as_handled()
+				return
+		else:
+			return
 	if local_hunter.downed:
 		return
 	for i in range(1, FLARE_SLOT + 1):
@@ -191,10 +214,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_select_kit(Equipment.FLASHLIGHT_SLOT)
 	if event.is_action_pressed("defend"):
-		if kit in [2, 3]:
-			_send_action(1)
-		elif kit == FLARE_SLOT:
-			_throw_flare()
+		_primary_use()
 	if event.is_action_pressed("interact"):
 		if _downed_partner(multiplayer.get_unique_id()) != 0:
 			holding_revive = true
@@ -202,6 +222,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			_send_action(2)
 		else:
 			_send_action(0)
+
+
+func _primary_use() -> void:
+	if kit in [2, 3]:
+		_send_action(1)
+	elif kit in [4, 5]:
+		_send_action(0)
+	elif kit == Equipment.FLASHLIGHT_SLOT:
+		_set_flashlight(not local_hunter.lamp.visible)
+	elif kit == FLARE_SLOT:
+		_throw_flare()
 
 
 func _select_kit(slot: int) -> void:

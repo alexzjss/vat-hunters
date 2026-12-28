@@ -40,11 +40,11 @@ const CLUES := [
 ]
 const DEDUCTION := "Dedução: o frio da geada é o peão voltando; diário e registro levam à cova sem nome no bosque. O ritual é lá."
 const GRAVE_LOCKED := "Faltam provas. Investiguem o casarão e o celeiro."
-const RITUAL_PROMPTS := ["[E] Expor os ossos", "[4] + [E] Salgar os ossos", "[5] + [E] Queimar os ossos"]
+const RITUAL_PROMPTS := ["[E] Expor os ossos", "[4] + [E/Clique] Salgar os ossos", "[5] + [E/Clique] Queimar os ossos"]
 const RITUAL_LOG := [
 	"Cova sem nome confirmada. Ele sabe. Exponham os ossos.",
-	"O frio sobe da cova. Salguem os ossos [4] + [E].",
-	"O frio atravessa o sal. Queimem os ossos [5] + [E]."
+	"O frio sobe da cova. Salguem os ossos [4] + [E/Clique].",
+	"O frio atravessa o sal. Queimem os ossos [5] + [E/Clique]."
 ]
 const VICTORY := "Fantasma banido. A geada cedeu."
 const VICTORY_HOOK := "O selo VF-17 aparece em registros de outros três vales."
@@ -433,7 +433,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if intro_left > 0.0 and event is InputEventKey and event.pressed:
+	if intro_left > 0.0 and ((event is InputEventKey or event is InputEventMouseButton) and event.pressed):
 		_end_intro()
 		get_viewport().set_input_as_handled()
 		return
@@ -483,11 +483,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_released("interact"):
 		_stop_revive()
+	var recapture_click := false
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		if event is InputEventMouseButton and event.pressed and not _has_overlay():
 			_sync_cursor()
-			get_viewport().set_input_as_handled()
-		return
+			recapture_click = event.is_action_pressed("defend")
+			if not recapture_click:
+				get_viewport().set_input_as_handled()
+				return
+		else:
+			return
 	if local_hunter.downed:
 		return
 	for i in range(1, Equipment.FLASHLIGHT_SLOT + 1):
@@ -498,8 +503,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_flashlight(not local_hunter.lamp.visible)
 		else:
 			_select_kit(Equipment.FLASHLIGHT_SLOT)
-	if event.is_action_pressed("defend") and kit in [2, 3] and kit in loadout.get(multiplayer.get_unique_id(), []):
-		_send_action(1)
+	if event.is_action_pressed("defend"):
+		_primary_use()
 	if event.is_action_pressed("interact"):
 		if _downed_partner(multiplayer.get_unique_id()) != 0:
 			holding_revive = true
@@ -509,6 +514,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			_open_loadout()
 		else:
 			_send_action(0)
+
+
+func _primary_use() -> void:
+	var id := multiplayer.get_unique_id()
+	if kit in [2, 3] and kit in loadout.get(id, []):
+		_send_action(1)
+	elif kit in [4, 5] and kit in loadout.get(id, []):
+		_send_action(0)
+	elif kit == Equipment.FLASHLIGHT_SLOT and kit in loadout.get(id, []):
+		_set_flashlight(not local_hunter.lamp.visible)
 
 
 func _select_kit(slot: int) -> void:
@@ -771,7 +786,7 @@ func _update_ghost(delta: float) -> void:
 	var nearest := _reachable_ghost_target()
 	if _ghost_pose == windup and health.get(_ghost_attack_target, 0) == 0:
 		_set_ghost_attack_pose.rpc(idle, 0)
-	if _ghost_pose == idle and ghost_ai.state == GhostAI.State.CHARGE and ghost_ai.windup <= 0.0 \
+	if _ghost_pose == idle and ghost_ai.state == GhostAI.State.CHARGE and ghost_ai.attack_enabled and ghost_ai.windup <= 0.0 \
 			and nearest != 0 and _ghost_gap(hunters[nearest]) < GHOST_WINDUP_RANGE and attack_timer == 0.0:
 		_ghost_phase_left = GHOST_WINDUP_SECONDS
 		_set_ghost_attack_pose.rpc(windup, nearest)

@@ -121,6 +121,7 @@ static func button(parent: Control, value: String, callback: Callable, variant :
 
 static func stack(parent: Control, spacing := 10) -> VBoxContainer:
 	var item := VBoxContainer.new()
+	item.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	item.add_theme_constant_override("separation", spacing)
 	parent.add_child(item)
 	return item

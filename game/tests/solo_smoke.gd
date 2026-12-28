@@ -54,6 +54,7 @@ func _run() -> void:
 	if not root.multiplayer.is_server() or root.multiplayer.get_unique_id() != 1:
 		_fail("O solo depois da LAN precisa restaurar a autoridade local offline.")
 		return
+	pilot._end_intro()
 	pilot._update_hud()
 	if pilot.hud.finish.visible or pilot.journal_panel.visible or pilot.pause_menu.visible:
 		_fail("Os painéis do dossiê devem iniciar fechados no solo.")
@@ -210,7 +211,10 @@ func _interact_at(pilot: Pilot, target: Vector3, at: Vector3, slot: int) -> void
 		pilot.local_hunter.equipment_view.select_slot(slot)
 		pilot.local_hunter.rotation.y = atan2(-aim.x, -aim.z)
 		pilot.local_hunter.head.rotation.x = asin(aim.y)
-		pilot._send_action(0)
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		pilot._unhandled_input(click)
 	else:
 		pilot._handle_action(root.multiplayer.get_unique_id(), 0, slot, aim)
 

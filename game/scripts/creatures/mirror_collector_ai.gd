@@ -29,7 +29,7 @@ func expose(seconds: float) -> void:
 		manifest_left = maxf(manifest_left, seconds)
 
 
-func advance(delta: float, at: Vector3, mirrors: Array[Vector3], preys: Array[Dictionary], circle_center: Vector3, circle_radius: float, circle_ready: bool) -> Vector3:
+func advance(delta: float, at: Vector3, mirrors: Array[Vector3], preys: Array[Dictionary], circle_center: Vector3, circle_radius: float, circle_ready: bool, aggression := 2) -> Vector3:
 	if state == State.BANISHED or mirrors.is_empty():
 		return at
 	drift_phase += delta
@@ -45,7 +45,7 @@ func advance(delta: float, at: Vector3, mirrors: Array[Vector3], preys: Array[Di
 	if teleport_left <= 0.0 and uv_hold <= 0.0:
 		return _teleport(at, mirrors, circle_center, circle_radius, circle_ready)
 	var nearest := _nearest_prey(at, preys)
-	if nearest != 0:
+	if nearest != 0 and aggression >= 1:
 		state = State.MANIFEST
 		target = nearest
 		manifest_left = maxf(manifest_left, 1.2)
@@ -54,7 +54,18 @@ func advance(delta: float, at: Vector3, mirrors: Array[Vector3], preys: Array[Di
 		if not prey.is_empty():
 			var destination: Vector3 = prey.at
 			destination.y = at.y
-			return at.move_toward(destination, CHASE_SPEED * delta)
+			if aggression >= 2:
+				return at.move_toward(destination, CHASE_SPEED * delta)
+			# Antes das provas finais ele só assusta: corta de lado e mantém distância,
+			# sem avançar direto nem encostar no caçador.
+			var offset := Vector3(at.x - prey.at.x, 0, at.z - prey.at.z)
+			if offset.is_zero_approx():
+				offset = Vector3.RIGHT
+			var radial := offset.normalized()
+			var tangent := radial.cross(Vector3.UP).normalized()
+			var orbit_at: Vector3 = prey.at + radial * 3.6 + tangent * 1.4
+			orbit_at.y = at.y
+			return at.move_toward(orbit_at, CHASE_SPEED * 0.72 * delta)
 	state = State.LURKING if manifest_left <= 0.0 else state
 	var anchor: Vector3 = mirrors[mirror_index]
 	var drift := Vector3(cos(drift_phase * 0.9), 0.0, sin(drift_phase * 1.17)) * DRIFT_RADIUS

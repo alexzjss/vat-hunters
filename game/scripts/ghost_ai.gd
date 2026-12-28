@@ -56,11 +56,13 @@ var timer: float = PHASES[Phase.EARLY].hide.x
 var whisper_left: float = PHASES[Phase.EARLY].whisper.x
 var windup := 0.0
 var lunging := false
+var attack_enabled := false
 var seen_for := 0.0
 var appearances := 0
 var spot_kind := &""
 var focus := Vector3.ZERO
 var rng := RandomNumberGenerator.new()
+var cover: Array[Dictionary] = COVER
 
 
 func shown() -> bool:
@@ -69,6 +71,7 @@ func shown() -> bool:
 
 func vanish(rest := 0.0) -> void:
 	var pause: Vector2 = PHASES[phase].hide
+	attack_enabled = false
 	state = State.HIDDEN
 	timer = rest if rest > 0.0 else rng.randf_range(pause.x, pause.y)
 	seen_for = 0.0
@@ -78,11 +81,28 @@ func strike() -> void:
 	vanish(PHASES[phase].rest)
 
 
+func scare() -> void:
+	attack_enabled = false
+	_begin_charge()
+
+
 func charge() -> void:
+	attack_enabled = true
+	_begin_charge()
+
+
+func _begin_charge() -> void:
 	state = State.CHARGE
 	timer = PHASES[phase].charge
 	windup = 0.0
 	cue = Cue.CHARGE
+
+
+func _escalate() -> void:
+	if phase == Phase.LATE:
+		charge()
+	else:
+		scare()
 
 
 ## Cada presa é {"at": pés, "ahead": para onde o corpo aponta, "lit": lanterna acesa, "sees": vê o fantasma}.
@@ -126,7 +146,7 @@ func advance(delta: float, at: Vector3, stage: Phase, preys: Array[Dictionary], 
 		State.PEEK:
 			var lies_in_wait: bool = phase == Phase.LATE or spot_kind != &"corner"
 			if lies_in_wait and gap <= rules.ambush:
-				charge()
+				_escalate()
 			elif gap <= rules.flee:
 				vanish()
 			else:
@@ -134,7 +154,7 @@ func advance(delta: float, at: Vector3, stage: Phase, preys: Array[Dictionary], 
 					seen_for += delta
 				if seen_for >= rules.tolerance or timer <= 0.0:
 					if phase == Phase.LATE:
-						charge()
+						_escalate()
 					else:
 						vanish()
 		State.CHARGE:
@@ -143,6 +163,16 @@ func advance(delta: float, at: Vector3, stage: Phase, preys: Array[Dictionary], 
 				timer += delta
 			elif timer <= 0.0:
 				vanish()
+			elif not attack_enabled:
+				# Susto sem investida: corta de lado e mantém distância em vez de correr
+				# direto para cima do jogador antes da fase agressiva.
+				var offset := Vector3(at.x - target.at.x, 0, at.z - target.at.z)
+				if offset.is_zero_approx():
+					offset = Vector3.RIGHT
+				var radial := offset.normalized()
+				var tangent := radial.cross(Vector3.UP).normalized()
+				var orbit_at := Vector3(target.at.x, at.y, target.at.z) + radial * 6.0 + tangent * 2.0
+				return at.move_toward(orbit_at, rules.speed * delta)
 			else:
 				return at.move_toward(Vector3(target.at.x, at.y, target.at.z), rules.speed * delta)
 	return at
@@ -156,13 +186,13 @@ func _appear(at: Vector3, target: Dictionary, preys: Array[Dictionary], sightlin
 		for turn: float in [0.0, 0.6, -0.6]:
 			var behind: Vector3 = target.at - (target.ahead as Vector3).rotated(Vector3.UP, turn) * rules.flank_at
 			if sightline.call(target.at, behind):
-				charge()
+				_escalate()
 				windup = SCARE_WINDUP
 				cue = Cue.SCARE
 				return behind
 	var peripheral: Array[Dictionary] = []
 	var others: Array[Dictionary] = []
-	for spot in COVER:
+	for spot in cover:
 		var offset: Vector3 = spot.at - target.at
 		offset.y = 0.0
 		var distance := offset.length()
@@ -186,7 +216,7 @@ func _appear(at: Vector3, target: Dictionary, preys: Array[Dictionary], sightlin
 func _lair(at: Vector3, target: Dictionary, preys: Array[Dictionary]) -> Vector3:
 	var lair := at
 	var best := INF
-	for spot in COVER:
+	for spot in cover:
 		var distance := _flat_distance(target.at, spot.at)
 		if distance < best and not preys.any(func(prey: Dictionary) -> bool: return _flat_distance(prey.at, spot.at) < LAIR_DISTANCE):
 			lair = Vector3(spot.at.x, at.y, spot.at.z)

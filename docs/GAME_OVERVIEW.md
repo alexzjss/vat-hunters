@@ -74,8 +74,8 @@ preenchimento constante.
 | `1` | Equipar leitor EMF e termômetro |
 | `2` + clique esquerdo | Equipar e disparar a espingarda de sal |
 | `3` + clique esquerdo | Equipar e golpear com a barra de ferro |
-| `4` + `E` no túmulo | Usar o sal ritual nos ossos expostos |
-| `5` + `E` no túmulo | Usar gasolina e isqueiro depois do sal |
+| `4` + `E` ou clique no túmulo | Usar o sal ritual nos ossos expostos |
+| `5` + `E` ou clique no túmulo | Usar gasolina e isqueiro depois do sal |
 | `E` | Registrar pista, abrir a etapa dos ossos ou reabastecer no porta-malas |
 | Segurar `E` perto de parceiro caído | Reanimar enquanto continuar ao alcance |
 | `Tab` / `J` | Mostrar ou ocultar o diário |

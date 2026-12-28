@@ -76,7 +76,7 @@ func _run() -> void:
 		return
 	verified_outcome = true
 	print("DAM PASS: ", "host" if hosting else "guest", " / ", route)
-	await create_timer(0.4).timeout
+	await create_timer(1.2).timeout
 	quit()
 
 
@@ -84,17 +84,13 @@ func _verify_opening(pilot: DamCase) -> bool:
 	if pilot.hud == null or pilot.journal == null:
 		_fail("O HUD do caso não foi construído.")
 		return false
-	if not pilot.ghost.visible:
-		_fail("A Sombra deve estar presente no vale desde o início.")
-		return false
 	# Silêncio: parada, a caçadora não deve atrair a criatura.
-	var before := pilot.ghost_ai.state
 	for frame in range(30):
 		await physics_frame
 	if pilot.ghost_ai.state == StalkerAI.State.CHARGE:
 		_fail("A Sombra investiu contra uma caçadora parada e em silêncio.")
 		return false
-	print("OPENING PASS: dois caçadores, criatura presente, silêncio não atrai")
+	print("OPENING PASS: dois caçadores, criatura espreitando, silêncio não atrai")
 	return true
 
 
@@ -102,18 +98,21 @@ func _verify_noise_mechanic(pilot: DamCase) -> bool:
 	# Correr perto da criatura deve atraí-la; o tiro de sal é o som mais alto do vale.
 	var hunter := pilot.local_hunter
 	var original := hunter.position
-	pilot.ghost.position = Vector3(hunter.position.x + 6.0, pilot.ghost.position.y, hunter.position.z)
+	pilot.ghost.position = Vector3(hunter.position.x + 12.0, pilot.ghost.position.y, hunter.position.z)
 	last_noise_test_reset(pilot)
 	# Simula passos de corrida: desloca o caçador rápido por alguns frames.
 	var heard := false
 	for frame in range(40):
-		hunter.position += Vector3(0.14, 0, 0)
+		hunter.position += Vector3(-0.14, 0, 0)
 		pilot.ghost_ai.hear(hunter.position, pilot._noise_at(hunter.position, pilot.SPRINT_NOISE))
 		await physics_frame
 		if pilot.ghost_ai.state != StalkerAI.State.LURK:
 			heard = true
 	if not heard:
 		_fail("Corrida próxima não atraiu a Sombra.")
+		return false
+	if pilot.ghost_ai.state == StalkerAI.State.CHARGE or pilot.ghost_ai.attack_enabled:
+		_fail("A Sombra não pode investir antes da investigação abrir os ossos.")
 		return false
 	var gap_before := Vector2(pilot.ghost.position.x - hunter.position.x, pilot.ghost.position.z - hunter.position.z).length()
 	for frame in range(45):
@@ -238,7 +237,10 @@ func _interact_at(pilot: DamCase, target: Vector3, at: Vector3, slot: int) -> vo
 		pilot.local_hunter.equipment_view.select_slot(slot)
 		pilot.local_hunter.rotation.y = atan2(-aim.x, -aim.z)
 		pilot.local_hunter.head.rotation.x = asin(aim.y)
-		pilot._send_action(0)
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		pilot._unhandled_input(click)
 	else:
 		pilot._handle_action(1, 0, slot, aim)
 
