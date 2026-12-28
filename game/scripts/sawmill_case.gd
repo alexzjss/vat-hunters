@@ -21,6 +21,7 @@ const CASE2_RITUAL_LOG := [
 	"O sal prende a névoa. Um caçador mantém o sinalizador no Espreitador; o outro queima o coração [5] + [E/Clique].",
 ]
 const CASE2_VICTORY := "Espreitador banido. A névoa recuou para o rio."
+const CASE2_GUIDE := "WASD mover · Shift correr · mouse olhar\n1–6 equipar · 9 sinalizador · F lanterna\nClique usa o item (9 arremessa o sinalizador)\nE investigar/usar · segurar E reanimar\nA luz vermelha do sinalizador revela o Espreitador\n4/5+E ou clique salgam e queimam o coração de névoa\nTab/J dossiê de campo · Esc abrir ou fechar este menu"
 const CASE2_HOOK := "A lâmina-mãe tinha o selo VF-17 gravado sob a ferrugem."
 const CASE2_DEFEAT := "Os dois caçadores caíram. A serraria voltou a serrar sozinha na névoa."
 const SAWMILL_COVER: Array[Dictionary] = [
@@ -102,6 +103,7 @@ func _build_hud() -> void:
 	hud = PilotUI.new()
 	add_child(hud)
 	hud.build(CASE2_TITLE, CASE2_LOCATION, FLARE_SLOT)
+	hud.set_field_guide(CASE2_GUIDE)
 	hud.resume_requested.connect(_set_pause_open.bind(false))
 	hud.leave_requested.connect(func() -> void: leave_requested.emit())
 	hud.volume_changed.connect(_save_mix_volume)
