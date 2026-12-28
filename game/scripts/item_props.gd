@@ -102,3 +102,82 @@ static func _mesh(parent: Node3D, node_name: String, mesh: Mesh, material: Mater
 	instance.rotation_degrees = rotation_degrees
 	parent.add_child(instance)
 	return instance
+
+
+## Item procedural pelo nome do asset, ou null se não houver.
+static func build(asset: String) -> Node3D:
+	match asset:
+		"uv_flashlight": return uv_flashlight()
+		"ritual_chalk": return ritual_chalk()
+		"flare_gun": return flare_gun()
+		"molotov": return molotov()
+	return null
+
+
+## Pistola sinalizadora de cano grosso; aponta para -Z.
+static func flare_gun() -> Node3D:
+	var root := Node3D.new()
+	root.name = "flare_gun"
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color("#9a3a1f")
+	paint.roughness = 0.45
+	paint.metallic = 0.35
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color("#2a2b2e")
+	steel.metallic = 0.85
+	steel.roughness = 0.38
+	var barrel := CylinderMesh.new()
+	barrel.top_radius = 0.03
+	barrel.bottom_radius = 0.03
+	barrel.height = 0.17
+	_mesh(root, "Barrel", barrel, paint, Vector3(0, 0.035, -0.07), Vector3(90, 0, 0))
+	var mouth := CylinderMesh.new()
+	mouth.top_radius = 0.035
+	mouth.bottom_radius = 0.035
+	mouth.height = 0.022
+	_mesh(root, "Mouth", mouth, steel, Vector3(0, 0.035, -0.155), Vector3(90, 0, 0))
+	var frame := BoxMesh.new()
+	frame.size = Vector3(0.04, 0.045, 0.11)
+	_mesh(root, "Frame", frame, paint, Vector3(0, 0.012, 0.02))
+	var grip := BoxMesh.new()
+	grip.size = Vector3(0.036, 0.115, 0.048)
+	_mesh(root, "Grip", grip, steel, Vector3(0, -0.055, 0.058), Vector3(-16, 0, 0))
+	var hammer := BoxMesh.new()
+	hammer.size = Vector3(0.012, 0.03, 0.018)
+	_mesh(root, "Hammer", hammer, steel, Vector3(0, 0.045, 0.072), Vector3(25, 0, 0))
+	return root
+
+
+## Garrafa com pano no gargalo.
+static func molotov() -> Node3D:
+	var root := Node3D.new()
+	root.name = "molotov"
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.28, 0.36, 0.2, 0.78)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.roughness = 0.08
+	var cloth := StandardMaterial3D.new()
+	cloth.albedo_color = Color("#b8a98c")
+	cloth.roughness = 0.95
+	var liquid := StandardMaterial3D.new()
+	liquid.albedo_color = Color("#8a5a16")
+	liquid.roughness = 0.2
+	var body := CylinderMesh.new()
+	body.top_radius = 0.04
+	body.bottom_radius = 0.042
+	body.height = 0.15
+	_mesh(root, "Bottle", body, glass, Vector3.ZERO)
+	var fill := CylinderMesh.new()
+	fill.top_radius = 0.035
+	fill.bottom_radius = 0.036
+	fill.height = 0.095
+	_mesh(root, "Fuel", fill, liquid, Vector3(0, -0.022, 0))
+	var neck := CylinderMesh.new()
+	neck.top_radius = 0.015
+	neck.bottom_radius = 0.032
+	neck.height = 0.065
+	_mesh(root, "Neck", neck, glass, Vector3(0, 0.107, 0))
+	var rag := BoxMesh.new()
+	rag.size = Vector3(0.03, 0.075, 0.012)
+	_mesh(root, "Rag", rag, cloth, Vector3(0.008, 0.17, 0), Vector3(0, 0, -18))
+	return root

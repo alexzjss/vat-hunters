@@ -9,6 +9,8 @@ const SawmillCase := preload("res://scripts/sawmill_case.gd")
 const SawmillScene := preload("res://scenes/sawmill_case.tscn")
 const DamCase := preload("res://scripts/dam_case.gd")
 const DamScene := preload("res://scenes/dam_case.tscn")
+const WendigoCase := preload("res://scripts/cases/wendigo_case.gd")
+const WendigoScene := preload("res://scenes/wendigo_case.tscn")
 const CaseCatalog := preload("res://scripts/cases/case_catalog.gd")
 const MainMenu := preload("res://scripts/ui/main_menu.gd")
 const Audio := preload("res://scripts/case_audio.gd")
@@ -109,12 +111,16 @@ func _start_solo() -> void:
 	_select_case(case_picker.selected)
 	network.stop()
 	room.hide()
-	_start_case_instance(PackedInt32Array([multiplayer.get_unique_id()]), Pilot.CASE_ID, randi())
+	# Só os casos com suporte solo rodam sozinhos; os demais caem no piloto.
+	var solo_case := selected_case if selected_case == WendigoCase.CASE_ID else Pilot.CASE_ID
+	_start_case_instance(PackedInt32Array([multiplayer.get_unique_id()]), solo_case, randi())
 
 
 func _start_case_instance(pair: PackedInt32Array, case_id: String, seed: int) -> void:
 	if case_id == Motel.CASE_ID:
 		pilot = MotelScene.instantiate()
+	elif case_id == WendigoCase.CASE_ID:
+		pilot = WendigoScene.instantiate()
 	elif case_id == SawmillCase.CASE2_ID:
 		pilot = SawmillScene.instantiate()
 	elif case_id == DamCase.CASE_ID:
@@ -122,7 +128,7 @@ func _start_case_instance(pair: PackedInt32Array, case_id: String, seed: int) ->
 	else:
 		pilot = PilotScene.instantiate()
 	pilot.peer_ids = pair
-	if pilot is Pilot:
+	if pilot is Pilot or pilot is WendigoCase:
 		pilot.case_seed = seed
 	pilot.leave_requested.connect(_leave_case, CONNECT_DEFERRED)
 	add_child(pilot)

@@ -27,13 +27,13 @@ func _run() -> void:
 	root.add_child(game)
 	var solo_button: Button = null
 	for button: Button in game.lobby.find_children("*", "Button", true, false):
-		if button.text == "Jogar Solo — Caso Piloto":
+		if button.text == "Jogar Solo":
 			solo_button = button
 	if solo_button == null:
 		_fail("O lobby não apresenta o botão de caçada solo.")
 		return
-	# Regressão: outra seleção de caso e uma LAN prévia não podem impedir o piloto solo offline.
-	game._select_case(1)
+	# Regressão: um caso sem solo e uma LAN prévia não podem impedir o piloto solo offline.
+	game._select_case(2)
 	game.network.host_lan()
 	await process_frame
 	solo_button.pressed.emit()

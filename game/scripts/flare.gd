@@ -14,6 +14,8 @@ const SPUTTER_AT := BURN_SECONDS - 4.5
 const ItemAudio := preload("res://scripts/item_audio.gd")
 
 var flare_id := 0
+## Altura do chão sob o sinalizador; cada mapa informa a sua.
+var ground: Callable = FarmTerrain.height_at
 var owner_id := 0
 var velocity := Vector3.ZERO
 var age := 0.0
@@ -134,7 +136,7 @@ func server_step(delta: float, world: World3D) -> void:
 			velocity = Vector3.ZERO
 	else:
 		position = target
-	var floor_y := FarmTerrain.height_at(position.x, position.z) + 0.055
+	var floor_y: float = ground.call(position.x, position.z) + 0.055
 	if position.y < floor_y:
 		position.y = floor_y
 		if absf(velocity.y) > 1.5:

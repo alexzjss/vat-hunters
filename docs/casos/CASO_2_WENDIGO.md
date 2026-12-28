@@ -1,8 +1,9 @@
-# Caso 2 — Wendigo (rascunho, aguardando escolhas do Alex)
+# Caso 2 — A Galeria Fechada (Wendigo)
 
-Aprovado: Wendigo, fraco a fogo, mina e acampamento na neve. Substitui o antigo
-Caso 2 (Serraria). Tudo abaixo é proposta até o Alex escolher. Modelo 3D só
-depois dos três casos; até lá, a criatura usa um substituto.
+Implementado com as escolhas do Alex: **origem A, golpe final A, assinatura
+A+B+C, objetivo A**. Substitui a Serraria no lobby (o código dela continua no
+repositório). Modelo 3D só depois dos três casos; até lá, a criatura e Nora usam
+substitutos.
 
 ## Base comum
 
@@ -61,3 +62,21 @@ gasolina (existentes); pistola sinalizadora e coquetel incendiário (novos).
 | Quem sumiu? | Lista do refeitório com três nomes riscados; diário da enfermeira (**chave**); rádio com a voz de um sumido |
 | O que é? | Marcas de garra altas; ossos quebrados no varal; relatório de 1978 sobre o lacre (**chave**) |
 | Onde come? | Mapa da mina; crachá de Elias Crane; casaco de Nora na boca da galeria (**chave**) |
+
+## Como ficou no jogo (números definidos na implementação, revisáveis)
+
+- A maleta tem 7 itens e cada caçador leva até 3. O isqueiro vem com a gasolina.
+- Gasolina: 6 usos. Sinalizadores: 3. Pistola: 2 tiros. Coquetéis: 2.
+- Encharcado dura 25 s. De perto (3,4 m) e na mira, encharca; senão vira poça
+  no chão, e a criatura que pisar nela fica encharcada.
+- Antes das nove provas o fogo só a expulsa por um tempo; depois, mata.
+- Golpe: 30 de dano, com um aviso de 0,55 s. Dentro da luz do fogo não há golpe.
+- Fogueiras: duas começam acesas; a criatura apaga a que protege alguém há 9 s.
+- Nora aguenta um golpe; o segundo a mata.
+- O diário não escreve conclusões, só os documentos e o objetivo da etapa.
+
+## Verificação
+
+Na pasta `game/`: `godot4 --headless --path . --script res://tests/wendigo_smoke.gd`
+(`-- --loss` para derrota; em dupla, um processo com `-- --host` e outro com
+`-- --join`).

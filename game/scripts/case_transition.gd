@@ -14,7 +14,7 @@ signal skip_requested
 
 const VALLEYS: Array[Dictionary] = [
 	{"id": "fazenda_vale_frio", "title": "Fazenda Vale Frio", "case": "Caso 01 — O Peão Sem Nome"},
-	{"id": "vale_da_serraria", "title": "Vale da Serraria", "case": "Caso 02 — VF-17"},
+	{"id": "vale_do_corvo", "title": "Vale do Corvo", "case": "Caso 02 — A Galeria Fechada"},
 	{"id": "vale_da_represa", "title": "Vale da Represa", "case": "Caso 03 — VF-17"},
 	{"id": "vale_do_motel", "title": "Vale do Motel", "case": "Caso 04 — VF-17"},
 ]

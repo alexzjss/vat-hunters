@@ -2,7 +2,7 @@ extends RefCounted
 
 const Pilot := preload("res://scripts/pilot_case.gd")
 const Motel := preload("res://scripts/cases/motel_case.gd")
-const Sawmill := preload("res://scripts/sawmill_case.gd")
+const Wendigo := preload("res://scripts/cases/wendigo_case.gd")
 const Dam := preload("res://scripts/dam_case.gd")
 
 const CASES := [
@@ -14,11 +14,11 @@ const CASES := [
 		"briefing": "Outra fazenda isolada. Outra noite de geada. Descubram quem ele era, como morreu e em qual cova está. Comecem pelo casarão.",
 	},
 	{
-		"id": Sawmill.CASE2_ID,
-		"title": Sawmill.CASE2_TITLE,
-		"location": Sawmill.CASE2_LOCATION,
-		"scene": "res://scenes/sawmill_case.tscn",
-		"briefing": "A serraria parou na névoa, mas a lâmina-mãe ainda corta de noite. Sinalizadores vermelhos revelam o que anda dentro da fumaça.",
+		"id": Wendigo.CASE_ID,
+		"title": Wendigo.CASE_TITLE,
+		"location": Wendigo.CASE_LOCATION,
+		"scene": "res://scenes/wendigo_case.tscn",
+		"briefing": "A neve fechou a mina de prata e três pessoas sumiram. Há vozes na mata que não soltam vapor. Levem fogo.",
 	},
 	{
 		"id": Dam.CASE_ID,

@@ -31,6 +31,8 @@ func build(slot: int) -> void:
 	if model == null and slot == Equipment.RITUAL_CHALK_SLOT - 1:
 		model = ItemProps.ritual_chalk()
 	if model == null:
+		model = ItemProps.build(Equipment.ITEM_ASSETS[slot])
+	if model == null:
 		return
 	var display := Node3D.new()
 	scene.add_child(display)

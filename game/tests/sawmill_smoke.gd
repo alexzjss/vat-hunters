@@ -47,7 +47,13 @@ func _run() -> void:
 	game = MainScene.instantiate() as Main
 	root.add_child(game)
 	await process_frame
-	game.case_selector.selected = 1
+	# A Serraria saiu do lobby (o Caso 2 agora é o Wendigo); o teste a abre pelo id.
+	var network := game.network
+	network.pair_ready.disconnect(game._on_pair_ready)
+	network.pair_ready.connect(func(other: int) -> void:
+		var pair := PackedInt32Array([1, other])
+		game._start_case.rpc_id(other, pair, SawmillCase.CASE2_ID, 1)
+		game._start_case.call_deferred(pair, SawmillCase.CASE2_ID, 1))
 	if online:
 		var args := OS.get_cmdline_user_args()
 		var url := args[args.find("--online") + 1]

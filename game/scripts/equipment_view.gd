@@ -7,7 +7,7 @@ const TapeRecorder := preload("res://scripts/tape_recorder.gd")
 const ItemProps := preload("res://scripts/item_props.gd")
 const ItemAudio := preload("res://scripts/item_audio.gd")
 const ItemFx := preload("res://scripts/item_fx.gd")
-const DRAW_SOUNDS := ["draw_soft", "draw_metal", "draw_metal", "draw_liquid", "draw_liquid", "draw_soft", "draw_soft", "draw_soft", "draw_soft", "draw_soft"]
+const DRAW_SOUNDS := ["draw_soft", "draw_metal", "draw_metal", "draw_liquid", "draw_liquid", "draw_soft", "draw_soft", "draw_soft", "draw_soft", "draw_soft", "draw_metal", "draw_liquid"]
 ## Cliques Geiger por segundo em cada nível do EMF (índice = nível).
 const GEIGER_RATE := [0.0, 0.0, 3.0, 7.0, 13.0, 24.0]
 const FLASHLIGHT_SLOT := 6
@@ -15,8 +15,10 @@ const UV_FLASHLIGHT_SLOT := 7
 const RITUAL_CHALK_SLOT := 8
 const FLARE_SLOT := 9
 const TAPE_RECORDER_SLOT := 10
+const FLARE_GUN_SLOT := 11
+const MOLOTOV_SLOT := 12
 const BASE_SLOTS := 6
-const ITEM_ASSETS := ["emf_reader", "winchester_1200", "iron_bar", "ritual_salt", "gas_can", "flashlight", "uv_flashlight", "ritual_chalk", "flare", "tape_recorder"]
+const ITEM_ASSETS := ["emf_reader", "winchester_1200", "iron_bar", "ritual_salt", "gas_can", "flashlight", "uv_flashlight", "ritual_chalk", "flare", "tape_recorder", "flare_gun", "molotov"]
 const SHOTGUN_FALLBACK := "salt_shotgun"
 const LIGHTER_ASSET := "lighter"
 const LIGHTER_AT := Vector3(-0.36, -0.035, 0.04)
@@ -117,7 +119,7 @@ const CHARACTER_GRIPS := {
 	},
 }
 const RIGHT_GRIPS := [EMF_GRIP, SHOTGUN_GRIP, IRON_GRIP, SALT_GRIP, GAS_GRIP]
-const MASS := [0.75, 1.55, 1.42, 0.8, 1.65, 0.7, 0.72, 0.16, 0.62, 0.9]
+const MASS := [0.75, 1.55, 1.42, 0.8, 1.65, 0.7, 0.72, 0.16, 0.62, 0.9, 0.9, 1.0]
 
 var slot_count := FLASHLIGHT_SLOT
 var avatar_asset := ""
@@ -208,6 +210,13 @@ func _ready() -> void:
 		_build_flare(flare)
 	var recorder := _item("GravadorDeFita")
 	_build_tape_recorder(recorder)
+	var flare_gun := _item("PistolaSinalizadora")
+	var bottle := _item("Coquetel")
+	if slot_count >= MOLOTOV_SLOT:
+		for pair: Array in [[flare_gun, "flare_gun"], [bottle, "molotov"]]:
+			var prop := ItemProps.build(pair[1])
+			(pair[0] as Node3D).add_child(prop)
+			_configure_meshes(prop)
 	fuel_flame = _flame(lighter_grip, Vector3(0.003, 0.054, 0), 0.044)
 	fuel_flame.hide()
 	revive_hand = _pivot(self, "ReviveHand")
@@ -227,6 +236,9 @@ func _ready() -> void:
 			grips.append(runner.mount(chalk, "Right", Vector3(0.008, -0.036, -0.006), Vector3.LEFT, Vector3(0, 0.85, -0.52), 0.018, Vector3(42, 54, 38)))
 		if flare_enabled:
 			grips.append(runner.mount(flare, "Right", Vector3(0.004, -0.057, 0.035), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.030, Vector3(43, 58, 42)))
+		if slot_count >= MOLOTOV_SLOT:
+			grips.append(runner.mount(flare_gun, "Right", Vector3(0, -0.05, 0.06), Vector3.LEFT, Vector3(0, 0.95, -0.3), 0.024, Vector3(48, 62, 40)))
+			grips.append(runner.mount(bottle, "Right", Vector3(0.004, -0.02, 0.01), Vector3.LEFT, Vector3(0, 1, 0), 0.043, Vector3(36, 48, 34)))
 		grips.append(runner.mount(recorder, "Right", Vector3(0, -0.01, 0.02), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.03, Vector3(38, 62, 40)))
 		revive_grip = runner.mount(revive_hand, "Right", Vector3(0.01, -0.20, -0.52), Vector3.DOWN, Vector3.LEFT, 0.014, Vector3(12, 19, 12))
 	else:
@@ -242,6 +254,9 @@ func _ready() -> void:
 			_mount_fallback_arm(chalk, right_arm, &"RightArm", SALT_GRIP)
 		if flare_enabled:
 			_mount_fallback_arm(flare, right_arm, &"RightArm", SALT_GRIP)
+		if slot_count >= MOLOTOV_SLOT:
+			_mount_fallback_arm(flare_gun, right_arm, &"RightArm", SALT_GRIP)
+			_mount_fallback_arm(bottle, right_arm, &"RightArm", SALT_GRIP)
 		_mount_fallback_arm(recorder, right_arm, &"RightArm", SALT_GRIP)
 		_mount_fallback_arm(revive_hand, right_arm, &"RightArm", SALT_GRIP)
 		right_arm.free()
@@ -808,6 +823,46 @@ func _emissive_material(model: Node3D, mesh_name: String, color: Color) -> Stand
 			return material
 	push_error("Equipment model %s lacks material on %s" % [model.name, mesh_name])
 	return StandardMaterial3D.new()
+
+
+## Derrama a gasolina (encharcar ou fazer poça).
+func pour() -> void:
+	if visible and not _reviving and selected == 5:
+		play_ritual(5)
+
+
+func throw_bottle() -> void:
+	if not visible or _reviving or selected != MOLOTOV_SLOT:
+		return
+	_cancel_motion()
+	_show_slot(MOLOTOV_SLOT)
+	var item := items[MOLOTOV_SLOT - 1]
+	ItemAudio.play(self, "flare_strike", -8.0)
+	motion = create_tween().set_trans(Tween.TRANS_CUBIC)
+	motion.tween_property(item, "position", ITEM_AT + Vector3(0.1, 0.1, 0.12), 0.14).set_ease(Tween.EASE_OUT)
+	motion.parallel().tween_property(item, "rotation", Vector3(0.6, 0.2, -0.4), 0.14)
+	motion.tween_property(item, "position", ITEM_AT + Vector3(-0.18, -0.05, -0.3), 0.13).set_ease(Tween.EASE_IN)
+	motion.parallel().tween_property(item, "rotation", Vector3(-0.9, -0.2, 0.5), 0.13)
+	motion.tween_property(item, "position", ITEM_AT + LOWERED, 0.01)
+	motion.tween_property(item, "position", ITEM_AT, 0.3)
+	motion.parallel().tween_property(item, "rotation", Vector3.ZERO, 0.3)
+
+
+func fire_flare_gun() -> void:
+	if not visible or _reviving or selected != FLARE_GUN_SLOT:
+		return
+	_cancel_motion()
+	_show_slot(FLARE_GUN_SLOT)
+	var item := items[FLARE_GUN_SLOT - 1]
+	ItemAudio.play(self, "flare_strike", -2.0, 0.7)
+	_camera_kick += Vector3(0.08, -0.01, -0.02)
+	ItemFx.spray(self, item.position + Vector3(0, 0.04, -0.2), Color("#ff5a32"), 0.008, 34,
+		Vector3(0, 0.1, -3.0), 0.35, 20.0, true, 2)
+	motion = create_tween().set_trans(Tween.TRANS_CUBIC)
+	motion.tween_property(item, "position", ITEM_AT + Vector3(0, 0.05, 0.1), 0.05)
+	motion.parallel().tween_property(item, "rotation:x", 0.5, 0.05)
+	motion.tween_property(item, "position", ITEM_AT, 0.4).set_ease(Tween.EASE_OUT)
+	motion.parallel().tween_property(item, "rotation:x", 0.0, 0.4)
 
 
 func _item(item_name: String) -> Node3D:

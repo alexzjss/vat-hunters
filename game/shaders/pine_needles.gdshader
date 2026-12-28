@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode cull_disabled;
 
 varying vec3 needle_position;
+// Neve acumulada nos ramos; zero nos mapas sem inverno.
+uniform float snow : hint_range(0.0, 1.0) = 0.0;
 
 float hash_cell(vec2 cell) {
 	vec3 p = fract(vec3(cell.xyx) * 0.1031);
@@ -45,6 +47,8 @@ void fragment() {
 	vec2 detail = needle_position.xz * 115.0 + needle_position.y * vec2(34.0, -77.0);
 	float grain = needle_noise(detail);
 	ALBEDO = COLOR.rgb * mix(0.60, 1.15, variation) * mix(0.76, 1.0, radial);
+	float frost = snow * smoothstep(0.35, 0.75, needle_noise(needle_position.xz * 38.0 + needle_position.y * 21.0) + (1.0 - radial) * 0.25);
+	ALBEDO = mix(ALBEDO, vec3(0.66, 0.72, 0.82), frost);
 	ROUGHNESS = mix(0.80, 0.95, grain);
 	AO = mix(0.80, 1.0, smoothstep(0.10, 0.78, grain));
 	BACKLIGHT = vec3(0.010, 0.021, 0.016);

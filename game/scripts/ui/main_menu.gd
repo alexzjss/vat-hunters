@@ -95,7 +95,7 @@ func build(cases: Array, worker_url: String) -> void:
 	var open := UI.stack(tabs, 8)
 	open.name = "Abertura de Caso"
 	UI.label(open, "CAÇADA SOLO  /  1 CAÇADOR", 12, UI.FADED_INK)
-	UI.button(open, "Jogar Solo — Caso Piloto", func() -> void: solo_requested.emit(), &"PrimaryButton")
+	UI.button(open, "Jogar Solo", func() -> void: solo_requested.emit(), &"PrimaryButton")
 	UI.label(open, "COOPERATIVO  /  2 CAÇADORES", 12, UI.FADED_INK)
 	UI.button(open, "Criar sala online", func() -> void: host_online_requested.emit())
 	var join := UI.row(open, 8)
