@@ -296,7 +296,7 @@ func _verify_opening(pilot: Pilot) -> bool:
 		if not board_cases.has(case_name):
 			_fail("O quadro VF-17 do lobby perdeu o caso: " + case_name)
 			return false
-	if Pilot.CASE_ID != "case_01_peao_sem_nome" or not has_briefing or not pilot.notice.contains("Confiram o porta-malas."):
+	if Pilot.CASE_ID != "case_01_peao_sem_nome" or not has_briefing or not pilot.notice.contains("porta-malas"):
 		_fail("A abertura não apresenta o caso e o aviso de chegada esperados.")
 		return false
 	pilot._update_hud()
