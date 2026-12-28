@@ -57,6 +57,8 @@ func _run() -> void:
 		return
 	pilot._end_intro()
 	pilot.moments_enabled = false
+	pilot.hold_scale = 0.0
+	pilot.burn_seconds = 0.0
 	pilot._update_hud()
 	if pilot.hud.finish.visible or pilot.journal_panel.visible or pilot.pause_menu.visible:
 		_fail("Os painéis do dossiê devem iniciar fechados no solo.")
@@ -195,7 +197,7 @@ func _verify_investigation_and_ritual(pilot: Pilot) -> bool:
 	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(Pilot.Farm.TRUNK.x, 0.04, Pilot.Farm.TRUNK.z + 1.4))
 	await physics_frame
 	pilot._apply_loadout(id, [1, 4, 5])
-	if pilot.loadout.get(id, []) != [1, 4, 5] or pilot.supplies[id][1] != 1 or pilot.supplies[id][2] != 1:
+	if pilot.loadout.get(id, []) != [1, 4, 5] or pilot.supplies[id][1] != Pilot.SALT_STOCK or pilot.supplies[id][2] != 1:
 		_fail("O porta-malas não montou a carga solo.")
 		return false
 	print("SOLO TRUNK PASS: solo loadout carries salt and fuel")
@@ -213,13 +215,13 @@ func _verify_investigation_and_ritual(pilot: Pilot) -> bool:
 	if pilot.grave_stage != 2:
 		_fail("O sal não avançou o ritual no solo.")
 		return false
-	if pilot.supplies[id][1] != 0:
+	if pilot.supplies[id][1] != Pilot.SALT_STOCK - 1:
 		_fail("O sal deve ser consumido no ritual solo.")
 		return false
 	pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(Pilot.Farm.TRUNK.x, 0.04, Pilot.Farm.TRUNK.z + 1.4))
 	await physics_frame
 	pilot._apply_loadout(id, [1, 4, 5])
-	if pilot.supplies[id][1] != 1:
+	if pilot.supplies[id][1] != Pilot.SALT_STOCK:
 		_fail("O porta-malas não reabasteceu o sal do caçador solo.")
 		return false
 	await _interact_at(pilot, grave, grave_stand, 5)

@@ -18,6 +18,7 @@ const GhostAI := preload("res://scripts/ghost_ai.gd")
 const PilotUI := preload("res://scripts/pilot_ui.gd")
 const MarkedText := preload("res://scripts/ui/marked_text.gd")
 const SheetRules := preload("res://scripts/case_sheet_rules.gd")
+const SaltCircle := preload("res://scripts/salt_circle.gd")
 const CaseTransition := preload("res://scripts/case_transition.gd")
 const TrunkCase := preload("res://scripts/trunk_case.gd")
 const CASE_ID := "case_01_peao_sem_nome"
@@ -31,7 +32,7 @@ const ITEM_HINTS := [
 	"Mede a atividade e o frio da aparição",
 	"Sal de rocha, dispersa a aparição por pouco tempo",
 	"Ferro frio, curto alcance, sem munição",
-	"Necessário para o ritual na cova",
+	"Ritual na cova; longe dela, risca um círculo que a aparição não cruza",
 	"Necessária para queimar os ossos",
 	"Ilumina a névoa; a aparição odeia o feixe",
 ]
@@ -71,12 +72,26 @@ const FIRST_GRAVE_TARGET := 9
 const TRUNK_TARGET := 15
 const GRAVE_LOCKED := "Faltam provas para saber qual cova abrir."
 const WRONG_GRAVE := "Cova errada. O sal se perdeu na terra — e ele sentiu."
-const RITUAL_PROMPTS := ["[E] Expor os ossos", "[%d] + [E/Clique] Salgar os ossos", "[%d] + [E/Clique] Queimar os ossos"]
+const RITUAL_PROMPTS := ["Segure [E] para cavar", "[%d] + segure [E/Clique] para salgar", "[%d] + segure [E/Clique] para queimar"]
 const RITUAL_LOG := [
 	"As provas estão reunidas. A cova é escolha de vocês.",
 	"O frio sobe da cova. Salguem os ossos.",
-	"O frio atravessa o sal. Queimem os ossos."
+	"O frio atravessa o sal. Queimem os ossos.",
+	"Os ossos queimam. Não deixem a aparição alcançar o fogo.",
 ]
+const FIRE_OUT := "O fogo se apagou. Acendam de novo."
+## Segundos segurando o botão em cada passo: cavar, salgar, acender.
+const RITE_SECONDS := [4.0, 3.0, 2.0]
+const RITE_REACH := 3.6
+const BURN_SECONDS := 45.0
+const BURN_PENALTY := 10.0
+const SIEGE_DISTANCE := 11.0
+const SIEGE_SPEED := 1.7
+const SIEGE_FIRST := 3.0
+const SIEGE_REST := 4.0
+const SALT_STOCK := 3
+const CIRCLE_SECONDS := 12.0
+const CIRCLE_RADIUS := 2.0
 const VICTORY := "Fantasma banido. A geada cedeu."
 const VICTORY_HOOK := "O selo VF-17 aparece em registros de outros três vales."
 const DEFEAT := "Os dois caçadores caíram. A geada não cedeu."
@@ -158,6 +173,20 @@ var _ghost_pose := CharacterAnimator.GhostPose.FLOAT
 var _ghost_phase_left := 0.0
 var _ghost_attack_target := 0
 var holding_revive := false
+## Passos do ritual em andamento, por caçador (só no anfitrião).
+var rite_time: Dictionary = {}
+var holding_rite := false
+var rite_elapsed := 0.0
+var _rite_stage := 0
+## Os testes zeram para pular a espera.
+var hold_scale := 1.0
+var burn_seconds := BURN_SECONDS
+var burn_left := 0.0
+var siege_wait := 0.0
+var _fire_lit_by := 0
+var circle_at := Vector3.ZERO
+var circle_left := 0.0
+var _circle: SaltCircle
 var _ritual_animation_slot := 0
 var _ritual_animation_stock := 0
 var _ritual_animation_wait := 0.0
@@ -447,6 +476,15 @@ func _physics_process(delta: float) -> void:
 				_stop_revive()
 			else:
 				revive_elapsed = minf(REVIVE_SECONDS, revive_elapsed + delta)
+		if holding_rite:
+			if local_hunter.downed or grave_stage != _rite_stage:
+				holding_rite = false
+			else:
+				rite_elapsed += delta
+		if multiplayer.is_server():
+			_update_rites(delta)
+		_update_circle(delta)
+		_update_fire(delta)
 	if multiplayer.is_server() and outcome == 0 and intro_left <= 0.0:
 		horror_clock -= delta
 		if horror_clock <= 0.0:
@@ -503,16 +541,18 @@ func _sync_cursor() -> void:
 
 
 func _stop_revive() -> void:
-	if holding_revive:
+	if holding_revive or holding_rite:
 		holding_revive = false
+		holding_rite = false
 		revive_elapsed = 0.0
+		rite_elapsed = 0.0
 		_send_action(3)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if outcome != 0:
 		return
-	if event.is_action_released("interact"):
+	if event.is_action_released("interact") or (holding_rite and event.is_action_released("defend")):
 		_stop_revive()
 	var recapture_click := false
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
@@ -549,6 +589,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_send_action(2)
 		elif _target_at(local_hunter.head.global_position, -local_hunter.head.global_basis.z) == TRUNK_TARGET:
 			_restock()
+		elif _aiming_rite():
+			_begin_rite()
 		else:
 			_send_action(0)
 
@@ -558,7 +600,13 @@ func _primary_use() -> void:
 	if kit in [2, 3] and kit in loadout.get(id, []):
 		_send_action(1)
 	elif kit in [4, 5] and kit in loadout.get(id, []):
-		_send_action(0)
+		var target := _target_at(local_hunter.head.global_position, -local_hunter.head.global_basis.z)
+		if _aiming_rite():
+			_begin_rite()
+		elif kit == 4 and vale != null and not (grave_stage == 0 and target >= FIRST_GRAVE_TARGET and target < TRUNK_TARGET):
+			_send_action(6)
+		else:
+			_send_action(0)
 	elif kit == Equipment.FLASHLIGHT_SLOT and kit in loadout.get(id, []):
 		_set_flashlight(not local_hunter.lamp.visible)
 
@@ -681,7 +729,7 @@ func _apply_loadout(id: int, slots: Array) -> void:
 		items[ammo_pocket] += spare
 		trunk_shells -= spare
 	if 4 in clean:
-		items[1] = maxi(items[1], 1)
+		items[1] = maxi(items[1], SALT_STOCK if vale != null else 1)
 	if 5 in clean:
 		items[2] = maxi(items[2], 1)
 	_send_state()
@@ -691,6 +739,23 @@ func _apply_loadout(id: int, slots: Array) -> void:
 	_notify(id, "Carga: %s." % ("mãos vazias" if picked.is_empty() else ", ".join(picked)))
 	if 2 in clean and items[0] == 0 and items[ammo_pocket] == 0:
 		_notify(id, "A caixa de cartuchos de sal secou.")
+
+
+## Mirando uma cova para cavar, ou a certa com o item do próximo passo.
+func _aiming_rite() -> bool:
+	if vale == null or not _grave_found() or grave_stage >= 3:
+		return false
+	var target := _target_at(local_hunter.head.global_position, -local_hunter.head.global_basis.z)
+	if grave_stage == 0:
+		return target >= FIRST_GRAVE_TARGET and target < TRUNK_TARGET
+	return kit == grave_stage + 3 and target == _ritual_target()
+
+
+func _begin_rite() -> void:
+	holding_rite = true
+	rite_elapsed = 0.0
+	_rite_stage = grave_stage
+	_send_action(0)
 
 
 ## Índice do alvo do ritual; na Serraria é o terceiro.
@@ -705,7 +770,7 @@ func _send_action(kind: int) -> void:
 		if _target_at(local_hunter.head.global_position, aim) == _ritual_target():
 			_ritual_animation_slot = kit
 			_ritual_animation_stock = supplies[id][kit - 3]
-			_ritual_animation_wait = 1.6
+			_ritual_animation_wait = 1.6 + (RITE_SECONDS[grave_stage] * hold_scale if vale != null else 0.0)
 	if multiplayer.is_server():
 		_handle_action(1, kind, kit, aim)
 	else:
@@ -748,6 +813,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 		return
 	if kind == 3:
 		_stop_reviving(id)
+		rite_time.erase(id)
 		return
 	if health[id] == 0 or not aim.is_finite() or absf(aim.length_squared() - 1.0) > 0.01:
 		return
@@ -781,7 +847,11 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 		if _ghost_in_weapon_sight(origin, aim, distance, slot == 2 and not hunter.is_local):
 			_spirit_hit.rpc(ghost.global_position, id)
 			_play_impact.rpc(id, slot, ghost.global_position)
-			banished_for = 8.0
+			# No cerco ao fogo ele volta depressa.
+			var siege := vale != null and grave_stage == 3
+			banished_for = 3.0 if siege else 8.0
+			if siege:
+				siege_wait = 1.0
 			moment_left = 0.0
 			ghost_ai.vanish()
 			_sync_apparition()
@@ -789,6 +859,9 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 		elif slot == 2:
 			_notify(id, "Disparo de sal. Nenhuma reação.")
 		_send_state()
+		return
+	if kind == 6:
+		_apply_circle(id, slot)
 		return
 	if kind != 0:
 		return
@@ -803,29 +876,230 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 			_notify(id, GRAVE_LOCKED)
 			return
 		if grave != correct:
+			# Cavar leva o mesmo tempo: um toque não denuncia qual é a certa.
 			if grave_stage == 0:
-				_open_wrong_grave(id)
-				_send_state()
+				_start_rite(id, slot, target)
 			return
-		if grave_stage == 0:
-			grave_stage = 1
-			_notify(id, RITUAL_LOG[1])
-		elif grave_stage == 1 and slot == 4 and items[1] > 0 and 4 in loadout.get(id, []):
-			items[1] -= 1
-			grave_stage = 2
-			_play_gesture.rpc(id, &"salt")
-			_notify(id, RITUAL_LOG[2])
-		elif grave_stage == 2 and slot == 5 and items[2] > 0 and 5 in loadout.get(id, []):
-			items[2] -= 1
-			grave_stage = 3
-			_play_gesture.rpc(id, &"gas")
-			outcome = 1
-		else:
+		if grave_stage >= 3:
+			return
+		if not _rite_ready(id, slot):
 			_notify(id, "A ordem importa: sal, depois fogo. Se faltar material, voltem ao carro.")
 			return
+		_start_rite(id, slot, target)
+		return
 	else:
 		return
 	_send_state()
+
+
+## O passo atual pede o item certo na mão: sal no 1, gasolina no 2.
+func _rite_ready(id: int, slot: int) -> bool:
+	if grave_stage == 0:
+		return true
+	var item := grave_stage + 3
+	return slot == item and supplies[id][grave_stage] > 0 and item in loadout.get(id, [])
+
+
+func _start_rite(id: int, slot: int, target: int) -> void:
+	var seconds: float = RITE_SECONDS[grave_stage] * hold_scale
+	if seconds > 0.0:
+		rite_time[id] = {"left": seconds, "slot": slot, "stage": grave_stage, "health": health[id], "target": target}
+	else:
+		_complete_rite(id, slot, target)
+
+
+## Segurar o botão: cai se o caçador se afastar, apanhar ou o passo mudar.
+func _update_rites(delta: float) -> void:
+	for id: int in rite_time.keys():
+		var rite: Dictionary = rite_time[id]
+		var at: Vector3 = (hunters[id] as Hunter).position
+		if health[id] < rite.health or health[id] == 0 or grave_stage != rite.stage or not _rite_ready(id, rite.slot) \
+				or at.distance_to(targets[rite.target]) > RITE_REACH:
+			rite_time.erase(id)
+			continue
+		rite.left -= delta
+		if rite.left <= 0.0:
+			rite_time.erase(id)
+			_complete_rite(id, rite.slot, rite.target)
+
+
+func _complete_rite(id: int, slot: int, target: int) -> void:
+	var items: Array = supplies[id]
+	if grave_stage == 0 and target != _ritual_target():
+		_open_wrong_grave(id)
+	elif grave_stage == 0:
+		grave_stage = 1
+		_notify(id, RITUAL_LOG[1])
+	elif grave_stage == 1:
+		items[1] -= 1
+		grave_stage = 2
+		_play_gesture.rpc(id, &"salt")
+		_notify(id, RITUAL_LOG[2])
+	else:
+		items[2] -= 1
+		grave_stage = 3
+		_fire_lit_by = id
+		_play_gesture.rpc(id, &"gas")
+		_light_fire()
+	_send_state()
+
+
+func _light_fire() -> void:
+	if burn_seconds <= 0.0:
+		outcome = 1
+		return
+	moment_left = 0.0
+	banished_for = 0.0
+	siege_wait = SIEGE_FIRST
+	ghost_ai.vanish()
+	_sync_apparition()
+	_set_ghost_attack_pose.rpc(CharacterAnimator.GhostPose.FLOAT, 0)
+	_sync_burn.rpc(burn_left if burn_left > 0.0 else burn_seconds)
+	for peer in peer_ids:
+		_notify(peer, RITUAL_LOG[3])
+
+
+@rpc("authority", "call_local", "reliable")
+func _sync_burn(seconds: float) -> void:
+	burn_left = seconds
+
+
+func _update_fire(delta: float) -> void:
+	if vale == null or grave_stage != 3 or burn_left <= 0.0:
+		return
+	burn_left = maxf(0.0, burn_left - delta)
+	if burn_left == 0.0 and multiplayer.is_server():
+		outcome = 1
+		_send_state()
+
+
+func _put_out_fire() -> void:
+	grave_stage = 2
+	if supplies.has(_fire_lit_by):
+		supplies[_fire_lit_by][2] += 1
+	# O que já queimou fica; reacender custa um pouco.
+	_sync_burn.rpc(minf(burn_seconds, burn_left + BURN_PENALTY))
+	ghost_ai.vanish()
+	_sync_apparition()
+	_ghost_cry.rpc()
+	for peer in peer_ids:
+		_notify(peer, FIRE_OUT)
+	_send_state()
+
+
+## Com o fogo aceso ele vem em ondas, em linha reta até a cova.
+func _update_siege(delta: float) -> void:
+	var fire: Vector3 = targets[_ritual_target()]
+	if siege_wait > 0.0:
+		siege_wait -= delta
+		if siege_wait <= 0.0:
+			var angle := randf() * TAU
+			var at := fire + Vector3(cos(angle), 0, sin(angle)) * SIEGE_DISTANCE
+			at.y = Farm.terrain_height(at.x, at.z) + GHOST_EYE_HEIGHT
+			var toward := fire - at
+			_set_apparition.rpc(at, atan2(-toward.x, -toward.z), true, false)
+			_ghost_cry.rpc()
+		return
+	if not ghost.visible:
+		siege_wait = SIEGE_REST
+		return
+	var goal := Vector3(fire.x, ghost.position.y, fire.z)
+	var at := ghost.position.move_toward(goal, SIEGE_SPEED * delta)
+	at.y = Farm.terrain_height(at.x, at.z) + GHOST_EYE_HEIGHT
+	ghost.position = at
+	_keep_out_of_circle()
+	var toward := goal - ghost.position
+	ghost.rotation.y = atan2(-toward.x, -toward.z)
+	for peer in peer_ids:
+		var hunter: Hunter = hunters[peer]
+		if health[peer] > 0 and attack_timer == 0.0 and _ghost_gap(hunter) < 1.2 and not _in_circle(hunter.position):
+			_wound(peer)
+			_dismiss_siege()
+			return
+	if Vector2(ghost.position.x - fire.x, ghost.position.z - fire.z).length() < 0.9:
+		_put_out_fire()
+
+
+func _dismiss_siege() -> void:
+	siege_wait = SIEGE_REST
+	ghost_ai.vanish()
+	_sync_apparition()
+
+
+func _wound(id: int) -> void:
+	attack_timer = 1.5
+	health[id] = maxi(0, health[id] - 25)
+	if health[id] == 0:
+		_stop_reviving(id)
+	if health[id] == 0 and _solo() and second_wind:
+		second_wind = false
+		health[id] = 50
+		_notify(id, SECOND_WIND_NOTICE)
+	if _everyone_downed():
+		outcome = -1
+	_send_state()
+
+
+func _apply_circle(id: int, slot: int) -> void:
+	if vale == null or slot != 4 or not 4 in loadout.get(id, []) or cooldown[id] > 0.0:
+		return
+	var items: Array = supplies[id]
+	if circle_left > 0.0:
+		_notify(id, "Já há um círculo no chão.")
+		return
+	if items[1] <= 0:
+		_notify(id, "O sal acabou. Reabasteçam no porta-malas.")
+		return
+	if grave_stage < 2 and items[1] <= 1:
+		_notify(id, "É a última carga: guardem para os ossos.")
+		return
+	items[1] -= 1
+	cooldown[id] = 0.6
+	_play_gesture.rpc(id, &"salt")
+	_draw_circle.rpc((hunters[id] as Hunter).position, CIRCLE_SECONDS)
+	_send_state()
+
+
+@rpc("authority", "call_local", "reliable")
+func _draw_circle(at: Vector3, seconds: float) -> void:
+	_clear_circle()
+	circle_at = at
+	circle_left = seconds
+	_circle = SaltCircle.new()
+	_circle.setup(at, CIRCLE_RADIUS, Farm.terrain_height)
+	add_child(_circle)
+
+
+func _update_circle(delta: float) -> void:
+	if circle_left <= 0.0:
+		return
+	circle_left -= delta
+	if circle_left <= 0.0:
+		_clear_circle()
+
+
+func _clear_circle() -> void:
+	circle_left = 0.0
+	if _circle != null:
+		_circle.queue_free()
+		_circle = null
+
+
+func _in_circle(at: Vector3) -> bool:
+	return circle_left > 0.0 and Vector2(at.x - circle_at.x, at.z - circle_at.z).length() <= CIRCLE_RADIUS
+
+
+## O sal segura a aparição na borda.
+func _keep_out_of_circle() -> void:
+	if not _in_circle(ghost.position):
+		return
+	var away := Vector2(ghost.position.x - circle_at.x, ghost.position.z - circle_at.z)
+	if away.is_zero_approx():
+		away = Vector2.RIGHT
+	away = away.normalized() * (CIRCLE_RADIUS + 0.05)
+	ghost.position.x = circle_at.x + away.x
+	ghost.position.z = circle_at.z + away.y
+	ghost.position.y = Farm.terrain_height(ghost.position.x, ghost.position.z) + GHOST_EYE_HEIGHT
 
 
 func _collect_proof(id: int, index: int) -> bool:
@@ -1133,6 +1407,11 @@ func _update_ghost(delta: float) -> void:
 		_sync_apparition()
 	if ghost.visible:
 		_remember_ghost_position()
+	if vale != null and grave_stage == 3 and outcome == 0:
+		attack_timer = maxf(0.0, attack_timer - delta)
+		_update_siege(delta)
+		_broadcast_ghost(delta)
+		return
 	if moment_left > 0.0:
 		moment_left -= delta
 		if moment_left > 0.0:
@@ -1159,6 +1438,8 @@ func _update_ghost(delta: float) -> void:
 	var at := ghost_ai.advance(delta, ghost.position, _ghost_phase(), preys, _sightline)
 	at.y = Farm.terrain_height(at.x, at.z) + GHOST_EYE_HEIGHT
 	ghost.position = at
+	_keep_out_of_circle()
+	at = ghost.position
 	if ghost.visible != ghost_ai.shown():
 		var toward := ghost_ai.focus - at
 		ghost.rotation.y = atan2(-toward.x, -toward.z)
@@ -1191,34 +1472,33 @@ func _update_ghost(delta: float) -> void:
 		if not _ghost_motion.is_zero_approx():
 			ghost.position += _ghost_motion * delta
 			ghost.position.y = Farm.terrain_height(ghost.position.x, ghost.position.z) + GHOST_EYE_HEIGHT
+			_keep_out_of_circle()
 		if _ghost_pose == strike and health[_ghost_attack_target] > 0 and _ghost_gap(target) < 1.2 \
-				and attack_timer == 0.0 and _ghost_reaches(target):
-			attack_timer = 1.5
+				and attack_timer == 0.0 and _ghost_reaches(target) and not _in_circle(target.position):
 			_ghost_phase_left = minf(_ghost_phase_left, 0.22)
-			health[_ghost_attack_target] = maxi(0, health[_ghost_attack_target] - 25)
-			if health[_ghost_attack_target] == 0:
-				_stop_reviving(_ghost_attack_target)
-			if health[_ghost_attack_target] == 0 and _solo() and second_wind:
-				second_wind = false
-				health[_ghost_attack_target] = 50
-				_notify(_ghost_attack_target, SECOND_WIND_NOTICE)
-			if _everyone_downed():
-				outcome = -1
-			_send_state()
+			_wound(_ghost_attack_target)
 	if _ghost_pose == strike and _ghost_phase_left <= 0.0:
 		_set_ghost_attack_pose.rpc(idle, 0)
 		if attack_timer > 0.0:
 			ghost_ai.strike()
 			_sync_apparition()
+	_broadcast_ghost(delta)
+
+
+func _broadcast_ghost(delta: float) -> void:
 	ghost_timer += delta
 	if ghost_timer >= 0.08:
 		ghost_timer = 0.0
 		_update_ghost_position.rpc(ghost.position)
 
 
-## Só o ritual solta a assombração; antes disso ela surge apenas nos momentos marcados.
+## A assombração cresce com a investigação: espreita, assusta e por fim fere.
 func _ghost_phase() -> GhostAI.Phase:
-	return GhostAI.Phase.LATE if grave_stage > 0 else GhostAI.Phase.DORMANT
+	if grave_stage > 0:
+		return GhostAI.Phase.LATE
+	if vale == null or not moments_enabled or not targets_checked.has(true):
+		return GhostAI.Phase.DORMANT
+	return [GhostAI.Phase.EARLY, GhostAI.Phase.MID, GhostAI.Phase.HUNT][current_stage() - 1]
 
 
 func _sightline(feet: Vector3, spot: Vector3) -> bool:
@@ -1554,6 +1834,8 @@ func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: 
 		if stage == slot - 2 and stock[id][slot - 3] < _ritual_animation_stock:
 			local_hunter.equipment_view.play_ritual(slot)
 		_ritual_animation_slot = 0
+	if holding_rite and hp.get(multiplayer.get_unique_id(), 0) < health.get(multiplayer.get_unique_id(), 0):
+		holding_rite = false
 	while _recorded_clues.size() < clues.size():
 		_recorded_clues.append(false)
 	for i in range(clues.size()):
@@ -1782,6 +2064,10 @@ func _update_hud() -> void:
 		prompt = "Segure [E] para reanimar o parceiro."
 		revive_progress = revive_elapsed / REVIVE_SECONDS
 	elif not local_hunter.downed:
+		if holding_rite and grave_stage == _rite_stage and RITE_SECONDS[_rite_stage] * hold_scale > 0.0:
+			revive_progress = minf(1.0, rite_elapsed / (RITE_SECONDS[grave_stage] * hold_scale))
+		elif grave_stage == 3 and burn_left > 0.0 and outcome == 0:
+			revive_progress = 1.0 - burn_left / burn_seconds
 		var seen := _target_at(local_hunter.head.global_position, -local_hunter.head.global_basis.z)
 		if seen >= 0 and seen < PROOFS.size():
 			prompt = "[E] Reler" if _checked(seen) else "[E] Examinar"
@@ -1789,7 +2075,7 @@ func _update_hud() -> void:
 			if not _grave_found():
 				prompt = GRAVE_LOCKED
 			elif grave_stage == 0:
-				prompt = "[E] Abrir esta cova"
+				prompt = RITUAL_PROMPTS[0]
 			elif seen - FIRST_GRAVE_TARGET == vale.layout.correct and grave_stage < 3:
 				prompt = _ritual_prompt()
 		elif seen == TRUNK_TARGET:
@@ -1798,8 +2084,10 @@ func _update_hud() -> void:
 	trunk_case.highlight(cradle)
 	# Com a mira na maleta as mãos baixam, para o item empunhado não tapar os berços.
 	local_hunter.equipment_view.visible = kit != 0 and not local_hunter.downed and cradle == 0
-	if cradle != 0 and revive_progress < 0.0:
+	if cradle != 0 and not holding_revive:
 		prompt = _cradle_prompt(cradle)
+	# Segurando um passo o anel pede o E; no cerco ele só mostra o fogo queimando.
+	hud.set_ring_key("" if grave_stage == 3 and not holding_revive else "E")
 	hud.update_field(local_hunter.downed, partner_distance, bearing, revive_progress, prompt, notice if notice_time > 0.0 else "")
 	hud.update_ammo(kit == 2 and not local_hunter.downed, supplies[id][0], supplies[id][ammo_pocket])
 	var clues := PackedStringArray()

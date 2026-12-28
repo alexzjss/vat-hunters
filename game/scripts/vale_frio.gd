@@ -463,7 +463,11 @@ func show_grave(stage: int) -> void:
 	bones.visible = stage == 1 or stage == 2
 	ember.visible = stage == 3
 	flame.visible = stage == 3
-	if stage == 3 and fire_sound.stream != null and not fire_sound.playing:
+	# Sal, gasolina e labaredas: o fogo agora fica 45 s na tela.
+	_ritual_stage = ItemFx.show_ritual(self, _ritual_stage, stage, ember, flame)
+	if stage != 3:
+		fire_sound.stop()
+	elif fire_sound.stream != null and not fire_sound.playing:
 		fire_sound.play()
 
 

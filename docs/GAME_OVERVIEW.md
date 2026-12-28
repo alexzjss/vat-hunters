@@ -63,9 +63,17 @@ preenchimento constante.
 5. **Defesa.** Quando a aparição se aproxima, os jogadores podem dispersá-la com
    um disparo de sal ou um golpe de ferro. Isso compra tempo, não resolve o caso.
    Se um caçador cair, o outro pode socorrê-lo.
-6. **Fraqueza e ritual.** Expor os ossos, salgá-los e então usar o conjunto
-   gasolina/isqueiro. O cemitério tem seis covas: cruzem as datas das lápides, o diário de Margaret (a fila que o sino alcança) e a sempre-viva. A cova errada gasta o sal e provoca uma investida. O fantasma só ataca por conta própria depois da cova certa aberta, de modo
-   que um jogador pode ganhar tempo enquanto o outro conclui a última etapa.
+6. **Fraqueza e ritual.** O cemitério tem seis covas: cruzem as datas das lápides,
+   o diário de Margaret (a fila que o sino alcança) e a sempre-viva. A cova errada
+   gasta o sal e provoca uma investida. Na certa, segurem o botão para cavar
+   (4 s), salgar (3 s) e acender (2 s); apanhar ou soltar recomeça o passo.
+   - **Cerco.** Os ossos queimam por 45 s. O fantasma vem em ondas até a cova:
+     sal da espingarda e ferro o afastam por pouco tempo. Se alcançar o fogo, ele
+     apaga; a gasolina volta a quem acendeu e o que já queimou fica, com 10 s de
+     acréscimo.
+   - **Círculo de sal.** Com o sal na mão, clique no chão: por 12 s a aparição não
+     entra num raio de 2 m, e quem está dentro não é ferido. A maleta dá 3 cargas
+     e a última fica reservada para os ossos.
 7. **Desfecho.** A conclusão do ritual bane o fantasma; cair os dois encerra o caso
    em derrota. A tela de resultado oferece **Voltar ao lobby**. Sair pelo menu
    também encerra a sessão para a dupla. O progresso é da sessão, não uma
@@ -81,8 +89,9 @@ preenchimento constante.
 | `1` | Equipar leitor EMF e termômetro |
 | `2` + clique esquerdo | Equipar e disparar a espingarda de sal |
 | `3` + clique esquerdo | Equipar e golpear com a barra de ferro |
-| `4` + `E` ou clique no túmulo | Usar o sal ritual nos ossos expostos |
-| `5` + `E` ou clique no túmulo | Usar gasolina e isqueiro depois do sal |
+| `4` + segurar `E` ou clique no túmulo | Salgar os ossos expostos |
+| `4` + clique no chão | Riscar um círculo de sal |
+| `5` + segurar `E` ou clique no túmulo | Acender depois do sal |
 | `E` | Registrar pista, abrir a etapa dos ossos ou reabastecer no porta-malas |
 | Segurar `E` perto de parceiro caído | Reanimar enquanto continuar ao alcance |
 | `Tab` / `J` | Mostrar ou ocultar o diário |
@@ -102,7 +111,7 @@ mostra as evidências e as instruções de sepultura conforme o progresso.
 | Barra de ferro | Alcance de jogo de 2,4 m; não consome estoque. |
 | Sal | Uma porção inicial; vai nos ossos expostos, não na aparição. |
 | Gasolina + isqueiro | Uma carga inicial de gasolina; o isqueiro faz parte do slot, sem estoque separado. Conclui o ritual nos ossos salgados. |
-| Porta-malas do carro | Repõe o inventário do jogador que interage para 6 cartuchos na arma e 6 no bolso, 1 sal e 1 gasolina, sem exigir retorno do parceiro. |
+| Porta-malas do carro | Repõe o inventário do jogador que interage para 6 cartuchos na arma e 6 no bolso, 3 cargas de sal e 1 gasolina, sem exigir retorno do parceiro. |
 
 
 ### Caso 4 — O Colecionador de Espelhos
@@ -138,7 +147,9 @@ caçadores em pé, prefere quem está com a lanterna acesa.
 | Fechar uma etapa | Vulto além da porteira que abriu. |
 | Ficha errada | Susto às costas de quem conferiu, sem dano. |
 | Cova errada | Investida com dano e perda de sal. |
+| Investigação, após a 1ª prova | Etapa 1 espreita; etapa 2 embosca e assusta; etapa 3 já fere, com intervalos longos. |
 | Ritual na cova certa | A aparição caça de verdade: embosca, investe e causa dano. |
+| Fogo aceso | Ondas em linha reta até a cova. |
 
 Toda investida começa com um grito. Antes do golpe a aparição arma o bote; a
 menos de 1,2 m, e sem parede no caminho, ele tira 25 PV e a aparição some. Sal ou ferro precisam atingir a mira e ter linha livre; dispersam a

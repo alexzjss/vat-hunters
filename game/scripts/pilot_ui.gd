@@ -245,8 +245,8 @@ func _build_journal(case_title: String, case_location: String) -> void:
 
 ## Caso com coleta na maleta: o guia do menu ESC explica a coleta e as teclas 1–3.
 func use_trunk_guide() -> void:
-	_guide.text = _guide.text.replace("(ou 1–6)", "(ou 1–3)\nClique pega/devolve na maleta · E reabastece\nGrifem os documentos e preencham a Ficha no dossiê") \
-		.replace("4/5+E ou clique salgam e queimam os ossos", "Sal e gasolina na mão + E ou clique fazem o ritual")
+	_guide.text = _guide.text.replace("(ou 1–6)", "(ou 1–3)\nClique pega/devolve na maleta · E reabastece\nGrifem os documentos e preencham a Ficha no dossiê\nSal na mão + clique no chão risca um círculo") \
+		.replace("4/5+E ou clique salgam e queimam os ossos", "Na cova, segure E ou o clique para cavar, salgar e queimar")
 
 
 func _build_intro() -> void:
@@ -673,6 +673,10 @@ func update_equipment(_slot: int) -> void:
 	pass
 
 
+func set_ring_key(key: String) -> void:
+	_revive.key = key
+
+
 func update_field(downed: bool, partner_distance: float, angle: float, revive_progress: float, prompt: String, notice: String) -> void:
 	if finish.visible:
 		return
@@ -781,6 +785,7 @@ class Bearing extends Control:
 
 class Ring extends Control:
 	var progress := 0.0
+	var key := "E"
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(50, 50)
@@ -791,7 +796,7 @@ class Ring extends Control:
 		draw_arc(size * 0.5, 20, 0, TAU, 48, Color("#526371"), 3, true)
 		if progress > 0.0:
 			draw_arc(size * 0.5, 20, -PI * 0.5, TAU * progress - PI * 0.5, 48, Color("#E0B978"), 3, true)
-		draw_string(ThemeDB.fallback_font, Vector2(size.x * 0.5 - 5, size.y * 0.5 + 5), "E", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#D8D2C5"))
+		draw_string(ThemeDB.fallback_font, Vector2(size.x * 0.5 - 5, size.y * 0.5 + 5), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#D8D2C5"))
 
 
 class Vignette extends Control:

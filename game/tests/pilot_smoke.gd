@@ -85,6 +85,8 @@ func _run() -> void:
 	pilot._end_intro()
 	# Os sustos roteirizados são testados à parte, no roteiro do anfitrião.
 	pilot.moments_enabled = false
+	pilot.hold_scale = 0.0
+	pilot.burn_seconds = 0.0
 	if pilot.hud.intro_panel.visible or pilot.intro_left != 0.0:
 		_fail("Pular a introdução deve liberar o controle.")
 		return
@@ -1400,6 +1402,22 @@ func _verify_ghost_stage(pilot: Pilot) -> bool:
 	var ritual := pilot._ghost_phase()
 	pilot.grave_stage = 0
 	pilot.targets_checked = clues
+	var growth := []
+	pilot.moments_enabled = true
+	growth.append(pilot._ghost_phase())
+	for found: int in [1, 3, 6]:
+		var checked := [false, false, false, false, false, false, false, false, false]
+		for i in range(found):
+			checked[i] = true
+		pilot.targets_checked = checked
+		pilot.solved = [found >= 3, found >= 6, false]
+		growth.append(pilot._ghost_phase())
+	pilot.targets_checked = clues
+	pilot.solved = [false, false, false]
+	pilot.moments_enabled = false
+	if growth != [GhostAI.Phase.DORMANT, GhostAI.Phase.EARLY, GhostAI.Phase.MID, GhostAI.Phase.HUNT]:
+		_fail("A assombração deve crescer a cada etapa: %s." % str(growth))
+		return false
 	if investigating != GhostAI.Phase.DORMANT or ritual != GhostAI.Phase.LATE:
 		_fail("Fora dos momentos marcados, o fantasma só se solta no ritual.")
 		return false
@@ -2508,7 +2526,7 @@ func _verify_loadout(pilot: Pilot) -> bool:
 		if not await _click_cradle(pilot, slot, true):
 			return false
 	# A reserva é dividida: o parceiro pode ter gasto um cartucho do bolso antes.
-	if pilot.loadout[id] != [4, 2, 5] or pilot.supplies[id].slice(0, 3) != [6, 1, 1] or pilot.supplies[id][3] < 5:
+	if pilot.loadout[id] != [4, 2, 5] or pilot.supplies[id].slice(0, 3) != [6, Pilot.SALT_STOCK, 1] or pilot.supplies[id][3] < 5:
 		_fail("Os itens clicados não chegaram com munição, sal e gasolina.")
 		return false
 	if hosting:
