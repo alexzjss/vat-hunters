@@ -63,7 +63,7 @@ func _run() -> void:
 	game.network.session_lost.connect(_on_session_lost)
 	while game.pilot == null:
 		await process_frame
-	var pilot := game.pilot
+	var pilot: Pilot = game.pilot as Pilot
 	await physics_frame
 	if pilot.peer_ids.size() != 2 or pilot.local_hunter == null or not pilot.local_hunter.camera.current:
 		_fail("O caso não iniciou com dois caçadores e uma câmera local.")
@@ -218,8 +218,8 @@ func _verify_opening(pilot: Pilot) -> bool:
 
 func _verify_field_hud(pilot: Pilot) -> bool:
 	var hud := pilot.hud
-	if hud._damage.visible or hud._slots.size() != 6:
-		_fail("O HUD deve iniciar sem dano e mostrar seis itens.")
+	if hud._damage.visible or hud._slots.size() != 7:
+		_fail("O HUD deve iniciar sem dano e mostrar sete itens.")
 		return false
 	for i in range(hud._slots.size()):
 		var contents := hud._slots[i].get_child(0) as VBoxContainer
@@ -977,13 +977,13 @@ func _collect_item_faces(node: Node3D, skip: Node3D, to_item: Transform3D, faces
 func _verify_equipment(pilot: Pilot) -> bool:
 	var local_view := pilot.local_hunter.equipment_view
 	var remote: Pilot.Hunter = pilot.hunters[pilot.peer_ids[0] if not hosting else pilot.peer_ids[1]]
-	if local_view == null or remote.equipment_view != null or local_view.items.size() != 6:
+	if local_view == null or remote.equipment_view != null or local_view.items.size() != 7:
 		_fail("O equipamento em primeira pessoa deve existir só na câmera local.")
 		return false
 	if not _verify_iron_meshes(local_view.items[2].get_node_or_null("iron_bar")):
 		return false
 	var expected_outfit := "characters/hunter_1" if hosting else "characters/hunter_2"
-	if local_view.arms_asset != expected_outfit or local_view.grips.size() != 8 or local_view.revive_grip == null:
+	if local_view.arms_asset != expected_outfit or local_view.grips.size() != 9 or local_view.revive_grip == null:
 		_fail("A câmera não está usando o rig Tripo do caçador local.")
 		return false
 	var flashlight_slot := Pilot.Equipment.FLASHLIGHT_SLOT

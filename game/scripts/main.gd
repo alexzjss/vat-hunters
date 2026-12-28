@@ -3,18 +3,25 @@ extends Node
 const Network := preload("res://scripts/network/network_manager.gd")
 const Pilot := preload("res://scripts/pilot_case.gd")
 const PilotScene := preload("res://scenes/pilot_case.tscn")
+const DamScene := preload("res://scenes/dam_case.tscn")
+const CASES := {
+	"pilot": {"title": "O Peão Sem Nome", "location": "Fazenda Vale Frio", "scene": preload("res://scenes/pilot_case.tscn")},
+	"dam": {"title": "A Sombra do Silêncio", "location": "Vale da Represa", "scene": preload("res://scenes/dam_case.tscn")},
+}
 const UI := preload("res://scripts/ui_theme.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const DEFAULT_WORKER_URL := "https://vat-hunters-signaling.alexzjs.workers.dev"
 
 var network: Network
-var pilot: Pilot
+var pilot: Node3D
 var lobby: CanvasLayer
 var address: LineEdit
 var worker: LineEdit
 var code: LineEdit
 var status: Label
 var room: LineEdit
+var case_picker: OptionButton
+var selected_case := "pilot"
 
 
 func _ready() -> void:
@@ -54,7 +61,7 @@ func _build_lobby() -> void:
 	UI.label(menu, "ARQUIVO FEDERAL   /   CASO PILOTO", 14, UI.LIGHT_AMBER)
 	UI.label(menu, "VAT HUNTERS", 42, UI.PAPER, true)
 	UI.label(menu, "Caso piloto: %s • %s" % [Pilot.CASE_TITLE, Pilot.CASE_LOCATION], 17)
-	var briefing := UI.label(menu, "Outra fazenda isolada. Outra noite de geada. Confiram o porta-malas antes da neblina; comecem pelo casarão ou pelo celeiro.", 15, UI.MUTED)
+	var briefing := UI.label(menu, "Escolham o caso: a fazenda da geada ou o vale da represa, onde a criatura caça pelo som. Comecem pelo almoxarifado.", 15, UI.MUTED)
 	briefing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	menu.add_child(HSeparator.new())
 	var tabs := TabContainer.new()
@@ -64,6 +71,13 @@ func _build_lobby() -> void:
 	open.add_theme_constant_override("separation", 10)
 	tabs.add_child(open)
 	UI.label(open, "DESPACHO DE CAMPO   /   COOPERATIVO PARA 2 CAÇADORES", 13, UI.MUTED)
+	case_picker = OptionButton.new()
+	case_picker.add_item("Caso 1 — O Peão Sem Nome · Fazenda Vale Frio", 0)
+	case_picker.add_item("Caso 3 — A Sombra do Silêncio · Vale da Represa", 1)
+	case_picker.selected = 0
+	case_picker.item_selected.connect(func(index: int) -> void:
+		selected_case = "pilot" if index == 0 else "dam")
+	open.add_child(case_picker)
 	UI.button(open, "Criar sala online", func() -> void:
 		room.hide()
 		network.start_online(worker.text, "", true), &"PrimaryButton")
@@ -122,15 +136,17 @@ func _on_pair_ready(other: int) -> void:
 	if pilot != null:
 		return
 	var pair := PackedInt32Array([1, other])
-	_start_case.rpc_id(other, pair)
-	_start_case.call_deferred(pair)
+	_start_case.rpc_id(other, pair, selected_case)
+	_start_case.call_deferred(pair, selected_case)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _start_case(pair: PackedInt32Array) -> void:
+func _start_case(pair: PackedInt32Array, case_id := "pilot") -> void:
 	if pilot != null or pair.size() != 2 or not multiplayer.get_unique_id() in pair:
 		return
-	pilot = PilotScene.instantiate() as Pilot
+	if not CASES.has(case_id):
+		case_id = "pilot"
+	pilot = (CASES[case_id].scene as PackedScene).instantiate()
 	pilot.peer_ids = pair
 	pilot.leave_requested.connect(_leave_case, CONNECT_DEFERRED)
 	add_child(pilot)

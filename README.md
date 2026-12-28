@@ -18,6 +18,7 @@ A fazenda combina modelos do Godot com modelos e materiais PBR CC0, neblina pesa
 | 1 | Leitor: EMF 1–5 (pistas) e temperatura (ameaça), independentes |
 | 2 / 3 + clique esquerdo | Dispersar temporariamente com a espingarda de sal / barra de ferro |
 | 4 / 5 + E | Salgar os ossos / concluir o ritual com gasolina e isqueiro |
+| 7 + clique esquerdo | (Caso 3) Largar ou recolher o gravador de fita, a isca sonora |
 | E | Investigar, usar o porta-malas ou expor os ossos |
 | Segurar E perto do parceiro caído | Reanimar |
 | Tab / J | Diário das pistas compartilhadas |
@@ -49,6 +50,7 @@ Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL altern
   godot --headless --path game --script res://tests/pilot_smoke.gd
   ```
   Passe `--loss` para os dois processos depois do `--` para verificar a derrota.
+- Caso 3 (A Sombra do Silêncio), mesma sequência com `res://tests/dam_smoke.gd` no lugar de `pilot_smoke.gd`, também com `--loss` opcional.
 
 ## Builds para Windows e Linux
 
