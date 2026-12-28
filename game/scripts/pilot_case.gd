@@ -575,6 +575,9 @@ func _aimed_cradle() -> int:
 func _use_cradle(slot: int) -> void:
 	var bag: Array = loadout.get(multiplayer.get_unique_id(), [])
 	var take := not slot in bag
+	if take and _holder(slot) != 0:
+		_show_notice(_held_by_partner(slot))
+		return
 	if take and bag.size() >= LOADOUT_LIMIT:
 		_show_notice("Mãos cheias: no máximo %d itens. Devolvam um ao berço vazio." % LOADOUT_LIMIT)
 		return
@@ -636,6 +639,11 @@ func _apply_loadout(id: int, slots: Array) -> void:
 	if clean.size() > LOADOUT_LIMIT:
 		_notify(id, "Mãos cheias: no máximo %d itens por caçador." % LOADOUT_LIMIT)
 		return
+	# A maleta tem um só de cada: o que está com o parceiro não pode ser pego.
+	for slot: int in clean:
+		if not _holder(slot) in [0, id]:
+			_notify(id, _held_by_partner(slot))
+			return
 	loadout[id] = clean
 	var items: Array = supplies[id]
 	if 2 in clean:
@@ -1156,10 +1164,25 @@ func _target_at(origin: Vector3, aim: Vector3) -> int:
 	return best
 
 
+## Id de quem carrega o item, ou 0 se ele ainda está na maleta.
+func _holder(slot: int) -> int:
+	for id: int in loadout:
+		if slot in loadout[id]:
+			return id
+	return 0
+
+
+func _held_by_partner(slot: int) -> String:
+	return "Com o parceiro: %s." % ITEM_LABELS[slot - 1]
+
+
 func _cradle_prompt(slot: int) -> String:
 	var label: String = ITEM_LABELS[slot - 1]
-	if not trunk_case.is_stocked(slot):
+	var holder := _holder(slot)
+	if holder == multiplayer.get_unique_id():
 		return "[Clique] Devolver %s" % label
+	if holder != 0:
+		return _held_by_partner(slot)
 	var stock := " (%d cartuchos na maleta)" % trunk_shells if slot == 2 else ""
 	return "[Clique] Pegar %s%s\n%s" % [label, stock, ITEM_HINTS[slot - 1]]
 
@@ -1170,6 +1193,8 @@ func _ritual_prompt() -> String:
 		return RITUAL_PROMPTS[0]
 	var item := 4 if grave_stage == 1 else 5
 	var key: int = loadout.get(multiplayer.get_unique_id(), []).find(item) + 1
+	if key == 0 and _holder(item) != 0:
+		return _held_by_partner(item)
 	if key == 0:
 		return "Peguem %s na maleta do Maverick." % ("o sal ritual" if item == 4 else "a gasolina e o isqueiro")
 	return RITUAL_PROMPTS[grave_stage] % key
@@ -1188,7 +1213,10 @@ func _send_state() -> void:
 func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: Dictionary, kits: Dictionary, reserve: int) -> void:
 	loadout = kits
 	trunk_shells = reserve
-	trunk_case.show_taken(loadout.get(multiplayer.get_unique_id(), []))
+	var taken: Array = []
+	for bag: Array in loadout.values():
+		taken.append_array(bag)
+	trunk_case.show_taken(taken)
 	for id in peer_ids:
 		var hunter: Hunter = hunters[id]
 		hunter.set_downed(hp[id] == 0)

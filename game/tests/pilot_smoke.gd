@@ -13,6 +13,7 @@ class LobbyProbe extends Node:
 	var guest_saw_outcome := false
 	var guest_saw_transition := false
 	var valley_pose_seen := false
+	var trunk_step := 0
 
 	@rpc("any_peer", "call_remote", "reliable")
 	func confirm_outcome() -> void:
@@ -21,6 +22,10 @@ class LobbyProbe extends Node:
 	@rpc("authority", "call_remote", "reliable")
 	func confirm_valley_pose() -> void:
 		valley_pose_seen = true
+
+	@rpc("any_peer", "call_remote", "reliable")
+	func advance_trunk(step: int) -> void:
+		trunk_step = step
 
 	@rpc("any_peer", "call_remote", "reliable")
 	func confirm_transition() -> void:
@@ -97,9 +102,7 @@ func _run() -> void:
 		return
 	if not _verify_trunk_collision(pilot):
 		return
-	if not await _verify_loadout(pilot):
-		return
-	if not await _verify_primary_click(pilot):
+	if not await _verify_shared_trunk(pilot):
 		return
 	if not _verify_terrain(pilot):
 		return
@@ -2190,6 +2193,66 @@ func _guest_scenario(pilot: Pilot) -> void:
 
 func _clue_stand(target: Vector3) -> Vector3:
 	return Vector3(target.x, 0.04, target.z + 1.7)
+
+
+## Os dois se revezam na maleta: há um item de cada, então o que um pega some para o outro.
+func _verify_shared_trunk(pilot: Pilot) -> bool:
+	var id: int = root.multiplayer.get_unique_id()
+	if hosting:
+		if not await _verify_loadout(pilot) or not await _verify_primary_click(pilot):
+			return false
+		_signal_trunk(pilot, 1)
+		await _await_trunk(2)
+		for slot in [1, 3, 6]:
+			if pilot.trunk_case.is_stocked(slot):
+				_fail("O item pego pelo parceiro deve sumir da maleta do host.")
+				return false
+		for slot in [4, 5, 2]:
+			if not await _click_cradle(pilot, slot, false):
+				return false
+		_signal_trunk(pilot, 3)
+		await _await_trunk(4)
+	else:
+		await _await_trunk(1)
+		var partner: int = pilot.peer_ids[0]
+		for slot in [4, 5, 2]:
+			if pilot.trunk_case.is_stocked(slot) or pilot._holder(slot) != partner:
+				_fail("O item pego pelo host deve sumir da maleta do parceiro.")
+				return false
+		pilot.local_hunter.position = Pilot.Farm.grounded(Vector3(Pilot.Farm.TRUNK.x, 0.02, Pilot.Farm.TRUNK.z - 0.45))
+		# O host valida a distância pela pose recebida; espera ela chegar.
+		await create_timer(0.3).timeout
+		pilot._request_cradle.rpc_id(1, 2, true)
+		_aim_cradle(pilot, 2)
+		_click_defend(pilot)
+		for slot in [1, 3, 6]:
+			if not await _click_cradle(pilot, slot, true):
+				return false
+		if pilot.loadout[id] != [1, 3, 6] or 2 in pilot.loadout[id]:
+			_fail("O parceiro não pode pegar um item que já saiu da maleta.")
+			return false
+		_signal_trunk(pilot, 2)
+		await _await_trunk(3)
+		for slot in [1, 3, 6]:
+			if not await _click_cradle(pilot, slot, false):
+				return false
+		if not await _verify_loadout(pilot) or not await _verify_primary_click(pilot):
+			return false
+		for slot in [4, 5, 2]:
+			if not await _click_cradle(pilot, slot, false):
+				return false
+		_signal_trunk(pilot, 4)
+	print("SHARED TRUNK PASS: ", "host" if hosting else "guest")
+	return true
+
+
+func _signal_trunk(pilot: Pilot, step: int) -> void:
+	lobby_probe.advance_trunk.rpc_id(pilot.peer_ids[1 if hosting else 0], step)
+
+
+func _await_trunk(step: int) -> void:
+	while lobby_probe.trunk_step < step:
+		await process_frame
 
 
 func _verify_loadout(pilot: Pilot) -> bool:

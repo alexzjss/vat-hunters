@@ -65,7 +65,8 @@ instrução atual vence.
 - **Chegada e loadout:** os caçadores chegam no Maverick e começam de mãos
   vazias; cada jogador escolhe **3 itens** no porta-malas (loadout por jogador).
   No Caso 1 os itens ficam visíveis numa maleta aberta sobre a traseira:
-  clique pega, clique no berço vazio devolve, **E** reabastece.
+  clique pega, clique no berço vazio devolve, **E** reabastece. O estoque é
+  compartilhado (um item de cada): só quem pegou pode devolver.
 - **Munição de sal limitada:** a espingarda de sal grosso tem munição escassa,
   reabastecida no porta-malas.
 - **EMF e lanterna:** o leitor EMF indica pistas; a lanterna **pisca** perto de
