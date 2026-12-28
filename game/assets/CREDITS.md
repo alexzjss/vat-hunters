@@ -120,3 +120,7 @@ O drone grave é sintetizado pelo jogo; não é um asset de terceiros.
 ## Áudio do menu
 
 `audio/menu_radio.ogg` e `audio/menu_engine.ogg` são composições e sons originais do projeto, sintetizados por `tools/make_menu_audio.py` (CC0-1.0).
+
+## Foto do quadro de casos
+
+`ui/case_vale_frio.jpg` é uma captura do próprio jogo (CC0-1.0).

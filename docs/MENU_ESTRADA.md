@@ -12,7 +12,7 @@ Tudo é original: nada de arte, música, personagens ou interface de outras obra
 - Opções: volumes, tela e gráficos, controles, acessibilidade.
 - Parado por 25 s, o menu some e a câmera passeia.
 
-## Etapa 2: todos os casos, solo e multijogador (feita)
+## Etapa 2: todos os casos, solo e multijogador (feita e aprovada)
 
 - O solo abre qualquer caso.
 - Equilíbrio do solo (`scripts/cases/solo_rules.gd`): um segundo fôlego, criatura a 85%
@@ -22,16 +22,19 @@ Tudo é original: nada de arte, música, personagens ou interface de outras obra
 - Caso novo é uma ficha em `scripts/cases/case_catalog.gd`; o menu a mostra sozinho.
 - Progresso em `user://progress.cfg`: resolvido, melhor tempo e menos quedas.
 
-## Etapa 3: rádio PX e mapa rodoviário
+## Etapa 3: rádio PX e mapa rodoviário (feita, aguardando aprovação)
 
-- Multijogador conecta por um rádio PX no painel: o código é a frequência.
-- Depois, a mesma tela do solo: mapa rodoviário velho com fotos dos casos.
-- Liberação em sequência, com barbante animado, carimbo de resolvido, recortes e
-  rabiscos de casos já feitos e silhuetas dos fechados.
-- Texto sem spoiler; cada caso define o seu formato: manchete com lugar, bilhete do
-  informante ou recado de rádio.
-- Dificuldades (investigação, caçada, pesadelo), avaliação ao fim do caso e sorteio
-  por partida.
+- Só a Fazenda fica; Serraria, Represa e Motel saíram para ser refeitos (o código está no
+  histórico, até o commit 86636d9).
+- Multijogador conecta pelo rádio PX: o código da sala é a frequência. Com o par formado,
+  o anfitrião escolhe no mapa e dá a partida; o convidado acompanha.
+- Mapa rodoviário: fotos presas, barbante do caso resolvido ao próximo, carimbo, rabisco,
+  recorte e silhueta dos trancados. O progresso do anfitrião é o que libera.
+- Cada ficha tem formato de texto (`manchete`, `bilhete` ou `radio`); a Fazenda é manchete.
+- Dificuldades (`scripts/cases/difficulty.gd`): mudam criatura e recursos, não as pistas.
+- Nota S, A, B ou C (`scripts/cases/rating.gd`): quedas, tempo acima de 15 min e tiros
+  além de 8, ajustada pela dificuldade.
+- Sorteio por partida: lugar das pistas, começo da aparição, cartuchos e sal.
 
 ## Etapa 4: partida e chegada
 

@@ -28,9 +28,10 @@ func _finalize() -> void:
 func _run() -> void:
 	game = MainScene.instantiate() as Main
 	root.add_child(game)
+	game.fixed_seed = 0
 	var solo_button: Button = null
 	for button: Button in game.lobby.find_children("*", "Button", true, false):
-		if button.text == "Jogar Solo":
+		if button.text == "Começar caçada":
 			solo_button = button
 	if solo_button == null:
 		_fail("O lobby não apresenta o botão de caçada solo.")
