@@ -108,7 +108,7 @@ func _build_lobby() -> void:
 	open.add_theme_constant_override("separation", 10)
 	tabs.add_child(open)
 	UI.label(open, "CAÇADA SOLO   /   1 CAÇADOR", 13, UI.MUTED)
-	UI.button(open, "Jogar Solo (1 Jogador)", _start_solo, &"PrimaryButton")
+	UI.button(open, "Jogar Solo — Caso Piloto", _start_solo, &"PrimaryButton")
 	UI.label(open, "DESPACHO DE CAMPO   /   COOPERATIVO PARA 2 CAÇADORES", 13, UI.MUTED)
 	UI.button(open, "Criar sala online", func() -> void:
 		room.hide()
@@ -216,7 +216,7 @@ func _start_solo() -> void:
 	_select_case(case_picker.selected)
 	network.stop()
 	room.hide()
-	_start_case_instance(PackedInt32Array([multiplayer.get_unique_id()]), selected_case, randi())
+	_start_case_instance(PackedInt32Array([multiplayer.get_unique_id()]), Pilot.CASE_ID, randi())
 
 
 func _start_case_instance(pair: PackedInt32Array, case_id: String, seed: int) -> void:
