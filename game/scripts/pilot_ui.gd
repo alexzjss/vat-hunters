@@ -28,7 +28,6 @@ var finish_back: Button
 var bag_row: HBoxContainer
 var bag_keys: Array[int] = []
 var intro_panel: PanelContainer
-var _tutorial: Label
 var _bag_selected := 0
 var _resume: Button
 var _stamp: Label
@@ -42,6 +41,7 @@ var _tabs: TabContainer
 var _pages: Array[Label] = []
 var _clue_badge: Label
 var _vignette: Vignette
+var _guide: Label
 var _damage: ColorRect
 var _damage_material: ShaderMaterial
 var _revive: Ring
@@ -196,7 +196,7 @@ func enable_bag() -> void:
 	bag_row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	bag_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	bag_row.position = layout.size - Vector2(20, 20)
-	_tutorial.text = _tutorial.text.replace("1–6 equipar · F lanterna", "clique pega/devolve na maleta · E reabastece\n1–3 equipar · F lanterna") \
+	_guide.text = _guide.text.replace("1–6 equipar · F lanterna", "clique pega/devolve na maleta · E reabastece\n1–3 equipar · F lanterna") \
 		.replace("4/5+E ou clique salgam e queimam os ossos", "Sal e gasolina na mão + E ou clique fazem o ritual")
 
 
@@ -259,6 +259,10 @@ Faróis acesos, geada no capô. O casarão espera na névoa.", 15, UI.MUTED)
 	intro_panel.hide()
 
 
+func set_field_guide(text: String) -> void:
+	_guide.text = text
+
+
 func show_intro(case_title: String, case_location: String) -> void:
 	(intro_panel.find_child("IntroTitle", true, false) as Label).text = case_title
 	(intro_panel.find_child("IntroWhere", true, false) as Label).text = case_location + "   ·   23h47"
@@ -286,9 +290,9 @@ func _build_pause() -> void:
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(HSeparator.new())
 	UI.label(body, "GUIA RÁPIDO DE CAMPO", 13, UI.LIGHT_AMBER)
-	_tutorial = UI.label(body, "WASD mover · Shift correr · mouse olhar\n1–6 equipar · F lanterna · clique usa/ataca com o item\nE investigar/usar · segurar E reanimar\n4/5+E ou clique salgam e queimam os ossos\nTab/J dossiê de campo · Esc abrir ou fechar este menu", 14, UI.PAPER)
-	_tutorial.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_tutorial.add_theme_constant_override("line_spacing", 4)
+	_guide = UI.label(body, "WASD mover · Shift correr · mouse olhar\n1–6 equipar · F lanterna · clique usa/ataca com o item\nE investigar/usar · segurar E reanimar\n4/5+E ou clique salgam e queimam os ossos\nTab/J dossiê de campo · Esc abrir ou fechar este menu", 14, UI.PAPER)
+	_guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_guide.add_theme_constant_override("line_spacing", 4)
 	body.add_child(HSeparator.new())
 	UI.label(body, "ÁUDIO", 13, UI.LIGHT_AMBER)
 	volume_rows = UI.stack(body, 4)
