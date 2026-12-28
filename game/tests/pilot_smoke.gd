@@ -1367,7 +1367,7 @@ func _verify_ghost_stage(pilot: Pilot) -> bool:
 		return false
 	var clues := pilot.targets_checked
 	var phases := []
-	for found: Array in [[true, false], [false, true], [true, true]]:
+	for found: Array in [[true, false, false, false, false, false, false], [false, true, false, false, false, false, false], [true, true, false, false, false, false, false]]:
 		pilot.targets_checked = found
 		phases.append(pilot._ghost_phase())
 	pilot.targets_checked = clues
@@ -1925,11 +1925,11 @@ func _verify_reader(pilot: Pilot) -> bool:
 	# O túmulo só emite EMF e a dedução só aparece com as duas pistas, em qualquer ordem.
 	pilot.ghost.hide()
 	hunter.position = Pilot.Farm.grounded(Vector3(pilot.targets[2].x, 0.04, pilot.targets[2].z + 0.5))
-	for found: Array in [[false, false], [true, false], [false, true], [true, true]]:
+	for found: Array in [[false, false, false, false, false, false, false], [true, false, false, false, false, false, false], [false, true, false, false, false, false, false], [true, true, false, false, false, false, false]]:
 		pilot.targets_checked = found
 		pilot._update_hud()
 		var both: bool = found[0] and found[1]
-		if (pilot._emf_level(hunter.position) > 1) != both or pilot.journal.text.contains(Pilot.DEDUCTION) != both or pilot._cold_level(hunter.position) != 1:
+		if (pilot._emf_level(hunter.position) > 1) != both or pilot.journal.text.contains("IDENTIDADE CONFIRMADA") != both or pilot._cold_level(hunter.position) != 1:
 			_fail("O diário ou o EMF do túmulo não respeitam as duas pistas.")
 			return false
 
