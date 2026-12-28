@@ -328,10 +328,12 @@ func _primary_use() -> void:
 		_set_light_mode(LIGHT_OFF if local_hunter.lamp.visible else LIGHT_NORMAL)
 	elif kit == Equipment.UV_FLASHLIGHT_SLOT:
 		var aim := -local_hunter.head.global_basis.z
-		if _target_at(local_hunter.head.global_position, aim) == 5:
+		if not local_hunter.uv_lamp.visible:
+			_set_light_mode(LIGHT_UV)
+		elif _target_at(local_hunter.head.global_position, aim) == 5:
 			_send_action(0)
 		else:
-			_set_light_mode(LIGHT_OFF if local_hunter.uv_lamp.visible else LIGHT_UV)
+			_set_light_mode(LIGHT_OFF)
 
 
 func _select_kit(slot: int) -> void:
