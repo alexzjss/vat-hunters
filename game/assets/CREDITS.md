@@ -161,3 +161,5 @@ Manuscritos dos documentos e inscrições das lápides, obtidas dos pacotes `@fo
 O rótulo do pote de sal (`ritual_salt.glb`) teve as letras enroladas em volta da lata.
 
 `ui/car/*.png` (papel do mapa, metais, madeira, teclas, fita, alavanca e relevos do interior) são desenhados por `tools/make_menu_textures.py` (CC0-1.0).
+
+`textures/veg/fir_branch.png` é um galho fotografado de cima do modelo `fir_sapling.glb` (Poly Haven, CC0), gerado por `tools/bake_fir_branch.gd`.

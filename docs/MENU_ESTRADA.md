@@ -87,3 +87,9 @@ dentro do carro, até o objeto dela; Esc volta para fora. A estrada nunca para.
 ## Depois
 
 - Garagem e Diário de caçador.
+
+## Etapa 8: mãos no volante e paisagem da estrada (feita, aguardando aprovação)
+
+- O motorista fecha as duas mãos no aro: `seated_hunter.gd::_hold_wheel` usa o centro, o raio e a grossura do volante medidos na malha do carro.
+- Paisagem em `scripts/ui/menu_scenery.gd`: relevo (acostamento, valeta, barranco e morros), pinheiros de galhos recortados, capim, samambaias, arbustos, pedras, tocos, troncos e galhos caídos, todos CC0 (Poly Haven) já creditados.
+- Asfalto com brita em relevo e trincas remendadas.

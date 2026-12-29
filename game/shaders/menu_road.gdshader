@@ -2,6 +2,7 @@ shader_type spatial;
 
 // Asfalto contínuo: o carro fica parado e a estrada corre por baixo dele.
 uniform float travel = 0.0;
+uniform sampler2D gravel : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 varying vec3 at;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5453); }
@@ -26,7 +27,13 @@ void fragment() {
 	float wear = 0.55 + 0.45 * noise(p * 3.0);
 	col = mix(col, vec3(0.55, 0.34, 0.02) * wear, centre);
 	col = mix(col, vec3(0.45, 0.45, 0.42) * wear, edge);
+	// Trincas remendadas com piche e a brita do asfalto em relevo.
+	vec2 bend = p * vec2(1.3, 0.55) + vec2(noise(p * 1.7), noise(p * 2.3 + 7.0)) * 1.4;
+	float crack = (1.0 - smoothstep(0.012, 0.03, abs(noise(bend) - 0.5))) * smoothstep(0.55, 0.75, noise(p * 0.23 + 3.0));
+	col = mix(col, vec3(0.006), crack * (1.0 - max(centre, edge)));
 	ALBEDO = col;
-	ROUGHNESS = mix(0.82, 0.55, tracks) - patch * 0.15;
+	NORMAL_MAP = texture(gravel, p * 0.9).rgb;
+	NORMAL_MAP_DEPTH = 0.7 * (1.0 - tracks * 0.6);
+	ROUGHNESS = mix(mix(0.82, 0.55, tracks) - patch * 0.15, 0.28, crack);
 	SPECULAR = 0.3;
 }
