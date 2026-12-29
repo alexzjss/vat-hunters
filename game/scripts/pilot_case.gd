@@ -596,9 +596,9 @@ func _physics_process(delta: float) -> void:
 			if not pose_sync_enabled:
 				pass
 			elif multiplayer.is_server():
-				_apply_pose.rpc(1, local_hunter.position, local_hunter.rotation.y, local_hunter.head.rotation.x, local_hunter.lamp.visible)
+				_apply_pose.rpc(1, local_hunter.position, local_hunter.rotation.y, local_hunter.head.rotation.x, local_hunter.lamp.visible, local_hunter.equipment_view.selected)
 			else:
-				_receive_pose.rpc_id(1, local_hunter.position, local_hunter.rotation.y, local_hunter.head.rotation.x, local_hunter.lamp.visible)
+				_receive_pose.rpc_id(1, local_hunter.position, local_hunter.rotation.y, local_hunter.head.rotation.x, local_hunter.lamp.visible, local_hunter.equipment_view.selected)
 		if multiplayer.is_server():
 			_listen(delta)
 			_update_ghost(delta)
@@ -937,7 +937,7 @@ func _send_action(kind: int) -> void:
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _receive_pose(at: Vector3, yaw: float, pitch: float, light: bool) -> void:
+func _receive_pose(at: Vector3, yaw: float, pitch: float, light: bool, item := 0) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if not multiplayer.is_server() or not hunters.has(id) or health[id] == 0 or outcome != 0:
 		return
@@ -945,11 +945,11 @@ func _receive_pose(at: Vector3, yaw: float, pitch: float, light: bool) -> void:
 		return
 	if absf(at.x) > 78 or at.z < -96 or at.z > 84 or absf(at.y - Farm.terrain_height(at.x, at.z)) > 3:
 		return
-	_apply_pose(id, at, yaw, pitch, light)
+	_apply_pose(id, at, yaw, pitch, light, item)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
-func _apply_pose(id: int, at: Vector3, yaw: float, pitch: float, light: bool) -> void:
+func _apply_pose(id: int, at: Vector3, yaw: float, pitch: float, light: bool, item := 0) -> void:
 	var hunter := hunters.get(id) as Hunter
 	if hunter == null or hunter.is_local:
 		return
@@ -959,6 +959,7 @@ func _apply_pose(id: int, at: Vector3, yaw: float, pitch: float, light: bool) ->
 		hunter.rotation.y = yaw
 		hunter.head.rotation.x = clampf(pitch, -1.42, 1.42)
 		hunter.lamp.visible = light
+		hunter.held_slot = clampi(item, 0, Hunter.EquipmentView.SICKLE_SLOT)
 
 
 @rpc("any_peer", "call_remote", "reliable")

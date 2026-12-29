@@ -303,9 +303,9 @@ func _physics_process(delta: float) -> void:
 		if pose_timer >= 0.05:
 			pose_timer = 0.0
 			if multiplayer.is_server():
-				_apply_pose.rpc(1, local_hunter.position, local_hunter.rotation.y, local_hunter.head.rotation.x, local_hunter.lamp.visible)
+				_apply_pose.rpc(1, local_hunter.position, local_hunter.rotation.y, local_hunter.head.rotation.x, local_hunter.lamp.visible, local_hunter.equipment_view.selected)
 			else:
-				_receive_pose.rpc_id(1, local_hunter.position, local_hunter.rotation.y, local_hunter.head.rotation.x, local_hunter.lamp.visible)
+				_receive_pose.rpc_id(1, local_hunter.position, local_hunter.rotation.y, local_hunter.head.rotation.x, local_hunter.lamp.visible, local_hunter.equipment_view.selected)
 		if multiplayer.is_server():
 			for id in cooldown:
 				cooldown[id] = maxf(0.0, cooldown[id] - delta)
@@ -537,7 +537,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _receive_pose(at: Vector3, yaw: float, pitch: float, light: bool) -> void:
+func _receive_pose(at: Vector3, yaw: float, pitch: float, light: bool, item := 0) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if not multiplayer.is_server() or not hunters.has(id) or health[id] == 0 or outcome != 0:
 		return
@@ -546,11 +546,11 @@ func _receive_pose(at: Vector3, yaw: float, pitch: float, light: bool) -> void:
 	if not _pose_allowed(at):
 		return
 	# Capturado só olha em volta; quem o move é o host.
-	_apply_pose(id, (hunters[id] as Hunter).position if _captive(id) else at, yaw, pitch, light)
+	_apply_pose(id, (hunters[id] as Hunter).position if _captive(id) else at, yaw, pitch, light, item)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
-func _apply_pose(id: int, at: Vector3, yaw: float, pitch: float, light: bool) -> void:
+func _apply_pose(id: int, at: Vector3, yaw: float, pitch: float, light: bool, item := 0) -> void:
 	var hunter := hunters.get(id) as Hunter
 	if hunter == null or hunter.is_local or hunter.downed:
 		return
@@ -559,6 +559,7 @@ func _apply_pose(id: int, at: Vector3, yaw: float, pitch: float, light: bool) ->
 	hunter.rotation.y = yaw
 	hunter.head.rotation.x = clampf(pitch, -1.42, 1.42)
 	hunter.lamp.visible = light
+	hunter.held_slot = clampi(item, 0, Hunter.EquipmentView.SICKLE_SLOT)
 
 
 # --- maleta ---

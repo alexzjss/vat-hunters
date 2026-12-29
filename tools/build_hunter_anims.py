@@ -24,6 +24,8 @@ CLIPS = {
     "throw": ("OverhandThrow", False), "pour": ("Farm_Watering", False),
     "sprinkle": ("Farm_PlantSeed", False), "slash": ("Sword_Regular_A", False),
     "slash_rec": ("Sword_Regular_A_Rec", False),
+    "torch": ("Idle_Torch_Loop", True), "lantern": ("Idle_Lantern_Loop", True),
+    "pistol": ("Pistol_Idle_Loop", True),
 }
 # osso mixamo: (UAL1, UAL2, filho mixamo usado para alinhar a pose de repouso)
 BONES = {"Hips": ("DEF-hips", "pelvis", None), "Spine": ("DEF-spine.001", "spine_01", None),

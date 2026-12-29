@@ -846,6 +846,9 @@ func _verify_character_animation(pilot: Pilot) -> bool:
 	var remote: Pilot.Hunter = pilot.hunters[pilot.peer_ids[1] if hosting else pilot.peer_ids[0]]
 	remote.set_process(false)
 	var animator := remote.animator
+	# As medidas abaixo são de mãos vazias; o item na mão é testado adiante.
+	animator.hold = &""
+	animator.held_hands = {}
 	animator._time = 0.0
 	animator._cycle = 0.0
 	animator._movement = 0.0
@@ -940,8 +943,20 @@ func _verify_character_animation(pilot: Pilot) -> bool:
 			or remote.avatar.position.is_equal_approx(visual_start) or is_equal_approx(remote._visual_pitch, remote.head.rotation.x):
 		_fail("A pose remota deve interpolar a apresentação sem atrasar a posição autoritativa.")
 		return false
+	pilot._apply_pose(remote_id, original_at, original_yaw, original_pitch, remote.lamp.visible, 3)
+	remote._process(0.5)
+	if remote.held_slot != 3 or remote.held.slot != 3 or remote.held.get_child_count() < 1 or not remote.held.visible:
+		_fail("O parceiro deve segurar o item recebido na pose.")
+		return false
+	remote.set_downed(true)
+	remote._process(0.02)
+	if remote.held.visible:
+		_fail("Caído, o parceiro não mostra o item.")
+		return false
+	remote.set_downed(false)
 	pilot._apply_pose(remote_id, original_at, original_yaw, original_pitch, remote.lamp.visible)
 	remote._process(0.5)
+	print("HELD ITEM PASS: partner shows, hides and stows the equipped item")
 	var ghost_rig := pilot.ghost_animator.skeleton
 	var ghost_hips := ghost_rig.find_bone("mixamorig_Hips")
 	var ghost_hand := ghost_rig.find_bone("mixamorig_RightHand")

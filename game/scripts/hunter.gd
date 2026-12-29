@@ -20,6 +20,7 @@ const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 const Wear := preload("res://scripts/farm_wear.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const CharacterAnimator := preload("res://scripts/character_animator.gd")
+const HeldItem := preload("res://scripts/held_item.gd")
 const GrassBody := preload("res://addons/open_grass/open_grass_body_3d.gd")
 const ItemAudio := preload("res://scripts/item_audio.gd")
 const ItemFx := preload("res://scripts/item_fx.gd")
@@ -63,6 +64,9 @@ var last_step_position := Vector3.ZERO
 var stride := 0.0
 var step := 0
 var animator := CharacterAnimator.new()
+## Item na mão do avatar visto pelo parceiro.
+var held := HeldItem.new()
+var held_slot := 0
 var _visual_at := Vector3.ZERO
 var _visual_yaw := 0.0
 var _visual_pitch := 0.0
@@ -170,6 +174,7 @@ func _build_avatar() -> void:
 			avatar.add_child(model)
 			animator.bind(model)
 			animator.update_hunter(1.0, 0.0, 0.0, false, false)
+			avatar.add_child(held)
 			return
 		model.free()
 	var fallback := MeshInstance3D.new()
@@ -181,6 +186,7 @@ func _build_avatar() -> void:
 	coat.albedo_color = Color("#516573")
 	fallback.material_override = coat
 	avatar.add_child(fallback)
+	avatar.add_child(held)
 
 
 func _local_weapon(stream: AudioStream, volume: float) -> AudioStreamPlayer:
@@ -263,9 +269,19 @@ func _process(delta: float) -> void:
 	uv_lamp.transform = head.transform.affine_inverse() * delta_pose * visual_head * _uv_lamp_rest
 	var motion := _visual_at - previous
 	var speed := Vector2(motion.x, motion.z).length() / maxf(delta, 0.0001)
+	_update_held()
 	animator.update_hunter(delta, clampf(speed / SPEED, 0.0, SPRINT_SPEED / SPEED), _visual_pitch, downed, reviving or working)
+	held.follow(animator, _visual_pitch)
 	_update_steps()
 	_update_attack_flash(delta)
+
+
+## Mãos ocupadas com o chão, com o parceiro ou amarradas não mostram o item.
+func _update_held() -> void:
+	held.equip(held_slot, avatar_asset)
+	held.visible = not downed and not reviving and not working and captive == &""
+	animator.hold = held.pose_name() if held.visible else &""
+	animator.held_hands = held.hands() if held.visible else {}
 
 
 func _update_steps() -> void:

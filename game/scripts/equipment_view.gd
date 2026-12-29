@@ -127,6 +127,25 @@ const CHARACTER_GRIPS := {
 		],
 	},
 }
+## Ponto de contato, normal da palma, eixo do cabo, folga e curvatura dos dedos, no espaço do item.
+const GRIPS := {
+	"BarraDeFerro": [Vector3(-0.013, -0.094, 0.061), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.036, Vector3(49, 67, 48)],
+	"CanGrip": [Vector3(0.015, 0.111, -0.049), Vector3.DOWN, Vector3.LEFT, 0.023, Vector3(55, 70, 43)],
+	"LighterGrip": [Vector3(0, -0.043, 0.033), Vector3.RIGHT, Vector3.UP, 0.046, Vector3(58, 66, 42)],
+	"Lanterna": [Vector3(0, 0, 0.067), Vector3.RIGHT, Vector3.FORWARD, 0.054, Vector3(36, 54, 40)],
+	"LanternaUV": [Vector3(0, 0, 0.067), Vector3.RIGHT, Vector3.FORWARD, 0.054, Vector3(36, 54, 40)],
+	"GizDeCirculo": [Vector3(0.008, -0.036, -0.006), Vector3.LEFT, Vector3(0, 0.85, -0.52), 0.018, Vector3(42, 54, 38)],
+	"Sinalizador": [Vector3(0.004, -0.057, 0.035), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.030, Vector3(43, 58, 42)],
+	"PistolaSinalizadora": [Vector3(0, -0.05, 0.06), Vector3.LEFT, Vector3(0, 0.95, -0.3), 0.024, Vector3(48, 62, 40)],
+	"Coquetel": [Vector3(0.004, -0.02, 0.01), Vector3.LEFT, Vector3(0, 1, 0), 0.043, Vector3(36, 48, 34)],
+	"ArmaDeChoque": [Vector3(0, -0.04, 0.02), Vector3.LEFT, Vector3(0, 0.95, -0.3), 0.028, Vector3(46, 60, 40)],
+	"CaboDeForca": [Vector3(0.09, -0.01, 0.0), Vector3.LEFT, Vector3(0, 0.2, -1), 0.02, Vector3(48, 62, 40)],
+	"Fusiveis": [Vector3(0.0, -0.03, 0.02), Vector3.LEFT, Vector3(0, 0.9, -0.4), 0.03, Vector3(36, 50, 34)],
+	"LaminaDePrata": [Vector3(0, -0.012, 0.007), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.02, Vector3(46, 62, 44)],
+	"CameraInstantanea": [Vector3(0.055, -0.03, 0.02), Vector3.LEFT, Vector3(0, 1, -0.1), 0.032, Vector3(36, 48, 34)],
+	"Foice": [Vector3(0, -0.012, 0.007), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.02, Vector3(46, 62, 44)],
+	"GravadorDeFita": [Vector3(0, -0.01, 0.02), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.03, Vector3(38, 62, 40)],
+}
 const RIGHT_GRIPS := [EMF_GRIP, SHOTGUN_GRIP, IRON_GRIP, SALT_GRIP, GAS_GRIP]
 const MASS := [0.75, 1.55, 1.42, 0.8, 1.65, 0.7, 0.72, 0.16, 0.62, 0.9, 0.9, 1.0, 0.8, 1.3, 0.6, 0.7, 0.8, 1.0]
 
@@ -260,30 +279,30 @@ func _ready() -> void:
 		_mount_fitted(runner, emf, "Right")
 		_mount_fitted(runner, shotgun, "Right")
 		_mount_fitted(runner, forend, "Left")
-		grips.append(runner.mount(iron, "Right", Vector3(-0.013, -0.094, 0.061), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.036, Vector3(49, 67, 48)))
+		grips.append(_mount_grip(runner, iron, "Right"))
 		_mount_fitted(runner, salt, "Right")
-		grips.append(runner.mount(can_grip, "Right", Vector3(0.015, 0.111, -0.049), Vector3.DOWN, Vector3.LEFT, 0.023, Vector3(55, 70, 43)))
-		grips.append(runner.mount(lighter_grip, "Left", Vector3(0, -0.043, 0.033), Vector3.RIGHT, Vector3.UP, 0.046, Vector3(58, 66, 42)))
-		grips.append(runner.mount(flashlight, "Left", Vector3(0, 0, 0.067), Vector3.RIGHT, Vector3.FORWARD, 0.054, Vector3(36, 54, 40)))
+		grips.append(_mount_grip(runner, can_grip, "Right"))
+		grips.append(_mount_grip(runner, lighter_grip, "Left"))
+		grips.append(_mount_grip(runner, flashlight, "Left"))
 		if slot_count >= UV_FLASHLIGHT_SLOT:
-			grips.append(runner.mount(uv_flashlight, "Left", Vector3(0, 0, 0.067), Vector3.RIGHT, Vector3.FORWARD, 0.054, Vector3(36, 54, 40)))
+			grips.append(_mount_grip(runner, uv_flashlight, "Left"))
 		if slot_count >= RITUAL_CHALK_SLOT:
-			grips.append(runner.mount(chalk, "Right", Vector3(0.008, -0.036, -0.006), Vector3.LEFT, Vector3(0, 0.85, -0.52), 0.018, Vector3(42, 54, 38)))
+			grips.append(_mount_grip(runner, chalk, "Right"))
 		if flare_enabled:
-			grips.append(runner.mount(flare, "Right", Vector3(0.004, -0.057, 0.035), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.030, Vector3(43, 58, 42)))
+			grips.append(_mount_grip(runner, flare, "Right"))
 		if slot_count >= MOLOTOV_SLOT:
-			grips.append(runner.mount(flare_gun, "Right", Vector3(0, -0.05, 0.06), Vector3.LEFT, Vector3(0, 0.95, -0.3), 0.024, Vector3(48, 62, 40)))
-			grips.append(runner.mount(bottle, "Right", Vector3(0.004, -0.02, 0.01), Vector3.LEFT, Vector3(0, 1, 0), 0.043, Vector3(36, 48, 34)))
+			grips.append(_mount_grip(runner, flare_gun, "Right"))
+			grips.append(_mount_grip(runner, bottle, "Right"))
 		if slot_count >= FUSE_SLOT:
-			grips.append(runner.mount(stun, "Right", Vector3(0, -0.04, 0.02), Vector3.LEFT, Vector3(0, 0.95, -0.3), 0.028, Vector3(46, 60, 40)))
-			grips.append(runner.mount(cable, "Right", Vector3(0.09, -0.01, 0.0), Vector3.LEFT, Vector3(0, 0.2, -1), 0.02, Vector3(48, 62, 40)))
-			grips.append(runner.mount(fuses, "Right", Vector3(0.0, -0.03, 0.02), Vector3.LEFT, Vector3(0, 0.9, -0.4), 0.03, Vector3(36, 50, 34)))
+			grips.append(_mount_grip(runner, stun, "Right"))
+			grips.append(_mount_grip(runner, cable, "Right"))
+			grips.append(_mount_grip(runner, fuses, "Right"))
 		if slot_count >= CAMERA_SLOT:
-			grips.append(runner.mount(blade, "Right", Vector3(0, -0.012, 0.007), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.02, Vector3(46, 62, 44)))
-			grips.append(runner.mount(camera, "Right", Vector3(0.055, -0.03, 0.02), Vector3.LEFT, Vector3(0, 1, -0.1), 0.032, Vector3(36, 48, 34)))
+			grips.append(_mount_grip(runner, blade, "Right"))
+			grips.append(_mount_grip(runner, camera, "Right"))
 		if slot_count >= SICKLE_SLOT:
-			grips.append(runner.mount(sickle, "Right", Vector3(0, -0.012, 0.007), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.02, Vector3(46, 62, 44)))
-		grips.append(runner.mount(recorder, "Right", Vector3(0, -0.01, 0.02), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.03, Vector3(38, 62, 40)))
+			grips.append(_mount_grip(runner, sickle, "Right"))
+		grips.append(_mount_grip(runner, recorder, "Right"))
 		revive_grip = runner.mount(revive_hand, "Right", Vector3(0.01, -0.20, -0.52), Vector3.DOWN, Vector3.LEFT, 0.014, Vector3(12, 19, 12))
 	else:
 		for i in range(4):
@@ -326,6 +345,11 @@ func _ready() -> void:
 	set_emf(1)
 	set_cold(1, AMBIENT_CELSIUS)
 	set_flashlight(false)
+
+
+func _mount_grip(runner: HunterRig, item: Node3D, side: String) -> HunterRig.Grip:
+	var grip: Array = GRIPS[String(item.name)]
+	return runner.mount(item, side, grip[0], grip[1], grip[2], grip[3], grip[4])
 
 
 func _mount_fitted(runner: HunterRig, item: Node3D, side: String) -> void:
@@ -1056,7 +1080,7 @@ func _pivot(parent: Node3D, node_name: String) -> Node3D:
 	return node
 
 
-func _load_model(asset: String) -> Node3D:
+static func _load_model(asset: String) -> Node3D:
 	var path := MODEL_DIR + asset + ".glb"
 	var has_source := FileAccess.file_exists(path)
 	if ResourceLoader.exists(path) and (not has_source or DirAccess.dir_exists_absolute("res://.godot/imported")):
@@ -1082,17 +1106,24 @@ func _mount_model(parent: Node3D, asset: String, at := Vector3.ZERO) -> Node3D:
 
 
 func _mount_shotgun(parent: Node3D) -> void:
-	var model := HeroModel.load_model("equipment/" + ITEM_ASSETS[1])
+	var model := shotgun_model()
 	if model == null:
 		_mount_model(parent, SHOTGUN_FALLBACK)
 		return
+	parent.add_child(model)
+	_configure_meshes(model)
+	_split_winchester_forend(model)
+
+
+static func shotgun_model() -> Node3D:
+	var model := HeroModel.load_model("equipment/" + ITEM_ASSETS[1])
+	if model == null:
+		return null
 	var fit_basis := Basis(Vector3.UP, PI).scaled(Vector3.ONE * 0.70)
 	var source_muzzle := Vector3(0, 0.244, 0.50)
 	model.transform = Transform3D(fit_basis, SHOTGUN_MUZZLE - fit_basis * source_muzzle) * model.transform
 	model.name = ITEM_ASSETS[1]
-	parent.add_child(model)
-	_configure_meshes(model)
-	_split_winchester_forend(model)
+	return model
 
 
 func _split_winchester_forend(model: Node3D) -> void:

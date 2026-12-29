@@ -25,6 +25,10 @@ var _gesture := &""
 var _gesture_time := 0.0
 ## "" livre · "dragged" arrastado pelo tornozelo · "caged" sentado na gaiola.
 var captive_pose := &""
+## Como o braço segura o item: "" pendurado · "carry" · "torch" · "lantern" · "pistol" · "long".
+var hold := &""
+## Lado -> curvatura dos dedos em graus (5 dedos, 3 falanges) em volta do item.
+var held_hands := {}
 var _clips: AnimClips
 ## Altura do quadril acima dos pés, em metros do personagem.
 var _hips_height := 1.0
@@ -156,6 +160,8 @@ func update_hunter(delta: float, speed_ratio: float, look_pitch: float, downed: 
 		hips = _locomotion(gait, sprint)
 		_rotate("Neck", Vector3(0.35 * rad_to_deg(look_pitch), 0, 0))
 		_rotate("Head", Vector3(0.40 * rad_to_deg(look_pitch), 0, 0))
+		if _attack_slot == 0 and _gesture == &"":
+			_hold_pose()
 		if _attack_slot == 2:
 			_attack_pose()
 		elif _attack_slot == 3:
@@ -163,6 +169,7 @@ func update_hunter(delta: float, speed_ratio: float, look_pitch: float, downed: 
 		if _gesture != &"":
 			hips += _gesture_pose(delta)
 		_relax_fingers(_curl)
+		_close_on_item()
 	else:
 		_rotate("Hips", Vector3(-5.0 * sprint, 5.0 * stride * gait, -3.0 * stride * gait))
 		_rotate("Spine", Vector3(-3.0 * gait - 11.0 * sprint + 0.9 * breath, -4.0 * stride * gait, 2.0 * stride * gait))
@@ -339,6 +346,57 @@ func _kneel_at(time: float) -> float:
 	if time < KNEEL_LOOP.y:
 		return time
 	return KNEEL_LOOP.x + fposmod(time - KNEEL_LOOP.x, KNEEL_LOOP.y - KNEEL_LOOP.x)
+
+
+## Só os braços mudam: pernas e tronco seguem o passo.
+func _hold_pose() -> void:
+	if hold == &"long":
+		_arm("Right", 1.0, 70, 24, 80, 0)
+		_arm("Left", -1.0, 70, 46, 55, 0, 1.0, Vector3.UP)
+		_swing("LeftArm", -32.0)
+		return
+	if hold == &"carry":
+		# A mão sai de trás do quadril para o objeto não atravessar a perna.
+		_arm("Right", 1.0, 56, 24, 38, 0)
+		return
+	if not hold in [&"torch", &"lantern", &"pistol"]:
+		return
+	var posed := _scratch()
+	_clips.sample(String(hold), _idle_time, posed, 1.0)
+	var sides: Array = {&"torch": ["Left"], &"lantern": ["Right"], &"pistol": ["Left", "Right"]}[hold]
+	for bone_name: String in _bones:
+		for side: String in sides:
+			if bone_name.begins_with(side) and (bone_name.contains("Arm") or bone_name.contains("Hand")
+					or bone_name.contains("Shoulder")):
+				_target[_bones[bone_name]] = posed[_bones[bone_name]]
+
+
+## Gira o braço já posado em torno da vertical.
+func _swing(bone: String, degrees: float) -> void:
+	if not _bones.has(bone):
+		return
+	var index := _bones[bone]
+	var axis := _rest_axes[index].get_rotation_quaternion()
+	_target[index] = axis * Quaternion(Vector3.UP, deg_to_rad(degrees)) * axis.inverse() * _target[index]
+
+
+## Dedos em volta do que a mão segura.
+func _close_on_item() -> void:
+	if _attack_slot == 2:
+		return
+	for limb: String in held_hands:
+		var wrist := limb + "Hand"
+		var side := -1.0 if limb == "Left" else 1.0
+		var across := _direction(wrist, wrist + "Index1") - _direction(wrist, wrist + "Pinky1")
+		var palm := _direction(wrist, wrist + "Middle1").cross(across).normalized() * -side
+		var curls: Array = held_hands[limb]
+		for digit in DIGITS.size():
+			var chain := wrist + str(DIGITS[digit])
+			var toward := (palm - across.normalized() * 0.7).normalized() if digit == 0 else palm
+			for segment in range(1, 4):
+				if _bones.has(chain + str(segment)):
+					_target[_bones[chain + str(segment)]] = Quaternion.IDENTITY
+				_bend(chain + str(segment), chain + str(segment + 1), toward, (curls[digit] as Vector3)[segment - 1], 1.0)
 
 
 func _scratch() -> Array[Quaternion]:
