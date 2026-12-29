@@ -315,6 +315,11 @@ func _capture_solo() -> void:
 	print("WENDIGO CAGE PASS")
 	# Força as tábuas com a criatura longe.
 	case.capture.set_hold(host, true)
+	case.creature.position = Vector3(10, 0, -83)
+	case.capture._round = 7
+	await _wait(5)
+	if not _check(_body(host).working, "forçar a gaiola não animou"):
+		return
 	var out := await _until(func() -> bool:
 		if _body(host).captive == &"":
 			return true
@@ -322,6 +327,9 @@ func _capture_solo() -> void:
 		case.capture._round = 7
 		return false, 700)
 	case.capture.set_hold(host, false)
+	await _wait(60)
+	if not _check(not _body(host).working and case.map.hunter_door.rotation.y < -1.5, "a porta não girou"):
+		return
 	if not _check(out and _body(host).position.distance_to(Capture.CAGE_EXIT) < 1.0, "a gaiola não abriu"):
 		return
 	# Flagrado, volta para a gaiola ferido.
@@ -378,6 +386,9 @@ func _capture_pair(partner: int) -> void:
 	_place(host, Capture.CAGE_EXIT)
 	await _wait(3)
 	case.capture.set_hold(host, true)
+	await _wait(5)
+	if not _check(_body(host).working, "abrir a gaiola não animou o parceiro"):
+		return
 	var opened := await _until(func() -> bool:
 		_park()
 		return _body(partner).captive == &"", 400)

@@ -79,6 +79,8 @@ var claws: SpiritTracks
 var furrows: SpiritTracks
 var _creak: AudioStreamPlayer3D
 var _fade: ColorRect
+var _cage_was_used := false
+var _door_time := 0.0
 
 
 func _ready() -> void:
@@ -403,6 +405,8 @@ func _update_cage(delta: float) -> void:
 	var id := captive_of(&"caged")
 	if id == 0:
 		open_progress = 0.0
+		for other: int in case.peer_ids:
+			_work(other, false)
 		return
 	if case._solo():
 		var forcing: bool = holds.get(id, false)
@@ -412,7 +416,9 @@ func _update_cage(delta: float) -> void:
 			_round = 0
 			case._screech.rpc(0.8)
 			case._notify(id, "Ele ouviu a madeira estalar. Espere ele se afastar.")
+			_work(id, false)
 			return
+		_work(id, forcing)
 		if forcing:
 			force_progress += delta
 		if force_progress >= FORCE_SECONDS:
@@ -422,6 +428,8 @@ func _update_cage(delta: float) -> void:
 	for other: int in case.peer_ids:
 		if other != id and is_free(other) and holds.get(other, false) and _cage_reach(other):
 			opener = other
+	for other: int in case.peer_ids:
+		_work(other, other == opener)
 	open_progress = open_progress + delta if opener != 0 else 0.0
 	if open_progress >= OPEN_SECONDS:
 		_open(id)
@@ -433,10 +441,18 @@ func _open(id: int) -> void:
 	open_progress = 0.0
 	holds.clear()
 	_set_captive.rpc(id, &"", CAGE_EXIT, 0.0)
+	for other: int in case.peer_ids:
+		_work(other, false)
+	_door_fx.rpc()
 	if fugitive == id:
 		case._notify(id, "Fora da gaiola. Saia da mina em silêncio.")
 	cooldown = SOLO_COOLDOWN if case._solo() else COOLDOWN
 	case._send_state()
+
+
+func _work(id: int, active: bool) -> void:
+	if hunter(id).working != active:
+		_set_working.rpc(id, active)
 
 
 func _heard(id: int) -> bool:
@@ -646,6 +662,7 @@ func set_hold(id: int, active: bool) -> void:
 
 func step(delta: float) -> void:
 	_fade.color.a = move_toward(_fade.color.a, 0.0, delta * 0.4)
+	_update_door(delta)
 	for id: int in _goal.keys():
 		var body := hunter(id)
 		if body.captive != &"" and not multiplayer.is_server():
@@ -664,6 +681,18 @@ func step(delta: float) -> void:
 			set_hold(1, holding)
 		else:
 			_request_hold.rpc_id(1, holding)
+
+
+## A porta treme enquanto mexem nela e gira para fora depois que alguém sai.
+func _update_door(delta: float) -> void:
+	var caged := captive_of(&"caged") != 0
+	var opened := _cage_was_used and not caged
+	var door: Node3D = case.map.hunter_door
+	var shaking: bool = caged and Array(case.peer_ids).any(func(id: int) -> bool: return hunter(id).working)
+	_door_time += delta
+	var wanted := -1.9 if opened else sin(_door_time * 31.0) * 0.035 if shaking else 0.0
+	door.rotation.y = wanted if shaking else move_toward(door.rotation.y, wanted, delta * 3.2)
+	_cage_was_used = _cage_was_used or caged
 
 
 func prompt() -> String:
@@ -699,6 +728,11 @@ func apply_state(value: Dictionary) -> void:
 
 
 @rpc("authority", "call_local", "reliable")
+func _set_working(id: int, active: bool) -> void:
+	hunter(id).working = active
+
+
+@rpc("authority", "call_local", "reliable")
 func _set_captive(id: int, mode: StringName, at: Vector3, yaw: float) -> void:
 	var body := hunter(id)
 	body.position = at
@@ -723,6 +757,14 @@ func _move(id: int, at: Vector3) -> void:
 func _bars(force: float, open: float) -> void:
 	force_progress = force
 	open_progress = open
+
+
+@rpc("authority", "call_local", "reliable")
+func _door_fx() -> void:
+	_creak.position = CAGE_AT + Vector3(0, 1, 1)
+	if _creak.stream != null:
+		_creak.pitch_scale = 0.9
+		_creak.play()
 
 
 @rpc("authority", "call_local", "reliable")
