@@ -161,3 +161,13 @@ Manuscritos dos documentos e inscrições das lápides, obtidas dos pacotes `@fo
 O rótulo do pote de sal (`ritual_salt.glb`) teve as letras enroladas em volta da lata.
 
 `ui/car/*.png` (papel do mapa, metais, madeira, teclas, fita e alavanca do menu) são desenhados por `tools/make_menu_textures.py` (CC0-1.0).
+
+## Moradores de Porto Amaro (Caso 4)
+
+`models/townsfolk/{lurdes,baltazar,nico,moraes,irene}.glb`: corpos, peles, cabelos,
+olhos, roupas e sapatos do pacote **MakeHuman system assets**, **CC0 1.0**, da
+MakeHuman Community (<https://static.makehumancommunity.org/about/license.html>,
+conferido em 29/12/2026; pacote
+<https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip>).
+Gerados com a extensão MPFB 2.0.18 (GPL; só a ferramenta, o resultado é CC0) por
+`tools/gerar_moradores.py`, com roupas e cabelos repintados.

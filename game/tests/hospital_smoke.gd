@@ -8,6 +8,11 @@ const Progress := preload("res://scripts/progress.gd")
 const Hospital := preload("res://scripts/cases/hospital_case.gd")
 const Map := preload("res://scripts/cases/hospital_map.gd")
 const AI := preload("res://scripts/creatures/rawhead_ai.gd")
+const MarkedText := preload("res://scripts/ui/marked_text.gd")
+## Respostas certas, tiradas dos documentos pelos mesmos caminhos do jogador.
+const RIGHT := {"nome": "J. Couto,", "lugar": "sala das banheiras.", "hora": "às 2h40,",
+	"quem": "Dalva Nogueira.", "apelido": "o Cabeça-Crua.", "atica": "faz barulho na água.",
+	"dorme": "banheira do fundo", "mata": "corrente do gerador,", "cuidado": "alguém dentro da água.”"}
 const TIMEOUT := 90.0
 
 var game: Main
@@ -119,7 +124,31 @@ func _clues(host: int, first: int) -> bool:
 		_act(host, Hospital.ACT_USE, 1, case.map.clue_points[index])
 		if not _check(case.clues[index], "prova %d (%s) inalcançável" % [index, Hospital.PROOFS[index].name]):
 			return false
+	case.hud.close_document()
 	return true
+
+
+## Grifa o trecho num documento já achado e devolve a opção que a ficha oferece.
+func _highlight(id: int, phrase: String) -> String:
+	var wanted := MarkedText.words(phrase)
+	for document in range(case.PROOFS.size()):
+		if not case.clues[document]:
+			continue
+		var words := MarkedText.words(case._document_text(document))
+		for start in range(words.size() - wanted.size() + 1):
+			if words.slice(start, start + wanted.size()) == wanted:
+				for i in range(wanted.size()):
+					case._apply_mark(id, document, start + i, true)
+				return Hospital.SheetRules.option(phrase)
+	return ""
+
+
+func _solve(id: int, stage: int) -> bool:
+	for entry: Dictionary in case.SHEET[stage - 1]:
+		case._apply_answer(id, entry.id, _highlight(id, RIGHT[entry.id]))
+	case.sheet_cooldown = 0.0
+	case._apply_check(id, stage)
+	return _check(case.sheets[stage - 1], "folha %d não conferiu: %s" % [stage, case.answers])
 
 
 func _fuse(host: int, panel: int, stand: Vector3) -> bool:
@@ -156,11 +185,23 @@ func _authority(pair: bool) -> void:
 		return
 	if not await _clues(host, 0):
 		return
+	# Resposta errada custa espera e não diz o campo.
+	for entry: Dictionary in case.SHEET[0]:
+		case._apply_answer(host, entry.id, _highlight(host, RIGHT[entry.id]))
+	case._apply_answer(host, "nome", _highlight(host, "O. Prates,"))
+	case._apply_check(host, 1)
+	if not _check(not case.sheets[0] and case.sheet_cooldown > 0.0, "folha errada passou"):
+		return
+	_park()
+	if not _solve(host, 1):
+		return
 	if not _check(case.doors[0] and case.map.door_open[0], "a grade da ala leste não abriu"):
 		return
 	if not await _fuse(host, 1, Vector3(20.2, 0, -9)):
 		return
 	if not await _clues(host, 3):
+		return
+	if not _solve(host, 2):
 		return
 	if not _check(case.doors[1], "a grade da rampa não abriu"):
 		return
@@ -168,7 +209,9 @@ func _authority(pair: bool) -> void:
 		return
 	if not await _clues(host, 6):
 		return
-	if not _check(case.solved(), "faltam provas"):
+	if not _solve(host, 3):
+		return
+	if not _check(case.solved(), "faltam folhas"):
 		return
 	print("HOSPITAL CLUES PASS")
 	_park()
@@ -211,23 +254,30 @@ func _authority(pair: bool) -> void:
 
 
 func _lose(pair: bool) -> void:
-	# Na ala oeste escura, ele caça quem fica parado depois da primeira etapa.
+	# Na ala oeste escura, faz barulho perto dele até afogar todo mundo.
 	case.doors[0] = true
+	case.doors[1] = true
 	var frames := 0
-	while case.outcome == 0 and frames < 3000:
-		for id in case.peer_ids:
-			if case.health[id] > 0:
-				_place(id, Vector3(-14, 0, -8))
-				case._attack_wait = minf(case._attack_wait, 0.1)
-				if case._strike_left <= 0.0:
-					case.ai.state = AI.State.PROWL
-					case.ai.travel = 0.0
-					case.ai.room = Map.WARD_A
-					case.creature.position = Vector3(-14, 0, -9)
-				break
+	var drowned := false
+	while case.outcome == 0 and frames < 5000:
+		drowned = drowned or case.held != 0
+		if case.held == 0:
+			for id in case.peer_ids:
+				if case.health[id] > 0:
+					_place(id, Vector3(-14, 0, -8))
+					case._attack_wait = minf(case._attack_wait, 0.1)
+					case.ai._heard[id] = case.ai.clock
+					if case._strike_left <= 0.0:
+						case.ai.state = AI.State.PROWL
+						case.ai.travel = 0.0
+						case.ai.peek_wait = 60.0
+						case.ai.room = Map.WARD_A
+						case.creature.position = Vector3(-14, 0, -9)
+					break
 		frames += 1
 		await physics_frame
-	if not _check(case.outcome == -1 and case.hud.finish.visible, "a criatura não derrubou os caçadores (dupla: %s)" % pair):
+	if not _check(drowned and case.outcome == -1 and case.hud.finish.visible,
+			"a criatura não afogou os caçadores (dupla: %s)" % pair):
 		return
 	print("HOSPITAL DEFEAT PASS")
 	await _wait(60)

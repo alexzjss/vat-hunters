@@ -2,7 +2,7 @@
 ## ouvir a cidade, fechar a ficha, voltar ao volante, fugir dela dentro do
 ## casarão, abrir o quarto de costura e decidir o que fazer com Helena.
 ## O anfitrião decide tudo; só a direção roda no computador de quem dirige.
-extends "res://scripts/cases/hunt_case.gd"
+extends "res://scripts/cases/sheet_case.gd"
 
 const RemansoMap := preload("res://scripts/cases/remanso_map.gd")
 const Story := preload("res://scripts/cases/remanso_story.gd")
