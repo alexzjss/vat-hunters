@@ -70,6 +70,25 @@ func _run() -> void:
 		return _fail("A 30 graus o vulto está na periferia, não encarado.")
 	print("STARE PASS: centre of view dismisses, periphery does not")
 
+	var ai = pilot.GhostAI.new()
+	ai.home = Vector3(8, 0, -30)
+	var prey: Array[Dictionary] = [{"at": Vector3(0, 0, 40), "ahead": Vector3.FORWARD, "lit": false, "sees": false}]
+	var open := func(_a: Vector3, _b: Vector3) -> bool: return true
+	var moved: Vector3 = ai.advance(1.0, Vector3.ZERO, pilot.GhostAI.Phase.EARLY, prey, open)
+	if moved.distance_to(ai.home) >= Vector3.ZERO.distance_to(ai.home):
+		return _fail("Sem perceber ninguém ele devia voltar ao celeiro.")
+	prey[0]["noise"] = 45.0
+	moved = ai.advance(1.0, Vector3.ZERO, pilot.GhostAI.Phase.EARLY, prey, open)
+	if ai.heard_left <= 0.0 or moved.z <= 0.0:
+		return _fail("Um barulho devia puxá-lo na direção do caçador: %s" % moved)
+	print("SENSES PASS: returns home unperceived, follows noise")
+
+	pilot.targets_checked[1] = true
+	pilot._feed_needs()
+	if pilot.ghost_ai.anger <= 0.0 or pilot.ghost_ai.guarded.is_empty() or pilot.ghost_ai.home.is_finite():
+		return _fail("Raiva e lugares defendidos deviam valer já na 1ª etapa, sem volta ao celeiro.")
+	print("NEEDS PASS: anger grows with proofs")
+
 	for i in range(200):
 		pilot.tracks.stamp(Vector3(i * 0.1, 0, 0), 0.0, 1, 0.0)
 	if pilot.tracks.fresh_count() != pilot.tracks.LIMIT:

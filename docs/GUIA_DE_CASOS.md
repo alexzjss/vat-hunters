@@ -61,9 +61,16 @@ Direção aprovada para todos os casos, começando pela Fazenda:
 - Pegadas e rastros surgem onde a criatura passa, mostram direção e somem.
 - Todo sinal tem causa real; só a especialidade da criatura engana.
 
-Feito na Fazenda: pegadas (`spirit_tracks.gd`), regra do vulto e fim dos sons sem
-causa. Falta: sentidos e necessidades do Peão, sinais como prova, bafo no frio,
-portas e objetos mexidos. Os casos 2–4 ainda não têm nada disso.
+Peão Sem Nome (decisões do Alex):
+
+- Sentidos: visão, audição (corrida e tiro) e lanterna; sal e ferro o afastam de leve.
+- Necessidade: defende o casarão, o celeiro e a capela; a raiva cresce com as provas.
+- Sinal que vira prova: a meia-ferradura no salto esquerdo (folha de pagamento) e,
+  a partir da 2ª etapa, o rastro voltando ao celeiro.
+
+Feito na Fazenda: o que está acima, a regra do vulto e o fim dos sons sem causa.
+Falta: calibrar jogando, bafo no frio e portas e objetos mexidos. Os casos 2–4
+ainda não têm nada disso.
 
 ## 3. Legibilidade e acabamento
 

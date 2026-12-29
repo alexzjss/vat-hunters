@@ -16,6 +16,8 @@ var _prints: Array[Dictionary] = []
 var _next := 0
 var _mesh: PlaneMesh
 var _material: StandardMaterial3D
+## Pé esquerdo: a meia-ferradura no salto, que os documentos permitem reconhecer.
+var _left: StandardMaterial3D
 
 
 func _init() -> void:
@@ -23,13 +25,15 @@ func _init() -> void:
 	_mesh = PlaneMesh.new()
 	_mesh.size = SIZE
 	_material = StandardMaterial3D.new()
-	_material.albedo_texture = _sole()
+	_material.albedo_texture = _sole(false)
 	_material.albedo_color = Color(1, 1, 1, OPACITY)
 	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_material.roughness = 0.22
 	_material.metallic_specular = 0.7
 	# O pé espelhado inverte o sentido dos triângulos.
 	_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_left = _material.duplicate()
+	_left.albedo_texture = _sole(true)
 
 
 ## "side" é -1 (pé esquerdo) ou 1 (direito); "yaw" segue a convenção do fantasma (frente = -Z).
@@ -40,7 +44,6 @@ func stamp(at: Vector3, yaw: float, side: int, ground: float) -> void:
 	if _prints.size() < LIMIT:
 		var node := MeshInstance3D.new()
 		node.mesh = _mesh
-		node.material_override = _material.duplicate()
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 		_prints.append({"node": node, "age": 0.0})
@@ -48,12 +51,12 @@ func stamp(at: Vector3, yaw: float, side: int, ground: float) -> void:
 	_next = (_next + 1) % LIMIT
 	entry.age = 0.0
 	var mark: MeshInstance3D = entry.node
+	mark.material_override = (_left if side < 0 else _material).duplicate()
 	mark.position = foot
 	# Deita a sola na inclinação do terreno para não cortar o relevo.
 	var up := _slope(foot)
 	var forward := (-turn.z).slide(up).normalized()
 	mark.basis = Basis(forward.cross(up), up, -forward) * Basis.from_scale(Vector3(-side, 1, 1))
-	(mark.material_override as StandardMaterial3D).albedo_color.a = OPACITY
 	mark.show()
 
 
@@ -89,7 +92,7 @@ func _slope(at: Vector3) -> Vector3:
 
 
 ## Sola de bota gerada em código: biqueira, salto e sulcos, com borda irregular.
-func _sole() -> ImageTexture:
+func _sole(shod: bool) -> ImageTexture:
 	var image := Image.create(64, 128, false, Image.FORMAT_RGBA8)
 	var noise := FastNoiseLite.new()
 	noise.seed = 31
@@ -103,6 +106,11 @@ func _sole() -> ImageTexture:
 			if y % 13 < 3 and absi(x - 32) < 15:
 				alpha *= 0.35
 			var tone := 1.0 + noise.get_noise_2d(y * 2.0, x * 2.0) * 0.5
-			image.set_pixel(x, y, Color(0.03 * tone, 0.019 * tone, 0.012 * tone, alpha))
+			var color := Color(0.03 * tone, 0.019 * tone, 0.012 * tone, alpha)
+			# Meia-ferradura: um U de barro revirado, aberto para a biqueira.
+			var ring := Vector2((x - 32) / 12.5, (y - 106) / 13.0).length()
+			if shod and y >= 101 and ring > 0.66 and ring < 1.12:
+				color = Color(0.3 * tone, 0.22 * tone, 0.15 * tone, alpha)
+			image.set_pixel(x, y, color)
 	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
