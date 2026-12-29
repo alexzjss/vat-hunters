@@ -49,7 +49,7 @@ func _solo() -> void:
 	var departure = game.lobby.departure
 	if departure == null or game.pilot != null:
 		return _fail("A partida deve rodar antes do caso.")
-	while is_instance_valid(departure) and departure.elapsed < 4.6:
+	while is_instance_valid(departure) and departure.elapsed < departure.ROAD_SECONDS + 0.6:
 		await process_frame
 	if not is_instance_valid(departure):
 		return _fail("A partida sumiu antes da hora (caso=%s, menu=%s)." % [game.pilot != null, game.lobby.visible])
@@ -144,7 +144,8 @@ func _pair() -> void:
 	if hosting:
 		pilot.arrival.skip.complete()
 	# O convidado só vota depois que o anfitrião conferiu.
-	await create_timer(1.0 if hosting else 2.5).timeout
+	# A caçada carrega em tempos diferentes nos dois; a folga cobre essa diferença.
+	await create_timer(1.0 if hosting else 7.0).timeout
 	if pilot.arrival == null:
 		return _fail("Um só não pode pular a chegada.")
 	if not hosting:

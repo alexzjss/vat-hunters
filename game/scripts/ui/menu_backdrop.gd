@@ -1,44 +1,44 @@
 extends SubViewportContainer
 
-## Cena viva atrás do menu: o Maverick numa estrada sem fim ao entardecer.
-## O carro fica na origem e o mundo corre na direção dele, em camadas.
+## Cena viva atrás do menu: o Maverick encostado na beira da estrada ao entardecer,
+## os dois do lado de fora e a câmera parada. Só na partida o carro sai.
 
 const Farm := preload("res://scripts/farm.gd")
-const Forest := preload("res://scripts/farm_forest.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const Seated := preload("res://scripts/cinematics/seated_hunter.gd")
 const Cabin := preload("res://scripts/ui/car_cabin.gd")
-const MapHands := preload("res://scripts/ui/map_hands.gd")
+const CarInterior := preload("res://scripts/car/car_interior.gd")
+const Boarding := preload("res://scripts/cinematics/boarding.gd")
+const Doors := preload("res://scripts/car/car_doors.gd")
+const Life := preload("res://scripts/ui/menu_life.gd")
+const HunterSkin := preload("res://scripts/cinematics/hunter_skin.gd")
+const Posed := preload("res://scripts/cinematics/posed_hunter.gd")
+const FilmShader := preload("res://shaders/menu_film.gdshader")
+const Signs3D := preload("res://scripts/ui/menu_signs3d.gd")
 const Audio := preload("res://scripts/case_audio.gd")
-const PineNeedles := preload("res://shaders/pine_needles.gdshader")
+const Scenery := preload("res://scripts/ui/menu_scenery.gd")
 const Sky3D := preload("res://shaders/menu_sky.gdshader")
 const RoadShader := preload("res://shaders/menu_road.gdshader")
-const GroundShader := preload("res://shaders/menu_ground.gdshader")
 const RidgeShader := preload("res://shaders/menu_ridge.gdshader")
 const GrassShader := preload("res://shaders/menu_grass.gdshader")
 
+## Velocidade de cruzeiro do carro quando parte.
 const SPEED := 21.0
-const CAR_AT := Vector3(1.75, 0.0, 0.0)
-## Traseira baixa: o carro fica à direita e sobra a esquerda para as placas.
-const EYE := Vector3(-0.35, 1.55, 7.6)
-const LOOK := Vector3(-0.15, 1.2, -4.0)
-## Ângulos do modo de espera (olho, alvo).
-const TOUR := [
-	[Vector3(-3.6, 0.75, 1.2), Vector3(1.6, 0.85, -0.6)],
-	[Vector3(3.9, 0.5, -4.6), Vector3(1.4, 0.8, 0.0)],
-	[Vector3(-6.5, 4.6, 12.0), Vector3(1.0, 0.6, -10.0)],
-	[Vector3(1.75, 1.75, 3.6), Vector3(1.6, 1.15, -6.0)],
-]
-const TOUR_SHOT := 9.0
+## Metade na faixa, metade no acostamento.
+const CAR_AT := Vector3(3.6, 0.0, 0.0)
+## O take parado: à frente e ao lado do carro, que fica à direita do quadro.
+const EYE := Vector3(0.0, 1.05, -5.0)
+const LOOK := Vector3(4.6, 1.12, -1.14)
+const OPTIONS := ["Jogar solo", "Multijogador", "Opções", "Sair do jogo"]
 const BELT := 64.0
-const OUT_FOV := 50.0
+const OUT_FOV := 45.0
 const MOVE_SECONDS := 1.1
 const LIGHTS_OUT_SECONDS := 1.6
 const SIGNS := ["FAZENDA VALE FRIO  12", "VALES DO SUL  80"]
 
-var touring := false
 var still := false
+var signs: Signs3D
 var cabin: Cabin
 ## "title" é do lado de fora; "map", "radio", "options" e "quit", dentro do carro.
 var view := "title"
@@ -46,10 +46,7 @@ var view := "title"
 var _blend := 1.0
 var _from := Transform3D.IDENTITY
 var _from_fov := OUT_FOV
-var _passenger_body: Node3D
 var _dome: OmniLight3D
-var _hands: MapHands
-var _holding := false
 var _backdrop_instant := false
 var _lamps: Array[Light3D] = []
 var _lamp_energy := PackedFloat32Array()
@@ -62,17 +59,23 @@ var _leave_sign: Node3D
 var _road_signs: Array[Node3D] = []
 
 var _camera: Camera3D
+## Os dois do lado de fora e os mesmos dois nos bancos, que só aparecem na partida.
+var _outdoors: Array[RefCounted] = []
+var _seated: Array[Node3D] = []
+var _engine: AudioStreamPlayer
+var _doors: Array[Node3D] = []
+var _driver_bones: Skeleton3D
+var _life: Life
+var _boarding: Boarding
+var _stage: Array[Light3D] = []
+var _stage_energy := PackedFloat32Array()
+var _film: ShaderMaterial
 var _car: Node3D
-var _passenger_head := -1
-var _passenger: Skeleton3D
-var _head_rest: Quaternion
-var _lighter: OmniLight3D
 var _scrolled: Array[ShaderMaterial] = []
 var _belts: Array[Dictionary] = []
 var _ridges: Array[Dictionary] = []
 var _travel := 0.0
 var _clock := 0.0
-var _tour_clock := 0.0
 
 
 func _ready() -> void:
@@ -93,8 +96,11 @@ func _ready() -> void:
 	_build_signs(world)
 	_build_car(world)
 	_build_sound()
+	_build_billboard(world)
+	_build_stage(world)
+	_build_film()
 	_camera = Camera3D.new()
-	_camera.fov = 50.0
+	_camera.fov = OUT_FOV
 	_camera.far = 700.0
 	world.add_child(_camera)
 	_camera.look_at_from_position(EYE, LOOK)
@@ -102,17 +108,26 @@ func _ready() -> void:
 	_camera.make_current()
 
 
-func set_touring(value: bool) -> void:
-	touring = value
-	_tour_clock = 0.0
+func _build_billboard(world: Node3D) -> void:
+	signs = Signs3D.new()
+	world.add_child(signs)
+	signs.build(OPTIONS, Vector3(10.6, 0.0, -0.55), Vector3(5.4, 0.0, -3.6), EYE, Scenery.height)
 
 
 ## O carro acelera estrada adiante e passa por uma placa com o nome do destino.
 func depart(destination: String, seconds: float) -> void:
-	touring = false
 	still = false
 	_leaving = 0.0001
 	_leave_seconds = seconds
+	cabin.stow_map()
+	# A partida começa da pose em que os dois estiverem.
+	_life.stop()
+	for i in range(_outdoors.size()):
+		if not _life.current[i].is_empty():
+			_outdoors[i].idle = _life.current[i]
+	_boarding = Boarding.new()
+	_boarding.setup(_car, _doors, _outdoors, _seated, _driver_bones)
+	signs.light(-1)
 	# Só a placa do destino fica na beira da estrada.
 	for sign: Node3D in _road_signs:
 		sign.hide()
@@ -131,29 +146,67 @@ func depart(destination: String, seconds: float) -> void:
 	text.modulate = Color("#f2f2e6")
 	text.position = Vector3(0, 3.3, 0.03)
 	_leave_sign.add_child(text)
-	_leave_sign.position = Vector3(6.2, 0, -SPEED * seconds * 0.85)
+	_leave_sign.position = Vector3(7.0, 0, -48.0)
 
 
 func _process(delta: float) -> void:
 	_clock += delta
-	_travel += delta * (SPEED * (0.0 if still else 1.0))
 	for material in _scrolled:
 		material.set_shader_parameter("travel", _travel)
-	for ridge: Dictionary in _ridges:
-		(ridge.material as ShaderMaterial).set_shader_parameter("travel", _travel / SPEED * float(ridge.speed))
 	for belt: Dictionary in _belts:
 		(belt.node as Node3D).position.z = float(belt.offset) + fposmod(_travel, float(belt.length))
-	_car.position = CAR_AT + Vector3(sin(_clock * 0.53) * 0.07, sin(_clock * 17.0) * 0.004 + sin(_clock * 5.1) * 0.006, 0)
-	_car.rotation = Vector3(sin(_clock * 3.3) * 0.002, sin(_clock * 0.53 + 1.4) * 0.008, sin(_clock * 2.3) * 0.004)
+	# Parado, o carro só treme de leve com o motor esfriando.
+	_car.position = CAR_AT
+	_car.rotation = Vector3.ZERO
 	if _leaving > 0.0:
-		_leaving += delta
-		var t := clampf(_leaving / _leave_seconds, 0.0, 1.0)
-		_car.position.z -= pow(t, 2.4) * 110.0
-		_car.position.x = lerpf(_car.position.x, 0.9, t)
-		_leave_sign.position.z += SPEED * delta
-	_animate_hunters()
+		_depart_step(delta)
+		return
+	_life.step(delta, view == "title")
 	_update_lamps(delta)
 	_move_camera(delta)
+
+
+## A partida: o roteiro move os dois, as portas, o carro e a câmera.
+func _depart_step(delta: float) -> void:
+	_leaving += delta
+	var t := clampf(_leaving / _leave_seconds, 0.0, 1.0) * Boarding.TOTAL
+	_boarding.pose(t, _clock)
+	if _engine != null and t >= Boarding.IGNITION and not _engine.playing:
+		_engine.play()
+	# Os faróis só acendem quando o motor pega, com um tranco.
+	var lit := smoothstep(Boarding.IGNITION, Boarding.IGNITION + 0.25, t)
+	for i in range(_lamps.size()):
+		var headlight := _lamps[i] is SpotLight3D
+		_lamps[i].light_energy = _lamp_energy[i] * (lerpf(0.15, 1.6, lit) if headlight else 1.0)
+	var shake := (smoothstep(Boarding.IGNITION, Boarding.IGNITION + 0.1, t) - smoothstep(Boarding.IGNITION + 0.3, Boarding.IGNITION + 0.9, t)) * 0.012
+	shake += 0.002 * lit
+	var away := clampf((t - Boarding.PULL_AWAY) / (Boarding.TOTAL - Boarding.PULL_AWAY), 0.0, 1.0)
+	_car.position.z = CAR_AT.z - pow(away, 2.0) * 75.0
+	_car.position.x = lerpf(CAR_AT.x, 1.75, smoothstep(0.0, 0.5, away))
+	_car.position.y = sin(_clock * 63.0) * shake
+	# A suspensão cede quando cada um senta.
+	for sit: float in [Boarding.DRIVER_SIT, Boarding.PASSENGER_SIT]:
+		var sat := t - sit
+		if sat > 0.0 and sat < 0.9:
+			_car.position.y -= 0.024 * sin(sat * 11.0) * exp(-sat * 4.5)
+	# Embica para a pista e endireita.
+	_car.rotation.y = sin(clampf(away / 0.5, 0.0, 1.0) * PI) * 0.2
+	# Cada porta que bate balança o carro.
+	for shut: float in [Boarding.DRIVER_SHUT, Boarding.PASSENGER_SHUT]:
+		var since := t - shut
+		if since > 0.0 and since < 0.7:
+			_car.rotation.z = sin(since * 22.0) * 0.011 * exp(-since * 7.0) * (1.0 if shut == Boarding.DRIVER_SHUT else -1.0)
+	var view_now: Array = _boarding.shot(t)
+	var eye: Vector3 = CAR_AT + view_now[0]
+	var at: Vector3 = CAR_AT + view_now[1]
+	if t >= Boarding.PULL_AWAY:
+		at = at.lerp(_car.position + Vector3(0, 0.9, 0), smoothstep(0.0, 0.45, away))
+	_camera.near = 0.03
+	# Perto do para-brisa a luz principal estouraria os rostos.
+	_stage[0].light_energy = _stage_energy[0] * (1.0 - 0.8 * (smoothstep(7.1, 7.25, t) - smoothstep(8.8, 8.95, t)))
+	_film.set_shader_parameter("bars", 0.085 * smoothstep(0.0, 1.2, t))
+	_camera.fov = view_now[2]
+	_camera.look_at_from_position(eye, at)
 
 
 ## Leva a câmera para outro ponto de vista.
@@ -167,8 +220,6 @@ func go(to: String, instant := false) -> void:
 	_lights_out = -MOVE_SECONDS if to == "quit" else 0.0
 	_blend = 1.0 if instant else 0.0
 	cabin.open(to, instant)
-	if to == "title":
-		_tour_clock = 0.0
 	if instant:
 		_backdrop_instant = true
 		_move_camera(0.0)
@@ -180,7 +231,7 @@ func settled() -> bool:
 
 ## A passagem por dentro da lataria é coberta por um piscar escuro.
 func crossing_dark() -> float:
-	if _blend >= 1.0:
+	if _blend >= 1.0 or view != "title" and _from.origin.z < 1.2 and _from.origin.x > -1.2:
 		return 0.0
 	var outside_before := _from.origin.z > 2.5 or _from.origin.y > 2.0 or absf(_from.origin.x) > 1.2
 	if (view == "title") == outside_before:
@@ -200,8 +251,8 @@ func surface_uv(id: String, mouse: Vector2) -> Vector2:
 ## Onde a câmera quer estar, no espaço do carro, e com que abertura.
 func _goal() -> Array:
 	if view == "quit":
-		# O botão das luzes à esquerda e a estrada no para-brisa, para ver apagar.
-		return [_look(Vector3(-0.2, 1.29, 0.08), Vector3(-0.54, 1.08, -0.42)), 58.0]
+		# Pelos olhos do motorista: o botão das luzes à mão e a estrada para ver apagar.
+		return [_look(Vector3(-0.4, 1.42, 0.13), Vector3(-0.48, 1.08, -0.45)), 68.0]
 	if Cabin.SURFACES.has(view):
 		var surface: Dictionary = Cabin.SURFACES[view]
 		var quad := cabin.screen_size(view)
@@ -210,7 +261,8 @@ func _goal() -> Array:
 		# A folga deixa ver em volta: o objeto é parte do carro.
 		var room := 1.14 if view == "map" else 1.42
 		var away := maxf(quad.y, quad.x * 1.3 / aspect) * room * 0.5 / tan(deg_to_rad(fov) * 0.5)
-		var from := Vector3(0.04, 0.2, 1.0) if view == "map" else Vector3(0.1 if view == "radio" else -0.12, 0.22, 1.0)
+		# O mapa é visto de cima; o rádio e o painel, de frente.
+		var from := Vector3(-0.05, 0.78, 0.62) if view == "map" else Vector3(0.5 if view == "radio" else -0.12, 0.24, 1.0)
 		return [_look(surface.at + from.normalized() * away, surface.at), fov]
 	return []
 
@@ -221,51 +273,30 @@ func _look(eye: Vector3, at: Vector3) -> Transform3D:
 
 func _move_camera(delta: float) -> void:
 	_blend = minf(1.0, _blend + delta / MOVE_SECONDS)
-	if view == "title":
-		_tour_clock += delta
 	var goal := _goal()
 	var to: Transform3D
 	var fov := OUT_FOV
 	if goal.is_empty():
 		var at := _outside()
-		to = _car.global_transform.affine_inverse() * Transform3D(Basis.IDENTITY, at[0]).looking_at(at[1])
+		to = Transform3D(Basis.IDENTITY, at[0] - CAR_AT).looking_at(at[1] - CAR_AT)
 	else:
 		to = goal[0]
 		fov = goal[1]
 	var t := smoothstep(0.0, 1.0, _blend)
 	_camera.near = 0.02 if view != "title" else 0.05
+	# As luzes de set só valem do lado de fora.
+	for i in range(_stage.size()):
+		_stage[i].light_energy = _stage_energy[i] * (1.0 if view == "title" else 0.25)
 	_camera.fov = lerpf(_from_fov, fov, t)
-	_camera.global_transform = _car.global_transform * _from.interpolate_with(to, t)
-	# Dentro do carro o carona somos nós: só os braços aparecem, segurando o mapa.
-	if t >= 0.5:
-		_hold_map(view == "map")
-		if _passenger_body != null:
-			_passenger_body.visible = view == "title" or view == "map"
+	_camera.global_transform = (_car.global_transform if view != "title" else Transform3D(Basis.IDENTITY, CAR_AT)) * _from.interpolate_with(to, t)
 	var lit := 0.0 if view == "title" or view == "quit" else (0.2 if view == "map" else 0.45)
 	_dome.light_energy = lit if _backdrop_instant else move_toward(_dome.light_energy, lit, delta * 1.2)
 	_backdrop_instant = false
 
 
-## Os braços do carona: no colo do lado de fora, segurando o mapa por dentro.
-func _hold_map(holding: bool) -> void:
-	if _passenger == null or holding == _holding:
-		return
-	_holding = holding
-	if not holding:
-		_hands.release()
-		return
-	var edges: Array[Vector3] = [cabin.point_on("map", Vector2(0.0, MapHands.GRIP_V)),
-		cabin.point_on("map", Vector2(1.0, MapHands.GRIP_V))]
-	_hands.hold(Cabin.SURFACES.map.at, edges)
-
-
+## A câmera do lado de fora não sai do lugar, só respira um pouco.
 func _outside() -> Array:
-	if not touring:
-		var drift := Vector3(sin(_clock * 0.13) * 0.22, sin(_clock * 0.21) * 0.07, sin(_clock * 0.09) * 0.25)
-		return [EYE + drift, LOOK]
-	var shot: Array = TOUR[int(_tour_clock / TOUR_SHOT) % TOUR.size()]
-	var k := fmod(_tour_clock, TOUR_SHOT) / TOUR_SHOT
-	return [shot[0] + Vector3(0.6, 0.12, -0.5) * (k - 0.5), shot[1]]
+	return [EYE + Vector3(sin(_clock * 0.19) * 0.015, sin(_clock * 0.27) * 0.008, 0), LOOK]
 
 
 func _update_lamps(delta: float) -> void:
@@ -277,15 +308,6 @@ func _update_lamps(delta: float) -> void:
 		_lamps[i].light_energy = _lamp_energy[i] * left
 
 
-func _animate_hunters() -> void:
-	# A cada tanto o carona olha para o irmão; mais raro, acende o isqueiro.
-	if _passenger != null and _passenger_head >= 0:
-		var turn := smoothstep(0.0, 0.8, fmod(_clock, 13.0) - 4.0) - smoothstep(0.0, 0.8, fmod(_clock, 13.0) - 7.5)
-		_passenger.set_bone_pose_rotation(_passenger_head, _head_rest * Quaternion(Vector3.UP, 0.7 * turn))
-	var spark := fmod(_clock, 19.0)
-	_lighter.light_energy = (0.9 + 0.2 * sin(_clock * 31.0)) if spark > 9.0 and spark < 11.2 else 0.0
-
-
 func _build_air(world: Node3D) -> void:
 	var sky_material := ShaderMaterial.new()
 	sky_material.shader = Sky3D
@@ -295,9 +317,20 @@ func _build_air(world: Node3D) -> void:
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("#7a6a86")
-	environment.ambient_light_energy = 0.75
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	# Sombra fria contra o sol laranja: é o contraste que dá volume.
+	environment.ambient_light_color = Color("#6a76a4")
+	environment.ambient_light_energy = 1.15
+	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
+	environment.tonemap_exposure = 1.14
+	environment.tonemap_white = 1.6
+	environment.adjustment_enabled = true
+	environment.adjustment_contrast = 1.0
+	environment.adjustment_saturation = 1.06
+	# Sombra de contato: é o que assenta as peças e os dois no carro.
+	environment.ssao_enabled = true
+	environment.ssao_radius = 0.22
+	environment.ssao_intensity = 2.6
+	environment.ssao_power = 1.6
 	environment.fog_enabled = true
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
 	environment.fog_light_color = Color("#8a4a3a")
@@ -318,7 +351,7 @@ func _build_air(world: Node3D) -> void:
 	air.environment = environment
 	world.add_child(air)
 	var sun := DirectionalLight3D.new()
-	sun.light_color = Color("#ff9a4d")
+	sun.light_color = Color("#ff8c42")
 	sun.light_energy = 1.7
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 140.0
@@ -332,6 +365,94 @@ func _build_air(world: Node3D) -> void:
 	fill.light_energy = 0.45
 	world.add_child(fill)
 	fill.look_at_from_position(Vector3(0.5, 0.5, 0.7) * 20.0, Vector3.ZERO)
+
+
+## A luz da cena parada, como num set: principal quente, recorte atrás e um
+## rebatido frio; mais folhas caindo e poeira no ar.
+func _build_stage(world: Node3D) -> void:
+	for spec: Array in [
+			# onde, para onde, cor, força, alcance, abertura, sombra
+			[Vector3(-1.2, 2.9, -3.2), Vector3(3.0, 0.9, -0.5), Color("#ffd0a0"), 2.3, 9.0, 34.0, true],
+			[Vector3(6.6, 2.7, 1.9), Vector3(2.6, 1.0, -0.4), Color("#ff7a30"), 4.5, 9.0, 34.0, true],
+			[Vector3(0.6, 1.6, 2.8), Vector3(3.0, 1.0, 0.0), Color("#6c84c8"), 1.6, 7.0, 40.0, false],
+			[Vector3(8.0, 2.4, -2.6), Vector3(4.4, 0.9, 0.0), Color("#8496cc"), 2.4, 9.0, 42.0, false]]:
+		var lamp := SpotLight3D.new()
+		lamp.light_color = spec[2]
+		lamp.light_energy = spec[3]
+		lamp.spot_range = spec[4]
+		lamp.spot_angle = spec[5]
+		lamp.spot_angle_attenuation = 1.6
+		lamp.shadow_enabled = spec[6]
+		lamp.shadow_blur = 1.6
+		world.add_child(lamp)
+		lamp.look_at_from_position(spec[0], spec[1])
+		_stage.append(lamp)
+		_stage_energy.append(lamp.light_energy)
+	_particles(world, 34, Vector3(8.0, 2.6, -0.5), Vector3(4.0, 0.5, 6.0), Vector2(0.055, 0.03), Color("#8a4a18"), Vector3(-0.35, -0.42, 0.12), 7.0, false)
+	_particles(world, 90, Vector3(3.2, 1.3, -1.0), Vector3(3.0, 1.1, 4.0), Vector2(0.007, 0.007), Color(1.0, 0.8, 0.5, 0.4), Vector3(-0.04, 0.015, 0.02), 8.0, true)
+
+
+func _particles(world: Node3D, amount: int, at: Vector3, box: Vector3, size: Vector2, colour: Color, wind: Vector3,
+		life: float, glow: bool) -> void:
+	var items := CPUParticles3D.new()
+	items.amount = amount
+	items.lifetime = life
+	items.preprocess = life
+	items.position = at
+	items.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	items.emission_box_extents = box
+	items.direction = wind.normalized()
+	items.spread = 25.0
+	items.initial_velocity_min = wind.length() * 0.6
+	items.initial_velocity_max = wind.length() * 1.4
+	items.gravity = Vector3.ZERO
+	items.angle_min = -180.0
+	items.angle_max = 180.0
+	items.angular_velocity_min = -90.0 if not glow else 0.0
+	items.angular_velocity_max = 90.0 if not glow else 0.0
+	items.particle_flag_rotate_y = not glow
+	var quad := QuadMesh.new()
+	quad.size = size
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = colour
+	skin.albedo_texture = _speck(glow)
+	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+	skin.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if glow:
+		skin.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		skin.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	quad.material = skin
+	items.mesh = quad
+	items.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.add_child(items)
+
+
+## Poeira redonda e macia; folha em formato de folha.
+func _speck(round_one: bool) -> ImageTexture:
+	var image := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in range(32):
+		for x in range(32):
+			var at := Vector2(x - 15.5, y - 15.5) / 15.5
+			var alpha := clampf(1.0 - at.length(), 0.0, 1.0)
+			if not round_one:
+				alpha = 1.0 if absf(at.y) < (1.0 - at.x * at.x) * 0.75 else 0.0
+			image.set_pixel(x, y, Color(1, 1, 1, alpha))
+	return ImageTexture.create_from_image(image)
+
+
+## Vinheta, grão e faixas de cinema.
+func _build_film() -> void:
+	var film := ColorRect.new()
+	film.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_film = _shader(FilmShader)
+	film.material = _film
+	var layer := Control.new()
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_viewport.add_child(layer)
+	layer.add_child(film)
+	film.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(_life.caption)
 
 
 func _shader(shader: Shader, parameters := {}) -> ShaderMaterial:
@@ -353,14 +474,9 @@ func _plane(world: Node3D, size: Vector2, at: Vector3, material: Material) -> vo
 
 
 func _build_ground(world: Node3D) -> void:
-	var source := Farm.new()
-	var soil: StandardMaterial3D = source._material(Color.WHITE, "forest_floor")
-	source.free()
-	var ground := _shader(GroundShader, {"albedo": soil.albedo_texture})
-	var road := _shader(RoadShader)
-	_scrolled.append(ground)
+	_scrolled.append(Scenery.ground(world))
+	var road := _shader(RoadShader, {"gravel": load("res://assets/textures/gravel_normal.jpg")})
 	_scrolled.append(road)
-	_plane(world, Vector2(500, 420), Vector3(0, -0.02, -170), ground)
 	_plane(world, Vector2(7.4, 420), Vector3(0, 0, -170), road)
 
 
@@ -412,49 +528,34 @@ func _add_multi(parent: Node3D, instances: MultiMesh, shadows := true) -> void:
 
 
 func _build_trees(world: Node3D) -> void:
-	var source := Farm.new()
-	var bark: StandardMaterial3D = source._material(Color("#675750"), "bark")
-	source.free()
-	var needles := ShaderMaterial.new()
-	needles.shader = PineNeedles
-	var forest := Forest.new()
-	forest.rng.seed = 4113
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1747
-	var batches: Array[Array] = [[], [], [], []]
-	for side: float in [-1.0, 1.0]:
-		var z := 0.0
-		while z < BELT:
-			for row in range(3):
-				# À esquerda a mata é mais rala, para o sol e a serra aparecerem.
-				if side < 0.0 and rng.randf() < 0.45:
-					continue
-				var x := side * (8.0 + row * 7.5 + rng.randf_range(0.0, 5.0) + (3.0 if side < 0.0 else 0.0))
-				var height := rng.randf_range(6.5, 13.0)
-				var basis := Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3.ONE * height)
-				batches[rng.randi() % 4].append(Transform3D(basis, Vector3(x, -0.05, z + rng.randf_range(-1.8, 1.8))))
-			z += rng.randf_range(4.2, 6.4)
-	var trees: Array[MultiMesh] = []
-	for kind in range(4):
-		trees.append(_multi(forest._tree(bark, needles, kind), batches[kind]))
-	forest.free()
+	var layers := Scenery.layers()
+	var batches: Array[Array] = []
+	for layer: Array in layers:
+		batches.append([_multi(layer[0], layer[1]), layer[2], layer[3]])
 	_belt(world, func(node: Node3D) -> void:
-		for instances in trees:
-			_add_multi(node, instances))
+		for batch in batches:
+			var item := MultiMeshInstance3D.new()
+			item.multimesh = batch[0]
+			if not batch[1]:
+				item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if batch[2] > 0.0:
+				# O alcance conta a partir do centro do trecho.
+				item.visibility_range_end = batch[2] + BELT * 0.5
+			node.add_child(item))
 
 
 func _build_roadside(world: Node3D) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 88
-	var tuft := QuadMesh.new()
-	tuft.size = Vector2(0.9, 0.55)
-	tuft.center_offset = Vector3(0, 0.27, 0)
-	tuft.material = _shader(GrassShader)
+	var tuft := Scenery.tuft()
+	tuft.surface_set_material(0, _shader(GrassShader))
 	var tufts: Array = []
-	for i in range(520):
+	for i in range(2200):
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
 		var basis := Basis(Vector3.UP, rng.randf_range(-0.9, 0.9)).scaled(Vector3.ONE * rng.randf_range(0.6, 1.4))
-		tufts.append(Transform3D(basis, Vector3(side * (4.5 + pow(rng.randf(), 1.6) * 7.0), -0.03, rng.randf() * BELT)))
+		var x := side * (4.4 + pow(rng.randf(), 1.6) * 8.0)
+		var z := rng.randf() * BELT
+		tufts.append(Transform3D(basis, Vector3(x, Scenery.height(x, z) - 0.05, z)))
 	var grass := _multi(tuft, tufts)
 	var wood := _flat(Color("#2b1c12"), 0.95)
 	var wire := _flat(Color("#0c0a0a"), 0.6)
@@ -467,12 +568,15 @@ func _build_roadside(world: Node3D) -> void:
 		_add_multi(node, grass, false)
 		for i in range(2):
 			var z := i * BELT * 0.5
-			_box(node, Vector3(0.24, 8.6, 0.24), Vector3(-6.4, 4.3, z), wood)
+			_box(node, Vector3(0.24, 9.2, 0.24), Vector3(-6.4, 4.0, z), wood)
 			_box(node, Vector3(1.9, 0.14, 0.14), Vector3(-6.4, 8.0, z), wood)
 			for x: float in [-7.2, -5.6]:
 				_box(node, Vector3(0.025, 0.025, BELT * 0.5), Vector3(x, 8.1, z + BELT * 0.25), wire)
 		for i in range(16):
 			var z := i * BELT / 16.0
+			# Nenhum balizador na frente das setas nem atravessando o carro.
+			if z > 56.0 or z < 5.0:
+				continue
 			_box(node, Vector3(0.09, 0.75, 0.09), Vector3(4.55, 0.37, z), steel)
 			_box(node, Vector3(0.05, 0.1, 0.02), Vector3(4.55, 0.66, z + 0.06), amber))
 
@@ -510,10 +614,11 @@ func _build_signs(world: Node3D) -> void:
 		holder.rotation.y = -0.12
 		node.add_child(holder)
 		for x: float in [-1.1, 1.1]:
-			_box(holder, Vector3(0.12, 2.6, 0.12), Vector3(x, 1.3, -0.08), steel)
+			_box(holder, Vector3(0.12, 3.2, 0.12), Vector3(x, 1.0, -0.08), steel)
 		_box(holder, Vector3(3.6, 1.0, 0.05), Vector3(0, 2.9, -0.03), white)
 		_box(holder, Vector3(3.46, 0.86, 0.06), Vector3(0, 2.9, -0.015), green)
 		var text := Label3D.new()
+		text.double_sided = false
 		text.text = SIGNS[i]
 		text.font_size = 72
 		text.pixel_size = 0.0033
@@ -534,19 +639,29 @@ func _build_car(world: Node3D) -> void:
 	if model != null:
 		if HeroModel.fit(model, PI / 2.0, Vector3.AXIS_Z, 4.6, Vector3.ZERO):
 			_car.add_child(model)
+			CarInterior.apply(_car, model)
+			_doors = Doors.split(_car, model)
 		else:
 			model.free()
-	Seated.seat(_car, 1, Vector3(-0.40, 0.56, 0.30), true)
-	_passenger = Seated.seat(_car, 2, Vector3(0.40, 0.56, 0.30), false)
-	if _passenger != null:
-		_passenger_body = _passenger
-		while _passenger_body.get_parent() != _car:
-			_passenger_body = _passenger_body.get_parent() as Node3D
-		_hands = MapHands.new()
-		_hands.setup(_car, _passenger, _passenger_body)
-		_passenger_head = Seated.bone(_passenger, "Head")
-		if _passenger_head >= 0:
-			_head_rest = _passenger.get_bone_pose_rotation(_passenger_head)
+	for number: int in [1, 2]:
+		var skeleton := Seated.seat(_car, number, Seated.DRIVER_HIPS if number == 1 else Seated.PASSENGER_HIPS, number == 1)
+		if skeleton == null:
+			continue
+		var body: Node = skeleton
+		while body.get_parent() != _car:
+			body = body.get_parent()
+		HunterSkin.apply(body as Node3D)
+		(body as Node3D).hide()
+		_seated.append(body)
+		if number == 1:
+			_driver_bones = skeleton
+	for hunter: RefCounted in [Posed.leaning(_car), Posed.sitting(_car)]:
+		if hunter != null:
+			HunterSkin.apply(hunter.holder)
+			_outdoors.append(hunter)
+	_life = Life.new()
+	_car.add_child(_life)
+	_life.build(_outdoors)
 	for side: float in [-1.0, 1.0]:
 		var beam := SpotLight3D.new()
 		beam.position = Vector3(side * 0.66, 0.74, -2.35)
@@ -576,12 +691,6 @@ func _build_car(world: Node3D) -> void:
 	dash.omni_range = 1.2
 	dash.position = Vector3(0, 1.05, -0.35)
 	_car.add_child(dash)
-	_lighter = OmniLight3D.new()
-	_lighter.light_color = Color("#ffa640")
-	_lighter.omni_range = 1.3
-	_lighter.light_energy = 0.0
-	_lighter.position = Vector3(0.3, 1.08, 0.0)
-	_car.add_child(_lighter)
 	_lamps.append(dash)
 	for lamp in _lamps:
 		_lamp_energy.append(lamp.light_energy)
@@ -595,6 +704,20 @@ func _build_car(world: Node3D) -> void:
 	_dome.light_energy = 0.0
 	_dome.shadow_enabled = true
 	_dome.shadow_bias = 0.02
+	_dome.light_size = 0.04
+	_dome.shadow_blur = 1.5
+	# O sol baixo entrando pelo para-brisa, que dá volume aos bancos e aos dois.
+	var low_sun := SpotLight3D.new()
+	low_sun.position = Vector3(0.75, 1.5, -1.25)
+	low_sun.light_color = Color("#ffb27a")
+	low_sun.light_energy = 0.85
+	low_sun.spot_range = 3.2
+	low_sun.spot_angle = 38.0
+	low_sun.shadow_enabled = true
+	low_sun.shadow_bias = 0.015
+	low_sun.shadow_blur = 1.2
+	_car.add_child(low_sun)
+	low_sun.transform = Transform3D(Basis.IDENTITY, low_sun.position).looking_at(Vector3(-0.15, 0.85, 0.1))
 	_car.add_child(_dome)
 
 
@@ -608,4 +731,8 @@ func _build_sound() -> void:
 		player.bus = track[1]
 		player.volume_db = track[2]
 		add_child(player)
-		player.play()
+		if track[0] == "menu_engine":
+			# O carro está desligado até a partida.
+			_engine = player
+		else:
+			player.play()

@@ -156,6 +156,11 @@ func _captive(id: int) -> bool:
 	return (hunters[id] as Hunter).captive != &""
 
 
+## Posições de caçadores aceitas pelo anfitrião.
+func _pose_allowed(at: Vector3) -> bool:
+	return absf(at.x) <= 40.0 and at.z >= -112.0 and at.z <= 34.0 and absf(at.y) <= 3.0
+
+
 # --- ciclo ---
 
 func _ready() -> void:
@@ -524,7 +529,7 @@ func _receive_pose(at: Vector3, yaw: float, pitch: float, light: bool) -> void:
 		return
 	if not at.is_finite() or not is_finite(yaw) or not is_finite(pitch):
 		return
-	if absf(at.x) > 40 or at.z < -112 or at.z > 34 or absf(at.y) > 3:
+	if not _pose_allowed(at):
 		return
 	# Capturado só olha em volta; quem o move é o host.
 	_apply_pose(id, (hunters[id] as Hunter).position if _captive(id) else at, yaw, pitch, light)

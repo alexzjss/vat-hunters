@@ -99,9 +99,9 @@ ainda não têm nada disso.
 | Círculo de sal | `game/scripts/salt_circle.gd` |
 | Fontes (com e sem cache) | `game/scripts/fonts.gd` |
 
-Os casos 2–4 estendem `game/scripts/cases/hunt_case.gd`, que reaproveita a HUD do
-piloto mas ainda não usa documentos, grifo nem ficha. Converter os três pede
-extrair o que é comum antes de copiar.
+O `game/scripts/cases/sheet_case.gd`, sobre o `hunt_case.gd`, traz documentos,
+grifo e ficha (ganchos `documents`, `sheet_stages`, `stage_titles`). O Caso 5
+(`remanso_case.gd`) é o exemplo que usa esses ganchos.
 
 ## 5. Verificação
 
