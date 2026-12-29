@@ -5,9 +5,9 @@ extends RefCounted
 ## tamanho e centro. Os modelos do Tripo vêm com a frente em +X.
 
 const DIR := "res://assets/models/hero_items/"
-## scale: ajuste sobre o maior lado do modelo antigo. keep: malhas antigas que continuam visíveis.
+## scale: ajuste sobre o maior lado do modelo antigo. raise: sobe o modelo na mão, em metros.
 const ITEMS := {
-	"emf_reader": {"turn": Vector3(90, 0, 0), "scale": 0.55, "keep": ["Led"], "front": 0.062},
+	"emf_reader": {"turn": Vector3(90, 0, 0), "scale": 0.72, "raise": 0.022},
 	"flashlight": {"turn": Vector3(0, 90, 0), "scale": 0.85},
 	"iron_bar": {"along": Vector3(0, 0.87, -0.5), "scale": 1.0},
 	"ritual_salt": {"turn": Vector3(0, -90, 0), "scale": 0.65},
@@ -39,14 +39,11 @@ static func dress(old: Node3D, asset: String) -> Node3D:
 	var turned := _bounds(model, Transform3D(turn, Vector3.ZERO))
 	var ratio := float(info.get("scale", 1.0)) * target.get_longest_axis_size() / turned.get_longest_axis_size()
 	var center := target.get_center()
-	if info.has("front"):
-		center.z = float(info.front) - turned.size.z * ratio * 0.5
+	center.y += float(info.get("raise", 0.0))
 	for node in old.find_children("*", "MeshInstance3D", true, false):
-		var kept := false
-		for prefix: String in info.get("keep", []):
-			kept = kept or String(node.name).begins_with(prefix)
-		if not kept:
-			(node as MeshInstance3D).mesh = _hidden((node as MeshInstance3D).mesh)
+		(node as MeshInstance3D).mesh = _hidden((node as MeshInstance3D).mesh)
+	# Leva unidades do modelo já virado para o espaço do item, para quem pinta por cima.
+	old.set_meta(&"face", Transform3D(Basis().scaled(Vector3.ONE * ratio), center - ratio * turned.get_center()))
 	model.name = "TripoModel"
 	model.transform = Transform3D(turn.scaled(Vector3.ONE * ratio), center - ratio * turned.get_center()) * model.transform
 	old.add_child(model)
