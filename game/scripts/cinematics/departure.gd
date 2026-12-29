@@ -44,7 +44,7 @@ func start(menu_backdrop: Control, case_board: Control, case_index: int, case_na
 	skip = HoldSkip.new()
 	_layer.add_child(skip)
 	if coop:
-		skip.set_note("Segurem [Espaço] para pular (os dois)")
+		skip.set_note("os dois")
 	skip.held.connect(func() -> void: skip_held.emit())
 	board.hide()
 	if backdrop != null:

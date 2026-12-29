@@ -117,8 +117,12 @@ instrução atual vence.
 - **Direção da UI (escolha do Alex):** dossiê físico (pasta kraft, fichas,
   carimbos, máquina de escrever) e menu principal sobre uma **cena 3D viva** do
   Maverick na estrada (`game/scripts/ui/`).
-- **Prompts contextuais mínimos:** só a ação disponível no momento, perto da
-  mira, sem poluir a tela.
+- **Só o botão (escolha do Alex):** a ação aparece como a tecla desenhada embaixo
+  no centro (apertar, segurar com anel, repetir), sem texto (`ui/key_prompt.gd`,
+  que lê o `[E]` dos textos dos casos). Avisos que não são fala viram nota curta
+  no canto; **legenda só para falas** (texto com “…”).
+- **Prompts contextuais mínimos:** só a ação disponível no momento,
+  sem poluir a tela.
 - **Sem barra de HP:** dano é indicado por **vinheta vermelha progressiva**
   nas bordas da tela.
 - **Diário de campo:** papel antigo envelhecido (antique paper), com pistas e
