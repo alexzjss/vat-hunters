@@ -12,6 +12,9 @@ const HandPose := preload("res://scripts/cinematics/hand_pose.gd")
 const TOTAL := 12.6
 ## Momentos do roteiro.
 const DRIVER_SHUT := 4.35
+## Quando cada um solta o peso no banco: o carro afunda.
+const DRIVER_SIT := 3.7
+const PASSENGER_SIT := 6.45
 const PASSENGER_SHUT := 7.0
 const IGNITION := 7.85
 const PULL_AWAY := 9.1
@@ -62,10 +65,16 @@ func pose(t: float, clock: float) -> void:
 			continue
 		var keys: Array = _tracks[i]
 		if i == 1 and t >= 1.25 and t < 4.85:
-			outdoors[i].apply(_gait(smoothstep(0.0, 1.0, (t - 1.25) / 3.6) * 0.35 + (t - 1.25) / 3.6 * 0.65))
+			var walked := _gait(smoothstep(0.0, 1.0, (t - 1.25) / 3.6) * 0.35 + (t - 1.25) / 3.6 * 0.65)
+			outdoors[i].apply(walked)
+			# Olha onde pisa e, de passagem, para dentro do carro.
+			var peek := smoothstep(2.0, 2.4, t) - smoothstep(3.1, 3.5, t)
+			outdoors[i].breathe(clock, i * 1.9, -0.75 * peek, 0.1 * (1.0 - peek))
 		else:
-			outdoors[i].apply(_sample(keys, t))
-		outdoors[i].breathe(clock, i * 1.9, 0.0)
+			var frame := _sample(keys, t)
+			outdoors[i].apply(frame)
+			var look: Vector2 = frame.get("look", Vector2.ZERO)
+			outdoors[i].breathe(clock, i * 1.9, look.x, look.y)
 	Doors.swing(doors[0], 0, _swing(t, 1.55, 2.25, DRIVER_SHUT))
 	Doors.swing(doors[1], 1, _swing(t, 5.0, 5.55, PASSENGER_SHUT))
 	_turn_key(t)
@@ -144,30 +153,38 @@ func _driver_keys() -> Array:
 	var idle: Dictionary = outdoors[0].idle
 	var handle := Doors.HANDLE
 	var facing_car := -PI / 2.0
+	# Antes de desencostar, o corpo junta o impulso: afunda e olha para o irmão.
+	var ready := idle.duplicate()
+	ready.merge({"hips": (idle.hips as Vector3) + Vector3(0.03, -0.035, 0), "back": 0.24, "look": Vector2(-0.5, 0.08)}, true)
 	var push := idle.duplicate()
 	push.merge({"hips": Vector3(-1.26, 0.91, 0.14), "back": -0.1, "ankle_l": Vector3(-1.3, GROUND, 0.26),
 		"knee_l": Vector3(-1, 0, 0), "toe_l": Vector3(-1, -0.45, 0), "ankle_r": Vector3(-1.45, GROUND, 0.02),
 		"wrist_r": Vector3(-1.2, 0.98, -0.14), "hand_r": Vector3(-0.3, -1, 0), "palm_r": Vector3(0, 0, 1),
-		"wrist_l": Vector3(-1.2, 0.98, 0.4), "hand_l": Vector3(-0.3, -1, 0), "palm_l": Vector3(0, 0, -1), "curl": 0.25}, true)
-	var turn := _stand(Vector3(-1.38, 0.93, 0.36), -PI * 0.98)
+		"wrist_l": Vector3(-1.2, 0.98, 0.4), "hand_l": Vector3(-0.3, -1, 0), "palm_l": Vector3(0, 0, -1), "curl": 0.25, "look": Vector2(-0.2, 0.0)}, true)
+	var turn := _stand(Vector3(-1.38, 0.93, 0.36), -PI * 0.98, {"look": Vector2(-0.7, 0.1)})
 	# Alcança a maçaneta com a mão esquerda, de frente para o carro.
 	var grab := _stand(Vector3(-1.34, 0.91, 0.52), facing_car, {"back": -0.14, "wrist_l": handle + Vector3(-0.07, -0.01, 0.04),
-		"hand_l": Vector3(1, -0.1, -0.2), "palm_l": Vector3(0, -1, 0.2), "curl": 0.75})
+		"hand_l": Vector3(1, -0.1, -0.2), "palm_l": Vector3(0, -1, 0.2), "curl": 0.75, "look": Vector2(0.15, 0.3)})
 	var pull_mid := _stand(Vector3(-1.46, 0.91, 0.6), facing_car, {"back": 0.06, "wrist_l": Doors.handle_at(0.45) + Vector3(-0.07, -0.01, 0.05),
 		"hand_l": Vector3(1, -0.1, -0.2), "palm_l": Vector3(0, -1, 0.2), "curl": 0.8})
 	var open := _stand(Vector3(-1.45, 0.93, 0.56), facing_car + 0.35, {"wrist_l": Vector3(-1.5, 1.08, 0.12),
 		"hand_l": Vector3(0.3, 0, -1), "palm_l": Vector3(0, -1, 0), "curl": 0.6})
 	# De costas para o banco, a perna direita entra primeiro.
-	var approach := _stand(Vector3(-1.12, 0.92, 0.24), -0.15, {"back": -0.08})
+	# A mão direita procura a borda do teto antes de ele se abaixar.
+	var approach := _stand(Vector3(-1.12, 0.92, 0.24), -0.15, {"back": -0.08, "look": Vector2(-0.5, 0.3),
+		"wrist_r": Vector3(-0.68, 1.5, 0.02), "hand_r": Vector3(1, 0.1, -0.2), "palm_r": Vector3(0, -1, 0),
+		"elbow_r": Vector3(0.3, -1, 0.4), "curl": 0.5})
 	var leg_in := {"hips": Vector3(-0.92, 0.86, 0.17), "yaw": -0.1, "back": -0.34, "side": 0.12, "chin": 0.25, "curl": 0.3,
 		"ankle_r": Vector3(-0.6, 0.5, -0.3), "knee_r": Vector3(0.2, 0.9, -1), "toe_r": Vector3(0, -0.3, -1),
 		"ankle_l": Vector3(-1.16, GROUND, 0.12), "knee_l": Vector3(-0.3, 0, -1), "toe_l": Vector3(-0.15, -0.45, -1),
-		"wrist_r": Vector3(-0.5, 1.02, -0.3), "hand_r": Vector3(0, 0, -1), "palm_r": Vector3(0, -1, 0), "elbow_r": Vector3(1, -0.4, 0.4),
+		"wrist_r": Vector3(-0.67, 1.49, -0.02), "hand_r": Vector3(1, 0.1, -0.2), "palm_r": Vector3(0, -1, 0), "elbow_r": Vector3(0.2, -1, 0.5),
+		"look": Vector2(-0.25, 0.3),
 		"wrist_l": Vector3(-1.02, 1.3, -0.3), "hand_l": Vector3(0.2, 0.4, -1), "palm_l": Vector3(1, -0.3, 0), "elbow_l": Vector3(-1, -0.6, 0.3)}
 	var drop := leg_in.duplicate()
 	drop.merge({"hips": Vector3(-0.6, 0.69, 0.13), "back": -0.2, "side": 0.05, "chin": 0.18,
 		"ankle_r": Vector3(-0.42, 0.3, -0.48), "ankle_l": Vector3(-1.02, GROUND + 0.04, 0.02),
-		"knee_r": Vector3(0.1, 0.6, -1), "knee_l": Vector3(-0.4, 0.5, -1)}, true)
+		"knee_r": Vector3(0.1, 0.6, -1), "knee_l": Vector3(-0.4, 0.5, -1), "look": Vector2(0.0, 0.15),
+		"wrist_r": Vector3(-0.34, 0.9, -0.26), "hand_r": Vector3(0, 0, -1), "elbow_r": Vector3(1, -0.5, 0.5)}, true)
 	var sat := {"hips": Seated.DRIVER_HIPS, "yaw": 0.0, "back": 0.12, "side": 0.0, "chin": 0.03, "curl": 0.5,
 		"ankle_r": Vector3(-0.24, 0.28, -0.56), "knee_r": Vector3(0.1, 1, -0.6), "toe_r": Vector3(0, -0.4, -1),
 		"ankle_l": Vector3(-0.54, 0.28, -0.56), "knee_l": Vector3(-0.2, 1, -0.6), "toe_l": Vector3(0, -0.4, -1),
@@ -176,33 +193,39 @@ func _driver_keys() -> Array:
 		"wrist_l": Vector3(-0.98, 0.93, -0.08), "hand_l": Vector3(-0.6, 0, -0.8), "palm_l": Vector3(1, -0.4, 0), "elbow_l": Vector3(-0.4, -1, 0.6)}
 	var pulled := sat.duplicate()
 	pulled.merge({"wrist_l": Vector3(-0.7, 0.9, -0.18), "side": -0.08}, true)
-	return [_key(0.0, idle), _key(0.15, idle), _key(0.55, push), _key(1.0, turn), _key(1.5, grab),
+	var sink := sat.duplicate()
+	sink.merge({"hips": Seated.DRIVER_HIPS + Vector3(0, -0.035, 0.02), "back": 0.2, "chin": -0.04}, true)
+	sat["look"] = Vector2(-0.3, 0.05)
+	return [_key(0.0, idle), _key(0.28, ready), _key(0.62, push), _key(1.0, turn), _key(1.5, grab),
 		_key(1.9, pull_mid), _key(2.25, open), _key(2.65, approach), _key(3.05, leg_in), _key(3.45, drop),
-		_key(3.85, sat), _key(DRIVER_SHUT, pulled)]
+		_key(DRIVER_SIT, sink), _key(4.02, sat), _key(DRIVER_SHUT, pulled)]
 
 
 ## Carona: escorrega do capô, contorna a frente (ver `_gait`), abre, entra e fecha.
 func _passenger_keys() -> Array:
 	var idle: Dictionary = outdoors[1].idle
+	var ready := idle.duplicate()
+	ready.merge({"back": -0.04, "look": Vector2(0.4, 0.2)}, true)
 	var slide := idle.duplicate()
 	slide.merge({"hips": Vector3(-0.96, 1.1, -1.45), "yaw": PI / 2.0 - 0.1, "back": -0.05,
 		"ankle_r": Vector3(-1.3, 0.34, -1.6), "knee_r": Vector3(-1, 0.3, -0.2), "toe_r": Vector3(-1, -0.6, 0),
 		"ankle_l": Vector3(-1.3, 0.2, -1.3), "knee_l": Vector3(-1, 0.3, 0.2), "toe_l": Vector3(-1, -0.6, 0),
 		"wrist_r": Vector3(-0.85, 1.14, -1.75), "hand_r": Vector3(-1, 0, 0), "palm_r": Vector3(0, -1, 0),
 		"wrist_l": Vector3(-0.85, 1.14, -1.15), "hand_l": Vector3(-1, 0, 0), "palm_l": Vector3(0, -1, 0), "curl": 0.15}, true)
-	var land := _stand(Vector3(-1.24, 0.84, -1.48), PI / 2.0, {"back": -0.18})
+	var land := _stand(Vector3(-1.24, 0.82, -1.48), PI / 2.0, {"back": -0.24, "look": Vector2(0.0, 0.25)})
 	var start := _gait(0.0)
 	var arrive := _gait(1.0)
 	# Do lado do carona tudo é espelhado: a maçaneta fica do lado direito dele.
 	var handle := Doors.HANDLE * Vector3(-1, 1, 1)
 	var grab := _stand(Vector3(1.34, 0.91, 0.52), PI / 2.0, {"back": -0.14, "wrist_r": handle + Vector3(0.07, -0.01, 0.04),
-		"hand_r": Vector3(-1, -0.1, -0.2), "palm_r": Vector3(0, -1, 0.2), "curl": 0.75})
+		"hand_r": Vector3(-1, -0.1, -0.2), "palm_r": Vector3(0, -1, 0.2), "curl": 0.75, "look": Vector2(-0.15, 0.3)})
 	var open := _stand(Vector3(1.46, 0.93, 0.56), PI / 2.0 - 0.35, {"wrist_r": Vector3(1.5, 1.08, 0.12),
 		"hand_r": Vector3(-0.3, 0, -1), "palm_r": Vector3(0, -1, 0), "curl": 0.6})
 	var leg_in := {"hips": Vector3(0.92, 0.86, 0.17), "yaw": 0.1, "back": -0.34, "side": -0.12, "chin": 0.25, "curl": 0.3,
 		"ankle_l": Vector3(0.6, 0.5, -0.3), "knee_l": Vector3(-0.2, 0.9, -1), "toe_l": Vector3(0, -0.3, -1),
 		"ankle_r": Vector3(1.16, GROUND, 0.12), "knee_r": Vector3(0.3, 0, -1), "toe_r": Vector3(0.15, -0.45, -1),
-		"wrist_l": Vector3(0.5, 1.02, -0.3), "hand_l": Vector3(0, 0, -1), "palm_l": Vector3(0, -1, 0), "elbow_l": Vector3(-1, -0.4, 0.4),
+		"wrist_l": Vector3(0.67, 1.49, -0.02), "hand_l": Vector3(-1, 0.1, -0.2), "palm_l": Vector3(0, -1, 0), "elbow_l": Vector3(-0.2, -1, 0.5),
+		"look": Vector2(0.25, 0.3),
 		"wrist_r": Vector3(1.02, 1.3, -0.3), "hand_r": Vector3(-0.2, 0.4, -1), "palm_r": Vector3(-1, -0.3, 0), "elbow_r": Vector3(1, -0.6, 0.3)}
 	var sat := {"hips": Seated.PASSENGER_HIPS, "yaw": 0.0, "back": 0.14, "side": 0.0, "chin": 0.03, "curl": 0.4,
 		"ankle_l": Vector3(0.24, 0.28, -0.56), "knee_l": Vector3(-0.1, 1, -0.6), "toe_l": Vector3(0, -0.4, -1),
@@ -211,9 +234,15 @@ func _passenger_keys() -> Array:
 		"wrist_r": Vector3(0.98, 0.93, -0.08), "hand_r": Vector3(0.6, 0, -0.8), "palm_r": Vector3(-1, -0.4, 0), "elbow_r": Vector3(0.4, -1, 0.6)}
 	var pulled := sat.duplicate()
 	pulled.merge({"wrist_r": Vector3(0.7, 0.9, -0.18), "side": 0.08}, true)
-	return [_key(0.0, idle), _key(0.3, idle), _key(0.7, slide), _key(1.0, land), _key(1.25, start),
-		_key(4.85, arrive), _key(5.1, grab), _key(5.55, open), _key(5.85, _stand(Vector3(1.12, 0.92, 0.24), 0.15, {"back": -0.08})),
-		_key(6.15, leg_in), _key(6.55, sat), _key(PASSENGER_SHUT, pulled)]
+	var sink := sat.duplicate()
+	sink.merge({"hips": Seated.PASSENGER_HIPS + Vector3(0, -0.035, 0.02), "back": 0.22, "chin": -0.04}, true)
+	sat["look"] = Vector2(0.45, 0.05)
+	var approach := _stand(Vector3(1.12, 0.92, 0.24), 0.15, {"back": -0.08, "look": Vector2(0.5, 0.3),
+		"wrist_l": Vector3(0.68, 1.5, 0.02), "hand_l": Vector3(-1, 0.1, -0.2), "palm_l": Vector3(0, -1, 0),
+		"elbow_l": Vector3(-0.3, -1, 0.4), "curl": 0.5})
+	return [_key(0.0, idle), _key(0.38, ready), _key(0.74, slide), _key(1.0, land), _key(1.25, start),
+		_key(4.85, arrive), _key(5.1, grab), _key(5.55, open), _key(5.85, approach),
+		_key(6.15, leg_in), _key(PASSENGER_SIT, sink), _key(6.72, sat), _key(PASSENGER_SHUT, pulled)]
 
 
 ## Curva suave que passa por todos os quadros.
@@ -228,10 +257,14 @@ func _sample(keys: Array, t: float) -> Dictionary:
 	var k := clampf((t - float(b[0])) / (float(c[0]) - float(b[0])), 0.0, 1.0)
 	k = lerpf(k, smoothstep(0.0, 1.0, k), 0.55)
 	var out := {}
-	for name: String in b[1]:
-		var from: Variant = b[1][name]
-		var to: Variant = c[1].get(name, from)
-		if name == "yaw":
+	var names: Dictionary = (b[1] as Dictionary).duplicate()
+	names.merge(c[1])
+	for name: String in names:
+		var from: Variant = b[1].get(name, Vector2.ZERO if name == "look" else c[1].get(name))
+		var to: Variant = c[1].get(name, Vector2.ZERO if name == "look" else from)
+		if from is Vector2:
+			out[name] = (from as Vector2).lerp(to, k)
+		elif name == "yaw":
 			out[name] = lerp_angle(from, to, k)
 		elif from is Vector3:
 			var eased: Vector3 = (from as Vector3).lerp(to, k)
@@ -265,8 +298,11 @@ func _gait(progress: float) -> Dictionary:
 	yaw = lerp_angle(yaw, PI / 2.0, smoothstep(total - 0.5, total, s))
 	var right := (Basis(Vector3.UP, yaw) * Vector3.FORWARD).cross(Vector3.UP)
 	var cycle := s / CYCLE
-	var hips := _walk.sample_baked(s) + Vector3(0, 0.915 + 0.022 * cos(cycle * 4.0 * PI), 0)
-	var pose := _stand(hips, yaw, {"back": -0.05, "curl": 0.3})
+	var moving := smoothstep(0.0, 0.5, s) * smoothstep(0.0, 0.5, total - s)
+	# O quadril vai para cima do pé de apoio e o tronco compensa.
+	var weight := sin(cycle * TAU) * moving
+	var hips := _walk.sample_baked(s) + Vector3(0, 0.915 + 0.024 * cos(cycle * 4.0 * PI), 0) + right * 0.022 * weight
+	var pose := _stand(hips, yaw, {"back": -0.07, "curl": 0.3, "side": -0.035 * weight})
 	for side: float in [-1.0, 1.0]:
 		var end := "_r" if side > 0.0 else "_l"
 		var offset := 0.0 if side > 0.0 else 0.5
@@ -281,8 +317,7 @@ func _gait(progress: float) -> Dictionary:
 		pose["ankle" + end] = foot
 		pose["toe" + end] = ahead + Vector3(0, -0.45 - 0.5 * sin(swing * PI) * (1.0 - swing), 0)
 		var sway := sin((cycle + offset) * TAU)
-		var moving := smoothstep(0.0, 0.5, s) * smoothstep(0.0, 0.5, total - s)
-		pose["wrist" + end] = hips + right * side * 0.27 + Vector3(0, 0.02, 0) + ahead * (0.04 - 0.2 * sway * moving)
+		pose["wrist" + end] = hips + right * side * 0.27 + Vector3(0, 0.02 + 0.06 * maxf(-sway, 0.0) * moving, 0) + ahead * (0.04 - 0.2 * sway * moving)
 	return pose
 
 

@@ -144,7 +144,8 @@ func _pair() -> void:
 	if hosting:
 		pilot.arrival.skip.complete()
 	# O convidado só vota depois que o anfitrião conferiu.
-	await create_timer(1.0 if hosting else 2.5).timeout
+	# A caçada carrega em tempos diferentes nos dois; a folga cobre essa diferença.
+	await create_timer(1.0 if hosting else 7.0).timeout
 	if pilot.arrival == null:
 		return _fail("Um só não pode pular a chegada.")
 	if not hosting:

@@ -56,6 +56,40 @@ func apply(pose: Dictionary) -> void:
 	_keep()
 
 
+## Meio do caminho entre duas poses.
+static func blend(from: Dictionary, to: Dictionary, k: float) -> Dictionary:
+	if k <= 0.0:
+		return from
+	var out := {}
+	for name: String in from:
+		var a: Variant = from[name]
+		var b: Variant = to.get(name, a)
+		if name == "yaw":
+			out[name] = lerp_angle(a, b, k)
+		elif a is Vector3:
+			out[name] = (a as Vector3).lerp(b, k)
+		else:
+			out[name] = lerpf(a, b, k)
+	return out
+
+
+## Um ponto dado como [direita, cima, frente] do quadril, na pose parada.
+func point(local: Vector3) -> Vector3:
+	return (idle.hips as Vector3) + turn(local)
+
+
+## Uma direção dada como [direita, cima, frente] do corpo, na pose parada.
+func turn(local: Vector3) -> Vector3:
+	var ahead := Basis(Vector3.UP, idle.yaw) * Vector3.FORWARD
+	return ahead.cross(Vector3.UP) * local.x + Vector3.UP * local.y + ahead * local.z
+
+
+## Onde está o meio da mão, no espaço do carro.
+func hand(prefix: String) -> Vector3:
+	var wrist: Vector3 = _pose.at(_pose.bone(prefix + "Hand"))
+	return wrist.lerp(_pose.at(_pose.bone(prefix + "HandMiddle1")), 0.8)
+
+
 ## Respiração, peso e olhares sobre a pose aplicada.
 func breathe(clock: float, phase: float, glance: float, nod := 0.0) -> void:
 	var breath := sin(clock * 1.7 + phase)

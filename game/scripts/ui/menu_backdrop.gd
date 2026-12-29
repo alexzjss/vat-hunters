@@ -11,6 +11,8 @@ const Cabin := preload("res://scripts/ui/car_cabin.gd")
 const CarInterior := preload("res://scripts/car/car_interior.gd")
 const Boarding := preload("res://scripts/cinematics/boarding.gd")
 const Doors := preload("res://scripts/car/car_doors.gd")
+const Life := preload("res://scripts/ui/menu_life.gd")
+const HunterSkin := preload("res://scripts/cinematics/hunter_skin.gd")
 const Posed := preload("res://scripts/cinematics/posed_hunter.gd")
 const FilmShader := preload("res://shaders/menu_film.gdshader")
 const Signs3D := preload("res://scripts/ui/menu_signs3d.gd")
@@ -63,6 +65,7 @@ var _seated: Array[Node3D] = []
 var _engine: AudioStreamPlayer
 var _doors: Array[Node3D] = []
 var _driver_bones: Skeleton3D
+var _life: Life
 var _boarding: Boarding
 var _stage: Array[Light3D] = []
 var _stage_energy := PackedFloat32Array()
@@ -117,6 +120,11 @@ func depart(destination: String, seconds: float) -> void:
 	_leaving = 0.0001
 	_leave_seconds = seconds
 	cabin.stow_map()
+	# A partida começa da pose em que os dois estiverem.
+	_life.stop()
+	for i in range(_outdoors.size()):
+		if not _life.current[i].is_empty():
+			_outdoors[i].idle = _life.current[i]
 	_boarding = Boarding.new()
 	_boarding.setup(_car, _doors, _outdoors, _seated, _driver_bones)
 	signs.light(-1)
@@ -153,7 +161,7 @@ func _process(delta: float) -> void:
 	if _leaving > 0.0:
 		_depart_step(delta)
 		return
-	_animate_hunters()
+	_life.step(delta, view == "title")
 	_update_lamps(delta)
 	_move_camera(delta)
 
@@ -176,6 +184,11 @@ func _depart_step(delta: float) -> void:
 	_car.position.z = CAR_AT.z - pow(away, 2.0) * 75.0
 	_car.position.x = lerpf(CAR_AT.x, 1.75, smoothstep(0.0, 0.5, away))
 	_car.position.y = sin(_clock * 63.0) * shake
+	# A suspensão cede quando cada um senta.
+	for sit: float in [Boarding.DRIVER_SIT, Boarding.PASSENGER_SIT]:
+		var sat := t - sit
+		if sat > 0.0 and sat < 0.9:
+			_car.position.y -= 0.024 * sin(sat * 11.0) * exp(-sat * 4.5)
 	# Embica para a pista e endireita.
 	_car.rotation.y = sin(clampf(away / 0.5, 0.0, 1.0) * PI) * 0.2
 	# Cada porta que bate balança o carro.
@@ -293,15 +306,6 @@ func _update_lamps(delta: float) -> void:
 	var left := 1.0 - clampf(_lights_out / (LIGHTS_OUT_SECONDS * 0.6), 0.0, 1.0)
 	for i in range(_lamps.size()):
 		_lamps[i].light_energy = _lamp_energy[i] * left
-
-
-func _animate_hunters() -> void:
-	for i in range(_outdoors.size()):
-		# De tempos em tempos um olha para o outro; no resto, para a estrada.
-		var beat := fmod(_clock + i * 6.5, 14.0)
-		var turn := smoothstep(0.0, 0.9, beat - 4.0) - smoothstep(0.0, 0.9, beat - 7.6)
-		var away := sin(_clock * 0.23 + i * 2.0) * 0.18
-		_outdoors[i].breathe(_clock, i * 1.9, lerpf(away, -0.75 if i == 0 else 0.7, turn), 0.04 * turn)
 
 
 func _build_air(world: Node3D) -> void:
@@ -448,6 +452,7 @@ func _build_film() -> void:
 	_viewport.add_child(layer)
 	layer.add_child(film)
 	film.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(_life.caption)
 
 
 func _shader(shader: Shader, parameters := {}) -> ShaderMaterial:
@@ -645,13 +650,18 @@ func _build_car(world: Node3D) -> void:
 		var body: Node = skeleton
 		while body.get_parent() != _car:
 			body = body.get_parent()
+		HunterSkin.apply(body as Node3D)
 		(body as Node3D).hide()
 		_seated.append(body)
 		if number == 1:
 			_driver_bones = skeleton
 	for hunter: RefCounted in [Posed.leaning(_car), Posed.sitting(_car)]:
 		if hunter != null:
+			HunterSkin.apply(hunter.holder)
 			_outdoors.append(hunter)
+	_life = Life.new()
+	_car.add_child(_life)
+	_life.build(_outdoors)
 	for side: float in [-1.0, 1.0]:
 		var beam := SpotLight3D.new()
 		beam.position = Vector3(side * 0.66, 0.74, -2.35)

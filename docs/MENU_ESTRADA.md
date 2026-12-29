@@ -107,3 +107,10 @@ Escolhas do Alex (29/12/2026): take fixo na beira da estrada ao pôr do sol; out
 - Animação feita à mão com IK: a biblioteca CC0 da Quaternius no itch.io fica atrás de uma verificação contra robôs e não foi baixada.
 - Luz: ACES, sombra fria contra sol laranja, luzes de set, folhas e poeira, vinheta, grão e faixas de cinema.
 
+### Refinamentos escolhidos (29/12/2026)
+
+- Partida com movimento mais natural: impulso antes de desencostar, mão no teto ao entrar, peso no banco (o carro cede) e olhares.
+- Cena parada num ciclo de 34 s (`scripts/ui/menu_life.gd`): notícias no rádio (legenda e chiado), um limpa a faca, o outro abre o diário, falas curtas, olhos e um vulto na mata.
+- Rostos: `shaders/hunter_skin.gdshader`, aplicado só nos vértices da cabeça.
+- As falas são provisórias até o Alex revisar.
+
