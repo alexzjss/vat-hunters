@@ -8,7 +8,7 @@ const DIR := "res://assets/models/hero_items/"
 ## scale: ajuste sobre o maior lado do modelo antigo. keep: malhas antigas que continuam visíveis.
 const ITEMS := {
 	"emf_reader": {"turn": Vector3(90, 0, 0), "scale": 0.55, "keep": ["Led"], "front": 0.062},
-	"flashlight": {"turn": Vector3(0, -90, 0), "scale": 0.85},
+	"flashlight": {"turn": Vector3(0, 90, 0), "scale": 0.85},
 	"iron_bar": {"along": Vector3(0, 0.87, -0.5), "scale": 1.0},
 	"ritual_salt": {"turn": Vector3(0, -90, 0), "scale": 0.65},
 	"gas_can": {"turn": Vector3(0, 90, 0)},

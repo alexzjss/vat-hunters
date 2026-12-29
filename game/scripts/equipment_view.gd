@@ -823,6 +823,52 @@ func _build_emf(item: Node3D) -> void:
 	temperature_display.layers = 2
 	item.add_child(temperature_display)
 	_build_cold_row(item)
+	_mount_readout(item, model)
+
+
+## Com o corpo novo, o mostrador vira um painel preso em cima do aparelho, maior
+## e longe da mão.
+func _mount_readout(item: Node3D, model: Node3D) -> void:
+	var skin := model.find_child("TripoModel", true, false) as Node3D
+	if skin == null:
+		return
+	var body := HeroModel.mesh_bounds(skin, model.transform)
+	var panel := _pivot(item, "Readout")
+	for child in item.get_children():
+		if child is Label3D or String(child.name).begins_with("ColdLed"):
+			child.reparent(panel, false)
+	for i in range(leds.size()):
+		var lamp := model.find_child("Led%d" % i, true, false) as MeshInstance3D
+		if lamp != null:
+			# O desenho antigo sai do aparelho e é repetido no painel, com o mesmo material.
+			var dot := MeshInstance3D.new()
+			dot.name = "PanelLed%d" % i
+			dot.mesh = BoxMesh.new()
+			(dot.mesh as BoxMesh).size = Vector3(0.011, 0.011, 0.004)
+			dot.material_override = leds[i]
+			dot.position = Vector3(-0.025 + 0.0125 * i, 0.052, 0.037)
+			panel.add_child(dot)
+			_configure_meshes(dot)
+			lamp.hide()
+	var plate := MeshInstance3D.new()
+	plate.name = "Plate"
+	plate.mesh = BoxMesh.new()
+	(plate.mesh as BoxMesh).size = Vector3(0.096, 0.084, 0.006)
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color("#2b2f31")
+	paint.metallic = 0.6
+	paint.roughness = 0.55
+	plate.material_override = paint
+	plate.position = Vector3(0, 0.033, 0.031)
+	panel.add_child(plate)
+	_configure_meshes(plate)
+	temperature_display.modulate = Color("#d5e8f5")
+	# Escala em torno da base do painel, encostada no topo do aparelho.
+	var size := 1.25
+	panel.scale = Vector3.ONE * size
+	var floor_y := plate.position.y - 0.042
+	panel.position = Vector3(body.get_center().x, body.end.y - floor_y * size,
+		body.get_center().z - plate.position.z * size)
 
 
 func _build_cold_row(item: Node3D) -> void:
