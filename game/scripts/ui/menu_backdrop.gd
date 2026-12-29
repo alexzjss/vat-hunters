@@ -16,6 +16,7 @@ const Cases := preload("res://scripts/cases/case_catalog.gd")
 const Life := preload("res://scripts/ui/menu_life.gd")
 const HunterSkin := preload("res://scripts/cinematics/hunter_skin.gd")
 const Posed := preload("res://scripts/cinematics/posed_hunter.gd")
+const PuffShader := preload("res://shaders/menu_smoke_puff.gdshader")
 const MistShader := preload("res://shaders/menu_mist.gdshader")
 const ShaftShader := preload("res://shaders/menu_shaft.gdshader")
 const FilmShader := preload("res://shaders/menu_film.gdshader")
@@ -75,6 +76,9 @@ var _talk: Array = []
 var _last_t := -1.0
 var _rolled := 0.0
 var _burst: CPUParticles3D
+var _exhaust: CPUParticles3D
+var _tyre_smoke: CPUParticles3D
+var _wheel_rest: Array[Vector3] = []
 var _boarding: Boarding
 var _stage: Array[Light3D] = []
 var _stage_energy := PackedFloat32Array()
@@ -107,6 +111,7 @@ func _ready() -> void:
 	_build_sound()
 	_build_billboard(world)
 	_build_pebbles(world)
+	_build_smoke(world)
 	_build_haze(world)
 	_build_stage(world)
 	_build_film()
@@ -175,6 +180,9 @@ func _process(delta: float) -> void:
 	# Parado, o carro só treme de leve com o motor esfriando.
 	_car.position = CAR_AT
 	_car.rotation = Vector3.ZERO
+	if _wheel_rest.is_empty():
+		for wheel in _wheels:
+			_wheel_rest.append(wheel.position)
 	if _leaving > 0.0:
 		_depart_step(delta)
 		return
@@ -222,11 +230,29 @@ func _depart_step(delta: float) -> void:
 		var since := t - shut
 		if since > 0.0 and since < 0.7:
 			_car.rotation.z = sin(since * 22.0) * 0.011 * exp(-since * 7.0) * (1.0 if shut == Boarding.DRIVER_SHUT else -1.0)
-	# As rodas giram com o caminho andado; o cascalho voa na arrancada.
+	# Na arrancada a traseira afunda e o bico levanta; depois balança e assenta.
+	var since_go := t - Boarding.PULL_AWAY
+	var pitch := 0.0
+	if since_go > 0.0:
+		pitch = 0.038 * smoothstep(0.0, 0.3, since_go) * (1.0 - smoothstep(0.7, 1.7, since_go))
+		if since_go > 1.2:
+			pitch -= 0.011 * sin((since_go - 1.2) * 7.0) * exp(-(since_go - 1.2) * 2.2)
+	_car.rotation.x = pitch
+	# As rodas giram com o caminho andado; as traseiras patinam na saída.
 	_rolled = CAR_AT.z - _car.position.z
-	for wheel in _wheels:
-		wheel.rotation.x = -_rolled / Wheels.RADIUS
-	_burst.emitting = away > 0.0 and away < 0.3
+	var spin := 16.0 * smoothstep(0.0, 0.8, since_go)
+	for i in range(_wheels.size()):
+		var rest := _wheel_rest[i]
+		_wheels[i].rotation.x = -_rolled / Wheels.RADIUS - (spin if rest.z > 0.0 else 0.0)
+		# A carroceria se mexe na suspensão; as rodas ficam no chão.
+		_wheels[i].position.y = rest.y - (_car.position.y - CAR_AT.y) + rest.z * sin(pitch)
+	_burst.emitting = away > 0.0 and away < 0.35
+	_tyre_smoke.emitting = since_go > 0.0 and since_go < 0.9
+	_exhaust.emitting = t >= Boarding.IGNITION
+	_exhaust.position = _car.transform * Vector3(0.52, 0.34, 2.42)
+	# Uma baforada quando o motor pega e outra na aceleração.
+	var rev := 1.0 if t < Boarding.IGNITION + 0.6 or (since_go > 0.0 and since_go < 1.2) else 0.45
+	_exhaust.scale_amount_max = 0.55 * rev
 	var view_now: Array = _boarding.shot(t)
 	var eye: Vector3 = CAR_AT + view_now[0]
 	var at: Vector3 = CAR_AT + view_now[1]
@@ -394,6 +420,51 @@ func _build_pebbles(world: Node3D) -> void:
 	_burst.scale_amount_max = 0.022
 	_burst.mesh = stone
 	world.add_child(_burst)
+
+
+## Fumaça do escapamento e a do pneu que patina.
+func _build_smoke(world: Node3D) -> void:
+	var puff := ShaderMaterial.new()
+	puff.shader = PuffShader
+	var quad := QuadMesh.new()
+	quad.material = puff
+	var thin := Gradient.new()
+	thin.set_color(0, Color(0.62, 0.55, 0.58, 0.34))
+	thin.set_color(1, Color(0.55, 0.5, 0.56, 0.0))
+	var grow := Curve.new()
+	grow.add_point(Vector2(0.0, 0.25))
+	grow.add_point(Vector2(1.0, 1.0))
+	for i in range(2):
+		var smoke := CPUParticles3D.new()
+		smoke.emitting = false
+		smoke.local_coords = false
+		smoke.mesh = quad
+		smoke.color_ramp = thin
+		smoke.scale_amount_curve = grow
+		smoke.gravity = Vector3(0, 0.35, 0)
+		smoke.spread = 16.0
+		if i == 0:
+			_exhaust = smoke
+			smoke.amount = 40
+			smoke.lifetime = 1.4
+			smoke.direction = Vector3(0.1, 0.05, 1.0)
+			smoke.initial_velocity_min = 0.5
+			smoke.initial_velocity_max = 1.0
+			smoke.scale_amount_min = 0.25
+			smoke.scale_amount_max = 0.55
+		else:
+			_tyre_smoke = smoke
+			smoke.amount = 60
+			smoke.lifetime = 1.6
+			smoke.position = CAR_AT + Vector3(0.0, 0.12, 1.55)
+			smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+			smoke.emission_box_extents = Vector3(0.9, 0.04, 0.2)
+			smoke.direction = Vector3(0.0, 0.35, 1.0)
+			smoke.initial_velocity_min = 0.4
+			smoke.initial_velocity_max = 1.6
+			smoke.scale_amount_min = 0.5
+			smoke.scale_amount_max = 1.1
+		world.add_child(smoke)
 
 
 ## Névoa baixa entre os pinheiros e réstias de sol que atravessam a copa.
@@ -855,7 +926,7 @@ func _build_car(world: Node3D) -> void:
 
 
 func _build_sound() -> void:
-	for track: Array in [["menu_engine", &"SFX", -14.0], ["menu_radio", &"Music", -11.0], ["wind", &"Ambience", -20.0]]:
+	for track: Array in [["menu_engine", &"SFX", -14.0], ["menu_radio", &"Music", -13.0], ["menu_theme", &"Music", -12.0], ["wind", &"Ambience", -20.0]]:
 		var stream := Audio.loop(Audio.clip("res://assets/audio/%s.ogg" % track[0]))
 		if stream == null:
 			continue

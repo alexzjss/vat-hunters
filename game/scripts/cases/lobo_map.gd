@@ -114,6 +114,7 @@ func _ready() -> void:
 	_wind()
 	_night_sounds()
 	_bake()
+	Weather.mist(self, Rect2(-24, -68, 48, 110), 18, Weather.flat, Color("#44505e"), 91)
 
 
 ## A névoa rasteira anda com quem joga.

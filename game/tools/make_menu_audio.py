@@ -81,6 +81,39 @@ def music():
     return np.tanh(mix * 0.9) + hiss + crackle
 
 
+def theme():
+    """Trilha sombria sob o rádio: mesmos acordes e compasso, então os dois andam juntos."""
+    beat = 60 / 76
+    roots = [40, 43, 38, 45, 40, 36, 38, 35]
+    thirds = [55, 59, 54, 60, 59, 55, 57, 54]
+    total = int(RATE * beat * 4 * len(roots))
+    mix = np.zeros(total)
+
+    def pad(at, midi, seconds, gain, attack):
+        t = np.arange(int(seconds * RATE)) / RATE
+        env = np.minimum(1, t / attack) * np.minimum(1, (seconds - t) / attack)
+        f = note(midi)
+        # Três vozes levemente desafinadas fazem um naipe.
+        tone = sum(np.sin(2 * np.pi * f * d * t) + 0.3 * np.sin(4 * np.pi * f * d * t + 1.0)
+                   for d in (0.996, 1.0, 1.0045))
+        idx = (int(at * RATE) + np.arange(len(t))) % total
+        np.add.at(mix, idx, tone * env * gain)
+
+    for bar, root in enumerate(roots):
+        t0 = bar * beat * 4
+        pad(t0, root - 12, beat * 4.8, 0.22, 0.9)
+        pad(t0, root, beat * 4.8, 0.12, 1.2)
+        pad(t0 + beat, thirds[bar], beat * 3.6, 0.07, 1.4)
+    # Um sino distante a cada dois compassos.
+    for bar, midi in [(1, 71), (3, 69), (5, 67), (7, 66)]:
+        t = np.arange(int(3.5 * RATE)) / RATE
+        bell = (np.sin(2 * np.pi * note(midi) * t) + 0.4 * np.sin(2 * np.pi * note(midi) * 2.76 * t)) * np.exp(-t * 1.6)
+        for echo, gain in ((0.0, 0.1), (0.42, 0.05), (0.84, 0.025)):
+            idx = (int((bar * beat * 4 + 2 * beat + echo) * RATE) + np.arange(len(t))) % total
+            np.add.at(mix, idx, bell * gain)
+    return lowpass(mix, 2200)
+
+
 def engine():
     """V8 em cruzeiro: explosões graves, pneus e vento; laço de seis segundos."""
     seconds = 6
@@ -98,4 +131,5 @@ def engine():
 
 if __name__ == "__main__":
     save("menu_radio", music(), 0.7)
+    save("menu_theme", theme(), 0.6)
     save("menu_engine", engine(), 0.6)

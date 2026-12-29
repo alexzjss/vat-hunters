@@ -1,6 +1,7 @@
 ## Fazenda Vale Frio: três regiões separadas por porteiras, uma por etapa da dedução.
 extends "res://scripts/farm.gd"
 
+const Weather := preload("res://scripts/weather.gd")
 const BARN_CENTER := Vector3(8, 0, -30)
 ## Deslocamento dos móveis do celeiro em relação ao prédio original.
 const BARN_SHIFT := Vector3(-2, 0, -22)
@@ -128,6 +129,8 @@ func _ready() -> void:
 	detail.name = "TerrainDetail"
 	add_child(detail)
 	detail.populate()
+	var ground_at := func(x: float, z: float) -> float: return grounded(Vector3(x, 0, z)).y
+	Weather.mist(self, Rect2(-26, -40, 52, 58), 14, ground_at, Color("#46566a"), 52)
 
 
 ## Um dos lugares da pista nesta partida. Sem semente (testes e prévias), o primeiro.

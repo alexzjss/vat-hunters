@@ -69,6 +69,7 @@ func _ready() -> void:
 	_bounds()
 	_wind()
 	_bake()
+	Weather.mist(self, Rect2(-26, -130, 52, 160), 26, Weather.flat, Color("#46525f"), 83)
 
 
 func follow(_eye: Vector3) -> void:

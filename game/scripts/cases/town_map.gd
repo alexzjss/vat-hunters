@@ -55,6 +55,7 @@ func _ready() -> void:
 	_wind()
 	_environment.ambient_light_energy = 0.7
 	_environment.fog_depth_end = 46.0
+	Weather.mist(self, Rect2(-20, -58, 40, 76), 16, Weather.flat, Color("#4a5666"), 72)
 
 
 ## Morros de mata, sem a neve do Vale do Corvo.

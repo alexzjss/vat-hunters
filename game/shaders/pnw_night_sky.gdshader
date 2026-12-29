@@ -93,6 +93,14 @@ void sky() {
 #else
 		vec4 layer = AT_CUBEMAP_PASS ? vec4(0.0) : HALF_RES_COLOR;
 #endif
+		// Uma camada alta e fina, esfiapada pelo vento, que a lua acende.
+		if (EYEDIR.y > 0.03) {
+			vec3 high = vec3(EYEDIR.x, 0.0, EYEDIR.z) / (EYEDIR.y + 0.12);
+			float streak = cloud_fbm(vec3(high.x * 0.9, high.z * 3.6, 2.7));
+			float wisp = smoothstep(0.52, 0.78, streak) * smoothstep(0.03, 0.2, EYEDIR.y);
+			float near_moon = pow(max(dot(EYEDIR, moon), 0.0), 5.0);
+			sky_color += wisp * mix(vec3(0.022, 0.03, 0.045), vec3(0.16, 0.19, 0.25), near_moon);
+		}
 		COLOR = sky_color * (1.0 - layer.a * cloud_cover) + layer.rgb * cloud_cover;
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	}

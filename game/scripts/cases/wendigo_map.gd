@@ -3,6 +3,7 @@
 ## Reaproveita de farm.gd os materiais PBR, o Maverick, as lanternas e a colisão.
 extends "res://scripts/farm.gd"
 
+const Weather := preload("res://scripts/weather.gd")
 const Forest3D := preload("res://scripts/farm_forest.gd")
 const CaseAudio := preload("res://scripts/case_audio.gd")
 
@@ -94,6 +95,7 @@ func _ready() -> void:
 	_road_block()
 	_snowfall()
 	_wind()
+	Weather.mist(self, Rect2(-26, -20, 52, 62), 14, Weather.flat, Color("#7488a2"), 61)
 
 
 func follow(eye: Vector3) -> void:
