@@ -1,6 +1,7 @@
 # Caso 5 — A Mulher de Branco
 
-O **mapa** está construído; o jogo do caso ainda **não está implementado**. Os nomes são provisórios. O que está marcado
+O **mapa**, a **investigação** e um protótipo da volta de carro estão
+construídos; perseguição e desfecho **ainda não**. Os nomes são provisórios. O que está marcado
 com *(proposta)* não foi decidido pelo Alex e pode mudar.
 
 ## Decisões do Alex
@@ -173,6 +174,21 @@ teste em `tests/remanso_drive_smoke.gd`. Números *(proposta)*, sem calibrar:
 11 m/s de máximo, 32 s para resistir, 3 s no volante. Ainda falta: co-op, as
 mãos no volante, o carro aparecer pelas costas e a perseguição até o quarto.
 
+## Investigação
+
+```
+godot4 --path game res://scenes/remanso_investigacao.tscn
+```
+
+Chegada de mãos vazias diante do casarão, lanterna na bancada da oficina, 15
+documentos (9 provas, 6 pistas falsas ou objetos sem relação), ficha em três
+etapas e uma fala por etapa para cada morador. O Maverick some quando alguém
+chega à cidade. Textos e respostas estão em `scripts/cases/remanso_story.gd`
+*(proposta)*; o teste é `tests/remanso_case_smoke.gd`.
+
+Ainda não ligado: rádios, ferro, sal e gravador, a ameaça das etapas, o carro
+que reaparece, e a entrada no menu.
+
 ## O que precisa ser criado
 
 - Direção semiguiada e interação com o carro (hoje só há cenas; reaproveitar a
@@ -182,10 +198,8 @@ mãos no volante, o carro aparecer pelas costas e a perseguição até o quarto.
 - Perseguição dentro de casa: navegação, portas e parede que se derruba.
 - Modelos finais da Mulher de Branco, das filhas e dos moradores (créditos do
   Tripo só com aprovação), malha de navegação e sons do mapa além do vento.
-- Documentos, grifo e ficha em `cases/hunt_case.gd`: a base está na branch
-  `claude/dreamy-babbage-ccz8yb`, ainda fora da `main`.
 
-Ordem sugerida: as provas e a ficha, depois a perseguição.
+Ordem sugerida: ligar o carro à investigação, depois a perseguição.
 
 ## Em aberto
 

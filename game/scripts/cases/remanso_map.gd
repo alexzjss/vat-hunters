@@ -25,9 +25,12 @@ const SPAWNS: Array[Vector3] = [Vector3(-2.2, 0.05, 23), Vector3(-2.2, 0.05, 20.
 
 ## Nove provas na ordem do roteiro (três por etapa).
 const PROOF_SPOTS: Array[Vector3] = [
-	Vector3(-22.0, 1.22, -123.0), Vector3(-13.5, 1.75, -92.3), Vector3(-13.6, 1.18, -87.6),
+	Vector3(-23.4, 1.17, -123.0), Vector3(-13.6, 1.18, -88.6), Vector3(-13.6, 1.18, -87.6),
 	Vector3(-17.0, 1.56, -102.2), Vector3(12.0, 1.18, -142.6), Vector3(14.2, 0.9, -86.8),
 	Vector3(-20.6, FLOOR_2 + 0.66, 6.6), Vector3(-12.4, 0.9, -104.4), Vector3(13.6, 0.9, -105.8),
+	# Pistas falsas e objetos sem relação.
+	Vector3(16.2, 1.0, -74.0), Vector3(-28.2, 0.88, 10.0), Vector3(-14.5, 0.86, -143.8),
+	Vector3(-17.8, 1.0, -72.0), Vector3(-31.0, FLOOR_2 + 0.41, 20.0), Vector3(-20.7, 0.88, 13.6),
 ]
 const ITEM_SPOTS := {
 	"lanterna": Vector3(-17.8, 0.98, -71.0), "radios": Vector3(-17.8, 0.98, -72.6), "ferro": Vector3(-17.8, 0.98, -73.4),
@@ -41,7 +44,6 @@ const NPC_SPOTS := {
 	"sales": [Vector3(15.3, 0.05, -88.2), PI * 0.5],
 	"zefa": [Vector3(-12.5, 0.05, -143.0), -PI * 0.5],
 }
-const PHONES := [Vector3(1.8, 0, 19)]
 
 var car: Node3D
 var npcs: Dictionary = {}
