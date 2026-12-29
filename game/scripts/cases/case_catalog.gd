@@ -5,6 +5,7 @@ const Wendigo := preload("res://scripts/cases/wendigo_case.gd")
 const Hospital := preload("res://scripts/cases/hospital_case.gd")
 const Shapeshifter := preload("res://scripts/cases/shapeshifter_case.gd")
 const Remanso := preload("res://scripts/cases/remanso_case.gd")
+const Lobo := preload("res://scripts/cases/lobo_case.gd")
 
 ## Um caso novo é só mais uma ficha aqui: o menu e o carregamento leem desta lista.
 ## A cena precisa ter `peer_ids`, `leave_requested`, `outcome` e `health`.
@@ -75,6 +76,21 @@ const CASES := [
 		"headline": "",
 		"text": "Caminhão na escuta? Tem uma moça de branco no meio da pista, perto de Remanso. Quem para, não chega. Câmbio.",
 		"clipping": "Estrada de Remanso reaberta à noite",
+		# Escolhível sem resolver o anterior, enquanto o caso está em teste.
+		"open": true,
+	},
+	{
+		"id": Lobo.CASE_ID,
+		"title": Lobo.CASE_TITLE,
+		"location": Lobo.CASE_LOCATION,
+		"scene": "res://scenes/lobo_case.tscn",
+		"briefing": "Uma vila de curtidores que se tranca antes das nove. A lua enche hoje. A prata está lá; levem o que puder ler o escuro.",
+		"map": Vector2(0.56, 0.68),
+		"photo": "res://assets/ui/case_barro_preto.jpg",
+		"format": "bilhete",
+		"headline": "",
+		"text": "Não venham de noite. Se vierem, não saiam da rua. Ele não sabe o que é. O outro sabe.",
+		"clipping": "Curtume de Barro Preto volta a abrir",
 		# Escolhível sem resolver o anterior, enquanto o caso está em teste.
 		"open": true,
 	},

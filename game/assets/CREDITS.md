@@ -210,3 +210,30 @@ Modelos em 1K e texturas em 2K/1K, baixados de [Poly Haven](https://polyhaven.co
 | `textures/hosp_rust_*.jpg` | [rusty_metal_02](https://polyhaven.com/a/rusty_metal_02) | Rob Tuytel |
 | `textures/hosp_plank_*.jpg` | [weathered_brown_planks](https://polyhaven.com/a/weathered_brown_planks) | Dimitrios Savva, Rico Cilliers |
 | `textures/hosp_fabric_*.jpg` | [rough_linen](https://polyhaven.com/a/rough_linen) | colormass, Rico Cilliers |
+
+## Poly Haven — Barro Preto (Caso 6)
+
+Baixados em 29/12/2026 pela API do Poly Haven, em 1K, sob [CC0](https://polyhaven.com/license)
+(página conferida na mesma data). Os modelos glTF foram empacotados em `.glb`, sem mudar
+geometria nem texturas. A foto `ui/case_barro_preto.jpg` é uma captura do próprio jogo.
+
+| Arquivo | Asset | Autoria |
+| --- | --- | --- |
+| `models/dead_tree_trunk.glb` | [dead_tree_trunk](https://polyhaven.com/a/dead_tree_trunk) | Rob Tuytel |
+| `models/single_root.glb` | [single_root](https://polyhaven.com/a/single_root) | Jenelle van Heerden |
+| `models/tree_stump_02.glb` | [tree_stump_02](https://polyhaven.com/a/tree_stump_02) | Rob Tuytel |
+| `models/rock_07.glb` | [rock_07](https://polyhaven.com/a/rock_07) | Jenelle van Heerden |
+| `models/stone_fire_pit.glb` | [stone_fire_pit](https://polyhaven.com/a/stone_fire_pit) | Sebastian Platen |
+| `models/street_rat.glb` | [street_rat](https://polyhaven.com/a/street_rat) | Sean Buckley |
+| `models/wooden_axe.glb` | [wooden_axe](https://polyhaven.com/a/wooden_axe) | Ulan Cabanilla |
+| `models/wooden_picnic_table.glb` | [wooden_picnic_table](https://polyhaven.com/a/wooden_picnic_table) | Ulan Cabanilla |
+| `models/barrel_stove.glb` | [barrel_stove](https://polyhaven.com/a/barrel_stove) | MP |
+| `models/wooden_bucket_02.glb` | [wooden_bucket_02](https://polyhaven.com/a/wooden_bucket_02) | James Ray Cock |
+| `models/GothicCabinet_01.glb` | [GothicCabinet_01](https://polyhaven.com/a/GothicCabinet_01) | Kirill Sannikov |
+| `models/vintage_day_bed.glb` | [vintage_day_bed](https://polyhaven.com/a/vintage_day_bed) | Aron Łyczek |
+| `models/brass_candleholders.glb` | [brass_candleholders](https://polyhaven.com/a/brass_candleholders) | Tina |
+| `textures/leaf_ground_*.jpg` | [leaves_forest_ground](https://polyhaven.com/a/leaves_forest_ground) | Dario Barresi, Dimitrios Savva |
+| `textures/mud_leaves_*.jpg` | [brown_mud_leaves_01](https://polyhaven.com/a/brown_mud_leaves_01) | Rob Tuytel |
+| `textures/old_planks_*.jpg` | [weathered_planks](https://polyhaven.com/a/weathered_planks) | Dario Barresi, Dimitrios Savva |
+| `textures/pine_bark_*.jpg` | [pine_bark](https://polyhaven.com/a/pine_bark) | Dimitrios Savva |
+| `textures/mossy_stone_*.jpg` | [mossy_stone_wall](https://polyhaven.com/a/mossy_stone_wall) | Amal Kumar |
