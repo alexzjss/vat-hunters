@@ -11,7 +11,7 @@ const NAMES := [
 	"Lanterna", "Lanterna UV", "Giz ritual", "Sinalizador", "Gravador de fita",
 	"Pistola sinalizadora", "Coquetel incendiário",
 	"Arma de choque", "Cabo de força", "Fusíveis",
-	"Lâmina de prata", "Câmera instantânea",
+	"Lâmina de prata", "Câmera instantânea", "Foice",
 ]
 const EMPTY_HINT := "Mãos vazias.\nPeguem os itens no porta-malas."
 const TAG_SIZE := Vector2(138, 104)
