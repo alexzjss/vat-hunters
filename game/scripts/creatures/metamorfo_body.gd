@@ -5,6 +5,7 @@ extends Node3D
 
 const HeroModel := preload("res://scripts/hero_model.gd")
 const Townsfolk := preload("res://scripts/creatures/townsfolk.gd")
+const Eyes := preload("res://scripts/creatures/metamorfo_eyes.gd")
 
 enum Pose { IDLE, WATCH, WALK, STALK, GRAB, UNMASK }
 
@@ -42,23 +43,10 @@ func _ready() -> void:
 	animate(1.0, 0.0)
 
 
-## Olhos que só a instantânea enxerga, presos ao osso da cabeça.
+## Olhos que só a instantânea enxerga, pintados nas órbitas do próprio modelo.
 func add_photo_eyes() -> void:
-	if not rigged():
-		Townsfolk.add_white_eyes(self, 1.66, -0.16, 0.035)
-		return
-	var mount := BoneAttachment3D.new()
-	_skeleton.add_child(mount)
-	mount.bone_name = PREFIX + "Head"
-	var to_skeleton := Transform3D.IDENTITY
-	var node: Node3D = _skeleton
-	while node != self:
-		to_skeleton = node.transform * to_skeleton
-		node = node.get_parent_node_3d()
-	var anchor := Node3D.new()
-	anchor.transform = (to_skeleton * _skeleton.get_bone_global_rest(_bones["Head"])).affine_inverse()
-	mount.add_child(anchor)
-	Townsfolk.add_white_eyes(anchor, 1.725, -0.074, 0.034)
+	if not rigged() or not Eyes.apply(self, "faceless"):
+		Townsfolk.add_white_eyes(self, 1.69, -0.14, 0.045)
 
 
 func rigged() -> bool:

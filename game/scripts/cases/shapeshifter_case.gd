@@ -1167,6 +1167,12 @@ func _animate_figures(delta: float) -> void:
 	faceless.pose = _pose as Body.Pose
 	if faceless.visible:
 		faceless.animate(delta, _figure_speed)
+	# A cópia de um caçador anda como ele, sem deslizar pela rua.
+	for copy in hunter_copies:
+		if copy.visible and copy.has_meta(&"animator"):
+			var animator: Townsfolk.CharacterAnimator = copy.get_meta(&"animator")
+			if animator.is_bound():
+				animator.update_hunter(delta, clampf(_figure_speed / Hunter.SPEED, 0.0, 1.5), 0.0, false, false)
 	reflection.advance(delta, local_hunter.camera, fake_at, fake_yaw,
 		outcome == 0 and look != Look.HIDDEN and fake_at.distance_to(local_hunter.position) < 14.0)
 
