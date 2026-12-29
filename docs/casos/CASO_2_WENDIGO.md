@@ -90,8 +90,9 @@ Decisões do Alex:
 Números definidos na implementação (`scripts/cases/wendigo_capture.gd`), revisáveis
 e ainda não calibrados jogando:
 
-- Só a partir da etapa 1 fechada. Nunca perto do carro, na luz do fogo ou dentro
-  das cabanas.
+- Só a partir da etapa 1 fechada e só na mata, da primeira porteira em diante
+  (galerias inclusas; escolha do Alex). Nunca no acampamento, na luz do fogo ou
+  dentro das cabanas.
 - Isolado: parceiro a mais de 16 m por 6 s; no solo, 12 s fora da luz.
 - Primeiro agarrão 20 s depois; intervalo de 75 s (110 s no solo).
 - Aviso de 3,2 s (madeira estala, neve cai do galho) e bote de 0,9 s; a mira do

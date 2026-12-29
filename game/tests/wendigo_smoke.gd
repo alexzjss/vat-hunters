@@ -11,7 +11,8 @@ const WendigoMap := preload("res://scripts/cases/wendigo_map.gd")
 const WendigoAI := preload("res://scripts/creatures/wendigo_ai.gd")
 const Capture := preload("res://scripts/cases/wendigo_capture.gd")
 const TIMEOUT := 240.0
-const ALONE := Vector3(0, 0.05, -18)
+const ALONE := Vector3(0, 0.05, -44)
+const CAMP := Vector3(0, 0.05, -18)
 
 var game: Main
 var case: Wendigo
@@ -253,7 +254,7 @@ func _body(id: int) -> Wendigo.Hunter:
 
 func _grab(id: int) -> void:
 	case.capture.cooldown = 100000.0
-	case.creature.position = Vector3(0, 0, -15.5)
+	case.creature.position = Vector3(ALONE.x, 0, ALONE.z + 2.5)
 	case.ai.state = WendigoAI.State.HUNT
 	case.capture.grab(id)
 
@@ -264,6 +265,15 @@ func _capture_solo() -> void:
 	_place(host, Vector3(-3, 0.05, 13.0))
 	await _wait(2)
 	case._apply_loadout(host, [2, 9, 11])
+	# No acampamento ele não agarra, mesmo com a etapa fechada.
+	_place(host, CAMP)
+	case.ai.state = WendigoAI.State.HUNT
+	case.capture.cooldown = 0.0
+	case.capture._isolated[host] = 100.0
+	await _wait(3)
+	if not _check(not case.capture.driving(), "agarrão no acampamento"):
+		return
+	_park()
 	# Bote completo: aviso nas copas, salto e agarrão.
 	_place(host, ALONE)
 	case.ai.state = WendigoAI.State.CANOPY
