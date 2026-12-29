@@ -180,6 +180,9 @@ func _isolated_now(id: int, fires: Array[Dictionary]) -> bool:
 	var trunk: Vector3 = case.trunk_point()
 	if Vector2(at.x - trunk.x, at.z - trunk.z).length() < CAR_SAFE:
 		return false
+	# Só na mata, da primeira porteira em diante (mina inclusa): o acampamento não.
+	if at.z > WendigoMap.GATE_Z[0]:
+		return false
 	if fires.any(func(fire: Dictionary) -> bool: return at.distance_to(fire.at) < fire.radius):
 		return false
 	# Sob um telhado não há de onde saltar.
