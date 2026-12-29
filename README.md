@@ -88,4 +88,4 @@ Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL altern
 
 ## Builds para Windows e Linux
 
-O workflow **Desktop builds** gera ZIPs x86-64 com jogo, pacote de recursos e extensão WebRTC. Baixe o artefato do sistema desejado no GitHub Actions e extraia todos os arquivos juntos antes de abrir o executável. Cada push na `main` publica o ZIP do Windows (com o `.exe`) em uma release `build-<número>` na página [Releases](https://github.com/alexzjss/vat-hunters/releases). Tags `v*` anexam os ZIPs de Windows e Linux à release da tag.
+O workflow **Desktop builds** gera ZIPs x86-64 com jogo, pacote de recursos e extensão WebRTC. Baixe o ZIP na página de Releases e extraia todos os arquivos juntos antes de abrir o executável. Builds de pull request só verificam a exportação, sem arquivo para baixar. Cada push na `main` publica o ZIP do Windows (com o `.exe`) em uma release `build-<número>` na página [Releases](https://github.com/alexzjss/vat-hunters/releases). Tags `v*` anexam os ZIPs de Windows e Linux à release da tag.
