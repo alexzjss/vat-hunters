@@ -1,12 +1,12 @@
 ## Hospital São Lázaro: térreo com água no tornozelo, subsolo alagado e a sala
 ## de hidroterapia, funda. Aproveita do Vale do Corvo o céu e os utilitários de
 ## noite; o resto é próprio.
-extends "res://scripts/cases/wendigo_map.gd"
+extends "res://scripts/cases/hospital_art.gd"
 
-const TILE := Color("#b9c3b4")
+const TILE := Color("#aebcae")
 const TILE_DARK := Color("#6f8078")
-const CEILING := Color("#8d8b82")
-const FLOOR := Color("#a9a295")
+const CEILING := Color("#b4b1a4")
+const FLOOR := Color("#9a978a")
 const WOOD_OLD := Color("#a08669")
 const WALL := 0.3
 const LAMP_ENERGY := 6.5
@@ -97,6 +97,7 @@ func _ready() -> void:
 	_dry_floors()
 	_extra_papers()
 	_lamps()
+	_dressing()
 	_facade()
 	_car()
 	_pines()
@@ -129,13 +130,14 @@ func _process(delta: float) -> void:
 
 func _floor_box(rect: Rect2, y: float, color: Color) -> void:
 	var center := rect.get_center()
-	_box(Vector3(center.x, y - 0.25, center.y), Vector3(rect.size.x, 0.5, rect.size.y), color, true, "stone")
+	_box(Vector3(center.x, y - 0.25, center.y), Vector3(rect.size.x, 0.5, rect.size.y), color, true,
+		"hosp_concrete" if y < -0.1 else "hosp_floor")
 
 
 func _slope(x: float, width: float, z_low: float, y_low: float, z_high: float, y_high: float) -> void:
 	var length := Vector2(z_high - z_low, y_high - y_low).length()
 	var slab := _box(Vector3(x, (y_low + y_high) / 2.0 - 0.25, (z_low + z_high) / 2.0), Vector3(width, 0.5, length + 0.15),
-		FLOOR.darkened(0.15), true, "stone")
+		FLOOR.darkened(0.15), true, "hosp_concrete")
 	slab.rotation.x = -atan((y_high - y_low) / (z_high - z_low))
 
 
@@ -153,13 +155,8 @@ func _floors() -> void:
 	_slope(1.0, 4.0, -37.0, POOL_Y, -34.0, BASEMENT_Y)
 
 
-## Parede reta alinhada a um eixo, com lambri escuro embaixo.
 func _wall(from: Vector2, to: Vector2, y: float, height: float) -> void:
-	var span := to - from
-	var size := Vector3(absf(span.x) + WALL, height, absf(span.y) + WALL)
-	var center := (from + to) / 2.0
-	_box(Vector3(center.x, y + height / 2.0, center.y), size, TILE, true, "plaster")
-	_box(Vector3(center.x, y + 0.65, center.y), Vector3(size.x + 0.02, 1.3, size.z + 0.02), TILE_DARK, false, "plaster")
+	_lined_wall(from, to, y, height, TILE)
 
 
 func _walls() -> void:
@@ -174,7 +171,7 @@ func _walls() -> void:
 		_wall(Vector2(side * 22, -20), Vector2(side * 22, 4), 0, 3.4)
 		_wall(Vector2(side * 6, -20), Vector2(side * 6, -6), 0, 3.4)
 		_wall(Vector2(side * 6, -3), Vector2(side * 6, 4), 0, 3.4)
-		_box(Vector3(side * 6, 3.0, -4.5), Vector3(WALL, 0.8, 3.0), TILE, true, "plaster")
+		_box(Vector3(side * 6, 3.0, -4.5), Vector3(WALL, 0.8, 3.0), TILE, true, "hosp_wall")
 		_wall(Vector2(side * 3, -26), Vector2(side * 3, -14), BASEMENT_Y, 4.6)
 	# Subsolo.
 	_wall(Vector2(-18, -26), Vector2(-3, -26), BASEMENT_Y, 3.4)
@@ -193,15 +190,27 @@ func _walls() -> void:
 	_wall(Vector2(-4, -34), Vector2(-1, -34), POOL_Y, 0.8)
 	_wall(Vector2(3, -34), Vector2(12, -34), POOL_Y, 0.8)
 	# Vergas das portas do subsolo.
-	_box(Vector3(1, 1.95, -34), Vector3(4, 0.6, WALL), TILE, true, "plaster")
-	_box(Vector3(-11.5, 1.95, -34), Vector3(3, 0.6, WALL), TILE, true, "plaster")
+	_box(Vector3(1, 1.95, -34), Vector3(4, 0.6, WALL), TILE, true, "hosp_wall")
+	_box(Vector3(-11.5, 1.95, -34), Vector3(3, 0.6, WALL), TILE, true, "hosp_wall")
 	# Tetos.
 	for i in range(ROOMS.size()):
 		var rect := ROOMS[i]
 		var top := 3.5 if i <= WARD_B else (3.2 if i == RAMP else 2.3)
 		var center := rect.get_center()
-		_box(Vector3(center.x, top, center.y), Vector3(rect.size.x, 0.2, rect.size.y), CEILING, true, "plaster")
-	_box(Vector3(-14.5, 3.5, -17), Vector3(0.01, 0.01, 0.01), CEILING)
+		_box(Vector3(center.x, top, center.y), Vector3(rect.size.x, 0.2, rect.size.y), CEILING, true, "hosp_ceiling")
+		if i == RAMP:
+			continue
+		# Vigas atravessando o teto.
+		var beams := int(rect.size.y / 3.6)
+		for beam in range(beams):
+			var z := rect.position.y + rect.size.y * (beam + 1.0) / (beams + 1.0)
+			_box(Vector3(center.x, top - 0.18, z), Vector3(rect.size.x, 0.16, 0.22), CEILING.darkened(0.22), false, "hosp_wall")
+	for side: float in [-1.0, 1.0]:
+		_door_frame(Vector3(side * 6, 0, -4.5), 3.0, 2.6, false)
+	_door_frame(Vector3(0, 0, 4), 4.0, 2.7, true)
+	_door_frame(Vector3(0, 0, -14), 6.0, 2.7, true)
+	_door_frame(Vector3(1, BASEMENT_Y, -34), 4.0, 2.25, true)
+	_door_frame(Vector3(-11.5, BASEMENT_Y, -34), 3.0, 2.25, true)
 
 
 func _doors() -> void:
@@ -234,35 +243,21 @@ func set_door(number: int, open: bool) -> void:
 		body.set_deferred(&"disabled", open)
 
 
-func _bed(at: Vector3, yaw: float) -> void:
-	var bed := Node3D.new()
-	add_child(bed)
-	bed.position = at
-	var parts := [
-		_box(at + Vector3(0, 0.45, 0), Vector3(0.85, 0.1, 1.9), METAL, false, "metal"),
-		_box(at + Vector3(0, 0.56, 0), Vector3(0.78, 0.14, 1.75), Color("#aaa48f"), false, "plaster"),
-		_box(at + Vector3(0, 0.75, -0.95), Vector3(0.85, 0.7, 0.06), METAL, false, "metal"),
-	]
-	for x: float in [-0.38, 0.38]:
-		for z: float in [-0.85, 0.85]:
-			parts.append(_cylinder(at + Vector3(x, 0.22, z), 0.03, 0.03, 0.45, METAL, 8, "metal"))
-	for part: MeshInstance3D in parts:
-		part.reparent(bed)
-	bed.rotation.y = yaw
+func _bed(at: Vector3, yaw: float, dressed := true) -> void:
+	var seed_value := int(absf(at.x * 7.0 + at.z * 13.0))
+	_iron_bed(at, yaw, dressed, seed_value)
 	_wall_collision(at + Vector3.UP * 0.4, Vector3(0.9, 0.8, 1.9) if absf(sin(yaw)) < 0.5 else Vector3(1.9, 0.8, 0.9))
 
 
+## Mesa de madeira; devolve onde fica o que se examina sobre o tampo.
 func _desk(at: Vector3) -> Vector3:
-	_box(at + Vector3.UP * 0.85, Vector3(1.4, 0.1, 0.75), WOOD_OLD, true, "wood")
-	for x: float in [-0.6, 0.6]:
-		_box(at + Vector3(x, 0.42, 0), Vector3(0.12, 0.84, 0.68), WOOD_OLD.darkened(0.2), false, "wood")
+	var table := Vegetation.load_model("wooden_table_02")
+	if table != null and Hero.fit(table, 0.0, Vector3.AXIS_Y, 0.9, at):
+		add_child(table)
+	elif table != null:
+		table.free()
+	_wall_collision(at + Vector3.UP * 0.45, Vector3(1.3, 0.9, 0.75))
 	return at + Vector3.UP * 0.93
-
-
-func _locker(at: Vector3, open: bool) -> void:
-	_box(at + Vector3.UP * 0.95, Vector3(0.9, 1.9, 0.55), TILE_DARK.darkened(0.2), true, "metal")
-	var leaf := _box(at + Vector3(0.45 if open else 0.0, 0.95, 0.5 if open else 0.29), Vector3(0.86, 1.82, 0.04), TILE_DARK, false, "metal")
-	leaf.rotation.y = -1.1 if open else 0.0
 
 
 func _furniture() -> void:
@@ -275,49 +270,125 @@ func _furniture() -> void:
 	for x: float in [-0.08, 0.08]:
 		_cylinder(recorder + Vector3(x, 0.13, 0), 0.055, 0.055, 0.02, Color("#8b8f96"), 16, "metal")
 	for z: float in [-12.0, -6.0]:
-		_bed(Vector3(-20, 0, z + 2.5), PI / 2.0)
-		_bed(Vector3(-9, 0, z - 4.0), 0.3)
+		_bed(Vector3(-20, 0, z + 2.5), PI / 2.0, z < -9.0)
+		_bed(Vector3(-9, 0, z - 4.0), 0.3, z > -9.0)
 	for z: float in [-16.0, -11.0, -1.0, 1.5]:
-		_bed(Vector3(20, 0, z), PI / 2.0)
+		_bed(Vector3(20, 0, z), -PI / 2.0, z != -11.0)
+	# Fileiras de leitos das duas alas.
+	for z: float in [-14.5, 1.0]:
+		_bed(Vector3(-20, 0, z), PI / 2.0, z > 0.0)
+	for x: float in [-18.5, -15.2, -9.0]:
+		_bed(Vector3(x, 0, -18.7), 0.0, x != -15.2)
+	for x: float in [-18.0, -13.5]:
+		_bed(Vector3(x, 0, 2.5), PI, x < -15.0)
+	for z: float in [-12.5, -8.5, 0.5]:
+		_bed(Vector3(7.4, 0, z), PI / 2.0, z != -8.5)
 	# Desenhos de criança: uma figura sem pele repetida.
-	var drawings := Vector3(16, 1.5, -19.82)
+	var drawings := Vector3(16, 1.5, -19.8)
 	for i in range(5):
-		var sheet := drawings + Vector3((i - 2) * 0.62, 0.12 * sin(i * 2.4), 0)
-		_box(sheet, Vector3(0.45, 0.6, 0.01), Color("#d9d2bd"), false, "plaster")
-		_box(sheet + Vector3(0, 0.1, 0.01), Vector3(0.14, 0.14, 0.005), Color("#8d2a1f"))
-		_box(sheet + Vector3(0, -0.08, 0.01), Vector3(0.05, 0.22, 0.005), Color("#8d2a1f"))
-		for side: float in [-1.0, 1.0]:
-			var limb := _box(sheet + Vector3(side * 0.08, -0.04, 0.01), Vector3(0.03, 0.2, 0.005), Color("#8d2a1f"))
-			limb.rotation.z = side * 0.7
+		_drawing(drawings + Vector3((i - 2) * 0.62, 0.12 * sin(i * 2.4), 0.012), i + 3)
 	var nurse := _desk(Vector3(12, 0, -3.5))
 	add_child(Evidence.ledger(nurse, true))
 	var files := _desk(Vector3(19, 0, -18))
 	add_child(Evidence.ledger(files, false))
-	_locker(Vector3(14, BASEMENT_Y, -26.6), true)
+	_steel_locker(Vector3(14, BASEMENT_Y, -26.55), true)
 	for x: float in [10.0, 11.0, 16.0]:
-		_locker(Vector3(x, BASEMENT_Y, -26.6), false)
+		_steel_locker(Vector3(x, BASEMENT_Y, -26.55), false)
 	var manual := _desk(Vector3(-16.5, BASEMENT_Y, -37))
 	add_child(Evidence.ledger(manual, true))
 	var apron := Vector3(-2.6, -1.0, -38.5)
-	_box(apron + Vector3(0, -0.55, 0), Vector3(0.5, 0.9, 0.5), TILE, true, "plaster")
-	_box(apron + Vector3(0, -0.05, 0), Vector3(0.44, 0.07, 0.56), Color("#e3dfd2"), false, "plaster")
-	_box(apron + Vector3(0.23, -0.3, 0), Vector3(0.03, 0.5, 0.42), Color("#e3dfd2"), false, "plaster")
-	_box(apron + Vector3(0.25, -0.22, 0.05), Vector3(0.012, 0.18, 0.14), Color("#7c2018"))
+	_box(apron + Vector3(0, -0.55, 0), Vector3(0.5, 0.9, 0.5), TRIM_TILE, true, "hosp_tile")
+	var cloth := _material(Color("#d8d3c4"), "hosp_fabric")
+	_surface(_soft_box(Vector3(0.46, 0.08, 0.58), 0.01, 5), cloth, apron + Vector3(0, -0.06, 0))
+	_surface(_soft_box(Vector3(0.05, 0.52, 0.44), 0.0, 6), cloth, apron + Vector3(0.24, -0.3, 0))
+	_box(apron + Vector3(0.272, -0.22, 0.05), Vector3(0.006, 0.09, 0.14), Color("#7c2018"))
 	# Banheiras e barras da hidroterapia.
 	for x: float in [1.0, 6.0, 10.0]:
-		_box(Vector3(x, POOL_Y + 0.5, -48.6), Vector3(2.0, 1.0, 1.0), TILE, true, "plaster")
+		_bathtub(Vector3(x, POOL_Y, -48.6))
 	for z: float in [-46.0, -40.0]:
-		_cylinder(Vector3(11.6, -0.6, z), 0.03, 0.03, 3.0, METAL, 8, "metal").rotation.x = PI / 2.0
+		_pipe(Vector3(11.6, -0.6, z - 1.5), Vector3(11.6, -0.6, z + 1.5), 0.03)
 	clue_points = [book, works, recorder, drawings, nurse, files,
 		Vector3(14, -0.1, -26.9), manual, apron]
+
+
+## O que sobrou no hospital, encostado nas paredes, e as tubulações.
+func _dressing() -> void:
+	var west := PI / 2.0
+	var east := -PI / 2.0
+	var low := Vector3(0, BASEMENT_Y, 0)
+	# Recepção.
+	_prop("drawer_cabinet", Vector3(-5.55, 0, -11.5), west, true)
+	_prop("wheelchair_01", Vector3(4.8, 0, 1.6), -2.3, true)
+	_prop("metal_stool_01", Vector3(-4.7, 0, -8.2))
+	_prop("cardboard_box_01", Vector3(5.4, 0, -12.9), 0.4)
+	_prop("cardboard_box_01", Vector3(5.0, 0, -13.3), -0.7)
+	_prop("wall_clock", Vector3(5.82, 2.35, -9), east)
+	# Ala oeste.
+	_prop("vintage_cabinet_01", Vector3(-12, 0, -19.45), 0.0, true)
+	_prop("metal_trash_can", Vector3(-20.6, 0, 3.4), PI, true)
+	_prop("wheelchair_01", Vector3(-8.2, 0, 1.8), 2.6, true)
+	_prop("drawer_cabinet", Vector3(-6.45, 0, -14.5), east, true)
+	_prop("Shelf_01", Vector3(-17, 0, 3.7), PI, true)
+	_prop("metal_stool_01", Vector3(-18.6, 0, -8.6))
+	_prop("medical_box", Vector3(-18.6, 0.88, -8.6), 0.5)
+	# Ala leste.
+	_prop("Shelf_01", Vector3(8.6, 0, -19.7), 0.0, true)
+	_prop("vintage_cabinet_01", Vector3(16, 0, 3.45), PI, true)
+	_prop("wheelchair_01", Vector3(10.2, 0, -16.8), 0.7, true)
+	_prop("cardboard_box_01", Vector3(21.2, 0, -19.2), 0.2)
+	_prop("cardboard_box_01", Vector3(20.6, 0, -19.3), 1.3)
+	_prop("drawer_cabinet", Vector3(6.55, 0, -13), west, true)
+	# Subsolo.
+	_prop("utility_box_01", Vector3(-6, 0.0, -26.4) + low, PI, true)
+	_prop("metal_trash_can", Vector3(16.6, 0, -33.4) + low, 0.0, true)
+	_prop("metal_tool_chest", Vector3(-7, 0.0, -45.4) + low, 0.0, true, 1.3)
+	_prop("Shelf_01", Vector3(-17.7, 0, -42) + low, west, true)
+	_prop("cardboard_box_01", Vector3(-17.2, 0, -45.2) + low, 0.5, false, 1.4)
+	_prop("metal_stool_01", Vector3(-8, 0, -43.5) + low)
+	# Recepção: balcão, cadeiras de espera e soro esquecido.
+	_counter(Vector3(-2.9, 0, -13.2), 3.4)
+	for i in range(4):
+		var chair := Vegetation.load_model("painted_wooden_chair_01")
+		if chair != null and Hero.fit(chair, PI / 2.0, Vector3.AXIS_Y, 0.95, Vector3(-5.45, 0, -1.6 + i * 0.75)):
+			add_child(chair)
+		elif chair != null:
+			chair.free()
+	_wall_collision(Vector3(-5.45, 0.4, -0.5), Vector3(0.6, 0.8, 2.9))
+	for spot: Array in [[Vector3(-20.6, 0, -4.9), 0.0], [Vector3(-20.6, 0, -13.2), 0.05], [Vector3(-10.2, 0, -10.6), -0.1],
+			[Vector3(20.6, 0, 0.2), 0.0], [Vector3(20.6, 0, -14.6), 0.08], [Vector3(8.6, 0, 1.6), 0.0], [Vector3(3.6, 0, -12.6), 0.3]]:
+		_drip_stand(spot[0], spot[1])
+	for spot: Array in [[Vector3(-19.4, 0, -6.5), 0.0], [Vector3(-19.4, 0, -12.6), 0.15], [Vector3(19.4, 0, -13.5), 0.0],
+			[Vector3(19.4, 0, -6.0), -0.2], [Vector3(8.4, 0, -10.5), 0.1]]:
+		_folding_screen(spot[0], spot[1])
+	_debris(Rect2(-5.5, -13, 11, 16), 0.09, 60, 1)
+	_debris(Rect2(-21, -19, 14, 22), 0.09, 80, 2)
+	_debris(Rect2(7, -19, 14, 22), 0.09, 80, 3)
+	_debris(Rect2(-17, -33.5, 34, 7), BASEMENT_Y + 0.12, 70, 4)
+	_debris(Rect2(-17.5, -45.5, 11, 11), BASEMENT_Y + 0.12, 30, 5)
+	_debris(Rect2(-3.5, -49, 15, 12), POOL_SURFACE, 30, 6)
+	# Janelas das alas.
+	for z: float in [-15.0, -8.0, -1.0]:
+		_tall_window(Vector3(-21.82, 2.15, z + 1.5), Vector3.RIGHT)
+		_tall_window(Vector3(21.82, 2.15, z + 1.5), Vector3.LEFT)
+	# Canos: teto do corredor, parede do gerador e a hidroterapia.
+	for z: float in [-26.55, -33.4]:
+		_pipe(Vector3(-17.8, 0.86, z), Vector3(17.8, 0.86, z), 0.07, z > -30.0)
+	_pipe(Vector3(-17.8, 0.72, -26.8), Vector3(17.8, 0.72, -26.8), 0.04)
+	_pipe(Vector3(-17.75, 0.55, -45.6), Vector3(-6.3, 0.55, -45.6), 0.09, true)
+	_pipe(Vector3(-6.4, -1.2, -45.6), Vector3(-6.4, 1.0, -45.6), 0.09)
+	_pipe(Vector3(-3.7, 0.3, -49.7), Vector3(11.7, 0.3, -49.7), 0.08, true)
+	_pipe(Vector3(-3.7, -0.1, -49.7), Vector3(11.7, -0.1, -49.7), 0.045)
+	for x: float in [2.2, 7.2, 11.2]:
+		_pipe(Vector3(x, -2.0, -49.75), Vector3(x, 0.3, -49.75), 0.045)
+	for side: float in [-1.0, 1.0]:
+		_pipe(Vector3(side * 5.7, 3.15, -13.6), Vector3(side * 5.7, 3.15, 3.6), 0.055, side > 0.0)
 
 
 func _panels() -> void:
 	for i in range(PANELS.size()):
 		var at := PANELS[i]
 		var side := Vector3(1, 0, 0) if i == 0 else (Vector3(-1, 0, 0) if i == 1 else Vector3(0, 0, -1))
-		var flat := Vector3(0.14, 0.7, 0.55) if i < 2 else Vector3(0.55, 0.7, 0.14)
-		_box(at, flat, Color("#6f7470"), false, "metal")
+		_prop("power_box_01", at - side * 0.12, atan2(side.x, side.z), false, 1.25)
 		var led := StandardMaterial3D.new()
 		led.emission_enabled = true
 		led.emission = Color("#d13022")
@@ -332,11 +403,14 @@ func _panels() -> void:
 
 func _generator() -> void:
 	var at := Vector3(-12, BASEMENT_Y, -42)
-	_box(at + Vector3.UP * 0.75, Vector3(2.6, 1.3, 1.3), Color("#56604a"), true, "metal")
-	_cylinder(at + Vector3(0.6, 1.6, 0), 0.28, 0.28, 1.0, METAL, 16, "metal").rotation.z = PI / 2.0
-	_cylinder(at + Vector3(-0.9, 1.95, 0), 0.09, 0.09, 1.2, METAL, 10, "metal")
-	_timber(at + Vector3(1.2, 1.2, 0.5), Vector3(-6.2, 0.6, -35), 0.05, 1.0, Color("#161616"))
-	_timber(Vector3(-6.2, 0.6, -35), LEVER_AT + Vector3(-0.2, 0.3, -0.1), 0.05, 1.0, Color("#161616"))
+	_box(at + Vector3.UP * 0.12, Vector3(2.7, 0.24, 1.5), Color("#8a877c"), false, "hosp_concrete")
+	_prop("portable_generator", at + Vector3.UP * 0.24, 0.0, false, 2.3)
+	_wall_collision(at + Vector3.UP * 0.75, Vector3(2.6, 1.5, 1.3))
+	_pipe(at + Vector3(-0.9, 1.0, -0.3), at + Vector3(-0.9, 2.4, -0.3), 0.07)
+	var run: Array[Vector3] = [at + Vector3(1.0, 0.5, 0.4), at + Vector3(1.8, 0.05, 0.9), Vector3(-6.2, -1.1, -35.4),
+		Vector3(-3.6, -1.1, -34.2), LEVER_AT + Vector3(-0.2, -0.2, -0.05)]
+	for i in range(run.size() - 1):
+		_timber(run[i], run[i + 1], 0.035, 1.0, Color("#161616"))
 	_box(LEVER_AT, Vector3(0.36, 0.5, 0.14), Color("#8a2a20"), false, "metal")
 	_timber(LEVER_AT + Vector3(0.08, -0.05, 0.08), LEVER_AT + Vector3(0.08, 0.22, 0.3), 0.022, 1.0, METAL)
 	cable = Node3D.new()
@@ -419,9 +493,9 @@ func _dry_floors() -> void:
 		for i in range(boards):
 			var x := rect.position.x + width * (i + 0.5)
 			_box(Vector3(x, base + DRY_HEIGHT - 0.03, center.y), Vector3(width - 0.03, 0.06, rect.size.y),
-				WOOD_OLD.darkened(0.25 + 0.1 * float(i % 3)), false, "wood")
+				Color("#9c8f7c").darkened(0.12 * float(i % 3)), false, "hosp_plank")
 		for z: float in [rect.position.y + 0.15, center.y, rect.end.y - 0.15]:
-			_box(Vector3(center.x, base + 0.045, z), Vector3(rect.size.x, 0.09, 0.14), WOOD_OLD.darkened(0.5), false, "wood")
+			_box(Vector3(center.x, base + 0.045, z), Vector3(rect.size.x, 0.09, 0.14), Color("#4a4238"), false, "hosp_plank")
 		var shape := ConvexPolygonShape3D.new()
 		var points := PackedVector3Array()
 		var half := rect.size / 2.0
@@ -464,7 +538,9 @@ func _lamps() -> void:
 			light.omni_attenuation = 0.7
 			light.hide()
 			add_child(light)
-			var bulb := _box(at + Vector3.UP * 0.28, Vector3(0.7, 0.06, 0.2), Color("#76736a"), false, "metal")
+			var top := 3.4 if at.y > 1.95 else 2.2
+			_prop("mounted_fluorescent_lights", Vector3(at.x, top, at.z), 0.0, false, 1.3)
+			var bulb := _box(Vector3(at.x, top - 0.07, at.z), Vector3(1.05, 0.025, 0.46), Color("#76736a"), false, "metal")
 			lights.append([light, bulb])
 		room_lights.append(lights)
 	# Luzes de emergência: o mínimo para se orientar.

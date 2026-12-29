@@ -48,6 +48,10 @@ instrução atual vence.
   nuvens volumétricas, partículas GPU, ruído procedural, mapas de rugosidade,
   ambient occlusion, céu HDRI, sombras suaves, reflexo planar, subsurface
   scattering, luz volumétrica e color grading casado com as referências.
+- **Cenário realista (escolha do Alex):** modelos e texturas CC0 do Poly Haven e
+  arquitetura com relevo feita no Godot, um caso por vez, sem crédito Tripo. O
+  hospital é o padrão (`scripts/cases/hospital_art.gd`); falta aprovar e levar
+  à Fazenda, ao Vale do Corvo e a Porto Amaro.
 - **Assets externos:** somente CC0 ou domínio público confirmado **na página
   original da licença** (Poly Haven, ambientCG, Kenney, OpenGameArt etc.).
   Todo asset externo entra em `game/assets/CREDITS.md` com fonte, autoria e
