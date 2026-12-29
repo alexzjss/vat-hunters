@@ -47,6 +47,10 @@ func read(prompt: String, filled := -1.0) -> bool:
 		value = float(count.get_string(1)) / maxf(1.0, float(count.get_string(2)))
 	elif prompt.to_lower().contains("segur"):
 		next = Mode.HOLD
+		# "(40%)": o Caso 4 escreve o quanto já foi no próprio texto.
+		var percent := RegEx.create_from_string("(\\d+)%").search(prompt)
+		if percent != null:
+			value = float(percent.get_string(1)) / 100.0
 	show_keys(found, next, value)
 	return not found.is_empty()
 
