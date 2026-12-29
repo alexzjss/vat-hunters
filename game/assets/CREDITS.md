@@ -246,3 +246,21 @@ geometria nem texturas. A foto `ui/case_barro_preto.jpg` é uma captura do próp
 | `textures/old_planks_*.jpg` | [weathered_planks](https://polyhaven.com/a/weathered_planks) | Dario Barresi, Dimitrios Savva |
 | `textures/pine_bark_*.jpg` | [pine_bark](https://polyhaven.com/a/pine_bark) | Dimitrios Savva |
 | `textures/mossy_stone_*.jpg` | [mossy_stone_wall](https://polyhaven.com/a/mossy_stone_wall) | Amal Kumar |
+
+## Fazenda Vale Frio (Poly Haven, CC0)
+
+Modelos em 1K e texturas em 2K/1K, de [Poly Haven](https://polyhaven.com) (CC0). A Fazenda também reusa a cama, o tecido do hospital e o armário, o fogão e os castiçais já creditados.
+
+| Arquivo | Asset | Autoria |
+| --- | --- | --- |
+| `models/farm/painted_wooden_bench.glb` | [painted_wooden_bench](https://polyhaven.com/a/painted_wooden_bench) | Kirill Sannikov |
+| `models/farm/wooden_ladder.glb` | [wooden_ladder](https://polyhaven.com/a/wooden_ladder) | Miroslav Turura |
+| `models/farm/sledgehammer_01.glb` | [sledgehammer_01](https://polyhaven.com/a/sledgehammer_01) | Dylan Guzman |
+| `models/farm/handsaw_wood.glb` | [handsaw_wood](https://polyhaven.com/a/handsaw_wood) | Konrad Szałankiewicz |
+| `models/farm/wooden_axe.glb` | [wooden_axe](https://polyhaven.com/a/wooden_axe) | Ulan Cabanilla |
+| `models/farm/Sofa_01.glb` | [Sofa_01](https://polyhaven.com/a/Sofa_01) | Kirill Sannikov |
+| `models/farm/wooden_stool_01.glb` | [wooden_stool_01](https://polyhaven.com/a/wooden_stool_01) | Kuutti Siitonen |
+| `textures/farm_wood_*.jpg` | [old_planks_02](https://polyhaven.com/a/old_planks_02) | Rob Tuytel |
+| `textures/farm_floor_*.jpg` | [wood_planks_dirt](https://polyhaven.com/a/wood_planks_dirt) | Rob Tuytel |
+| `textures/farm_plaster_*.jpg` | [beige_wall_001](https://polyhaven.com/a/beige_wall_001) | Dimitrios Savva, Rico Cilliers |
+| `textures/farm_stone_*.jpg` | [rustic_stone_wall_02](https://polyhaven.com/a/rustic_stone_wall_02) | Amal Kumar |
