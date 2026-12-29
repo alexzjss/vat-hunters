@@ -21,6 +21,9 @@ var _attack_slot := 0
 var _attack_time := 0.0
 var _gesture := &""
 var _gesture_time := 0.0
+## "" livre · "dragged" arrastado pelo tornozelo · "caged" sentado na gaiola.
+var captive_pose := &""
+var _hidden: Array[String] = []
 
 const GESTURE_SECONDS := {&"salt": 0.9, &"gas": 1.4, &"chalk": 1.3, &"flare": 0.75,
 	&"recorder": 0.7, &"recorder_take": 0.7, &"pickup": 0.6, &"dry": 0.3}
@@ -90,7 +93,15 @@ func update_hunter(delta: float, speed_ratio: float, look_pitch: float, downed: 
 	var breath := sin(_time * (2.2 + 1.6 * gait))
 	var hips := Vector3(0.013 * sin(_time * 1.65) + 0.020 * stride * gait,
 		0.009 * breath * (1.0 - gait) + (0.026 + 0.022 * sprint) * absf(cos(_cycle)) * gait, 0)
-	if downed:
+	if captive_pose == &"dragged":
+		hips = Vector3(0.05 * sin(_time * 4.9), -0.74 + 0.035 * absf(sin(_time * 7.3)), 0)
+		_dragged_pose()
+		if _attack_slot != 0:
+			_arm("Right", 1.0, 70, 80, 25, 50)
+	elif captive_pose == &"caged":
+		hips = Vector3(0, -0.62 + 0.008 * breath, 0.1)
+		_caged_pose(breath)
+	elif downed:
 		hips = Vector3(0.10, -0.63, -0.18)
 		_downed_pose()
 	elif reviving:
@@ -140,6 +151,45 @@ func _downed_pose() -> void:
 	_rotate("RightFoot", Vector3(-16, 0, 0))
 	_arm("Left", -1.0, 38, 6, 42, 16)
 	_arm("Right", 1.0, 57, 56, 13, 17)
+
+
+## De costas, pés à frente (na mão da criatura), braços cravando na neve.
+func _dragged_pose() -> void:
+	var kick := sin(_time * 8.0)
+	var claw := sin(_time * 5.0)
+	_rotate("Hips", Vector3(82, 6.0 * sin(_time * 3.1), 5.0 * sin(_time * 4.3)))
+	_rotate("Spine", Vector3(-7 + 3.0 * claw, 8.0 * sin(_time * 2.6), 0))
+	_rotate("Spine1", Vector3(-9, 0, 0))
+	_rotate("Neck", Vector3(-24, 0, 0))
+	_rotate("Head", Vector3(-12, 14.0 * sin(_time * 2.2), 0))
+	_rotate("RightUpLeg", Vector3(62, 0, -3))
+	_rotate("RightLeg", Vector3(-4, 0, 0))
+	_rotate("LeftUpLeg", Vector3(30 + 24.0 * maxf(0.0, kick), 0, 9))
+	_rotate("LeftLeg", Vector3(-28 - 40.0 * maxf(0.0, -kick), 0, 0))
+	_arm("Left", -1.0, 20 + 14.0 * claw, -55 + 18.0 * claw, 38, 45)
+	_arm("Right", 1.0, 26 - 14.0 * claw, -40 - 20.0 * claw, 46, 45)
+
+
+## Sentado no chão da gaiola, joelhos recolhidos.
+func _caged_pose(breath: float) -> void:
+	_rotate("Spine", Vector3(-12 + breath, 0, 0))
+	_rotate("Spine1", Vector3(-9, 0, 0))
+	_rotate("Head", Vector3(3, 22.0 * sin(_time * 0.7), 0))
+	for side: float in [-1.0, 1.0]:
+		var limb := "Left" if side < 0.0 else "Right"
+		_rotate(limb + "UpLeg", Vector3(98, -side * 7, 0))
+		_rotate(limb + "Leg", Vector3(-118, 0, 0))
+		_rotate(limb + "Foot", Vector3(24, 0, 0))
+		_arm(limb, side, 70, 38, 60, 35)
+
+
+## Zera a escala de ossos (usado no próprio avatar visto em 1ª pessoa).
+func hide_bones(names: Array, hidden: bool) -> void:
+	if not is_bound():
+		return
+	for bone_name: String in names:
+		if _bones.has(bone_name):
+			skeleton.set_bone_pose_scale(_bones[bone_name], Vector3.ONE * (0.001 if hidden else 1.0))
 
 
 func _revive_pose() -> void:

@@ -67,6 +67,8 @@ var campfire_lights: Array[OmniLight3D] = []
 var campfire_fx: Array[Node3D] = []
 var snow: CPUParticles3D
 var cage: Node3D
+## Porta da gaiola onde um caçador é preso; some quando aberta.
+var hunter_door: Node3D
 var _noise_normal: NoiseTexture2D
 
 
@@ -87,6 +89,7 @@ func _ready() -> void:
 	_gates()
 	_campfires()
 	_forest()
+	_perch_trees()
 	_ridges()
 	_road_block()
 	_snowfall()
@@ -515,6 +518,27 @@ func _despensa() -> void:
 	for i in range(9):
 		var bar := _cylinder(cage.position + Vector3(-1.2 + i * 0.3, 0.8, 0.9), 0.03, 0.03, 1.6, LOG, 7, "wood")
 		bar.reparent(cage)
+	_hunter_cage(Vector3(-5.2, 0, -101.4))
+
+
+## Gaiola de estacas para um caçador: 2,2 m de lado, aberta só pela porta da frente.
+func _hunter_cage(at: Vector3) -> void:
+	hunter_door = Node3D.new()
+	hunter_door.name = "HunterCageDoor"
+	add_child(hunter_door)
+	for i in range(8):
+		var x := -1.05 + i * 0.3
+		for z: float in [-1.0, 1.0]:
+			var bar := _cylinder(at + Vector3(x, 0.8, z), 0.03, 0.035, 1.6, LOG, 7, "wood")
+			if z > 0.0:
+				bar.reparent(hunter_door)
+	for i in range(1, 6):
+		for x: float in [-1.05, 1.05]:
+			_cylinder(at + Vector3(x, 0.8, -1.0 + i * 0.33), 0.03, 0.035, 1.6, LOG, 7, "wood")
+	for z: float in [-1.0, 1.0]:
+		var rail := _box(at + Vector3(0, 1.58, z), Vector3(2.2, 0.09, 0.09), LOG, false, "wood")
+		if z > 0.0:
+			rail.reparent(hunter_door)
 
 
 func _gates() -> void:
@@ -624,6 +648,20 @@ func _scatter(mesh: Mesh, poses: Array, material: Material) -> void:
 	node.multimesh = instances
 	node.material_override = material
 	add_child(node)
+
+
+## Um pinheiro morto com galho grosso sob cada poleiro: a criatura se apoia em algo.
+func _perch_trees() -> void:
+	for spot in PERCHES:
+		var side := 1.0 if spot.x > 0.0 else -1.0
+		var trunk := Vector3(spot.x + side * 1.3, 0, spot.z)
+		var height := spot.y + 3.0
+		_cylinder(trunk + Vector3.UP * height / 2.0, 0.12, 0.34, height, LOG.darkened(0.35), 10, "bark")
+		_wall_collision(trunk + Vector3.UP * 1.5, Vector3(0.5, 3.0, 0.5))
+		var limb := _cylinder(Vector3(spot.x + side * 0.2, spot.y - 0.03, spot.z), 0.14, 0.24, 2.6, LOG.darkened(0.35), 8, "bark")
+		limb.rotation.z = side * PI / 2.0
+		var snow_cap := _snow_box(Vector3(spot.x + side * 0.8, spot.y + 0.16, spot.z), Vector3(1.1, 0.06, 0.24))
+		snow_cap.rotation.z = side * 0.03
 
 
 ## Encostas fecham o vale além dos limites jogáveis.

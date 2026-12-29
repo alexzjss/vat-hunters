@@ -75,8 +75,37 @@ gasolina (existentes); pistola sinalizadora e coquetel incendiário (novos).
 - Nora aguenta um golpe; o segundo a mata.
 - O diário não escreve conclusões, só os documentos e o objetivo da etapa.
 
+## Caça: agarrão, arrasto e gaiola
+
+Decisões do Alex:
+
+- Ele espreita por cima, faz barulho, espera alguém se afastar, agarra e arrasta.
+- Solo: no arrasto dá para se soltar com fogo; senão acorda preso na mina e
+  escapa em silêncio enquanto ele ronda.
+- Dupla: preso vivo numa gaiola na despensa, vendo e chamando o parceiro, até ser
+  solto. Os dois levados é derrota.
+- Ferir com fogo ou sal durante o arrasto faz ele largar e fugir.
+- O arrastado olha em volta, grita, ataca com mira difícil e deixa sulcos.
+
+Números definidos na implementação (`scripts/cases/wendigo_capture.gd`), revisáveis
+e ainda não calibrados jogando:
+
+- Só a partir da etapa 1 fechada. Nunca perto do carro, na luz do fogo ou dentro
+  das cabanas.
+- Isolado: parceiro a mais de 16 m por 6 s; no solo, 12 s fora da luz.
+- Primeiro agarrão 20 s depois; intervalo de 75 s (110 s no solo).
+- Aviso de 3,2 s (madeira estala, neve cai do galho) e bote de 0,9 s; a mira do
+  bote trava 0,35 s antes de cair. Voltar ao fogo ou ao parceiro cancela.
+- Arrasto a 2,2 m/s (ajustado pela dificuldade e pelo solo) até a despensa. Ele
+  arromba as porteiras, que ficam abertas.
+- Abrir a gaiola: 3 s segurando [E]. Forçar no solo: 6 s no total, com ele a mais
+  de 8 m.
+- Fuga solo: ele ouve corrida a 16 m, passo a 7 m, Ctrl a 2 m; vê a 6 m (11 m com
+  lanterna). Flagrado: 25 de dano e volta à gaiola.
+- Encarar o vulto na copa por 1,2 s o faz mudar de galho e deixar marca no chão.
+
 ## Verificação
 
 Na pasta `game/`: `godot4 --headless --path . --script res://tests/wendigo_smoke.gd`
 (`-- --loss` para derrota; em dupla, um processo com `-- --host` e outro com
-`-- --join`).
+`-- --join`; `--taken` nos dois para a derrota com os dois presos).

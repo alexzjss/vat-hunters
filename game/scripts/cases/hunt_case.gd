@@ -141,6 +141,21 @@ func _emf_distance(_at: Vector3) -> float:
 	return INF
 
 
+## Ninguém mais pode agir.
+func _team_lost() -> bool:
+	return Array(peer_ids).all(func(peer: int) -> bool: return health[peer] == 0)
+
+
+## Barra de "segure [E]" do caso, de 0 a 1; negativa esconde.
+func _case_progress() -> float:
+	return -1.0
+
+
+## Capturado: a posição é do host e não há reanimar nem porta-malas.
+func _captive(id: int) -> bool:
+	return (hunters[id] as Hunter).captive != &""
+
+
 # --- ciclo ---
 
 func _ready() -> void:
@@ -325,6 +340,8 @@ func _update_hud() -> void:
 		if prompt.is_empty() and _aims_at_trunk():
 			prompt = "[Clique] Pegar um item   ·   [E] Reabastecer"
 	trunk_case.highlight(cradle)
+	if revive_progress < 0.0:
+		revive_progress = _case_progress()
 	local_hunter.equipment_view.visible = kit != 0 and not local_hunter.downed and cradle == 0
 	hud.update_field(local_hunter.downed, partner_distance, bearing, revive_progress, prompt, notice if notice_time > 0.0 else "")
 	var items: Array = supplies[id]
@@ -485,7 +502,7 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 		return
 	aim = aim.normalized()
 	if kind == ACT_REVIVE:
-		if _downed_partner(id) != 0 and not revive_time.has(id):
+		if not _captive(id) and _downed_partner(id) != 0 and not revive_time.has(id):
 			revive_time[id] = 0.0
 			_set_revive_pose.rpc(id, true)
 		return
@@ -509,7 +526,8 @@ func _receive_pose(at: Vector3, yaw: float, pitch: float, light: bool) -> void:
 		return
 	if absf(at.x) > 40 or at.z < -112 or at.z > 34 or absf(at.y) > 3:
 		return
-	_apply_pose(id, at, yaw, pitch, light)
+	# Capturado só olha em volta; quem o move é o host.
+	_apply_pose(id, (hunters[id] as Hunter).position if _captive(id) else at, yaw, pitch, light)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
@@ -517,7 +535,8 @@ func _apply_pose(id: int, at: Vector3, yaw: float, pitch: float, light: bool) ->
 	var hunter := hunters.get(id) as Hunter
 	if hunter == null or hunter.is_local or hunter.downed:
 		return
-	hunter.position = at
+	if hunter.captive == &"":
+		hunter.position = at
 	hunter.rotation.y = yaw
 	hunter.head.rotation.x = clampf(pitch, -1.42, 1.42)
 	hunter.lamp.visible = light
@@ -611,7 +630,7 @@ func _request_loadout(slots: Array) -> void:
 
 
 func _apply_loadout(id: int, slots: Array) -> void:
-	if not hunters.has(id) or outcome != 0 or health[id] == 0:
+	if not hunters.has(id) or outcome != 0 or health[id] == 0 or _captive(id):
 		return
 	var hunter: Hunter = hunters[id]
 	var trunk := trunk_point()
@@ -684,7 +703,7 @@ func damage(id: int, amount: int) -> void:
 			second_wind = false
 			health[id] = SoloRules.SECOND_WIND_HEALTH
 			_notify(id, SoloRules.SECOND_WIND_NOTICE)
-	if Array(peer_ids).all(func(peer: int) -> bool: return health[peer] == 0):
+	if _team_lost():
 		outcome = -1
 	_send_state()
 
@@ -717,6 +736,8 @@ func _set_revive_pose(id: int, active: bool) -> void:
 
 func _downed_partner(id: int) -> int:
 	var hunter: Hunter = hunters[id]
+	if hunter.captive != &"":
+		return 0
 	for partner in peer_ids:
 		if partner != id and health[partner] == 0:
 			var other: Hunter = hunters[partner]
