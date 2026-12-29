@@ -1,5 +1,5 @@
 ## A investigação do Caso 5: a ficha tem resposta, as pistas falsas não passam,
-## e dá para pegar a lanterna, ler cada papel, grifar e fechar as três etapas.
+## dá para pegar a lanterna, ler, grifar, fechar as três etapas e dirigir de volta.
 extends SceneTree
 
 const Scene := preload("res://scenes/remanso_investigacao.tscn")
@@ -120,10 +120,63 @@ func _run() -> void:
 		var at: Vector3 = RemansoMap.NPC_SPOTS[id_person][0] + Vector3.UP * 1.45
 		_expect(_face(at, 0.05, func(o: Vector3, a: Vector3) -> bool: return case._aimed_person(o, a) == id_person), "conversa com " + id_person)
 
-	case.local_hunter.position = Vector3(0, 0.05, -90)
-	for i in range(3):
+	await _car(true)
+	scene.queue_free()
+	await physics_frame
+	# Segunda partida, direto ao carro, sem resistir.
+	scene = Scene.instantiate()
+	root.add_child(scene)
+	case = scene.get_node("Case")
+	for i in range(10):
 		await physics_frame
-	_expect(case.car_gone and not case.map.car.visible, "o carro some depois da ida à cidade")
+	case.local_hunter.set_physics_process(false)
+	case.solved_stages = {1: true, 2: true}
+	await _car(false)
 	if failures == 0:
 		print("CASE5 OK")
 	quit(0 if failures == 0 else 1)
+
+
+func _frames(count: int) -> void:
+	for i in range(count):
+		await physics_frame
+
+
+## Do sumiço do carro até sair dele, fugindo ou não.
+func _car(escape: bool) -> void:
+	var id := root.multiplayer.get_unique_id()
+	var spot: Vector3 = RemansoMap.CAR_RETURNS[1]
+	var hunter = case.local_hunter
+	# Na cidade, olhando para onde o carro vai surgir.
+	hunter.position = spot + Vector3(0, 0.05, 30)
+	hunter.rotation.y = 0.0
+	hunter.head.rotation.x = 0.0
+	case.car_phase = Case.CarPhase.GONE
+	case._show_car()
+	await _frames(5)
+	_expect(case.car_phase == Case.CarPhase.GONE and not case.map.car.visible, "não surge na frente de quem olha")
+	hunter.rotation.y = PI
+	await _frames(5)
+	_expect(case.car_phase == Case.CarPhase.RETURNED and case.map.car.visible, "surge pelas costas")
+	hunter.position = spot + Vector3(-2.5, 0.05, 0)
+	await _frames(3)
+	_expect(case.drive != null and not hunter.visible and not case.hud.visible, "quem chega perto vai ao volante")
+	if case.drive == null:
+		return
+	var drive = case.drive
+	var rules = drive.rules
+	for i in range(9000):
+		if case.drive == null:
+			break
+		drive.test_input = {"throttle": 1.0, "brake": 0.0, "steer": clampf(rules.x, -1.0, 1.0)}
+		if rules.stage == Case.Rules.Stage.RESIST:
+			drive.test_input = {"throttle": 0.0, "brake": 0.0, "steer": -rules.pull if escape else 0.0}
+			if escape and rules.step != Case.Rules.Step.WHEEL:
+				var targets := {Case.Rules.Step.RADIO: Case.Drive.RADIO_AT, Case.Rules.Step.MIRROR: Case.Drive.MIRROR_AT, Case.Rules.Step.DOOR: Case.Drive.DOOR_AT}
+				drive.look_toward(targets[rules.step])
+				drive.interact()
+		await physics_frame
+	await _frames(20)
+	_expect(case.drive == null and hunter.visible and case.hud.visible and case.car_phase == Case.CarPhase.ARRIVED, "sai do carro (%s)" % escape)
+	_expect(case.health[id] == (100 if escape else 100 - Case.TRANCE_DAMAGE), "vida depois do carro: %d" % case.health[id])
+	_expect((hunter.position.x < -15.0) != escape, "fora do carro ou dentro da casa: %s" % hunter.position)

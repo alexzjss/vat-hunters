@@ -183,11 +183,13 @@ godot4 --path game res://scenes/remanso_investigacao.tscn
 Chegada de mãos vazias diante do casarão, lanterna na bancada da oficina, 15
 documentos (9 provas, 6 pistas falsas ou objetos sem relação), ficha em três
 etapas e uma fala por etapa para cada morador. O Maverick some quando alguém
-chega à cidade. Textos e respostas estão em `scripts/cases/remanso_story.gd`
+chega à cidade e, fechada a segunda etapa, reaparece ao norte, fora da vista;
+quem chega perto é posto no volante (só no solo). Sem resistir, o caçador acorda
+no casarão com 40 de dano. Textos e respostas estão em `scripts/cases/remanso_story.gd`
 *(proposta)*; o teste é `tests/remanso_case_smoke.gd`.
 
 Ainda não ligado: rádios, ferro, sal e gravador, a ameaça das etapas, o carro
-que reaparece, e a entrada no menu.
+em dupla e a entrada no menu.
 
 ## O que precisa ser criado
 
@@ -199,7 +201,7 @@ que reaparece, e a entrada no menu.
 - Modelos finais da Mulher de Branco, das filhas e dos moradores (créditos do
   Tripo só com aprovação), malha de navegação e sons do mapa além do vento.
 
-Ordem sugerida: ligar o carro à investigação, depois a perseguição.
+Ordem sugerida: a perseguição e a escolha final.
 
 ## Em aberto
 

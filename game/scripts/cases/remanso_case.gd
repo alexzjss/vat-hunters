@@ -1,17 +1,29 @@
 ## Caso 5 — A Mulher de Branco. Por enquanto só a investigação: chegar de mãos
-## vazias, achar a lanterna, ouvir a cidade, ler, grifar e fechar a ficha.
-## O carro, a perseguição e o desfecho ainda não estão ligados, e o caso não
-## aparece no menu.
+## vazias, achar a lanterna, ouvir a cidade, ler, grifar e fechar a ficha; com a
+## segunda etapa o carro reaparece e leva quem chegar perto. A perseguição e o
+## desfecho não existem, o carro só funciona no solo e o caso não está no menu.
 extends "res://scripts/cases/hunt_case.gd"
 
 const RemansoMap := preload("res://scripts/cases/remanso_map.gd")
 const Story := preload("res://scripts/cases/remanso_story.gd")
+const Drive := preload("res://scripts/cases/remanso_drive.gd")
+const Rules := preload("res://scripts/cases/remanso_drive_rules.gd")
+
+enum CarPhase { BROKEN, GONE, RETURNED, DRIVING, ARRIVED }
 
 const CASE_TITLE := "A Mulher de Branco"
 const CASE_LOCATION := "Remanso Fundo"
 const LAMP := 6
+const RETURN_STAGE := 2
+const CAR_REACH := 3.2
+## Onde quem não resistiu acorda, e o quanto machucado.
+const WAKES_AT := Vector3(-20.5, 0.1, 15)
+const TRANCE_DAMAGE := 40
 const ARRIVAL_NOTICE := "O motor morreu diante do casarão. A cidade fica ao norte, a pé."
 const CAR_GONE_NOTICE := "Na volta, o Maverick não está onde ficou."
+const GRABBED_NOTICE := "A porta bate. As travas descem sozinhas."
+const ESCAPED_NOTICE := "Você saiu do carro. O casarão está aberto."
+const TRANCE_NOTICE := "Você acorda dentro do casarão, sem lembrar de ter entrado."
 const SOLVED := [
 	"Ela tem nome. A cidade finge não lembrar.",
 	"Alguém chora do lado do casarão.",
@@ -20,7 +32,8 @@ const SOLVED := [
 const FIELD_GUIDE := "WASD mover · Shift correr · mouse olhar\nF lanterna (achem uma primeiro)\n[E] examina, grifa, guarda e conversa\nTab/J dossiê e ficha · Esc abrir ou fechar este menu"
 
 var map: RemansoMap
-var car_gone := false
+var car_phase := CarPhase.BROKEN
+var drive: Drive
 var _missed_car := false
 
 
@@ -77,6 +90,7 @@ func _after_ready() -> void:
 	for hunter: Hunter in hunters.values():
 		hunter.rotation.y = 0.0
 	hud.set_field_guide(FIELD_GUIDE)
+	hud.resume_requested.connect(func() -> void: hud.visible = drive == null)
 	_show_notice(ARRIVAL_NOTICE)
 
 
@@ -160,37 +174,121 @@ func _case_action(id: int, kind: int, _slot: int, aim: Vector3) -> void:
 
 
 func _update_case(_delta: float) -> void:
-	if car_gone or not multiplayer.is_server():
+	if not multiplayer.is_server():
 		return
-	var in_town := hunters.values().any(func(hunter: Hunter) -> bool: return hunter.position.z < -62.0)
-	if in_town:
-		car_gone = true
-		_hide_car()
-		_send_state()
+	match car_phase:
+		CarPhase.BROKEN:
+			if hunters.values().any(func(hunter: Hunter) -> bool: return hunter.position.z < -62.0):
+				_set_car_phase(CarPhase.GONE)
+		CarPhase.GONE:
+			# O carro ainda não tem rede: em dupla ele não volta.
+			if _solo() and stage_done(RETURN_STAGE) and _unseen(RemansoMap.CAR_RETURNS[1]):
+				_set_car_phase(CarPhase.RETURNED)
+		CarPhase.RETURNED:
+			if not local_hunter.downed and local_hunter.position.distance_to(map.car.position) < CAR_REACH:
+				_start_drive()
 
 
-func _hide_car() -> void:
-	if map.car.visible:
+## Verdadeiro se ninguém está perto nem olhando para o ponto.
+func _unseen(at: Vector3) -> bool:
+	for hunter: Hunter in hunters.values():
+		var offset := at - hunter.position
+		offset.y = 0.0
+		if offset.length() < 12.0:
+			return false
+		if offset.length() < 70.0 and (-hunter.global_basis.z).dot(offset.normalized()) > 0.0:
+			return false
+	return true
+
+
+func _set_car_phase(phase: CarPhase) -> void:
+	car_phase = phase
+	_show_car()
+	_send_state()
+
+
+## Ao volante e depois dele, quem move o carro é a direção.
+func _show_car() -> void:
+	if car_phase == CarPhase.GONE and map.car.visible:
 		map.set_car(RemansoMap.CAR_BROKEN, 0.0, false)
+	elif car_phase == CarPhase.RETURNED:
+		map.set_car(RemansoMap.CAR_RETURNS[1], 0.0, true)
 
 
 func _case_state() -> Dictionary:
-	return {"car_gone": car_gone}
+	return {"car": car_phase}
 
 
 func _apply_case_state(state: Dictionary) -> void:
-	car_gone = state.get("car_gone", false)
-	if car_gone:
-		_hide_car()
+	car_phase = state.get("car", CarPhase.BROKEN)
+	_show_car()
 
 
 func _update_hud() -> void:
 	super()
 	# O aviso do sumiço só aparece para quem volta e vê a vaga vazia.
-	if car_gone and not _missed_car and local_hunter.position.distance_to(RemansoMap.CAR_BROKEN) < 14.0:
+	if car_phase == CarPhase.GONE and not _missed_car and local_hunter.position.distance_to(RemansoMap.CAR_BROKEN) < 14.0:
 		_missed_car = true
 		_show_notice(CAR_GONE_NOTICE)
 
+
+# --- volante ---
+
+func _start_drive() -> void:
+	_stop_revive()
+	hud.reader.hide()
+	hud.set_journal_open(false)
+	hud.set_pause_open(false)
+	hud.hide()
+	_sync_cursor()
+	_seat_hunter(true)
+	drive = Drive.new()
+	drive.rules.x = map.car.position.x
+	drive.rules.z = map.car.position.z
+	add_child(drive)
+	drive.finished.connect(_end_drive)
+	drive.start(map)
+	_set_car_phase(CarPhase.DRIVING)
+	_show_notice(GRABBED_NOTICE)
+
+
+## Tira o caçador de cena enquanto ele está no carro.
+func _seat_hunter(seated: bool) -> void:
+	local_hunter.visible = not seated
+	local_hunter.process_mode = Node.PROCESS_MODE_DISABLED if seated else Node.PROCESS_MODE_INHERIT
+	for shape: CollisionShape3D in local_hunter.find_children("*", "CollisionShape3D", false, false):
+		shape.set_deferred(&"disabled", seated)
+
+
+func _end_drive(escaped: bool) -> void:
+	_seat_hunter(false)
+	local_hunter.position = map.car.position + Vector3(-2.4, 0.05, 0) if escaped else WAKES_AT
+	local_hunter.rotation.y = PI * 0.5
+	local_hunter.velocity = Vector3.ZERO
+	local_hunter.camera.make_current()
+	drive.finish()
+	drive = null
+	hud.show()
+	_set_car_phase(CarPhase.ARRIVED)
+	_show_notice(ESCAPED_NOTICE if escaped else TRANCE_NOTICE)
+	if not escaped:
+		damage(multiplayer.get_unique_id(), TRANCE_DAMAGE)
+
+
+## Ao volante só o menu do Esc continua valendo aqui.
+func _input(event: InputEvent) -> void:
+	if drive == null:
+		super(event)
+	elif event.is_action_pressed("ui_cancel"):
+		var open := not pause_menu.visible
+		hud.visible = open
+		_set_pause_open(open)
+		get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if drive == null:
+		super(event)
 
 
 func _stage_solved(stage: int) -> void:
