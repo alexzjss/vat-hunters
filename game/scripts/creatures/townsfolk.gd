@@ -1,11 +1,14 @@
-## Moradores de Porto Amaro (bonecos provisórios até o Tripo). Origem nos pés,
-## frente em -Z. A cópia ganha olhos brancos numa camada que só a câmera
-## instantânea enxerga.
+## Moradores de Porto Amaro (MakeHuman, CC0). Origem nos pés, frente em -Z. A
+## cópia ganha olhos brancos numa camada que só a câmera instantânea enxerga.
+## Sem o modelo, um boneco de cápsulas ocupa o lugar.
 extends RefCounted
 
 const HeroModel := preload("res://scripts/hero_model.gd")
 const CharacterAnimator := preload("res://scripts/character_animator.gd")
 const Eyes := preload("res://scripts/creatures/metamorfo_eyes.gd")
+const Rig := preload("res://scripts/creatures/townsfolk_rig.gd")
+const MODELS := ["lurdes", "baltazar", "nico", "moraes", "irene"]
+const HEIGHT := 1.75
 ## Camada visual 19: fora da câmera dos caçadores, dentro da instantânea.
 const PHOTO_LAYER := 1 << 18
 ## [casaco, cabelo, calça, altura, detalhe]
@@ -19,6 +22,24 @@ const LOOKS := [
 
 
 static func build(index: int, copy: bool) -> Node3D:
+	var model := HeroModel.load_model("townsfolk/" + MODELS[index])
+	if model != null and HeroModel.fit(model, PI, Vector3.AXIS_Y, HEIGHT, Vector3.ZERO):
+		var person := Node3D.new()
+		person.add_child(model)
+		var rig := Rig.new()
+		if rig.bind(model, person, index):
+			rig.animate(1.0, 0.0)
+			person.set_meta(&"rig", rig)
+		if copy:
+			Eyes.apply(person, MODELS[index])
+		person.scale = Vector3.ONE * float(LOOKS[index][3])
+		return person
+	if model != null:
+		model.free()
+	return doll(index, copy)
+
+
+static func doll(index: int, copy: bool) -> Node3D:
 	var look: Array = LOOKS[index]
 	var figure := Node3D.new()
 	var coat := _paint(look[0], 0.85)
@@ -57,7 +78,7 @@ static func hunter_copy(number: int) -> Node3D:
 	else:
 		if model != null:
 			model.free()
-		figure.add_child(build((number + 1) % LOOKS.size(), false))
+		figure.add_child(doll((number + 1) % LOOKS.size(), false))
 		add_white_eyes(figure, 1.69, -0.14, 0.045)
 		return figure
 	if not Eyes.apply(figure, "hunter_%d" % number):
