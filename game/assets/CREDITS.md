@@ -235,3 +235,7 @@ geometria nem texturas. A foto `ui/case_barro_preto.jpg` é uma captura do próp
 | `textures/old_planks_*.jpg` | [weathered_planks](https://polyhaven.com/a/weathered_planks) | Dario Barresi, Dimitrios Savva |
 | `textures/pine_bark_*.jpg` | [pine_bark](https://polyhaven.com/a/pine_bark) | Dimitrios Savva |
 | `textures/mossy_stone_*.jpg` | [mossy_stone_wall](https://polyhaven.com/a/mossy_stone_wall) | Amal Kumar |
+
+## Ícone do jogo
+
+`game/icon.png` e `game/icon.ico`: arte fornecida pelo Alex para este projeto.
