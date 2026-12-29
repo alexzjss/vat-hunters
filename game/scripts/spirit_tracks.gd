@@ -13,6 +13,12 @@ const LIFT := 0.025
 const OPACITY := 0.9
 
 var _prints: Array[Dictionary] = []
+## Duração e quantidade; as variantes de neve ajustam.
+var life := LIFE
+var fade := FADE
+var limit := LIMIT
+## Piso plano (neve do Vale do Corvo); senão segue o relevo da fazenda.
+var flat := false
 var _next := 0
 var _mesh: PlaneMesh
 var _material: StandardMaterial3D
@@ -41,22 +47,22 @@ func stamp(at: Vector3, yaw: float, side: int, ground: float) -> void:
 	var turn := Basis(Vector3.UP, yaw)
 	var foot := at + turn.x * SPREAD * side
 	foot.y = _floor(foot, ground) + LIFT
-	if _prints.size() < LIMIT:
+	if _prints.size() < limit:
 		var node := MeshInstance3D.new()
 		node.mesh = _mesh
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 		_prints.append({"node": node, "age": 0.0})
 	var entry := _prints[_next]
-	_next = (_next + 1) % LIMIT
+	_next = (_next + 1) % limit
 	entry.age = 0.0
 	var mark: MeshInstance3D = entry.node
 	mark.material_override = (_left if side < 0 else _material).duplicate()
 	mark.position = foot
 	# Deita a sola na inclinação do terreno para não cortar o relevo.
-	var up := _slope(foot)
+	var up := Vector3.UP if flat else _slope(foot)
 	var forward := (-turn.z).slide(up).normalized()
-	mark.basis = Basis(forward.cross(up), up, -forward) * Basis.from_scale(Vector3(-side, 1, 1))
+	mark.basis = Basis(forward.cross(up), up, -forward) * Basis.from_scale(Vector3(1 if side == 0 else -side, 1, 1))
 	mark.show()
 
 
@@ -70,10 +76,59 @@ func _process(delta: float) -> void:
 		if not mark.visible:
 			continue
 		entry.age += delta
-		if entry.age >= LIFE:
+		if entry.age >= life:
 			mark.hide()
-		elif entry.age > LIFE - FADE:
-			(mark.material_override as StandardMaterial3D).albedo_color.a = OPACITY * (LIFE - entry.age) / FADE
+		elif entry.age > life - fade:
+			(mark.material_override as StandardMaterial3D).albedo_color.a = OPACITY * (life - entry.age) / fade
+
+
+## Variantes na neve: "claw" são as pegadas longas com garras da criatura,
+## "furrow" os dois sulcos de um corpo arrastado. Chame antes de add_child.
+func use_snow(style: StringName) -> void:
+	flat = true
+	name = "SnowClaws" if style == &"claw" else "DragFurrows"
+	_mesh.size = Vector2(0.3, 0.62) if style == &"claw" else Vector2(0.62, 0.8)
+	_material.albedo_texture = _claw() if style == &"claw" else _furrow()
+	_material.roughness = 0.6
+	_left = _material
+	life = 60.0 if style == &"claw" else 150.0
+	fade = 20.0
+	limit = 90 if style == &"claw" else 260
+
+
+func _claw() -> ImageTexture:
+	var image := Image.create(64, 128, false, Image.FORMAT_RGBA8)
+	for y in range(128):
+		for x in range(64):
+			var p := Vector2(x, y)
+			var alpha := clampf((1.0 - Vector2((x - 32) / 13.0, (y - 82) / 30.0).length()) * 3.0, 0.0, 1.0)
+			for toe in range(4):
+				var from := Vector2(23 + toe * 6, 66)
+				var tip := Vector2(9 + toe * 15.3, 18 if toe in [1, 2] else 30)
+				var near := Geometry2D.get_closest_point_to_segment(p, from, tip)
+				var width := lerpf(5.0, 0.8, from.distance_to(near) / from.distance_to(tip))
+				alpha = maxf(alpha, clampf(width - p.distance_to(near), 0.0, 1.0))
+			image.set_pixel(x, y, Color(0.07, 0.09, 0.14, alpha * 0.92))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+
+func _furrow() -> ImageTexture:
+	var image := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = 12
+	noise.frequency = 0.14
+	for y in range(64):
+		for x in range(64):
+			var wobble := noise.get_noise_2d(x * 0.6, y) * 5.0
+			var groove := minf(absf(x - 19 + wobble), absf(x - 45 + wobble))
+			var alpha := clampf((8.0 - groove) / 5.0, 0.0, 1.0)
+			# Neve revirada entre os sulcos.
+			if x > 19 and x < 45:
+				alpha = maxf(alpha, 0.28 + noise.get_noise_2d(x * 2.0, y * 2.0) * 0.4)
+			image.set_pixel(x, y, Color(0.09, 0.11, 0.17, clampf(alpha, 0.0, 0.9)))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
 
 
 ## Piso mais alto perto do terreno: varanda e assoalho ficam acima do barro.
