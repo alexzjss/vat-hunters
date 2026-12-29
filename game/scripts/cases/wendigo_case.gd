@@ -3,6 +3,9 @@
 extends "res://scripts/cases/hunt_case.gd"
 
 const WendigoMap := preload("res://scripts/cases/wendigo_map.gd")
+const Scenes := preload("res://scripts/cinematics/wendigo_scenes.gd")
+const NoraFigure := preload("res://scripts/creatures/nora_figure.gd")
+const ARRIVAL_NOTICE := "Vale do Corvo. A estrada fechou atrás de vocês. Peguem até 3 itens na maleta."
 const WendigoAI := preload("res://scripts/creatures/wendigo_ai.gd")
 const WendigoBody := preload("res://scripts/creatures/wendigo_body.gd")
 const Capture := preload("res://scripts/cases/wendigo_capture.gd")
@@ -185,8 +188,10 @@ func _build_case() -> void:
 	capture.name = "Capture"
 	capture.case = self
 	add_child(capture)
-	nora = _build_nora()
+	nora = NoraFigure.new()
+	nora.name = "Nora"
 	nora.position = Vector3(5.2, 0, -101.8)
+	nora.rotation.y = PI
 	add_child(nora)
 
 
@@ -196,29 +201,40 @@ func _after_ready() -> void:
 		hunter.can_sneak = true
 	for i in range(campfires.size()):
 		map.set_campfire(i, campfires[i])
-	_show_notice("Vale do Corvo. A estrada fechou atrás de vocês. Peguem até 3 itens na maleta.")
+	_show_notice(ARRIVAL_NOTICE)
 
 
-func _build_nora() -> Node3D:
-	var figure := Node3D.new()
-	figure.name = "Nora"
-	var coat := StandardMaterial3D.new()
-	coat.albedo_color = Color("#4f5a66")
-	coat.roughness = 0.9
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color("#a98570")
-	skin.roughness = 0.7
-	for part: Array in [[Vector3(0, 1.1, 0), 0.22, 0.75, coat], [Vector3(-0.11, 0.42, 0), 0.09, 0.85, coat],
-			[Vector3(0.11, 0.42, 0), 0.09, 0.85, coat], [Vector3(0, 1.62, 0), 0.13, 0.27, skin]]:
-		var mesh := CapsuleMesh.new()
-		mesh.radius = part[1]
-		mesh.height = part[2]
-		var node := MeshInstance3D.new()
-		node.mesh = mesh
-		node.position = part[0]
-		node.material_override = part[3]
-		figure.add_child(node)
-	return figure
+# --- cenas ---
+
+func _intro_cine() -> Node3D:
+	var scene := Scenes.new()
+	scene.kind = Scenes.Kind.ARRIVAL
+	scene.map = map
+	return scene
+
+
+func _has_ending() -> bool:
+	return true
+
+
+func _ending_data() -> Dictionary:
+	return {"saved": nora_state > 0}
+
+
+func _ending_cine(data: Dictionary) -> Node3D:
+	var scene := Scenes.new()
+	scene.kind = Scenes.Kind.SAVED if data.saved else Scenes.Kind.EMPTY
+	scene.map = map
+	return scene
+
+
+func _parked_nodes() -> Array:
+	return super() + [nora, creature]
+
+
+func _after_intro() -> void:
+	map.road_block.show()
+	_show_notice(ARRIVAL_NOTICE)
 
 
 # --- progresso ---

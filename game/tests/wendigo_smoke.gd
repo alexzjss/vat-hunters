@@ -61,6 +61,7 @@ func _run() -> void:
 	game = MainScene.instantiate() as Main
 	root.add_child(game)
 	await process_frame
+	game.cinematics = false
 	game._select_case(1)
 	if hosting:
 		game.network.host_lan()

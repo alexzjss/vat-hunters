@@ -42,6 +42,13 @@ var cooldown: Dictionary = {}
 var revive_time: Dictionary = {}
 var outcome := 0
 var _result_shown := false
+## A abertura só roda quando o menu pede (`cinematics`); os testes a desligam.
+var intro := false
+## Cena de abertura ou de final em curso; a caçada fica parada enquanto isso.
+var cine: Node3D
+var _cine_ending := false
+var _cine_hidden: Array[Node3D] = []
+var _cine_votes: Dictionary = {}
 var second_wind := true
 var kit := 0
 var local_hunter: Hunter
@@ -206,6 +213,8 @@ func _ready() -> void:
 	_sync_hands()
 	_sync_cursor()
 	_after_ready()
+	if intro:
+		_start_cine(_intro_cine(), false)
 
 
 func _after_ready() -> void:
@@ -236,7 +245,7 @@ func _build_hud() -> void:
 	add_child(hud)
 	hud.build(case_title(), case_location())
 	hud.resume_requested.connect(_set_pause_open.bind(false))
-	hud.leave_requested.connect(func() -> void: leave_requested.emit())
+	hud.leave_requested.connect(_on_leave_pressed)
 	hud.volume_changed.connect(_save_mix_volume)
 	hud.bind_wheel(_wheel_entries, func() -> int: return kit, _select_kit)
 	action = hud.action
@@ -285,6 +294,10 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if cine != null:
+		if multiplayer.is_server() and cine.elapsed >= cine.duration():
+			_finish_cine.rpc()
+		return
 	if outcome == 0:
 		pose_timer += delta
 		if pose_timer >= 0.05:
@@ -807,22 +820,154 @@ func _apply_state(result: int, hp: Dictionary, stock: Dictionary, kits: Dictiona
 		if result == 1 and music_banish.stream != null:
 			music_banish.play()
 		hud.show_result(result == 1, _result_text(result == 1))
-		hud.finish_back.text = "Voltar ao lobby"
+		hud.finish_back.text = "Voltar para a estrada" if result == 1 and _has_ending() else "Voltar ao lobby"
 		_sync_cursor()
 		if result != 1:
 			_play_defeat()
 
 
+# --- cenas de abertura e de final ---
+
+## A cena de abertura do caso, ou nada.
+func _intro_cine() -> Node3D:
+	return null
+
+
+func _has_ending() -> bool:
+	return false
+
+
+## A cena de final, montada a partir do que o anfitrião mandou em `_ending_data`.
+func _ending_cine(_data: Dictionary) -> Node3D:
+	return null
+
+
+func _ending_data() -> Dictionary:
+	return {}
+
+
+## Depois da abertura: o primeiro aviso do caso.
+func _after_intro() -> void:
+	pass
+
+
+## O carro estacionado e a maleta, que somem enquanto a cena usa o seu Maverick.
+func _parked_nodes() -> Array:
+	var world: Node = get("map")
+	return [world.get_node_or_null("maverick_v8_gt") if world != null else null, trunk_case]
+
+
+func _park_lights(power: float) -> void:
+	var world: Node = get("map")
+	if world != null and world.has_method("set_headlight_power"):
+		world.set_headlight_power(power)
+
+
+func _start_cine(scene: Node3D, ending: bool) -> void:
+	if scene == null:
+		return
+	cine = scene
+	_cine_ending = ending
+	_cine_votes.clear()
+	var hidden := _parked_nodes()
+	hidden.append_array(hunters.values())
+	for node: Node3D in hidden:
+		if node != null and node.visible:
+			node.hide()
+			_cine_hidden.append(node)
+	_park_lights(0.0)
+	hud.hide()
+	add_child(cine)
+	cine.build(false, maxi(0, peer_ids.find(multiplayer.get_unique_id())), not _solo())
+	cine.skip.held.connect(_on_cine_skip)
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+
+
+## Pular: sozinho basta segurar; em dupla, os dois precisam.
+func _on_cine_skip() -> void:
+	if multiplayer.is_server():
+		_vote_cine(multiplayer.get_unique_id())
+	else:
+		_request_cine_skip.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_cine_skip() -> void:
+	if multiplayer.is_server():
+		_vote_cine(multiplayer.get_remote_sender_id())
+
+
+func _vote_cine(id: int) -> void:
+	_cine_votes[id] = true
+	if cine != null and _cine_votes.size() >= peer_ids.size():
+		_finish_cine.rpc()
+
+
+@rpc("authority", "call_local", "reliable")
+func _finish_cine() -> void:
+	if cine == null:
+		return
+	if _cine_ending:
+		cine.set_process(false)
+		cine.set_physics_process(false)
+		leave_requested.emit()
+		return
+	cine.set_process(false)
+	remove_child(cine)
+	cine.queue_free()
+	cine = null
+	for node in _cine_hidden:
+		node.show()
+	_cine_hidden.clear()
+	_park_lights(1.0)
+	hud.show()
+	local_hunter.camera.make_current()
+	_sync_cursor()
+	_after_intro()
+
+
+## Pula a abertura sem esperar ninguém (testes).
+func _end_intro() -> void:
+	if cine != null and not _cine_ending:
+		_finish_cine()
+
+
+func _on_leave_pressed() -> void:
+	if outcome == 1 and cine == null and _has_ending():
+		if multiplayer.is_server():
+			_begin_ending()
+		else:
+			_request_ending.rpc_id(1)
+		return
+	leave_requested.emit()
+
+
+func _begin_ending() -> void:
+	if outcome == 1 and cine == null:
+		_start_ending.rpc(_ending_data())
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_ending() -> void:
+	if multiplayer.is_server():
+		_begin_ending()
+
+
+@rpc("authority", "call_local", "reliable")
+func _start_ending(data: Dictionary) -> void:
+	if cine != null or outcome != 1:
+		return
+	finish.hide()
+	pause_menu.hide()
+	journal_panel.hide()
+	_start_cine(_ending_cine(data), true)
+
+
 ## Onde o Maverick ficou: {"at", "yaw", "hidden"}. O fundo da cena de derrota é
 ## o que houver em volta.
 func _defeat_spot() -> Dictionary:
-	var parked: Node3D = null
-	var world: Node = get("map")
-	if world != null:
-		parked = world.get_node_or_null("maverick_v8_gt")
-		if world.has_method("set_headlight_power"):
-			world.set_headlight_power(0.0)
-	return {"at": Vector3(-3.0, 0.02, 16.43), "yaw": PI, "hidden": [parked, trunk_case]}
+	_park_lights(0.0)
+	return {"at": Vector3(-3.0, 0.02, 16.43), "yaw": PI, "hidden": _parked_nodes()}
 
 
 ## O resultado já está na tela; a cena passa por cima e devolve a ele.

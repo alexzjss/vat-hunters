@@ -11,7 +11,6 @@ const CLOTH := Color("#8a8478")
 const PAPER := Color("#d5cbb0")
 const THICK := 0.22
 
-var _prototypes: Dictionary = {}
 var _flat_materials: Dictionary = {}
 
 
@@ -233,36 +232,6 @@ func _prop(asset: String, at: Vector3, height: float, yaw := 0.0, solid := Vecto
 	if solid != Vector3.ZERO:
 		_wall_collision(at + Vector3.UP * solid.y * 0.5, solid)
 	return pivot
-
-
-## Modelo do Poly Haven no tamanho real dele. A frente é +Z, virada por `yaw`.
-func _model(asset: String, at: Vector3, yaw := 0.0, solid := false, scale_by := 1.0) -> Node3D:
-	if not _prototypes.has(asset):
-		_prototypes[asset] = HeroModel.load_model(asset)
-	var pivot := Node3D.new()
-	pivot.name = asset.get_file()
-	pivot.position = at
-	pivot.rotation.y = yaw
-	add_child(pivot)
-	var source := _prototypes[asset] as Node3D
-	if source == null:
-		return pivot
-	var model := source.duplicate() as Node3D
-	model.scale *= scale_by
-	pivot.add_child(model)
-	if solid:
-		var bounds := HeroModel.mesh_bounds(model)
-		var shape := BoxShape3D.new()
-		shape.size = bounds.size
-		_shape_collision(pivot, bounds.get_center(), shape)
-	return pivot
-
-
-func _exit_tree() -> void:
-	for source: Variant in _prototypes.values():
-		if source != null:
-			(source as Node3D).free()
-	_prototypes.clear()
 
 
 # --- móveis ---

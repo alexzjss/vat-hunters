@@ -193,6 +193,15 @@ Gerados com a extensão MPFB 2.0.18 (GPL; só a ferramenta, o resultado é CC0) 
 ferramenta dos moradores de Porto Amaro
 (`tools/gerar_moradores.py ... remanso`), com roupas e cabelos repintados.
 
+## Nora Sarmento (Caso 2)
+
+`models/townsfolk/nora.glb`: mesmas fontes, licença e ferramenta dos moradores
+(`tools/gerar_moradores.py ... vale`). O cantarolo `audio/nora_hum.ogg` é
+original, sintetizado por `tools/gerar_cantarolo.py` (CC0-1.0).
+
+O acampamento do Vale do Corvo reaproveita modelos do Poly Haven (CC0) já
+listados nesta página.
+
 ## Hospital São Lázaro (Poly Haven, CC0)
 
 Modelos em 1K e texturas em 2K/1K, baixados de [Poly Haven](https://polyhaven.com) (CC0). Os glTF foram empacotados em GLB sem alterar geometria ou mapas.

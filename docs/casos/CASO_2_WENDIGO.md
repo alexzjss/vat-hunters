@@ -110,3 +110,21 @@ e ainda não calibrados jogando:
 Na pasta `game/`: `godot4 --headless --path . --script res://tests/wendigo_smoke.gd`
 (`-- --loss` para derrota; em dupla, um processo com `-- --host` e outro com
 `-- --join`; `--taken` nos dois para a derrota com os dois presos).
+
+## Cenas de abertura e de final (decisões do Alex)
+
+| Cena | Escolha |
+|---|---|
+| Abertura | "Voz no rádio": estrada na neve; o rádio capta um pedido de socorro que se repete idêntico; um vulto salta entre as copas e a neve cai no capô. Ensina que ele imita vozes. |
+| Final | "Nora no banco": amanhece, Nora enrolada num cobertor no banco de trás, a mina fumega e ela cantarola o que um dos mortos cantava. Se não saiu viva, só o casaco vermelho no banco. |
+| Formato | 1ª pessoa no Maverick, legendas, cerca de 20 s, pulável. |
+
+A abertura toca ao chegar; o final, pelo botão "Voltar para a estrada" da tela de
+vitória. Em dupla, os dois precisam segurar para pular
+(`cinematics/wendigo_scenes.gd`). O carro fica parado no final, para a fumaça da
+mina ficar à vista pelo para-brisa.
+
+*(proposta)*, a revisar: as falas, o nome Davi na resposta da Nora, a melodia, a
+aparência da Nora e o cobertor. Nora "sai viva" quando foi libertada antes do
+fim da criatura.
+

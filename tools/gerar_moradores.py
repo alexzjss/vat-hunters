@@ -1,6 +1,7 @@
 """Gera moradores com MPFB (assets CC0 do MakeHuman).
-uso: python gerar_moradores.py <mpfb.zip> <pasta dos assets> <pasta de saída> [amaro|remanso]
-"amaro" (padrão): os cinco de Porto Amaro. "remanso": os cinco de Remanso Fundo."""
+uso: python gerar_moradores.py <mpfb.zip> <pasta dos assets> <pasta de saída> [amaro|remanso|vale]
+"amaro" (padrão): os cinco de Porto Amaro. "remanso": os cinco de Remanso Fundo;
+"vale": a Nora do Vale do Corvo."""
 import os, sys
 import bpy, addon_utils
 
@@ -26,8 +27,12 @@ REMANSO = [
     ("sales", 1.0, 0.92, 0.55, "asian", "old_asian_male", "short04", (0.70, 0.68, 0.64), "male_elegantsuit01", (0.33, 0.29, 0.21), False, "shoes02"),
     ("zefa", 0.0, 0.90, 0.40, "african", "old_african_female", "braid01", (0.30, 0.28, 0.27), "female_casualsuit02", (0.20, 0.25, 0.17), False, "shoes03"),
 ]
-if len(sys.argv) > 4 and sys.argv[4] == "remanso":
-    PEOPLE = REMANSO
+# Nora Sarmento, a sobrevivente do Vale do Corvo (o casaco ficou na mina).
+VALE = [
+    ("nora", 0.0, 0.48, 0.44, "caucasian", "young_caucasian_female", "long01", (0.12, 0.07, 0.04), "female_casualsuit01", (0.42, 0.07, 0.06), True, "shoes05"),
+]
+if len(sys.argv) > 4:
+    PEOPLE = {"amaro": PEOPLE, "remanso": REMANSO, "vale": VALE}[sys.argv[4]]
 
 
 def asset(folder, name, ext="mhclo"):
@@ -107,7 +112,7 @@ for name, gender, age, weight, race, skin, hair, hair_color, suit, suit_color, j
             for link in list(alpha.links):
                 tree.links.remove(link)
             alpha.default_value = 1.0
-            strand = any(w in material.name.lower() for w in ("short", "bob", "ponytail", "braid", "brow"))
+            strand = any(w in material.name.lower() for w in ("short", "bob", "ponytail", "braid", "long", "brow"))
             if strand and source is not None:
                 cut = tree.nodes.new("ShaderNodeMath")
                 cut.operation = "GREATER_THAN"

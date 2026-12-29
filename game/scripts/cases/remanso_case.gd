@@ -71,7 +71,6 @@ const DEFEAT := "Os caçadores não voltaram. Há um carro parado diante do casa
 const DEFEAT_SOLO := "O caçador não voltou. Há um carro parado diante do casarão, de porta aberta."
 
 ## Liga a cena da estrada antes do caso (o menu liga; os testes não).
-var intro := false
 var map: RemansoMap
 var threat := Threat.new()
 var woman: Node3D
