@@ -176,3 +176,33 @@ conferido em 29/12/2026; pacote
 <https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip>).
 Gerados com a extensão MPFB 2.0.18 (GPL; só a ferramenta, o resultado é CC0) por
 `tools/gerar_moradores.py`, com roupas e cabelos repintados.
+
+## Hospital São Lázaro (Poly Haven, CC0)
+
+Modelos em 1K e texturas em 2K/1K, baixados de [Poly Haven](https://polyhaven.com) (CC0). Os glTF foram empacotados em GLB sem alterar geometria ou mapas.
+
+| Arquivo | Asset | Autoria |
+| --- | --- | --- |
+| `models/hospital/old_bed_frame.glb` | [old_bed_frame](https://polyhaven.com/a/old_bed_frame) | Luca B |
+| `models/hospital/wheelchair_01.glb` | [wheelchair_01](https://polyhaven.com/a/wheelchair_01) | Garreth Dean |
+| `models/hospital/drawer_cabinet.glb` | [drawer_cabinet](https://polyhaven.com/a/drawer_cabinet) | Ulan Cabanilla |
+| `models/hospital/vintage_cabinet_01.glb` | [vintage_cabinet_01](https://polyhaven.com/a/vintage_cabinet_01) | Rico Cilliers |
+| `models/hospital/Shelf_01.glb` | [Shelf_01](https://polyhaven.com/a/Shelf_01) | Gabriel Radić |
+| `models/hospital/medical_box.glb` | [medical_box](https://polyhaven.com/a/medical_box) | Ulan Cabanilla |
+| `models/hospital/mounted_fluorescent_lights.glb` | [mounted_fluorescent_lights](https://polyhaven.com/a/mounted_fluorescent_lights) | Ulan Cabanilla |
+| `models/hospital/utility_box_01.glb` | [utility_box_01](https://polyhaven.com/a/utility_box_01) | James Ray Cock |
+| `models/hospital/power_box_01.glb` | [power_box_01](https://polyhaven.com/a/power_box_01) | Rico Cilliers, Yann Kervran |
+| `models/hospital/metal_trash_can.glb` | [metal_trash_can](https://polyhaven.com/a/metal_trash_can) | GurJas Studios |
+| `models/hospital/metal_tool_chest.glb` | [metal_tool_chest](https://polyhaven.com/a/metal_tool_chest) | Yann Kervran, John Hutcheson |
+| `models/hospital/portable_generator.glb` | [portable_generator](https://polyhaven.com/a/portable_generator) | James Ray Cock |
+| `models/hospital/cardboard_box_01.glb` | [cardboard_box_01](https://polyhaven.com/a/cardboard_box_01) | Rahul Chaudhary |
+| `models/hospital/metal_stool_01.glb` | [metal_stool_01](https://polyhaven.com/a/metal_stool_01) | Ulan Cabanilla |
+| `models/hospital/wall_clock.glb` | [wall_clock](https://polyhaven.com/a/wall_clock) | PierreB3D |
+| `textures/hosp_floor_*.jpg` | [interior_tiles](https://polyhaven.com/a/interior_tiles) | Charlotte Baglioni |
+| `textures/hosp_wall_*.jpg` | [painted_plaster_wall](https://polyhaven.com/a/painted_plaster_wall) | Amal Kumar |
+| `textures/hosp_tile_*.jpg` | [large_grey_tiles](https://polyhaven.com/a/large_grey_tiles) | Rob Tuytel |
+| `textures/hosp_ceiling_*.jpg` | [ceiling_interior](https://polyhaven.com/a/ceiling_interior) | Dimitrios Savva |
+| `textures/hosp_concrete_*.jpg` | [concrete_floor_worn_001](https://polyhaven.com/a/concrete_floor_worn_001) | Dimitrios Savva, Rico Cilliers |
+| `textures/hosp_rust_*.jpg` | [rusty_metal_02](https://polyhaven.com/a/rusty_metal_02) | Rob Tuytel |
+| `textures/hosp_plank_*.jpg` | [weathered_brown_planks](https://polyhaven.com/a/weathered_brown_planks) | Dimitrios Savva, Rico Cilliers |
+| `textures/hosp_fabric_*.jpg` | [rough_linen](https://polyhaven.com/a/rough_linen) | colormass, Rico Cilliers |

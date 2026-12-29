@@ -76,8 +76,9 @@ func _subtitle(script: Array, hold := 3.2) -> void:
 	for entry: Array in script:
 		if elapsed >= entry[0] and elapsed < entry[0] + hold:
 			line = [entry[1], entry[2]]
+	# Legenda é só para fala: narração ("" como quem) fica por conta do som.
 	speaker.text = line[0]
-	caption.text = line[1]
+	caption.text = line[1] if not (line[0] as String).is_empty() else ""
 
 
 func _fade_edges() -> void:
@@ -217,11 +218,11 @@ func _build_overlay(coop: bool) -> void:
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_layer.add_child(words)
 	words.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	words.offset_top = -108
-	words.offset_bottom = -40
-	# Falas longas quebram a linha antes de encostar no "segure para pular".
-	words.offset_left = 320
-	words.offset_right = -320
+	# Acima do botão de pular, que fica embaixo no centro.
+	words.offset_top = -180
+	words.offset_bottom = -96
+	words.offset_left = 160
+	words.offset_right = -160
 	words.alignment = BoxContainer.ALIGNMENT_END
 	speaker = Sign.text(words, "", 13, Sign.AMBER)
 	caption = Sign.text(words, "", 21)
@@ -233,7 +234,7 @@ func _build_overlay(coop: bool) -> void:
 	skip = HoldSkip.new()
 	_layer.add_child(skip)
 	if coop:
-		skip.set_note("Segurem [Espaço] para pular (os dois)")
+		skip.set_note("os dois")
 
 
 func _sound(clip: String, volume: float) -> AudioStreamPlayer:
