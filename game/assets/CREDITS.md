@@ -270,6 +270,10 @@ Modelos em 1K e texturas em 2K/1K, de [Poly Haven](https://polyhaven.com) (CC0).
 | `textures/farm_stone_*.jpg` | [rustic_stone_wall_02](https://polyhaven.com/a/rustic_stone_wall_02) | Amal Kumar |
 
 
+## Ícone do jogo
+
+`game/icon.png` e `game/icon.ico`: arte fornecida pelo Alex para este projeto.
+
 ## Caso 7 — O Espantalho (Vila Restolho)
 
 Modelos e texturas do [Poly Haven](https://polyhaven.com), sob [CC0 1.0](https://polyhaven.com/license), baixados pela API em 29/12/2026 por `tools/baixar_caso7.py`. Os modelos glTF 1k foram empacotados em GLB, com as texturas reduzidas para 512 px; a autoria está na página de cada asset.
