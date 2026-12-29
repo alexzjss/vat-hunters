@@ -9,6 +9,7 @@ const HeroModel := preload("res://scripts/hero_model.gd")
 const Seated := preload("res://scripts/cinematics/seated_hunter.gd")
 const Cabin := preload("res://scripts/ui/car_cabin.gd")
 const CarInterior := preload("res://scripts/car/car_interior.gd")
+const Settings := preload("res://scripts/game_settings.gd")
 const Boarding := preload("res://scripts/cinematics/boarding.gd")
 const Doors := preload("res://scripts/car/car_doors.gd")
 const Life := preload("res://scripts/ui/menu_life.gd")
@@ -79,13 +80,15 @@ var _clock := 0.0
 
 
 func _ready() -> void:
-	stretch = true
+	stretch = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_viewport = SubViewport.new()
 	_viewport.own_world_3d = true
-	_viewport.msaa_3d = Viewport.MSAA_2X
+	_viewport.size_2d_override_stretch = true
+	Settings.smooth(_viewport)
 	add_child(_viewport)
+	_fit_resolution()
 	var world := Node3D.new()
 	_viewport.add_child(world)
 	_build_air(world)
@@ -106,6 +109,21 @@ func _ready() -> void:
 	_camera.look_at_from_position(EYE, LOOK)
 	_from = _car.global_transform.affine_inverse() * _camera.global_transform
 	_camera.make_current()
+
+
+## A cena 3D é desenhada nos pixels reais da janela (antes saía em 720p, esticada);
+## mouse e setas continuam nas coordenadas do menu.
+func _fit_resolution() -> void:
+	var root := get_tree().root
+	var logical := root.get_visible_rect().size
+	var factor := 1.0 if DisplayServer.get_name() == "headless" else root.get_final_transform().get_scale().x
+	var pixels := Vector2i((logical * factor).round())
+	_viewport.scaling_3d_scale = root.scaling_3d_scale
+	if pixels == _viewport.size and Vector2i(logical) == _viewport.size_2d_override:
+		return
+	_viewport.size = pixels
+	_viewport.size_2d_override = Vector2i(logical)
+	scale = Vector2.ONE / factor
 
 
 func _build_billboard(world: Node3D) -> void:
@@ -151,6 +169,7 @@ func depart(destination: String, seconds: float) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_fit_resolution()
 	for material in _scrolled:
 		material.set_shader_parameter("travel", _travel)
 	for belt: Dictionary in _belts:

@@ -61,21 +61,21 @@ func build(cases: Array) -> void:
 	_map.resized.connect(_place_pins)
 	columns.add_child(_map)
 
-	var page := Dossier.sheet(columns, Dossier.SHEET_TINT, 20, 16)
+	var page := Dossier.sheet(columns, Dossier.SHEET_TINT, 20, 28)
 	_page = page
 	page.custom_minimum_size.x = 372
 	var side := Dossier.body(page, 10)
-	_title = UI.label(side, "", 12, UI.FADED_INK)
+	_title = UI.label(side, "", 14, UI.FADED_INK)
 	_sheet = UI.stack(side, 8)
 	_sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	UI.label(side, "DIFICULDADE", 12, UI.FADED_INK)
+	UI.label(side, "DIFICULDADE", 14, UI.FADED_INK)
 	var row := UI.row(side, 6)
 	for level in range(Difficulty.NAMES.size()):
 		var button := UI.button(row, Difficulty.NAMES[level], func() -> void: difficulty_chosen.emit(level))
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.add_theme_font_size_override("font_size", 12)
+		button.add_theme_font_size_override("font_size", 14)
 		_levels.append(button)
-	_blurb = UI.label(side, "", 12, UI.FADED_INK)
+	_blurb = UI.label(side, "", 14, UI.FADED_INK)
 	_blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_blurb.custom_minimum_size.y = 36
 	_start = UI.button(side, "Começar caçada", func() -> void: start_requested.emit(), &"PrimaryButton")
@@ -162,27 +162,27 @@ func _write_sheet() -> void:
 		child.queue_free()
 	var entry: Dictionary = _cases[selected]
 	var number := "Caso piloto" if selected == 0 else "Caso %d" % (selected + 1)
-	_wrap(UI.label(_sheet, "%s: %s • %s" % [number, entry.title, entry.location], 13, UI.INK, true))
+	_wrap(UI.label(_sheet, "%s: %s • %s" % [number, entry.title, entry.location], 15, UI.INK, true))
 	match entry.format:
 		"manchete":
-			UI.label(_sheet, "— GAZETA DA RODOVIA —", 11, UI.FADED_INK)
+			UI.label(_sheet, "— GAZETA DA RODOVIA —", 14, UI.FADED_INK)
 			var head := _wrap(UI.label(_sheet, String(entry.headline).to_upper(), 24, UI.INK))
 			head.add_theme_font_override("font", _serif(700))
 			_sheet.add_child(HSeparator.new())
-			_wrap(UI.label(_sheet, entry.text, 15, UI.INK)).add_theme_font_override("font", _serif(400))
+			_wrap(UI.label(_sheet, entry.text, 18, UI.INK)).add_theme_font_override("font", _serif(400))
 		"radio":
-			UI.label(_sheet, "▮▮▮ TRANSMISSÃO CAPTADA", 11, UI.STAMP_RED, true)
-			_wrap(UI.label(_sheet, "“%s”" % entry.text, 14, UI.INK))
+			UI.label(_sheet, "▮▮▮ TRANSMISSÃO CAPTADA", 14, UI.STAMP_RED, true)
+			_wrap(UI.label(_sheet, "“%s”" % entry.text, 17, UI.INK))
 		_:
-			UI.label(_sheet, "Bilhete do informante", 11, UI.FADED_INK)
-			var note := _wrap(UI.label(_sheet, entry.text, 17, UI.STAMP_BLUE))
+			UI.label(_sheet, "Bilhete do informante", 14, UI.FADED_INK)
+			var note := _wrap(UI.label(_sheet, entry.text, 19, UI.STAMP_BLUE))
 			note.add_theme_font_override("font", _serif(400, true))
 	var result: Dictionary = _progress.get(entry.id, {})
 	if not result.is_empty():
 		var seconds := int(result.best_seconds)
 		_sheet.add_child(HSeparator.new())
 		_wrap(UI.label(_sheet, "Melhor nota %s (%s) • %d:%02d • %d queda(s)" % [result.grade,
-			Difficulty.NAMES[int(result.difficulty)], seconds / 60, seconds % 60, int(result.fewest_falls)], 13, UI.STAMP_RED, true))
+			Difficulty.NAMES[int(result.difficulty)], seconds / 60, seconds % 60, int(result.fewest_falls)], 15, UI.STAMP_RED, true))
 
 
 func _wrap(label: Label) -> Label:
@@ -239,7 +239,8 @@ func _place_pins() -> void:
 ## Onde o alfinete entra no papel.
 func _anchor(index: int) -> Vector2:
 	var at: Vector2 = _cases[index].map
-	return Vector2(at.x * _map.size.x, at.y * _map.size.y - PHOTO.y * 0.5)
+	# Nenhuma foto sobe em cima do título do mapa.
+	return Vector2(at.x * _map.size.x, maxf(at.y * _map.size.y - PHOTO.y * 0.5, 100.0))
 
 
 func _process(delta: float) -> void:
@@ -272,11 +273,11 @@ func _draw_map() -> void:
 		_map.draw_polyline(_wander(rng, track[0], track[1], 14, 0.018), BACK_ROAD, 1.5, true)
 	var font := UI.title_font()
 	for town: Array in [["Santa Rita", Vector2(0.1, 0.18)], ["Passo Fundo do Sul", Vector2(0.55, 0.16)],
-			["Três Cruzes", Vector2(0.72, 0.62)], ["Água Parada", Vector2(0.14, 0.88)], ["Cerro Alto", Vector2(0.55, 0.9)]]:
+			["Três Cruzes", Vector2(0.77, 0.24)], ["Água Parada", Vector2(0.14, 0.88)], ["Cerro Alto", Vector2(0.55, 0.9)]]:
 		var at: Vector2 = town[1] * _map.size
 		_map.draw_circle(at, 4.0, UI.INK)
-		_map.draw_string(font, at + Vector2(9, 5), town[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(UI.INK, 0.8))
-	_map.draw_string(font, Vector2(28, 46), "MAPA RODOVIÁRIO  •  VALES DO SUL", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UI.INK)
+		_map.draw_string(font, at + Vector2(9, 5), town[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(UI.INK, 0.8))
+	_map.draw_string(font, Vector2(28, 44), "MAPA RODOVIÁRIO  •  VALES DO SUL", HORIZONTAL_ALIGNMENT_LEFT, -1, 27, UI.INK)
 	var rose := Vector2(_map.size.x - 64, _map.size.y - 70)
 	_map.draw_arc(rose, 30, 0, TAU, 40, Color(UI.INK, 0.6), 1.5, true)
 	_map.draw_colored_polygon(PackedVector2Array([rose + Vector2(0, -36), rose + Vector2(7, 0), rose + Vector2(-7, 0)]), ROAD)
@@ -351,7 +352,7 @@ class Pin extends Button:
 			if image != null:
 				draw_texture_rect(image, photo, false)
 		var caption: String = "Em investigação" if locked else entry.location
-		draw_string(font, Vector2(9, PHOTO.y + 32), caption, HORIZONTAL_ALIGNMENT_CENTER, PHOTO.x, 14, UI.INK)
+		draw_string(font, Vector2(9, PHOTO.y + 32), caption, HORIZONTAL_ALIGNMENT_CENTER, PHOTO.x, 17, UI.INK)
 		draw_circle(Vector2(size.x * 0.5 + 2, 14), 8, Color(0, 0, 0, 0.3))
 		draw_circle(Vector2(size.x * 0.5, 11), 8, STRING)
 		draw_circle(Vector2(size.x * 0.5 - 2, 9), 2.5, Color(1, 1, 1, 0.6))
@@ -369,5 +370,5 @@ class Pin extends Button:
 			else "%d:%02d, apanhamos ✗" % [seconds / 60, seconds % 60], HORIZONTAL_ALIGNMENT_RIGHT, 150, 13, UI.STAMP_BLUE)
 		draw_set_transform(Vector2(-22, size.y + 34), -0.04)
 		draw_rect(Rect2(0, 0, 214, 30), Color("#E4DCC4"))
-		draw_string(font, Vector2(6, 20), entry.clipping, HORIZONTAL_ALIGNMENT_LEFT, 204, 11, UI.INK)
+		draw_string(font, Vector2(6, 20), entry.clipping, HORIZONTAL_ALIGNMENT_LEFT, 204, 12, UI.INK)
 		draw_set_transform(Vector2.ZERO)

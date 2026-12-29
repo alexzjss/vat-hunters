@@ -94,7 +94,7 @@ func _face(rect: Rect2, at: Vector3, glow: float) -> void:
 	skin.albedo_texture = _texture
 	skin.roughness = 0.85 if _paper else 0.4
 	if _paper:
-		skin.albedo_color = Color(0.82, 0.8, 0.76)
+		skin.albedo_color = Color(0.64, 0.62, 0.58)
 	skin.emission_enabled = true
 	skin.emission_texture = _texture
 	skin.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY

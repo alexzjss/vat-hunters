@@ -9,7 +9,10 @@ static func load_model(asset_name: String) -> Node3D:
 	if ResourceLoader.exists(path) and (not has_source or DirAccess.dir_exists_absolute("res://.godot/imported")):
 		var scene := ResourceLoader.load(path) as PackedScene
 		if scene != null:
-			return scene.instantiate() as Node3D
+			var model := scene.instantiate() as Node3D
+			# Sem esta referência cada duplicate() relê a cena do disco (~25 ms por cópia).
+			model.set_meta("source_scene", scene)
+			return model
 	if has_source:
 		var document := GLTFDocument.new()
 		var state := GLTFState.new()
@@ -29,6 +32,7 @@ static func filter_foliage(node: Node3D) -> void:
 			if material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 				material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 				material.alpha_scissor_threshold = 0.42
+				material.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
 			if material.resource_name.begins_with("fir_sapling_twigs"):
 				material.backlight_enabled = true
 				material.backlight = Color(0.06, 0.09, 0.03)

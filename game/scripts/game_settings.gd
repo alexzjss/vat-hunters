@@ -55,6 +55,16 @@ static func apply(root: Window) -> void:
 	root.content_scale_factor = float(get_value("ui_scale"))
 
 
+## Suavização de bordas do 3D: MSAA nas silhuetas e, no Forward+, SMAA no que sobra.
+## O TAA fica de fora: borrava a imagem e deixava rastro nos galhos.
+static func smooth(view: Viewport) -> void:
+	view.use_taa = false
+	view.msaa_3d = Viewport.MSAA_4X
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
+		view.msaa_3d = Viewport.MSAA_2X
+		view.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
+
+
 static func key_name(action: String) -> String:
 	for event in InputMap.action_get_events(action):
 		if event is InputEventKey:

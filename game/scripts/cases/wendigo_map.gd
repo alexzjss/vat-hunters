@@ -3,6 +3,7 @@
 ## Reaproveita de farm.gd os materiais PBR, o Maverick, as lanternas e a colisão.
 extends "res://scripts/farm.gd"
 
+const Settings := preload("res://scripts/game_settings.gd")
 const Forest3D := preload("res://scripts/farm_forest.gd")
 const CaseAudio := preload("res://scripts/case_audio.gd")
 
@@ -146,8 +147,7 @@ func _build_sky() -> void:
 	environment.fog_depth_curve = 1.2
 	environment.fog_sky_affect = 0.75
 	if forward:
-		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
-		get_viewport().use_taa = true
+		Settings.smooth(get_viewport())
 		environment.volumetric_fog_enabled = true
 		environment.volumetric_fog_density = 0.016
 		environment.volumetric_fog_albedo = Color("#8496ac")

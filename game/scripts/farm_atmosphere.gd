@@ -1,5 +1,6 @@
 extends Node3D
 
+const Settings := preload("res://scripts/game_settings.gd")
 const Terrain := preload("res://scripts/farm_terrain.gd")
 const BeamShader := preload("res://shaders/mist_beam.gdshader")
 const NightSky := preload("res://shaders/pnw_night_sky.gdshader")
@@ -45,8 +46,7 @@ func build(panorama: Texture2D) -> void:
 	atmosphere.fog_height_density = 0.08
 	atmosphere.fog_sky_affect = 0.72
 	if forward:
-		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
-		get_viewport().use_taa = true
+		Settings.smooth(get_viewport())
 		atmosphere.volumetric_fog_enabled = true
 		atmosphere.volumetric_fog_density = 0.018
 		atmosphere.volumetric_fog_albedo = Color("#6f849a")
