@@ -103,3 +103,57 @@ chrome("key_lit", 246, 160)
 chrome("key_down", 150, 112)
 tape()
 lever()
+
+
+# Relevos do interior (tons de cinza = altura), todos sem emenda.
+def tiled(n, cell):
+    k = n // cell
+    g = rng.random((k, k))
+    g = np.pad(g, ((1, 2), (1, 2)), mode="wrap")
+    big = Image.fromarray((g * 255).astype(np.uint8)).resize(((k + 3) * cell, (k + 3) * cell), Image.BICUBIC)
+    return np.asarray(big, np.float32)[cell:cell + n, cell:cell + n] / 255.0
+
+
+def cells(n, count):
+    """Couro: poros em células, com sulco entre elas."""
+    pts = rng.random((count, 2)) * n
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+    first = np.full((n, n), 1e9, np.float32)
+    second = first.copy()
+    for px, py in pts:
+        dx = np.abs(x - px)
+        dy = np.abs(y - py)
+        d = np.hypot(np.minimum(dx, n - dx), np.minimum(dy, n - dy)).astype(np.float32)
+        second = np.minimum(second, np.maximum(first, d))
+        first = np.minimum(first, d)
+    edge = np.clip((second - first) / 5.0, 0, 1)
+    return edge
+
+
+def grey(name, h):
+    h = (h - h.min()) / max(h.max() - h.min(), 1e-6)
+    Image.fromarray((h * 255).astype(np.uint8), "L").save(os.path.join(OUT, name + ".png"), optimize=True)
+
+
+def normal_map(name, h, strength):
+    dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * strength
+    dy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * strength
+    n = np.dstack([-dx, dy, np.ones_like(h)])
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+    save(name, (n * 0.5 + 0.5) * 255)
+
+
+leather = cells(256, 420) * 0.75 + tiled(256, 4) * 0.15 + tiled(256, 32) * 0.35
+grey("h_leather", leather)
+grey("h_vinyl", tiled(256, 4) * 0.6 + tiled(256, 8) * 0.5)
+grey("h_carpet", rng.random((256, 256)) * 0.6 + tiled(256, 4) * 0.5 + tiled(256, 16) * 0.2)
+yy, xx = np.mgrid[0:256, 0:256]
+grey("h_fabric", (np.sin(xx * np.pi / 4) * np.sin(yy * np.pi / 4)) * 0.5 + tiled(256, 2) * 0.4)
+normal_map("n_grain", tiled(256, 4) * 0.7 + tiled(256, 16) * 0.5, 2.2)
+scratch = Image.fromarray((np.clip(0.55 + (tiled(256, 32) - 0.5) * 0.7 + (tiled(256, 8) - 0.5) * 0.25, 0, 1) * 255).astype(np.uint8), "L")
+pen = ImageDraw.Draw(scratch)
+for _ in range(140):
+    x0, y0 = rng.random(2) * 256
+    a = rng.random() * np.pi
+    pen.line([x0, y0, x0 + np.cos(a) * 30, y0 + np.sin(a) * 30], fill=int(170 + rng.random() * 70), width=1)
+scratch.save(os.path.join(OUT, "r_worn.png"), optimize=True)

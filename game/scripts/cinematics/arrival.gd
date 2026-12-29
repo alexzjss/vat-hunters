@@ -6,6 +6,7 @@ extends Node3D
 const Terrain := preload("res://scripts/farm_terrain.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const Audio := preload("res://scripts/case_audio.gd")
+const CarInterior := preload("res://scripts/car/car_interior.gd")
 const Seated := preload("res://scripts/cinematics/seated_hunter.gd")
 const HoldSkip := preload("res://scripts/cinematics/hold_skip.gd")
 const Lines := preload("res://scripts/cinematics/arrival_lines.gd")
@@ -18,7 +19,7 @@ const PATH: Array[Vector2] = [
 ]
 const FIGURE_AT := Vector2(0.2, 13.0)
 const BEAM_ENERGY := 14.0
-const SEATS := [Vector3(-0.40, 0.56, 0.30), Vector3(0.40, 0.56, 0.30)]
+const SEATS := [Seated.DRIVER_HIPS, Seated.PASSENGER_HIPS]
 
 var short := false
 ## 0 dirige (anfitrião ou solo); 1 vai no passageiro.
@@ -129,19 +130,21 @@ func _build_car() -> void:
 	if model != null:
 		if HeroModel.fit(model, PI / 2.0, Vector3.AXIS_Z, 4.6, Vector3.ZERO):
 			car.add_child(model)
+			CarInterior.apply(car, model)
 		else:
 			model.free()
 			model = null
-	var eye := Vector3(SEATS[seat_index].x, 1.32, 0.24)
+	var eye := Vector3(0.40 if seat_index == 1 else -0.40, 1.32, 0.24)
 	for number in range(2):
 		var skeleton := Seated.seat(car, number + 1, SEATS[number], number == 0)
 		if skeleton == null or number != seat_index:
 			continue
+		var neck := Seated.bone(skeleton, "Neck")
 		var head := Seated.bone(skeleton, "Head")
-		if head >= 0:
-			eye = Seated.relative(skeleton, car) * skeleton.get_bone_global_pose(head).origin + Vector3(0, 0.16, -0.06)
-			# A própria cabeça sumiria dentro da câmera.
-			skeleton.set_bone_pose_scale(head, Vector3.ONE * 0.01)
+		if neck >= 0 and head >= 0:
+			eye = Seated.relative(skeleton, car) * skeleton.get_bone_global_pose(head).origin + Vector3(0, 0.15, 0.03)
+			# A própria cabeça e o pescoço ficariam na frente da câmera.
+			skeleton.set_bone_pose_scale(neck, Vector3.ONE * 0.001)
 	camera = Camera3D.new()
 	camera.fov = 72.0
 	camera.near = 0.04

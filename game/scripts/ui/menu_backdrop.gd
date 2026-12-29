@@ -9,6 +9,7 @@ const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const Seated := preload("res://scripts/cinematics/seated_hunter.gd")
 const Cabin := preload("res://scripts/ui/car_cabin.gd")
+const CarInterior := preload("res://scripts/car/car_interior.gd")
 const MapHands := preload("res://scripts/ui/map_hands.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const PineNeedles := preload("res://shaders/pine_needles.gdshader")
@@ -35,6 +36,11 @@ const BELT := 64.0
 const OUT_FOV := 50.0
 const MOVE_SECONDS := 1.1
 const LIGHTS_OUT_SECONDS := 1.6
+## Na entrada a câmera para um instante no banco de trás, com os dois em quadro.
+const BACK_EYE := Vector3(0.02, 1.42, 0.86)
+const BACK_AT := Vector3(0.0, 1.13, -0.3)
+const BACK_FOV := 74.0
+const BACK_HOLD := 0.55
 const SIGNS := ["FAZENDA VALE FRIO  12", "VALES DO SUL  80"]
 
 var touring := false
@@ -44,9 +50,12 @@ var cabin: Cabin
 var view := "title"
 
 var _blend := 1.0
+var _passing := false
+var _held := 0.0
 var _from := Transform3D.IDENTITY
 var _from_fov := OUT_FOV
 var _passenger_body: Node3D
+var _driver: Skeleton3D
 var _dome: OmniLight3D
 var _hands: MapHands
 var _holding := false
@@ -160,11 +169,13 @@ func _process(delta: float) -> void:
 func go(to: String, instant := false) -> void:
 	if to == view and not instant:
 		return
+	_passing = view == "title" and to != "title" and not instant
+	_held = 0.0
 	_from = _car.global_transform.affine_inverse() * _camera.global_transform
 	_from_fov = _camera.fov
 	view = to
 	# Os faróis só começam a apagar quando a câmera chega ao botão.
-	_lights_out = -MOVE_SECONDS if to == "quit" else 0.0
+	_lights_out = -(MOVE_SECONDS * 2.0 + BACK_HOLD) if to == "quit" else 0.0
 	_blend = 1.0 if instant else 0.0
 	cabin.open(to, instant)
 	if to == "title":
@@ -175,12 +186,12 @@ func go(to: String, instant := false) -> void:
 
 
 func settled() -> bool:
-	return _blend >= 1.0
+	return _blend >= 1.0 and not _passing
 
 
 ## A passagem por dentro da lataria é coberta por um piscar escuro.
 func crossing_dark() -> float:
-	if _blend >= 1.0:
+	if _blend >= 1.0 or view != "title" and not _passing and _from.origin.z < 1.2:
 		return 0.0
 	var outside_before := _from.origin.z > 2.5 or _from.origin.y > 2.0 or absf(_from.origin.x) > 1.2
 	if (view == "title") == outside_before:
@@ -200,8 +211,8 @@ func surface_uv(id: String, mouse: Vector2) -> Vector2:
 ## Onde a câmera quer estar, no espaço do carro, e com que abertura.
 func _goal() -> Array:
 	if view == "quit":
-		# O botão das luzes à esquerda e a estrada no para-brisa, para ver apagar.
-		return [_look(Vector3(-0.2, 1.29, 0.08), Vector3(-0.54, 1.08, -0.42)), 58.0]
+		# Pelos olhos do motorista: o botão das luzes à mão e a estrada para ver apagar.
+		return [_look(Vector3(-0.4, 1.42, 0.13), Vector3(-0.48, 1.08, -0.45)), 68.0]
 	if Cabin.SURFACES.has(view):
 		var surface: Dictionary = Cabin.SURFACES[view]
 		var quad := cabin.screen_size(view)
@@ -210,7 +221,7 @@ func _goal() -> Array:
 		# A folga deixa ver em volta: o objeto é parte do carro.
 		var room := 1.14 if view == "map" else 1.42
 		var away := maxf(quad.y, quad.x * 1.3 / aspect) * room * 0.5 / tan(deg_to_rad(fov) * 0.5)
-		var from := Vector3(0.04, 0.2, 1.0) if view == "map" else Vector3(0.1 if view == "radio" else -0.12, 0.22, 1.0)
+		var from := Vector3(0.04, 0.2, 1.0) if view == "map" else Vector3(0.5 if view == "radio" else -0.12, 0.24, 1.0)
 		return [_look(surface.at + from.normalized() * away, surface.at), fov]
 	return []
 
@@ -223,7 +234,7 @@ func _move_camera(delta: float) -> void:
 	_blend = minf(1.0, _blend + delta / MOVE_SECONDS)
 	if view == "title":
 		_tour_clock += delta
-	var goal := _goal()
+	var goal := [_look(BACK_EYE, BACK_AT), BACK_FOV] if _passing else _goal()
 	var to: Transform3D
 	var fov := OUT_FOV
 	if goal.is_empty():
@@ -238,12 +249,32 @@ func _move_camera(delta: float) -> void:
 	_camera.global_transform = _car.global_transform * _from.interpolate_with(to, t)
 	# Dentro do carro o carona somos nós: só os braços aparecem, segurando o mapa.
 	if t >= 0.5:
-		_hold_map(view == "map")
+		var reading := view == "map" and not _passing
+		_hold_map(reading)
 		if _passenger_body != null:
-			_passenger_body.visible = view == "title" or view == "map"
+			# De perto do rádio e do painel a câmera ocupa o lugar do carona.
+			_passenger_body.visible = view in ["title", "map", "quit"] or _passing
+		_driver_eyes(view == "quit" and not _passing)
 	var lit := 0.0 if view == "title" or view == "quit" else (0.2 if view == "map" else 0.45)
 	_dome.light_energy = lit if _backdrop_instant else move_toward(_dome.light_energy, lit, delta * 1.2)
 	_backdrop_instant = false
+	if _passing and _blend >= 1.0:
+		# Segura o quadro dos dois e só então vai até o objeto.
+		_held += delta
+		if _held >= BACK_HOLD:
+			_passing = false
+			_from = to
+			_from_fov = fov
+			_blend = 0.0
+
+
+## A câmera ocupa o lugar do motorista: a cabeça dele sai da frente.
+func _driver_eyes(taken: bool) -> void:
+	if _driver == null:
+		return
+	var neck := Seated.bone(_driver, "Neck")
+	if neck >= 0:
+		_driver.set_bone_pose_scale(neck, Vector3.ONE * (0.001 if taken else 1.0))
 
 
 ## Os braços do carona: no colo do lado de fora, segurando o mapa por dentro.
@@ -298,6 +329,11 @@ func _build_air(world: Node3D) -> void:
 	environment.ambient_light_color = Color("#7a6a86")
 	environment.ambient_light_energy = 0.75
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	# Sombra de contato: é o que assenta as peças e os dois no carro.
+	environment.ssao_enabled = true
+	environment.ssao_radius = 0.22
+	environment.ssao_intensity = 2.6
+	environment.ssao_power = 1.6
 	environment.fog_enabled = true
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
 	environment.fog_light_color = Color("#8a4a3a")
@@ -534,10 +570,11 @@ func _build_car(world: Node3D) -> void:
 	if model != null:
 		if HeroModel.fit(model, PI / 2.0, Vector3.AXIS_Z, 4.6, Vector3.ZERO):
 			_car.add_child(model)
+			CarInterior.apply(_car, model)
 		else:
 			model.free()
-	Seated.seat(_car, 1, Vector3(-0.40, 0.56, 0.30), true)
-	_passenger = Seated.seat(_car, 2, Vector3(0.40, 0.56, 0.30), false)
+	_driver = Seated.seat(_car, 1, Seated.DRIVER_HIPS, true)
+	_passenger = Seated.seat(_car, 2, Seated.PASSENGER_HIPS, false)
 	if _passenger != null:
 		_passenger_body = _passenger
 		while _passenger_body.get_parent() != _car:
@@ -595,6 +632,20 @@ func _build_car(world: Node3D) -> void:
 	_dome.light_energy = 0.0
 	_dome.shadow_enabled = true
 	_dome.shadow_bias = 0.02
+	_dome.light_size = 0.04
+	_dome.shadow_blur = 1.5
+	# O sol baixo entrando pelo para-brisa, que dá volume aos bancos e aos dois.
+	var low_sun := SpotLight3D.new()
+	low_sun.position = Vector3(0.75, 1.5, -1.25)
+	low_sun.light_color = Color("#ffb27a")
+	low_sun.light_energy = 0.85
+	low_sun.spot_range = 3.2
+	low_sun.spot_angle = 38.0
+	low_sun.shadow_enabled = true
+	low_sun.shadow_bias = 0.015
+	low_sun.shadow_blur = 1.2
+	_car.add_child(low_sun)
+	low_sun.transform = Transform3D(Basis.IDENTITY, low_sun.position).looking_at(Vector3(-0.15, 0.85, 0.1))
 	_car.add_child(_dome)
 
 
