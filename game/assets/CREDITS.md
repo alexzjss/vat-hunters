@@ -170,6 +170,7 @@ O rótulo do pote de sal (`ritual_salt.glb`) teve as letras enroladas em volta d
 `textures/veg/fir_branch.png` é um galho fotografado de cima do modelo `fir_sapling.glb` (Poly Haven, CC0), gerado por `tools/bake_fir_branch.gd`.
 
 
+
 ## Moradores de Porto Amaro (Caso 4)
 
 `models/townsfolk/{lurdes,baltazar,nico,moraes,irene}.glb`: corpos, peles, cabelos,
@@ -220,6 +221,7 @@ conferido em 29/12/2026; pacote
 Gerados com a extensão MPFB 2.0.18 (GPL; só a ferramenta, o resultado é CC0) por
 `tools/gerar_moradores.py`, com roupas e cabelos repintados.
 
+
 ## Poly Haven — Barro Preto (Caso 6)
 
 Baixados em 29/12/2026 pela API do Poly Haven, em 1K, sob [CC0](https://polyhaven.com/license)
@@ -264,3 +266,4 @@ Modelos em 1K e texturas em 2K/1K, de [Poly Haven](https://polyhaven.com) (CC0).
 | `textures/farm_floor_*.jpg` | [wood_planks_dirt](https://polyhaven.com/a/wood_planks_dirt) | Rob Tuytel |
 | `textures/farm_plaster_*.jpg` | [beige_wall_001](https://polyhaven.com/a/beige_wall_001) | Dimitrios Savva, Rico Cilliers |
 | `textures/farm_stone_*.jpg` | [rustic_stone_wall_02](https://polyhaven.com/a/rustic_stone_wall_02) | Amal Kumar |
+
