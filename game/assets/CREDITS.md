@@ -159,3 +159,5 @@ Manuscritos dos documentos e inscrições das lápides, obtidas dos pacotes `@fo
 - [Cinzel](https://github.com/NDISCOVER/Cinzel), de The Cinzel Project Authors.
 
 O rótulo do pote de sal (`ritual_salt.glb`) teve as letras enroladas em volta da lata.
+
+`ui/car/*.png` (papel do mapa, metais, madeira, teclas, fita e alavanca do menu) são desenhados por `tools/make_menu_textures.py` (CC0-1.0).

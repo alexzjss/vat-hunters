@@ -252,8 +252,7 @@ func _process(delta: float) -> void:
 
 func _draw_map() -> void:
 	var area := Rect2(Vector2.ZERO, _map.size)
-	_map.draw_rect(area, PAPER)
-	_map.draw_rect(area.grow(-10), PAPER_EDGE, false, 2.0)
+	_map.draw_texture_rect(load("res://assets/ui/car/paper.png"), area, false)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 17
 	# Dobras do mapa e quadrícula.

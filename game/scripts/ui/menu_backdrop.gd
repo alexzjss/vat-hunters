@@ -8,6 +8,8 @@ const Forest := preload("res://scripts/farm_forest.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const Seated := preload("res://scripts/cinematics/seated_hunter.gd")
+const Cabin := preload("res://scripts/ui/car_cabin.gd")
+const MapHands := preload("res://scripts/ui/map_hands.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const PineNeedles := preload("res://shaders/pine_needles.gdshader")
 const Sky3D := preload("res://shaders/menu_sky.gdshader")
@@ -30,10 +32,29 @@ const TOUR := [
 ]
 const TOUR_SHOT := 9.0
 const BELT := 64.0
+const OUT_FOV := 50.0
+const MOVE_SECONDS := 1.1
+const LIGHTS_OUT_SECONDS := 1.6
 const SIGNS := ["FAZENDA VALE FRIO  12", "VALES DO SUL  80"]
 
 var touring := false
 var still := false
+var cabin: Cabin
+## "title" é do lado de fora; "map", "radio", "options" e "quit", dentro do carro.
+var view := "title"
+
+var _blend := 1.0
+var _from := Transform3D.IDENTITY
+var _from_fov := OUT_FOV
+var _passenger_body: Node3D
+var _dome: OmniLight3D
+var _hands: MapHands
+var _holding := false
+var _backdrop_instant := false
+var _lamps: Array[Light3D] = []
+var _lamp_energy := PackedFloat32Array()
+var _lights_out := 0.0
+var _viewport: SubViewport
 
 var _leaving := 0.0
 var _leave_seconds := 0.0
@@ -58,12 +79,12 @@ func _ready() -> void:
 	stretch = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var view := SubViewport.new()
-	view.own_world_3d = true
-	view.msaa_3d = Viewport.MSAA_2X
-	add_child(view)
+	_viewport = SubViewport.new()
+	_viewport.own_world_3d = true
+	_viewport.msaa_3d = Viewport.MSAA_2X
+	add_child(_viewport)
 	var world := Node3D.new()
-	view.add_child(world)
+	_viewport.add_child(world)
 	_build_air(world)
 	_build_ground(world)
 	_build_ridges(world)
@@ -77,6 +98,7 @@ func _ready() -> void:
 	_camera.far = 700.0
 	world.add_child(_camera)
 	_camera.look_at_from_position(EYE, LOOK)
+	_from = _car.global_transform.affine_inverse() * _camera.global_transform
 	_camera.make_current()
 
 
@@ -130,18 +152,129 @@ func _process(delta: float) -> void:
 		_car.position.x = lerpf(_car.position.x, 0.9, t)
 		_leave_sign.position.z += SPEED * delta
 	_animate_hunters()
+	_update_lamps(delta)
 	_move_camera(delta)
 
 
+## Leva a câmera para outro ponto de vista.
+func go(to: String, instant := false) -> void:
+	if to == view and not instant:
+		return
+	_from = _car.global_transform.affine_inverse() * _camera.global_transform
+	_from_fov = _camera.fov
+	view = to
+	# Os faróis só começam a apagar quando a câmera chega ao botão.
+	_lights_out = -MOVE_SECONDS if to == "quit" else 0.0
+	_blend = 1.0 if instant else 0.0
+	cabin.open(to, instant)
+	if to == "title":
+		_tour_clock = 0.0
+	if instant:
+		_backdrop_instant = true
+		_move_camera(0.0)
+
+
+func settled() -> bool:
+	return _blend >= 1.0
+
+
+## A passagem por dentro da lataria é coberta por um piscar escuro.
+func crossing_dark() -> float:
+	if _blend >= 1.0:
+		return 0.0
+	var outside_before := _from.origin.z > 2.5 or _from.origin.y > 2.0 or absf(_from.origin.x) > 1.2
+	if (view == "title") == outside_before:
+		return 0.0
+	return clampf(1.0 - absf(_blend - 0.5) * 4.0, 0.0, 1.0)
+
+
+func dark() -> float:
+	return clampf((_lights_out - LIGHTS_OUT_SECONDS * 0.45) / (LIGHTS_OUT_SECONDS * 0.55), 0.0, 1.0)
+
+
+## Ponto da tela de um objeto sob o mouse, de (0,0) a (1,1).
+func surface_uv(id: String, mouse: Vector2) -> Vector2:
+	return cabin.surface_uv(id, _camera.project_ray_origin(mouse), _camera.project_ray_normal(mouse))
+
+
+## Onde a câmera quer estar, no espaço do carro, e com que abertura.
+func _goal() -> Array:
+	if view == "quit":
+		# O botão das luzes à esquerda e a estrada no para-brisa, para ver apagar.
+		return [_look(Vector3(-0.2, 1.29, 0.08), Vector3(-0.54, 1.08, -0.42)), 58.0]
+	if Cabin.SURFACES.has(view):
+		var surface: Dictionary = Cabin.SURFACES[view]
+		var quad := cabin.screen_size(view)
+		var aspect := maxf(size.x, 1.0) / maxf(size.y, 1.0)
+		var fov: float = surface.fov
+		# A folga deixa ver em volta: o objeto é parte do carro.
+		var room := 1.14 if view == "map" else 1.42
+		var away := maxf(quad.y, quad.x * 1.3 / aspect) * room * 0.5 / tan(deg_to_rad(fov) * 0.5)
+		var from := Vector3(0.04, 0.2, 1.0) if view == "map" else Vector3(0.1 if view == "radio" else -0.12, 0.22, 1.0)
+		return [_look(surface.at + from.normalized() * away, surface.at), fov]
+	return []
+
+
+func _look(eye: Vector3, at: Vector3) -> Transform3D:
+	return Transform3D(Basis.IDENTITY, eye).looking_at(at)
+
+
 func _move_camera(delta: float) -> void:
+	_blend = minf(1.0, _blend + delta / MOVE_SECONDS)
+	if view == "title":
+		_tour_clock += delta
+	var goal := _goal()
+	var to: Transform3D
+	var fov := OUT_FOV
+	if goal.is_empty():
+		var at := _outside()
+		to = _car.global_transform.affine_inverse() * Transform3D(Basis.IDENTITY, at[0]).looking_at(at[1])
+	else:
+		to = goal[0]
+		fov = goal[1]
+	var t := smoothstep(0.0, 1.0, _blend)
+	_camera.near = 0.02 if view != "title" else 0.05
+	_camera.fov = lerpf(_from_fov, fov, t)
+	_camera.global_transform = _car.global_transform * _from.interpolate_with(to, t)
+	# Dentro do carro o carona somos nós: só os braços aparecem, segurando o mapa.
+	if t >= 0.5:
+		_hold_map(view == "map")
+		if _passenger_body != null:
+			_passenger_body.visible = view == "title" or view == "map"
+	var lit := 0.0 if view == "title" or view == "quit" else (0.2 if view == "map" else 0.45)
+	_dome.light_energy = lit if _backdrop_instant else move_toward(_dome.light_energy, lit, delta * 1.2)
+	_backdrop_instant = false
+
+
+## Os braços do carona: no colo do lado de fora, segurando o mapa por dentro.
+func _hold_map(holding: bool) -> void:
+	if _passenger == null or holding == _holding:
+		return
+	_holding = holding
+	if not holding:
+		_hands.release()
+		return
+	var edges: Array[Vector3] = [cabin.point_on("map", Vector2(0.0, MapHands.GRIP_V)),
+		cabin.point_on("map", Vector2(1.0, MapHands.GRIP_V))]
+	_hands.hold(Cabin.SURFACES.map.at, edges)
+
+
+func _outside() -> Array:
 	if not touring:
 		var drift := Vector3(sin(_clock * 0.13) * 0.22, sin(_clock * 0.21) * 0.07, sin(_clock * 0.09) * 0.25)
-		_camera.look_at_from_position(EYE + drift, LOOK)
-		return
-	_tour_clock += delta
+		return [EYE + drift, LOOK]
 	var shot: Array = TOUR[int(_tour_clock / TOUR_SHOT) % TOUR.size()]
 	var k := fmod(_tour_clock, TOUR_SHOT) / TOUR_SHOT
-	_camera.look_at_from_position(shot[0] + Vector3(0.6, 0.12, -0.5) * (k - 0.5), shot[1])
+	return [shot[0] + Vector3(0.6, 0.12, -0.5) * (k - 0.5), shot[1]]
+
+
+func _update_lamps(delta: float) -> void:
+	if view != "quit":
+		return
+	_lights_out += delta
+	var left := 1.0 - clampf(_lights_out / (LIGHTS_OUT_SECONDS * 0.6), 0.0, 1.0)
+	for i in range(_lamps.size()):
+		_lamps[i].light_energy = _lamp_energy[i] * left
 
 
 func _animate_hunters() -> void:
@@ -406,6 +539,11 @@ func _build_car(world: Node3D) -> void:
 	Seated.seat(_car, 1, Vector3(-0.40, 0.56, 0.30), true)
 	_passenger = Seated.seat(_car, 2, Vector3(0.40, 0.56, 0.30), false)
 	if _passenger != null:
+		_passenger_body = _passenger
+		while _passenger_body.get_parent() != _car:
+			_passenger_body = _passenger_body.get_parent() as Node3D
+		_hands = MapHands.new()
+		_hands.setup(_car, _passenger, _passenger_body)
 		_passenger_head = Seated.bone(_passenger, "Head")
 		if _passenger_head >= 0:
 			_head_rest = _passenger.get_bone_pose_rotation(_passenger_head)
@@ -418,12 +556,14 @@ func _build_car(world: Node3D) -> void:
 		beam.spot_range = 32.0
 		beam.spot_angle = 22.0
 		_car.add_child(beam)
+		_lamps.append(beam)
 		var tail := OmniLight3D.new()
 		tail.light_color = Color("#ff2a1a")
 		tail.light_energy = 1.1
 		tail.omni_range = 2.2
 		tail.position = Vector3(side * 0.62, 0.72, 2.55)
 		_car.add_child(tail)
+		_lamps.append(tail)
 		var lens := _flat(Color(1.0, 0.1, 0.05, 0.55), 0.3)
 		lens.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		lens.emission_enabled = true
@@ -442,6 +582,20 @@ func _build_car(world: Node3D) -> void:
 	_lighter.light_energy = 0.0
 	_lighter.position = Vector3(0.3, 1.08, 0.0)
 	_car.add_child(_lighter)
+	_lamps.append(dash)
+	for lamp in _lamps:
+		_lamp_energy.append(lamp.light_energy)
+	cabin = Cabin.new()
+	_car.add_child(cabin)
+	# A luz de teto, que acende quando a câmera entra.
+	_dome = OmniLight3D.new()
+	_dome.position = Vector3(0.16, 1.46, 0.06)
+	_dome.light_color = Color("#ffdcae")
+	_dome.omni_range = 1.1
+	_dome.light_energy = 0.0
+	_dome.shadow_enabled = true
+	_dome.shadow_bias = 0.02
+	_car.add_child(_dome)
 
 
 func _build_sound() -> void:
