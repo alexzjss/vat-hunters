@@ -109,6 +109,8 @@ func _host() -> void:
 	# Espera o convidado achar o retrato (RPC de documento).
 	if not await _until(func() -> bool: return case.found_docs.has(PHOTO), "o convidado não abriu o retrato"):
 		return
+	# A captura fecha o que ele está lendo: dá tempo de o retrato ser visto.
+	await _wait(150)
 	case._rescue_used = true
 	case._capture(guest)
 	var post: Vector3 = VilaMap.BIND_POSTS[0]
