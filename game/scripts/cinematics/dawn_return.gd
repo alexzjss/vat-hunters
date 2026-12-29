@@ -77,6 +77,10 @@ func advance(at: float) -> void:
 	camera.position = _seat_eye.lerp(Vector3(_seat_eye.x * 0.25, _seat_eye.y + 0.04, 0.75), 1.0 - turn)
 	camera.rotation.y = lerp_angle(over_shoulder, _forward_yaw, turn)
 	camera.rotation.x = lerpf(-0.04, -0.17, turn)
+	# Os dois bonecos também se viram para a fazenda, cada um pelo meio do banco.
+	for rider: Dictionary in _riders:
+		var yaw := -1.3 if rider.driver else 2.1
+		Seated.gaze(car, rider.skeleton, rider.rest, yaw * (1.0 - turn), 0.0, not rider.driver)
 	var lines: Array = (Lines.DAWN_SHORT if short else Lines.DAWN).duplicate(true)
 	lines[0][2] = Lines.DAWN_HURT if hurt else Lines.DAWN_CLEAN
 	_subtitle(lines, 3.8)

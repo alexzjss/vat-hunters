@@ -18,9 +18,7 @@ const MIRROR_AT := Vector3(0.02, 1.42, -0.3)
 const DOOR_AT := Vector3(-0.70, 1.03, 0.13)
 const WOMAN_AT := Vector3(0.36, -0.4, 0.14)
 const REACH_ANGLE := 0.3
-## Centro do volante do Maverick e o raio do aro.
-const WHEEL_AT := Vector3(-0.40, 0.93, -0.22)
-const WHEEL_RADIUS := 0.17
+const WHEEL_AT := Seated.WHEEL_AT
 
 const PROMPTS := {
 	Rules.Step.WHEEL: "Segure o volante: vire contra o puxão (%s)",
@@ -63,8 +61,6 @@ func start(map: RemansoMap) -> void:
 		if head >= 0:
 			eye = Seated.relative(skeleton, _cabin) * skeleton.get_bone_global_pose(head).origin + Vector3(0, 0.16, -0.06)
 			skeleton.set_bone_pose_scale(head, Vector3.ONE * 0.01)
-		for side: float in [-1.0, 1.0]:
-			_reach(skeleton, "Left" if side < 0.0 else "Right", WHEEL_AT + Vector3(side * WHEEL_RADIUS, 0.03, 0.02), side)
 	camera = Camera3D.new()
 	camera.fov = 75.0
 	camera.near = 0.04
@@ -81,28 +77,6 @@ func start(map: RemansoMap) -> void:
 	_engine = _sound("menu_engine", -12.0)
 	_radio = _sound("radio_am", -40.0)
 	_apply()
-
-
-## Leva a mão até `target` (espaço da cabine), com o cotovelo para baixo e para fora.
-func _reach(skeleton: Skeleton3D, prefix: String, target: Vector3, side: float) -> void:
-	var at := []
-	for part: String in ["Arm", "ForeArm", "Hand"]:
-		var bone := Seated.bone(skeleton, prefix + part)
-		if bone < 0:
-			return
-		at.append(Seated.relative(skeleton, _cabin) * skeleton.get_bone_global_pose(bone).origin)
-	var upper: float = (at[1] as Vector3).distance_to(at[0])
-	var lower: float = (at[2] as Vector3).distance_to(at[1])
-	var shoulder: Vector3 = at[0]
-	var to := target - shoulder
-	var gap := clampf(to.length(), 0.01, upper + lower - 0.005)
-	var along := to.normalized()
-	var bend := clampf((upper * upper + gap * gap - lower * lower) / (2.0 * upper * gap), -1.0, 1.0)
-	var hint := Vector3(side * 0.5, -1.0, 0.2)
-	var out := (hint - along * hint.dot(along)).normalized()
-	var elbow := shoulder + (along * bend + out * sqrt(1.0 - bend * bend)) * upper
-	Seated.aim(_cabin, skeleton, prefix + "Arm", prefix + "ForeArm", elbow - shoulder)
-	Seated.aim(_cabin, skeleton, prefix + "ForeArm", prefix + "Hand", target - elbow)
 
 
 func _build_controls() -> void:

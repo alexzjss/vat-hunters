@@ -37,6 +37,9 @@ var _fade: ColorRect
 var _engine: AudioStreamPlayer
 var _static: AudioStreamPlayer
 var _lengths := PackedFloat32Array()
+## Os dois no carro: {skeleton, rest}, o motorista primeiro.
+var _riders: Array[Dictionary] = []
+var _camera_rest := Vector3.ZERO
 
 
 func duration() -> float:
@@ -103,8 +106,27 @@ func advance(at: float) -> void:
 		_engine.pitch_scale = 0.55 + 0.12 * sin(omen * 17.0) if trouble else lerpf(1.0, 0.7, drive)
 	if _static != null:
 		_static.volume_db = -8.0 if omen > 0.0 and omen < 5.2 else -60.0
+	_watch(figure.global_position + Vector3.UP * 0.4, smoothstep(1.9, 2.6, omen) - smoothstep(4.8, 5.8, omen))
 	_subtitle(Lines.SHORT if short else Lines.FULL)
 	_fade_edges()
+
+
+## Os dois olham para o que acontece: a câmera de quem joga e a cabeça dos dois bonecos.
+func _watch(target: Vector3, amount: float) -> void:
+	var spot := car.to_local(target)
+	var to := spot - camera.position
+	camera.rotation.y = lerp_angle(_camera_rest.y, clampf(atan2(-to.x, -to.z), -2.6, 2.6), amount)
+	camera.rotation.x = lerpf(_camera_rest.x, clampf(atan2(to.y, Vector2(to.x, to.z).length()), -0.3, 0.3), amount)
+	for rider: Dictionary in _riders:
+		var skeleton: Skeleton3D = rider.skeleton
+		var head := Seated.bone(skeleton, "Head")
+		if head < 0:
+			continue
+		var from := spot - Seated.at_car(car, skeleton, head)
+		var yaw := clampf(atan2(-from.x, -from.z), -1.3, 1.3)
+		# Quem vai de carona se inclina para ver melhor.
+		var lean := 0.0 if rider.driver else -0.25
+		Seated.gaze(car, skeleton, rider.rest, yaw * amount, lean * amount, not rider.driver)
 
 
 func _place_car(distance: float) -> void:
@@ -135,6 +157,8 @@ func _build_car() -> void:
 	var eye := Vector3(SEATS[seat_index].x, 1.32, 0.24)
 	for number in range(2):
 		var skeleton := Seated.seat(car, number + 1, SEATS[number], number == 0)
+		if skeleton != null:
+			_riders.append({"skeleton": skeleton, "rest": Seated.gaze_rest(skeleton), "driver": number == 0})
 		if skeleton == null or number != seat_index:
 			continue
 		var head := Seated.bone(skeleton, "Head")
@@ -148,6 +172,7 @@ func _build_car() -> void:
 	camera.position = eye
 	car.add_child(camera)
 	camera.rotation = Vector3(-0.17, 0.0 if seat_index == 0 else 0.14, 0)
+	_camera_rest = camera.rotation
 	for side: float in [-1.0, 1.0]:
 		var beam := SpotLight3D.new()
 		beam.position = Vector3(side * 0.66, 0.78, -2.45)

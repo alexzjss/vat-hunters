@@ -91,6 +91,11 @@ func advance(at: float) -> void:
 		_engine.volume_db = -60.0 if dying and elapsed > 13.5 else -10.0
 	if _static != null:
 		_static.volume_db = -10.0 if elapsed > 5.0 else -60.0
+	var seen := figure.get_child(0) as Node3D
+	var gaze := smoothstep(2.6, 4.2, elapsed) - smoothstep(9.6, 11.0, elapsed)
+	if kind != Kind.ARRIVAL:
+		gaze = smoothstep(8.4, 9.8, elapsed)
+	_watch(seen.global_position + Vector3.UP * 1.3, gaze)
 	_subtitle(LINES[kind], 3.2)
 	_fade_edges()
 
