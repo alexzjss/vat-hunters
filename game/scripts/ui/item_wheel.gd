@@ -34,7 +34,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_name = UI.label(self, "", 19, UI.PAPER, true)
 	_note = UI.label(self, "", 14, UI.LIGHT_AMBER)
-	_hint = UI.label(self, "solte [Q] para empunhar", 12, UI.MUTED)
+	_hint = UI.label(self, "", 12, UI.MUTED)
 	for text: Label in [_name, _note, _hint]:
 		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		text.add_theme_color_override("font_shadow_color", UI.NIGHT)
