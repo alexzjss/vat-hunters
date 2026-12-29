@@ -25,6 +25,7 @@ const LINES := {
 	"case_04_porto_amaro": ["RENATO: Gente vista em dois lugares.", "ANDERSON: Leva prata. E não confia em mim."],
 	"case_05_mulher_de_branco": ["RENATO: Estrada velha, de noite.", "ANDERSON: Se pedirem carona, não para."],
 	"case_06_lobisomem": ["RENATO: Lua cheia hoje.", "ANDERSON: Então a prata vai no bolso."],
+	"case_07_espantalho": ["RENATO: Festa da colheita. Bolo e pouso de graça.", "ANDERSON: De graça? Então leva o querosene."],
 }
 const LINES_DEFAULT := ["RENATO: Geada nessa época não é normal.", "ANDERSON: Então pega o sal."]
 ## Momentos do roteiro.
