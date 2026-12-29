@@ -13,6 +13,8 @@ const WHEEL_UP := Vector3(0.0, 0.891, -0.454)
 const WHEEL_RADIUS := 0.1685
 ## Distância do eixo do aro ao meio dos dedos que o envolvem.
 const GRIP := 0.026
+## Quanto do olhar fica em cada osso: tronco, pescoço e cabeça.
+const GAZE := {"Spine2": 0.3, "Neck": 0.3, "Head": 0.4}
 
 
 ## Senta o caçador `number` no carro (frente em -Z) e devolve o esqueleto, ou null.
@@ -37,14 +39,22 @@ static func seat(car: Node3D, number: int, hips_at: Vector3, driving: bool) -> S
 		aim(car, skeleton, prefix + "UpLeg", prefix + "Leg", Vector3(side * 0.12, -0.08, -1.0))
 		aim(car, skeleton, prefix + "Leg", prefix + "Foot", Vector3(0, -0.8, -0.6))
 		aim(car, skeleton, prefix + "Arm", prefix + "ForeArm", Vector3(side * 0.18, -0.85, -0.35))
-		var forearm := Vector3(-side * 0.14, 0.18, -1.0) if driving else Vector3(-side * 0.25, -0.1, -1.0)
-		aim(car, skeleton, prefix + "ForeArm", prefix + "Hand", forearm)
+		aim(car, skeleton, prefix + "ForeArm", prefix + "Hand", Vector3(-side * 0.14, 0.18, -1.0))
 	var hips := bone(skeleton, "Hips")
 	if hips >= 0:
 		var local := relative(skeleton, holder) * skeleton.get_bone_global_pose(hips).origin
 		holder.position = hips_at - local
 	if driving:
 		_hold_wheel(car, skeleton)
+		return skeleton
+	# O carona descansa as mãos sobre as coxas.
+	for side: float in [-1.0, 1.0]:
+		var prefix := "Left" if side < 0.0 else "Right"
+		var thigh := bone(skeleton, prefix + "UpLeg")
+		var knee := bone(skeleton, prefix + "Leg")
+		if thigh >= 0 and knee >= 0:
+			var at := at_car(car, skeleton, thigh).lerp(at_car(car, skeleton, knee), 0.6)
+			reach(car, skeleton, prefix, at + Vector3(0, 0.09, 0), side)
 	return skeleton
 
 
@@ -92,6 +102,62 @@ static func _around(side: float, clock: float, angle: float) -> Vector3:
 	var back := Vector3.RIGHT.cross(WHEEL_UP).normalized()
 	var out := Vector3(side * sin(clock), 0, 0) + WHEEL_UP * cos(clock)
 	return WHEEL + out * WHEEL_RADIUS + (out * cos(angle) + back * sin(angle)) * GRIP
+
+
+## Onde um osso está, no espaço do carro.
+static func at_car(car: Node3D, skeleton: Skeleton3D, joint: int) -> Vector3:
+	return relative(skeleton, car) * skeleton.get_bone_global_pose(joint).origin
+
+
+## Leva a mão até `target` (espaço do carro), com o cotovelo para baixo e para fora.
+static func reach(car: Node3D, skeleton: Skeleton3D, prefix: String, target: Vector3, side: float) -> void:
+	var joints := []
+	for part: String in ["Arm", "ForeArm", "Hand"]:
+		var joint := bone(skeleton, prefix + part)
+		if joint < 0:
+			return
+		joints.append(at_car(car, skeleton, joint))
+	var shoulder: Vector3 = joints[0]
+	var upper := shoulder.distance_to(joints[1])
+	var lower: float = (joints[1] as Vector3).distance_to(joints[2])
+	var to := target - shoulder
+	var gap := clampf(to.length(), absf(upper - lower) + 0.01, upper + lower - 0.005)
+	var along := to.normalized()
+	var bend := clampf((upper * upper + gap * gap - lower * lower) / (2.0 * upper * gap), -1.0, 1.0)
+	var hint := Vector3(side * 0.5, -1.0, 0.2)
+	var out := (hint - along * hint.dot(along)).normalized()
+	var elbow := shoulder + (along * bend + out * sqrt(1.0 - bend * bend)) * upper
+	aim(car, skeleton, prefix + "Arm", prefix + "ForeArm", elbow - shoulder)
+	aim(car, skeleton, prefix + "ForeArm", prefix + "Hand", shoulder + along * gap - elbow)
+
+
+## As rotações de repouso dos ossos do olhar, para `gaze` partir sempre delas.
+static func gaze_rest(skeleton: Skeleton3D) -> Dictionary:
+	var rest := {}
+	for name: String in GAZE:
+		var joint := bone(skeleton, name)
+		if joint >= 0:
+			rest[joint] = skeleton.get_bone_pose_rotation(joint)
+	return rest
+
+
+## Vira a pessoa para `yaw` (positivo é a esquerda) e `pitch`, repartidos pela espinha.
+## `body` falso mexe só pescoço e cabeça, para quem não pode largar o volante.
+static func gaze(car: Node3D, skeleton: Skeleton3D, rest: Dictionary, yaw: float, pitch: float, body := true) -> void:
+	for joint: int in rest:
+		skeleton.set_bone_pose_rotation(joint, rest[joint])
+	var space := relative(skeleton, car).basis.orthonormalized()
+	for name: String in GAZE:
+		var joint := bone(skeleton, name)
+		if not rest.has(joint) or (not body and name == "Spine2"):
+			continue
+		var share: float = GAZE[name] if body else GAZE[name] / 0.7
+		var turn := Basis(Vector3.UP, yaw * share) * Basis(Vector3.RIGHT, pitch * share)
+		var current := skeleton.get_bone_global_pose(joint).basis.orthonormalized()
+		var turned := space.inverse() * turn * space * current
+		var parent := skeleton.get_bone_parent(joint)
+		var above := Basis.IDENTITY if parent < 0 else skeleton.get_bone_global_pose(parent).basis.orthonormalized()
+		skeleton.set_bone_pose_rotation(joint, (above.inverse() * turned).orthonormalized().get_rotation_quaternion())
 
 
 static func bone(skeleton: Skeleton3D, suffix: String) -> int:

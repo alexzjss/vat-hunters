@@ -4,6 +4,7 @@ const Pilot := preload("res://scripts/pilot_case.gd")
 const Wendigo := preload("res://scripts/cases/wendigo_case.gd")
 const Hospital := preload("res://scripts/cases/hospital_case.gd")
 const Shapeshifter := preload("res://scripts/cases/shapeshifter_case.gd")
+const Remanso := preload("res://scripts/cases/remanso_case.gd")
 
 ## Um caso novo é só mais uma ficha aqui: o menu e o carregamento leem desta lista.
 ## A cena precisa ter `peer_ids`, `leave_requested`, `outcome` e `health`.
@@ -61,6 +62,21 @@ const CASES := [
 		"headline": "Moradores juram ver os próprios vizinhos em dobro",
 		"text": "Porto Amaro. Delegacia acumula queixas de gente vista em dois lugares na mesma hora.",
 		"clipping": "Porto Amaro dorme de porta aberta",
+	},
+	{
+		"id": Remanso.CASE_ID,
+		"title": Remanso.CASE_TITLE,
+		"location": Remanso.CASE_LOCATION,
+		"scene": "res://scenes/remanso_case.tscn",
+		"briefing": "Uma estrada velha, um casarão revirado e uma cidade que fala baixo. Cheguem como estiverem; lá dentro há o que carregar.",
+		"map": Vector2(0.24, 0.82),
+		"photo": "res://assets/ui/case_remanso.jpg",
+		"format": "radio",
+		"headline": "",
+		"text": "Caminhão na escuta? Tem uma moça de branco no meio da pista, perto de Remanso. Quem para, não chega. Câmbio.",
+		"clipping": "Estrada de Remanso reaberta à noite",
+		# Escolhível sem resolver o anterior, enquanto o caso está em teste.
+		"open": true,
 	},
 ]
 
