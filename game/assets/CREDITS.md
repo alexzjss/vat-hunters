@@ -179,6 +179,8 @@ O rótulo do pote de sal (`ritual_salt.glb`) teve as letras enroladas em volta d
 
 `textures/veg/fir_branch.png` é um galho fotografado de cima do modelo `fir_sapling.glb` (Poly Haven, CC0), gerado por `tools/bake_fir_branch.gd`.
 
+
+
 ## Moradores de Porto Amaro (Caso 4)
 
 `models/townsfolk/{lurdes,baltazar,nico,moraes,irene}.glb`: corpos, peles, cabelos,
@@ -275,6 +277,17 @@ triângulos simplificadas.
 | `wicker_basket_01.glb` | [wicker_basket_01](https://polyhaven.com/a/wicker_basket_01) | Kuutti Siitonen |
 | `wooden_display_shelves_01.glb` | [wooden_display_shelves_01](https://polyhaven.com/a/wooden_display_shelves_01) | James Ray Cock |
 
+## Moradores de Porto Amaro (Caso 4)
+
+`models/townsfolk/{lurdes,baltazar,nico,moraes,irene}.glb`: corpos, peles, cabelos,
+olhos, roupas e sapatos do pacote **MakeHuman system assets**, **CC0 1.0**, da
+MakeHuman Community (<https://static.makehumancommunity.org/about/license.html>,
+conferido em 29/12/2026; pacote
+<https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip>).
+Gerados com a extensão MPFB 2.0.18 (GPL; só a ferramenta, o resultado é CC0) por
+`tools/gerar_moradores.py`, com roupas e cabelos repintados.
+
+
 ## Poly Haven — Barro Preto (Caso 6)
 
 Baixados em 29/12/2026 pela API do Poly Haven, em 1K, sob [CC0](https://polyhaven.com/license)
@@ -301,6 +314,29 @@ geometria nem texturas. A foto `ui/case_barro_preto.jpg` é uma captura do próp
 | `textures/old_planks_*.jpg` | [weathered_planks](https://polyhaven.com/a/weathered_planks) | Dario Barresi, Dimitrios Savva |
 | `textures/pine_bark_*.jpg` | [pine_bark](https://polyhaven.com/a/pine_bark) | Dimitrios Savva |
 | `textures/mossy_stone_*.jpg` | [mossy_stone_wall](https://polyhaven.com/a/mossy_stone_wall) | Amal Kumar |
+
+## Fazenda Vale Frio (Poly Haven, CC0)
+
+Modelos em 1K e texturas em 2K/1K, de [Poly Haven](https://polyhaven.com) (CC0). A Fazenda também reusa a cama, o tecido do hospital e o armário, o fogão e os castiçais já creditados.
+
+| Arquivo | Asset | Autoria |
+| --- | --- | --- |
+| `models/farm/painted_wooden_bench.glb` | [painted_wooden_bench](https://polyhaven.com/a/painted_wooden_bench) | Kirill Sannikov |
+| `models/farm/wooden_ladder.glb` | [wooden_ladder](https://polyhaven.com/a/wooden_ladder) | Miroslav Turura |
+| `models/farm/sledgehammer_01.glb` | [sledgehammer_01](https://polyhaven.com/a/sledgehammer_01) | Dylan Guzman |
+| `models/farm/handsaw_wood.glb` | [handsaw_wood](https://polyhaven.com/a/handsaw_wood) | Konrad Szałankiewicz |
+| `models/farm/wooden_axe.glb` | [wooden_axe](https://polyhaven.com/a/wooden_axe) | Ulan Cabanilla |
+| `models/farm/Sofa_01.glb` | [Sofa_01](https://polyhaven.com/a/Sofa_01) | Kirill Sannikov |
+| `models/farm/wooden_stool_01.glb` | [wooden_stool_01](https://polyhaven.com/a/wooden_stool_01) | Kuutti Siitonen |
+| `textures/farm_wood_*.jpg` | [old_planks_02](https://polyhaven.com/a/old_planks_02) | Rob Tuytel |
+| `textures/farm_floor_*.jpg` | [wood_planks_dirt](https://polyhaven.com/a/wood_planks_dirt) | Rob Tuytel |
+| `textures/farm_plaster_*.jpg` | [beige_wall_001](https://polyhaven.com/a/beige_wall_001) | Dimitrios Savva, Rico Cilliers |
+| `textures/farm_stone_*.jpg` | [rustic_stone_wall_02](https://polyhaven.com/a/rustic_stone_wall_02) | Amal Kumar |
+
+
+## Ícone do jogo
+
+`game/icon.png` e `game/icon.ico`: arte fornecida pelo Alex para este projeto.
 
 ## Caso 7 — O Espantalho (Vila Restolho)
 

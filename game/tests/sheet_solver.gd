@@ -3,15 +3,21 @@ extends RefCounted
 
 const Pilot := preload("res://scripts/pilot_case.gd")
 const MarkedText := preload("res://scripts/ui/marked_text.gd")
-const RIGHT := {"nome": "T. Arruda", "funcao": "guarda-livros", "sinal": "sempre-viva",
-	"quem": "Rourke", "onde": "celeiro", "hora": "3h07", "enterrou": "Margaret Hargrove"}
+const RIGHT := {"nome": "T. Arruda", "funcao": "guarda-livros", "rastro": "meia-ferradura", "sinal": "sempre-viva",
+	"motivo": "livro verdadeiro", "mandante": "SILAS.", "quem": "Rourke", "onde": "celeiro", "hora": "3h07",
+	"enterrou": "Margaret Hargrove", "perto": "sino da capela", "falta": "sem nome"}
 
 
 ## Grifa o trecho no primeiro documento já achado que o contém; devolve a resposta.
 static func highlight(pilot: Pilot, id: int, phrase: String) -> String:
 	var wanted := MarkedText.words(phrase)
-	for document in range(pilot.PROOFS.size()):
-		if not pilot.targets_checked[document]:
+	# Alguns trechos só estão nos papéis soltos: o teste os recolhe.
+	for extra in range(pilot.PROOFS.size(), pilot.DOCUMENTS):
+		var text := " ".join(MarkedText.words(pilot._document_text(extra)))
+		if text.contains(phrase) and not pilot._checked(extra):
+			pilot._collect_proof(id, extra)
+	for document in range(pilot.DOCUMENTS):
+		if not pilot._checked(document):
 			continue
 		var words := MarkedText.words(pilot._document_text(document))
 		for start in range(words.size() - wanted.size() + 1):

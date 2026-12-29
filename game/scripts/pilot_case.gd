@@ -90,6 +90,32 @@ const PROOFS := [
 	{"name": "observação das lápides", "key": false,
 		"text": "Cemitério — as lápides: Seis lápides em duas filas. A capela fica a leste. Nenhuma traz o nome dele."},
 ]
+## Outros papéis pelo vale, de várias formas: completam o que os nove deixam em
+## aberto. Não travam etapa e não provocam sustos; a ficha é que os cobra.
+## Na ordem de Farm.extra_points(); o documento é PROOFS.size() + posição.
+const EXTRAS := [
+	{"name": "passagem de ônibus", "hand": "print",
+		"text": "Alojamento — passagem sobre o banco: Expresso do Vale, 10·XI·1978, poltrona 12. Passageiro: E. Moreira. Só ida. Carimbada: embarcou."},
+	{"name": "carta do ferrador", "hand": "rough",
+		"text": "Oficina — carta não postada, 3 de dezembro de 1978: “Mãe, estou vivo e inteiro. Desde aquela noite não durmo lá. Dos três do alojamento, um foi embora antes e um não saiu. Bento.”"},
+	{"name": "conta talhada",
+		"text": "Alojamento — talhado a canivete na parede: T.A. conta certo. Colhidas: 412 sacas. No livro do patrão: 206."},
+	{"name": "telegrama", "hand": "print",
+		"text": "Casarão — telegrama, 13·XI·1978: ROURKE. CONTADOR SABE DAS SACAS. RESOLVA ANTES DE SABADO. SILAS."},
+	{"name": "bilhete amassado", "hand": "note",
+		"text": "Celeiro — bilhete amassado: “Rourke quer o livro. Entrego a cópia e guardo o livro verdadeiro. Se eu não voltar até as três, foi ele.”"},
+	{"name": "caderneta do boticário", "hand": "ledger",
+		"text": "Estábulo — caderneta do boticário, 14·XI: “Capataz Rourke, corte fundo na mão direita e manchas no cabo do relho. Disse que foi arame. Pago pela fazenda.”"},
+	{"name": "recado da cozinheira", "hand": "rough",
+		"text": "Capela — recado da cozinheira: “A patroa pede sempre-vivas toda semana e não diz para quem. Sai sozinha quando o sino toca.”"},
+	{"name": "folha do missal", "hand": "diary",
+		"text": "Cemitério — folha solta de missal, à margem: “Para o que ficou sem nome na pedra: a semana em que a geada veio. M.”"},
+	{"name": "lista do armazém", "hand": "print",
+		"text": "Casarão — lista do armazém: Querosene, fumo, sal grosso, duas arrobas de café. Fiado em nome de Dona Cida até o fim do mês."},
+	{"name": "almanaque", "hand": "print",
+		"text": "Alojamento — almanaque de 1978, novembro: Lua cheia dia 14. Época de podar. Anotado a lápis: “comprar botas 41”."},
+]
+const DOCUMENTS := 19
 const FIRST_GRAVE_TARGET := 9
 const TRUNK_TARGET := 15
 const GRAVE_LOCKED := "Faltam provas para saber qual cova abrir."
@@ -170,7 +196,8 @@ var revive_time: Dictionary = {}
 var cooldown: Dictionary = {}
 ## Posição dos cartuchos do bolso dentro de supplies.
 var ammo_pocket := 3
-var targets_checked := [false, false, false, false, false, false, false, false, false]
+var targets_checked := [false, false, false, false, false, false, false, false, false,
+	false, false, false, false, false, false, false, false, false, false]
 var grave_stage := 0
 ## Palavras grifadas por documento; é da dupla e quem guarda é o anfitrião.
 var marks: Dictionary = {}
@@ -278,6 +305,7 @@ func _ready() -> void:
 	for marker in vale.graves:
 		targets.append(marker + Vector3(0, 0.66, 0.24))
 	targets.append(Farm.TRUNK)
+	targets.append_array(vale.extra_points())
 	ghost_ai.cover = vale.region_cover(1)
 	ghost_spawn = Farm.grounded(ghost_spawn)
 	ghost = Node3D.new()
@@ -999,8 +1027,9 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 	if kind != 0:
 		return
 	var target := _target_at(origin, aim)
-	if target >= 0 and target < PROOFS.size():
-		if not _collect_proof(id, target):
+	var document := _target_document(target)
+	if document >= 0:
+		if not _collect_proof(id, document):
 			return
 	elif target >= FIRST_GRAVE_TARGET and target < TRUNK_TARGET:
 		var grave := target - FIRST_GRAVE_TARGET
@@ -1239,15 +1268,17 @@ func _collect_proof(id: int, index: int) -> bool:
 	if _checked(index):
 		_show_document.rpc_id(id, index)
 		return false
-	var stage := index / 3 + 1
-	if stage > current_stage():
+	# Só as nove provas seguem a ordem das etapas.
+	if index < PROOFS.size() and index / 3 + 1 > current_stage():
 		_notify(id, "Isto ainda não faz sentido.")
 		return false
+	while targets_checked.size() < DOCUMENTS:
+		targets_checked.append(false)
 	targets_checked[index] = true
-	var proof: Dictionary = PROOFS[index]
+	var proof: Dictionary = _document(index)
 	_show_document.rpc_id(id, index)
 	_notify(id, "Anotado no dossiê.")
-	if proof.key:
+	if proof.get("key", false):
 		_scare_behind(id)
 	return true
 
@@ -1255,24 +1286,35 @@ func _collect_proof(id: int, index: int) -> bool:
 ## Abre o documento na tela de quem o examinou; o parceiro o lê pelo diário.
 @rpc("authority", "call_local", "reliable")
 func _show_document(index: int) -> void:
-	if index < 0 or index >= PROOFS.size():
+	if index < 0 or index >= DOCUMENTS:
 		return
 	hud.show_document(index, _document_title(index), _document_text(index), marks.get(index, []),
-		PROOFS[index].get("hand", ""))
+		_document(index).get("hand", ""))
+
+
+func _document(index: int) -> Dictionary:
+	return PROOFS[index] if index < PROOFS.size() else EXTRAS[index - PROOFS.size()]
+
+
+## O documento que há num alvo da mira, ou -1 (cova, porta-malas ou nada).
+func _target_document(target: int) -> int:
+	if target >= 0 and target < PROOFS.size():
+		return target
+	return target - TRUNK_TARGET - 1 + PROOFS.size() if target > TRUNK_TARGET else -1
 
 
 func _document_title(index: int) -> String:
-	return (PROOFS[index].text as String).get_slice(": ", 0)
+	return (_document(index).text as String).get_slice(": ", 0)
 
 
 func _document_text(index: int) -> String:
-	var text: String = PROOFS[index].text
+	var text: String = _document(index).text
 	return text.substr(text.find(": ") + 2)
 
 
 ## Reabre pelo dossiê um documento que a dupla já achou.
 func _open_from_journal(index: int) -> void:
-	if outcome == 0 and not local_hunter.downed and index >= 0 and index < PROOFS.size() and _checked(index):
+	if outcome == 0 and not local_hunter.downed and index >= 0 and index < DOCUMENTS and _checked(index):
 		_set_journal_open(false)
 		_show_document(index)
 
@@ -1293,7 +1335,7 @@ func _request_mark(document: int, word: int, on: bool) -> void:
 func _apply_mark(id: int, document: int, word: int, on: bool) -> void:
 	if not hunters.has(id) or outcome != 0 or health[id] == 0:
 		return
-	if document < 0 or document >= PROOFS.size() or not _checked(document) \
+	if document < 0 or document >= DOCUMENTS or not _checked(document) \
 			or word < 0 or word >= MarkedText.words(_document_text(document)).size():
 		return
 	var words: Array = (marks.get(document, []) as Array).duplicate()
@@ -1317,7 +1359,7 @@ func _sync_marks(document: int, words: Array) -> void:
 ## Trechos curtos grifados pela dupla: as únicas respostas que a ficha aceita.
 func sheet_options() -> PackedStringArray:
 	var options := PackedStringArray()
-	for i in range(PROOFS.size()):
+	for i in range(DOCUMENTS):
 		for excerpt: String in MarkedText.excerpts(_document_text(i), marks.get(i, [])):
 			var option := SheetRules.option(excerpt)
 			if not option.is_empty() and not option in options:
@@ -1418,7 +1460,7 @@ func _clue_page(intro: String) -> String:
 	var blocks := PackedStringArray()
 	if not intro.is_empty():
 		blocks.append(intro)
-	for i in range(PROOFS.size()):
+	for i in range(DOCUMENTS):
 		if _checked(i):
 			blocks.append("[url=%d][color=#%s]%s  ▸ abrir[/color][/url]\n%s" % [i, PilotUI.UI.STAMP_RED.to_html(false),
 				_document_title(i), MarkedText.bbcode(_document_text(i), marks.get(i, []))])
@@ -2292,8 +2334,8 @@ func _update_hud() -> void:
 		elif grave_stage == 3 and burn_left > 0.0 and outcome == 0:
 			revive_progress = 1.0 - burn_left / burn_seconds
 		var seen := _target_at(local_hunter.head.global_position, -local_hunter.head.global_basis.z)
-		if seen >= 0 and seen < PROOFS.size():
-			prompt = "[E] Reler" if _checked(seen) else "[E] Examinar"
+		if _target_document(seen) >= 0:
+			prompt = "[E] Reler" if _checked(_target_document(seen)) else "[E] Examinar"
 		elif seen >= FIRST_GRAVE_TARGET and seen < TRUNK_TARGET:
 			if not _grave_found():
 				prompt = GRAVE_LOCKED
@@ -2316,9 +2358,9 @@ func _update_hud() -> void:
 	var clues := PackedStringArray()
 	if outcome == 0 and not _grave_found():
 		clues.append("Geada, de novo. Peguem o equipamento na maleta do porta-malas — cabem %d itens por caçador. Descubram quem era, como morreu e onde está." % _loadout_limit())
-	for i in range(PROOFS.size()):
+	for i in range(DOCUMENTS):
 		if _checked(i):
-			clues.append(PROOFS[i].text)
+			clues.append(_document(i).text)
 	var entries := PackedStringArray(["DIÁRIO DE CAMPO\n%s • %s" % [CASE_TITLE, CASE_LOCATION]])
 	entries.append_array(clues)
 	var ritual := "Local do ritual ainda não confirmado."
