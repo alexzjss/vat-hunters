@@ -141,7 +141,8 @@ static func _trees(result: Array[Array], rng: RandomNumberGenerator) -> void:
 					continue
 				var x := side * (8.5 + row * 6.0 + rng.randf_range(0.0, 4.5) + (4.0 if side < 0.0 else 0.0))
 				var at_z := fposmod(z + rng.randf_range(-1.8, 1.8), BELT)
-				if _rock_clearing(x, at_z):
+				# Vão livre para o outdoor e o poste serem vistos.
+				if _rock_clearing(x, at_z) or (x > 0.0 and x < 15.0 and absf(fposmod(at_z + BELT * 0.5, BELT) - BELT * 0.5 + 0.5) < 5.0):
 					continue
 				var tall := rng.randf_range(6.0, 13.5) * (1.0 if row > 0 else 0.85)
 				var kind := rng.randi() % 5

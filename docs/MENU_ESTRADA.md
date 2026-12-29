@@ -93,3 +93,17 @@ dentro do carro, até o objeto dela; Esc volta para fora. A estrada nunca para.
 - O motorista fecha as duas mãos no aro: `seated_hunter.gd::_hold_wheel` usa o centro, o raio e a grossura do volante medidos na malha do carro.
 - Paisagem em `scripts/ui/menu_scenery.gd`: relevo (acostamento, valeta, barranco e morros), pinheiros de galhos recortados, capim, samambaias, arbustos, pedras, tocos, troncos e galhos caídos, todos CC0 (Poly Haven) já creditados.
 - Asfalto com brita em relevo e trincas remendadas.
+
+## Etapa 9: menu com o carro parado e os dois do lado de fora (em andamento)
+
+Escolhas do Alex (29/12/2026): take fixo na beira da estrada ao pôr do sol; outdoor com o logo e poste de setas à esquerda; painel e rádio com o mesmo zoom; mapa parado sobre o painel; irmãos vivos (olhar, objetos, conversa, reagir à mata); algo na mata; rádio com notícias; partida com câmera parada e o carro sumindo; animações a partir de movimentos CC0 (Quaternius).
+
+- Feito: poses (`scripts/cinematics/posed_hunter.gd`), outdoor e setas (`scripts/ui/menu_signs3d.gd`), mapa no painel, saída do carro com a câmera acompanhando.
+- Falta: animação de abrir as portas (recortar da malha), entrar e dar partida; objetos na mão, conversa, reação à mata, olhos e vultos, rádio com notícias, folhas e insetos, carro vivo.
+
+### Partida e acabamento (29/12/2026)
+
+- Portas recortadas da malha do Maverick (`scripts/car/car_doors.gd`); a partida é um roteiro em quadros-chave de 12,6 s (`scripts/cinematics/boarding.gd`): desencostar, descer do capô, contornar o carro, abrir, entrar, fechar, dar a chave e sair. A viagem curta roda a 55%.
+- Animação feita à mão com IK: a biblioteca CC0 da Quaternius no itch.io fica atrás de uma verificação contra robôs e não foi baixada.
+- Luz: ACES, sombra fria contra sol laranja, luzes de set, folhas e poeira, vinheta, grão e faixas de cinema.
+

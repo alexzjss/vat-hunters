@@ -165,6 +165,8 @@ O rótulo do pote de sal (`ritual_salt.glb`) teve as letras enroladas em volta d
 
 `ui/car/*.png` (papel do mapa, metais, madeira, teclas, fita, alavanca e relevos do interior) são desenhados por `tools/make_menu_textures.py` (CC0-1.0).
 
+`ui/car/logo.png` (o outdoor do menu) é desenhado por `tools/make_menu_logo.py`, arte do projeto (CC0-1.0), com a fonte DejaVu Sans Bold.
+
 `textures/veg/fir_branch.png` é um galho fotografado de cima do modelo `fir_sapling.glb` (Poly Haven, CC0), gerado por `tools/bake_fir_branch.gd`.
 
 ## Moradores de Porto Amaro (Caso 4)

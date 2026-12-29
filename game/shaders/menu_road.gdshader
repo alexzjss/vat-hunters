@@ -30,10 +30,10 @@ void fragment() {
 	// Trincas remendadas com piche e a brita do asfalto em relevo.
 	vec2 bend = p * vec2(1.3, 0.55) + vec2(noise(p * 1.7), noise(p * 2.3 + 7.0)) * 1.4;
 	float crack = (1.0 - smoothstep(0.012, 0.03, abs(noise(bend) - 0.5))) * smoothstep(0.55, 0.75, noise(p * 0.23 + 3.0));
-	col = mix(col, vec3(0.006), crack * (1.0 - max(centre, edge)));
+	col = mix(col, vec3(0.012), crack * 0.22 * (1.0 - max(centre, edge)));
 	ALBEDO = col;
 	NORMAL_MAP = texture(gravel, p * 0.9).rgb;
 	NORMAL_MAP_DEPTH = 0.7 * (1.0 - tracks * 0.6);
-	ROUGHNESS = mix(mix(0.82, 0.55, tracks) - patch * 0.15, 0.28, crack);
+	ROUGHNESS = mix(mix(0.82, 0.55, tracks) - patch * 0.15, 0.75, crack);
 	SPECULAR = 0.3;
 }

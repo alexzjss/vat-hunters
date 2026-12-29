@@ -22,7 +22,7 @@ func place(prefix: String, side: float, wrist: Vector3, up: Vector3, palm: Vecto
 	var hand := bone(prefix + "Hand")
 	if mini(arm, mini(forearm, hand)) < 0 or bone(prefix + "HandMiddle1") < 0:
 		return
-	_reach(arm, forearm, hand, wrist, pole)
+	reach(arm, forearm, hand, wrist, pole)
 	_orient(prefix, side, forearm, hand, up.normalized(), palm.normalized())
 
 
@@ -54,8 +54,9 @@ func at(joint: int) -> Vector3:
 	return Seated.relative(skeleton, car) * skeleton.get_bone_global_pose(joint).origin
 
 
-## Braço e antebraço até o pulso chegar ao alvo, com o cotovelo puxado para `pole`.
-func _reach(arm: int, forearm: int, hand: int, wrist: Vector3, pole: Vector3) -> void:
+## Dois ossos até a ponta chegar ao alvo, com a junta do meio puxada para `pole`
+## (braço e antebraço, coxa e canela).
+func reach(arm: int, forearm: int, hand: int, wrist: Vector3, pole: Vector3) -> void:
 	var shoulder := at(arm)
 	var upper := shoulder.distance_to(at(forearm))
 	var lower := at(forearm).distance_to(at(hand))

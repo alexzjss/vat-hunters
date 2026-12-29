@@ -16,11 +16,11 @@ void fragment() {
 	float seed = fract(sin(floor(cell) * 91.7) * 437.5);
 	float tall = 0.3 + 0.7 * seed;
 	float height = (1.0 - UV.y - (1.0 - tall) * 0.15) / tall;
-	float bend = (seed - 0.5) * 1.6 * height * height;
+	float bend = (seed - 0.5) * 2.8 * height * height;
 	if (abs(fract(cell) - 0.5 - bend) > 0.26 * (1.0 - height) || height > 1.0) {
 		discard;
 	}
-	ALBEDO = mix(vec3(0.05, 0.065, 0.02), mix(vec3(0.3, 0.34, 0.1), vec3(0.55, 0.42, 0.16), shade), clamp(height, 0.0, 1.0));
+	ALBEDO = mix(vec3(0.05, 0.065, 0.02), mix(vec3(0.2, 0.25, 0.07), vec3(0.4, 0.3, 0.11), shade), clamp(height, 0.0, 1.0));
 	NORMAL = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	BACKLIGHT = vec3(0.12, 0.1, 0.03);
 	ROUGHNESS = 1.0;
