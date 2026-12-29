@@ -10,14 +10,14 @@ const FACES := {
 	"hunter_1": {"eyes": [Vector2(0.034, 1.654), Vector2(-0.039, 1.655)], "size": Vector2(0.0135, 0.0062)},
 	"hunter_2": {"eyes": [Vector2(0.034, 1.667), Vector2(-0.034, 1.667)], "size": Vector2(0.0135, 0.0062)},
 }
-## Brilho do olho na foto: 0,6 opaco · 1,0 leitoso · 2,2 aceso.
+## Olho "aceso" (2,2), escolhido pelo Alex: estoura no flash.
 const SURFACE_LIFT := 0.0007
 const CODE := """
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, fog_disabled, cull_back;
 
 uniform float lift = 0.0004;
-uniform float glow = 1.0;
+uniform float glow = 2.2;
 
 void vertex() {
 	VERTEX += NORMAL * lift;
@@ -44,7 +44,7 @@ void fragment() {
 
 
 ## Cria a película dos olhos em cada malha da figura. Devolve se achou o rosto.
-static func apply(figure: Node3D, face: String, glow := 1.0) -> bool:
+static func apply(figure: Node3D, face: String, glow := 2.2) -> bool:
 	var data: Dictionary = FACES[face]
 	var found := false
 	for source: MeshInstance3D in figure.find_children("*", "MeshInstance3D", true, false):

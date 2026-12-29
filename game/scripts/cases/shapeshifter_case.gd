@@ -275,6 +275,7 @@ func _build_photo() -> void:
 	add_child(_photo)
 	_photo_camera = Camera3D.new()
 	_photo_camera.fov = 30.0
+	_photo_camera.cull_mask &= ~Reflection.LAYER
 	_photo.add_child(_photo_camera)
 	var layer := CanvasLayer.new()
 	layer.layer = 3
@@ -1174,7 +1175,8 @@ func _animate_figures(delta: float) -> void:
 			if animator.is_bound():
 				animator.update_hunter(delta, clampf(_figure_speed / Hunter.SPEED, 0.0, 1.5), 0.0, false, false)
 	reflection.advance(delta, local_hunter.camera, fake_at, fake_yaw,
-		outcome == 0 and look != Look.HIDDEN and fake_at.distance_to(local_hunter.position) < 14.0)
+		outcome == 0 and look != Look.HIDDEN and fake_at.distance_to(local_hunter.position) < 14.0,
+		faceless.pose, _figure_speed)
 
 
 ## Só denuncia a criatura depois que ela se revela; senão a lanterna a entregaria.
