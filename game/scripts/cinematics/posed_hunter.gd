@@ -48,6 +48,7 @@ func apply(pose: Dictionary) -> void:
 	_ahead = Basis(Vector3.UP, pose.yaw) * Vector3.FORWARD
 	_right = _ahead.cross(Vector3.UP)
 	_spine(pose.back, pose.side, pose.chin)
+	_ground(pose)
 	_leg("Right", pose.ankle_r, pose.knee_r, pose.toe_r)
 	_leg("Left", pose.ankle_l, pose.knee_l, pose.toe_l)
 	var curl: float = pose.curl
@@ -88,6 +89,30 @@ func turn(local: Vector3) -> Vector3:
 func hand(prefix: String) -> Vector3:
 	var wrist: Vector3 = _pose.at(_pose.bone(prefix + "Hand"))
 	return wrist.lerp(_pose.at(_pose.bone(prefix + "HandMiddle1")), 0.8)
+
+
+## Baixa o corpo até os pés apoiados alcançarem o chão, sem flutuar.
+func _ground(pose: Dictionary) -> void:
+	var drop := 0.0
+	for side: Array in [["Right", pose.ankle_r], ["Left", pose.ankle_l]]:
+		var ankle: Vector3 = side[1]
+		var up := _pose.bone(String(side[0]) + "UpLeg")
+		var leg := _pose.bone(String(side[0]) + "Leg")
+		var foot := _pose.bone(String(side[0]) + "Foot")
+		if ankle.y > 0.22 or mini(up, mini(leg, foot)) < 0:
+			continue
+		var length := (_pose.at(up).distance_to(_pose.at(leg)) + _pose.at(leg).distance_to(_pose.at(foot))) * 0.995
+		var joint := _pose.at(up)
+		var flat := Vector2(ankle.x - joint.x, ankle.z - joint.z).length()
+		drop = maxf(drop, joint.y - (ankle.y + sqrt(maxf(length * length - flat * flat, 0.0))))
+	holder.position.y -= minf(drop, 0.14)
+
+
+## Gira os ombros em relação ao quadril (positivo adianta o direito).
+func twist(angle: float) -> void:
+	_add("Spine2", Quaternion(Vector3.UP, angle))
+	_keep()
+	_add("Neck", Quaternion(Vector3.UP, -angle))
 
 
 ## Respiração, peso e olhares sobre a pose aplicada.

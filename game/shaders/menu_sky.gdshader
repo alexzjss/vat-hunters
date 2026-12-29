@@ -25,5 +25,15 @@ void sky() {
 	float cloud = smoothstep(0.46, 0.80, fbm(uv * vec2(0.55, 1.7) + vec2(TIME * 0.006, 0.0)));
 	vec3 lit = mix(vec3(0.16, 0.09, 0.15), vec3(1.0, 0.50, 0.24), pow(s, 3.0) * 0.8 + 0.12);
 	col = mix(col, lit, cloud * smoothstep(0.015, 0.10, h) * 0.85);
+	// Fios altos, finos, ainda pegando sol.
+	vec2 high = vec2(d.x, d.z) / (h + 0.35);
+	float wisp = smoothstep(0.52, 0.9, fbm(high * vec2(1.1, 6.5) + vec2(fbm(high * 2.0) * 1.6, TIME * 0.003)));
+	col = mix(col, mix(vec3(0.52, 0.3, 0.42), vec3(1.0, 0.66, 0.42), pow(s, 2.0)), wisp * smoothstep(0.08, 0.28, h) * 0.5);
+	// Um banco escuro e pesado perto do horizonte, com a borda acesa.
+	float bank = fbm(vec2(atan(d.x, d.z) * 2.4 + TIME * 0.002, h * 16.0)) - h * 2.6;
+	float body = smoothstep(0.26, 0.4, bank) * smoothstep(0.02, 0.06, h);
+	float rim = smoothstep(0.2, 0.27, bank) * (1.0 - body) * smoothstep(0.02, 0.06, h);
+	col = mix(col, vec3(0.19, 0.1, 0.17), body * 0.8);
+	col += vec3(1.0, 0.5, 0.22) * rim * (0.16 + pow(s, 3.0) * 0.6);
 	COLOR = col;
 }

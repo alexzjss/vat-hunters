@@ -6,6 +6,7 @@ const Hospital := preload("res://scripts/cases/hospital_case.gd")
 const Shapeshifter := preload("res://scripts/cases/shapeshifter_case.gd")
 const Remanso := preload("res://scripts/cases/remanso_case.gd")
 const Lobo := preload("res://scripts/cases/lobo_case.gd")
+const Vila := preload("res://scripts/cases/vila_case.gd")
 
 ## Um caso novo é só mais uma ficha aqui: o menu e o carregamento leem desta lista.
 ## A cena precisa ter `peer_ids`, `leave_requested`, `outcome` e `health`.
@@ -92,6 +93,20 @@ const CASES := [
 		"text": "Não venham de noite. Se vierem, não saiam da rua. Ele não sabe o que é. O outro sabe.",
 		"clipping": "Curtume de Barro Preto volta a abrir",
 		# Escolhível sem resolver o anterior, enquanto o caso está em teste.
+		"open": true,
+	},
+	{
+		"id": Vila.CASE_ID,
+		"title": Vila.CASE_TITLE,
+		"location": Vila.CASE_LOCATION,
+		"scene": "res://scenes/vila_case.tscn",
+		"briefing": "Uma vila em festa, seis safras boas seguidas e um Espantalho de que todo mundo fala. Sejam bem-vindos, e leiam antes de comer.",
+		"map": Vector2(0.2, 0.34),
+		"photo": "res://assets/ui/case_restolho.jpg",
+		"format": "manchete",
+		"headline": "Vila Restolho convida para a Festa da Colheita",
+		"text": "Entrada franca, bolo e pouso para quem vem de fora. Venham ver o Espantalho.",
+		"clipping": "Restolho cancela a festa deste ano",
 		"open": true,
 	},
 ]

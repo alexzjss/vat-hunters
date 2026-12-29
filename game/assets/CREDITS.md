@@ -165,6 +165,8 @@ O rótulo do pote de sal (`ritual_salt.glb`) teve as letras enroladas em volta d
 
 `ui/car/*.png` (papel do mapa, metais, madeira, teclas, fita, alavanca e relevos do interior) são desenhados por `tools/make_menu_textures.py` (CC0-1.0).
 
+`audio/car_*.ogg` (porta, chave, motor de arranque, cascalho e banco na partida do menu) são sintetizados por `tools/make_car_sounds.py`, arte do projeto (CC0-1.0).
+
 `ui/car/logo.png` (o outdoor do menu) é desenhado por `tools/make_menu_logo.py`, arte do projeto (CC0-1.0), com a fonte DejaVu Sans Bold.
 
 `textures/veg/fir_branch.png` é um galho fotografado de cima do modelo `fir_sapling.glb` (Poly Haven, CC0), gerado por `tools/bake_fir_branch.gd`.
@@ -239,3 +241,14 @@ geometria nem texturas. A foto `ui/case_barro_preto.jpg` é uma captura do próp
 ## Ícone do jogo
 
 `game/icon.png` e `game/icon.ico`: arte fornecida pelo Alex para este projeto.
+
+## Caso 7 — O Espantalho (Vila Restolho)
+
+Modelos e texturas do [Poly Haven](https://polyhaven.com), sob [CC0 1.0](https://polyhaven.com/license), baixados pela API em 29/12/2026 por `tools/baixar_caso7.py`. Os modelos glTF 1k foram empacotados em GLB, com as texturas reduzidas para 512 px; a autoria está na página de cada asset.
+
+| Arquivos | Assets originais |
+| --- | --- |
+| `models/vila/*.glb` | [wooden_picnic_table](https://polyhaven.com/a/wooden_picnic_table), [wicker_basket_01](https://polyhaven.com/a/wicker_basket_01), [vintage_oil_lamp](https://polyhaven.com/a/vintage_oil_lamp), [painted_wooden_bench](https://polyhaven.com/a/painted_wooden_bench), [wooden_ladder](https://polyhaven.com/a/wooden_ladder), [rusted_spade_01](https://polyhaven.com/a/rusted_spade_01), [wooden_axe](https://polyhaven.com/a/wooden_axe), [stone_fire_pit](https://polyhaven.com/a/stone_fire_pit), [single_root](https://polyhaven.com/a/single_root), [vintage_radio_transceiver](https://polyhaven.com/a/vintage_radio_transceiver), [old_bed_frame](https://polyhaven.com/a/old_bed_frame), [vintage_grandfather_clock_01](https://polyhaven.com/a/vintage_grandfather_clock_01), [carrot_cake](https://polyhaven.com/a/carrot_cake), [standing_chalkboard_01](https://polyhaven.com/a/standing_chalkboard_01), [SchoolDesk_01](https://polyhaven.com/a/SchoolDesk_01), [spinning_wheel_01](https://polyhaven.com/a/spinning_wheel_01), [vintage_suitcase](https://polyhaven.com/a/vintage_suitcase), [wooden_stool_01](https://polyhaven.com/a/wooden_stool_01), [pot_enamel_01](https://polyhaven.com/a/pot_enamel_01) |
+| `textures/vila_*.jpg` (1k: albedo, normal OpenGL, rugosidade) | [farm_soil](https://polyhaven.com/a/farm_soil), [cobblestone_floor_04](https://polyhaven.com/a/cobblestone_floor_04), [weathered_plank_siding](https://polyhaven.com/a/weathered_plank_siding), [rusty_corrugated_iron](https://polyhaven.com/a/rusty_corrugated_iron), [hessian_230](https://polyhaven.com/a/hessian_230), [thatch_roof_angled](https://polyhaven.com/a/thatch_roof_angled), [bark_willow_02](https://polyhaven.com/a/bark_willow_02), [withered_grass](https://polyhaven.com/a/withered_grass), [clay_roof_tiles_02](https://polyhaven.com/a/clay_roof_tiles_02), [whitewashed_brick](https://polyhaven.com/a/whitewashed_brick) |
+
+Originais do VAT Hunters, sem fontes externas: o milho, a figueira, os bonecos provisórios e a foice (geometria no código); `audio/{cantiga,straw,knock}.ogg` (sintetizados por `tools/gerar_audio_vila.py`, melodia própria); `ui/vila_foto_*.jpg` e `ui/case_restolho.jpg` (renderizados no próprio jogo).
