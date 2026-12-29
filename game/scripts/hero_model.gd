@@ -1,9 +1,15 @@
 extends RefCounted
 
+const HeroItems := preload("res://scripts/hero_items.gd")
 const MODEL_DIR := "res://assets/models/"
 
 
 static func load_model(asset: String) -> Node3D:
+	var model := _load_source(asset)
+	return HeroItems.dress(model, asset.trim_prefix("equipment/")) if asset.begins_with("equipment/") else model
+
+
+static func _load_source(asset: String) -> Node3D:
 	var path := MODEL_DIR + asset + ".glb"
 	var has_source := FileAccess.file_exists(path)
 	if ResourceLoader.exists(path) and (not has_source or DirAccess.dir_exists_absolute("res://.godot/imported")):

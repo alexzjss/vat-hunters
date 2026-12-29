@@ -20,8 +20,13 @@ env:
 jobs:
   desktop:
     runs-on: ubuntu-latest
+    # Publica a release neste mesmo job: artifacts do Actions estourariam a cota de um repositório privado.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -70,30 +75,8 @@ jobs:
           cp LICENSE game/assets/CREDITS.md game/addons/webrtc_native/LICENSE.* dist/linux/
           (cd dist/windows && zip -q ../vat-hunters-windows.zip ./*)
           (cd dist/linux && zip -q ../vat-hunters-linux.zip ./*)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: vat-hunters-windows
-          path: dist/vat-hunters-windows.zip
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: vat-hunters-linux
-          path: dist/vat-hunters-linux.zip
-          if-no-files-found: error
-
-  release:
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
-    needs: desktop
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: vat-hunters-*
-          path: dist
-          merge-multiple: true
       - name: Attach archives to GitHub release
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -112,3 +95,19 @@ jobs:
           else
             gh release create "$tag" "${files[@]}" "${options[@]}" --generate-notes
           fi
+      # Envia só o que mudou; o app do itch.io atualiza o jogo de quem joga.
+      - name: Push Windows build to itch.io
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          BUTLER_VERSION: 15.32.0
+          ITCH_TARGET: alexjsz/vat-hunters:windows
+        run: |
+          if [[ -z "$BUTLER_API_KEY" ]]; then
+            echo "::warning::Secret BUTLER_API_KEY ausente; envio ao itch.io pulado."
+            exit 0
+          fi
+          curl --fail --location --retry 3 "https://broth.itch.zone/butler/linux-amd64/$BUTLER_VERSION/archive/default" -o "$RUNNER_TEMP/butler.zip"
+          unzip -q "$RUNNER_TEMP/butler.zip" -d "$RUNNER_TEMP/butler"
+          chmod +x "$RUNNER_TEMP/butler/butler"
+          "$RUNNER_TEMP/butler/butler" push dist/windows "$ITCH_TARGET" --userversion "$GITHUB_RUN_NUMBER"

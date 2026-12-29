@@ -1,5 +1,7 @@
 extends RefCounted
 
+const HeroItems := preload("res://scripts/hero_items.gd")
+
 ## Procedural first-person and world props for case-specific equipment. These are
 ## intentionally small local meshes: no generated-model credits are spent on simple props.
 
@@ -106,6 +108,10 @@ static func _mesh(parent: Node3D, node_name: String, mesh: Mesh, material: Mater
 
 ## Item procedural pelo nome do asset, ou null se não houver.
 static func build(asset: String) -> Node3D:
+	return HeroItems.dress(_build_simple(asset), asset)
+
+
+static func _build_simple(asset: String) -> Node3D:
 	match asset:
 		"uv_flashlight": return uv_flashlight()
 		"ritual_chalk": return ritual_chalk()
