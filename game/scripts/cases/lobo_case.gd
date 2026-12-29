@@ -63,7 +63,6 @@ const DEFEAT := "Os caçadores não voltaram. De manhã, a vila varre a rua e n�
 const DEFEAT_DAWN := "A lua passou. A caçada terminou antes da sua, e Barro Preto tem um a menos."
 
 ## Liga a cena da estrada antes do caso (o menu liga; os testes não).
-var intro := false
 var story: Story
 var map: LoboMap
 var threat := Threat.new()

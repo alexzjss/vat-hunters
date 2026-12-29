@@ -57,7 +57,7 @@ func _build_extras() -> void:
 		var one := Figures.build(id)
 		one.position = cast[id]
 		# De frente para quem vem.
-		one.rotation.y = PI if kind != Kind.ARRIVAL else 0.0
+		one.rotation.y = PI if kind == Kind.ARRIVAL else 0.0
 		figure.add_child(one)
 	var glow := OmniLight3D.new()
 	glow.light_color = Color("#cfd8ff")

@@ -216,6 +216,11 @@ func _props() -> void:
 	var skin := Vector3(-18.0, 0.06, -10.0)
 	for i in range(7):
 		var fold := _mound(skin + Vector3(0.3 * sin(i * 2.3), 0, 0.3 * cos(i * 1.7)), 0.3, 0.07, _material(Color("#b98e7c"), "plaster"), 1.6)
+		# Pele é lisa: não usa o monte irregular de neve e pedra.
+		var smooth := SphereMesh.new()
+		smooth.radius = 1.0
+		smooth.height = 2.0
+		fold.mesh = smooth
 		fold.rotation.y = i * 0.9
 	for side: float in [-1.0, 1.0]:
 		_cylinder(Vector3(-12 + side * 2.0, 0.7, -50.5), 0.55, 0.55, 1.4, Color("#5d6b60"), 18, "metal")

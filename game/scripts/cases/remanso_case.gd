@@ -71,7 +71,6 @@ const DEFEAT := "Os caçadores não voltaram. Há um carro parado diante do casa
 const DEFEAT_SOLO := "O caçador não voltou. Há um carro parado diante do casarão, de porta aberta."
 
 ## Liga a cena da estrada antes do caso (o menu liga; os testes não).
-var intro := false
 var map: RemansoMap
 var threat := Threat.new()
 var woman: Node3D
@@ -165,7 +164,7 @@ func _build_case() -> void:
 	map.name = "Map"
 	add_child(map)
 	threat.rng.seed = case_seed + 5
-	woman = Figures.build("mulher")
+	woman = Figures.helena()
 	woman.name = "Helena"
 	woman.hide()
 	add_child(woman)
@@ -482,11 +481,13 @@ func _push_woman() -> void:
 		if id != driver and offset.length() < 20.0:
 			facing = atan2(-offset.x, -offset.z)
 			break
-	_sync_woman.rpc(threat.position, facing, shown)
+	var drowned := room_reached or threat.mode in [Threat.Mode.STALK, Threat.Mode.CHASE]
+	_sync_woman.rpc(threat.position, facing, shown, drowned)
 
 
 @rpc("authority", "call_local", "unreliable_ordered")
-func _sync_woman(at: Vector3, yaw: float, shown: bool) -> void:
+func _sync_woman(at: Vector3, yaw: float, shown: bool, drowned: bool) -> void:
+	Figures.set_drowned(woman, drowned)
 	woman.position = at
 	woman.rotation.y = yaw
 	woman.visible = shown and scene == null
@@ -799,6 +800,11 @@ func _case_journal() -> Array:
 	elif investigation_done():
 		goal = "A ficha confere. Procurem o carro."
 	return ["DIÁRIO DE CAMPO\n%s • %s\n\n%s" % [CASE_TITLE, CASE_LOCATION, goal], "", "", goal]
+
+
+## O carro fica onde quebrou, diante do casarão.
+func _defeat_spot() -> Dictionary:
+	return {"at": RemansoMap.CAR_BROKEN + Vector3.UP * 0.02, "yaw": PI, "hidden": [map.car, woman]}
 
 
 func _result_text(won: bool) -> String:

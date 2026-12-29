@@ -73,7 +73,6 @@ const DEFEAT := "Ao amanhecer há dois postes a mais no milharal de Restolho, e 
 const DEFEAT_SOLO := "Ao amanhecer há um poste a mais no milharal de Restolho, e o carro do forasteiro já não está na praça."
 
 ## Liga a cena da estrada antes do caso (o menu liga; os testes não).
-var intro := false
 var map: VilaMap
 var threat := Threat.new()
 ## Quatro que caçam e, por último, Davi.

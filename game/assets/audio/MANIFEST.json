@@ -493,5 +493,14 @@
     "date": "2026-12-28",
     "sha256": "e14bc5c62e2c90258d988d8c40cecf3694a60a6ae1241a54abb069e79ffa43e8",
     "notes": "Original V8 cruise and road loop, synthesized by tools/make_menu_audio.py."
+  },
+  {
+    "file": "nora_hum.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-29",
+    "sha256": "298397aa9fd258bb17aa8b744225184740c6437d06eff2acdc92c6c8d8bc8254",
+    "notes": "Original hummed melody, synthesized by tools/gerar_cantarolo.py."
   }
 ]

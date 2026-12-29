@@ -20,6 +20,9 @@ provisórios. O que está marcado com *(proposta)* não foi decidido pelo Alex.
 | Se ela alcançar | Fere e recua; sem vida, o caso é perdido. |
 | Libertar ou prender | Libertar pede as provas (queixa e laudo); prender, o círculo de sal. |
 | Carro que volta | Avisado pelo som: motor e rádio ao longe. |
+| Modelo de Helena | Duas formas: a noiva bela (estrada e carro) e a afogada (perseguição e quarto). |
+| Filhas | Um só modelo, mais simples, variado em tamanho e cor. |
+| Moradores e cenário | Modelos de acesso livre (CC0). |
 
 ## A verdade (só se descobre jogando)
 
@@ -162,14 +165,20 @@ de branco, no meio da pista.
 (`remanso_story.gd`), falas das cenas e todos os números acima. Na dupla, quem
 agir primeiro no quarto decide o final.
 
+## Modelos e cenário
+
+- **Helena** tem duas formas. De longe (sinais), na estrada e no carro aparece a
+  noiva; quando espreita, persegue ou está no quarto, a afogada *(proposta: o
+  ponto exato da troca)*.
+- **Filhas, moradores e cenário:** créditos em `game/assets/CREDITS.md`. A
+  aparência de cada morador é *(proposta)*.
+- Os modelos de Helena e das filhas não têm rig: ficam parados na pose.
+
 ## O que ainda falta
 
-- Modelos finais da Mulher de Branco, das filhas e dos moradores: salvar em
-  `game/assets/models/characters/remanso_<id>.glb` (`mulher`, `clara`, `ines`,
-  `cida`, `amaro`, `bento`, `sales`, `zefa`); origem nos pés, frente em -Z.
-  Animação não está ligada.
+- Animação de Helena e das filhas.
 - Vozes e sons próprios (choro, caixinha de música, parede caindo).
-- Móveis e objetos pequenos com o acabamento do resto do projeto.
+- Móveis que ainda são formas simples (balcões, mesas, prateleiras, sacos do armazém).
 - Partida humana, Forward+ e medição de desempenho.
 
 ## Em aberto

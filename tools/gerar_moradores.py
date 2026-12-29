@@ -1,5 +1,6 @@
 """Gera moradores com MPFB (assets CC0 do MakeHuman).
-uso: python gerar_moradores.py <mpfb.zip> <pasta dos assets> <pasta de saída> [porto_amaro|barro_preto]"""
+uso: python gerar_moradores.py <mpfb.zip> <pasta dos assets> <pasta de saída> [porto_amaro|barro_preto|remanso|vale]
+"porto_amaro" (padrão), "barro_preto", "remanso" (Remanso Fundo) e "vale" (a Nora)."""
 import os, sys
 import bpy, addon_utils
 
@@ -16,6 +17,18 @@ PEOPLE = [
     ("nico", 1.0, 0.45, 0.42, "asian", "young_asian_male", "short02", (0.05, 0.04, 0.03), "male_worksuit01", (0.34, 0.20, 0.07), False, "shoes05"),
     ("moraes", 0.0, 0.66, 0.55, "african", "middleage_african_female", "ponytail01", (0.07, 0.05, 0.04), "male_casualsuit01", (0.08, 0.11, 0.20), False, "shoes04"),
     ("irene", 0.0, 0.60, 0.46, "caucasian", "middleage_caucasian_female", "braid01", (0.22, 0.09, 0.05), "male_casualsuit05", (0.20, 0.21, 0.23), True, "shoes02"),
+]
+
+REMANSO = [
+    ("cida", 0.0, 0.80, 0.70, "caucasian", "old_caucasian_female", "bob02", (0.45, 0.42, 0.40), "female_casualsuit01", (0.28, 0.17, 0.25), False, "shoes01"),
+    ("amaro", 1.0, 0.70, 0.60, "caucasian", "middleage_caucasian_male", "short01", (0.16, 0.12, 0.09), "male_worksuit01", (0.13, 0.18, 0.22), False, "shoes05"),
+    ("bento", 1.0, 0.95, 0.45, "caucasian", "old_caucasian_male", "short03", (0.62, 0.60, 0.57), "male_elegantsuit01", (0.045, 0.045, 0.05), False, "shoes04"),
+    ("sales", 1.0, 0.92, 0.55, "asian", "old_asian_male", "short04", (0.70, 0.68, 0.64), "male_elegantsuit01", (0.33, 0.29, 0.21), False, "shoes02"),
+    ("zefa", 0.0, 0.90, 0.40, "african", "old_african_female", "braid01", (0.30, 0.28, 0.27), "female_casualsuit02", (0.20, 0.25, 0.17), False, "shoes03"),
+]
+# Nora Sarmento, a sobrevivente do Vale do Corvo (o casaco ficou na mina).
+VALE = [
+    ("nora", 0.0, 0.48, 0.44, "caucasian", "young_caucasian_female", "long01", (0.12, 0.07, 0.04), "female_casualsuit01", (0.42, 0.07, 0.06), True, "shoes05"),
 ]
 
 
@@ -35,7 +48,7 @@ BARRO_PRETO = [
     ("curtume_cecilia", 0.0, 0.11, 0.50, "caucasian", "young_caucasian_female", "braid01", (0.20, 0.11, 0.05), "female_casualsuit01", (0.40, 0.18, 0.20), False, "shoes02"),
     ("curtume_nicanor", 1.0, 0.93, 0.42, "caucasian", "old_caucasian_male", "short04", (0.60, 0.58, 0.55), "male_casualsuit03", (0.13, 0.12, 0.11), False, "shoes03"),
 ]
-CASTS = {"porto_amaro": PEOPLE, "barro_preto": BARRO_PRETO}
+CASTS = {"porto_amaro": PEOPLE, "barro_preto": BARRO_PRETO, "remanso": REMANSO, "vale": VALE}
 
 
 def asset(folder, name, ext="mhclo"):

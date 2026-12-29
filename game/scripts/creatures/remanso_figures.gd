@@ -1,18 +1,32 @@
-## Personagens PROVISÓRIOS do Caso 5. Para trocar um pelo modelo final, salve o
-## GLB em assets/models/characters/remanso_<id>.glb: ele é usado no lugar do
-## boneco, sem mudar código. Contrato: origem nos pés, frente em -Z, 1 unidade
+## Personagens do Caso 5: o GLB em assets/models/characters/remanso_<id>.glb é
+## usado; sem ele entra um boneco provisório. Contrato: origem nos pés, frente em -Z, 1 unidade
 ## = 1 metro. A altura de HEIGHTS é aplicada automaticamente.
 extends RefCounted
 
 const HeroModel := preload("res://scripts/hero_model.gd")
+const Rig := preload("res://scripts/creatures/townsfolk_rig.gd")
+
+## Moradores: MakeHuman (CC0) em models/townsfolk, com o rig dos de Porto Amaro.
+const NEIGHBOURS := ["cida", "amaro", "bento", "sales", "zefa"]
+
+
+## Respiração e giro de cabeça de quem está parado.
+class Idle extends Node:
+	var rig: Rig
+
+	func _process(delta: float) -> void:
+		rig.animate(delta, 0.0)
 
 const HEIGHTS := {
-	"mulher": 1.72, "clara": 1.22, "ines": 1.05,
+	"mulher": 1.72, "mulher_afogada": 1.72, "clara": 1.22, "ines": 1.05,
 	"cida": 1.62, "amaro": 1.76, "bento": 1.74, "sales": 1.7, "zefa": 1.58,
 }
+## As duas filhas usam o mesmo modelo: mudam a altura e o tom da camisola.
+const SHARED := {"clara": ["filha", Color.WHITE], "ines": ["filha", Color("#e6d9cc")]}
 ## [roupa, cabelo, saia/vestido]
 const LOOKS := {
 	"mulher": [Color("#b9b6ac"), Color("#14100e"), true],
+	"mulher_afogada": [Color("#6f7466"), Color("#0c0a08"), true],
 	"clara": [Color("#b9c2c8"), Color("#3a2618"), true],
 	"ines": [Color("#c8b4b4"), Color("#5a3a20"), true],
 	"cida": [Color("#6f5a6a"), Color("#a8a29a"), true],
@@ -27,8 +41,13 @@ static func build(id: String) -> Node3D:
 	var figure := Node3D.new()
 	figure.name = "Figure_" + id
 	var height: float = HEIGHTS[id]
-	var model := HeroModel.load_model("characters/remanso_" + id)
+	if id in NEIGHBOURS and _neighbour(figure, id, height):
+		return figure
+	var shared: Array = SHARED.get(id, [id, Color.WHITE])
+	var model := HeroModel.load_model("characters/remanso_" + String(shared[0]))
 	if model != null and HeroModel.fit(model, 0.0, Vector3.AXIS_Y, height, Vector3.ZERO):
+		if shared[1] != Color.WHITE:
+			_tint(model, shared[1])
 		figure.add_child(model)
 		return figure
 	if model != null:
@@ -60,6 +79,48 @@ static func build(id: String) -> Node3D:
 	if id == "mulher" or id == "clara" or id == "ines":
 		_capsule(body, Vector3(0, 1.48, 0.09), 0.12, 0.55, hair)
 	return figure
+
+
+static func _neighbour(figure: Node3D, id: String, height: float) -> bool:
+	var model := HeroModel.load_model("townsfolk/" + id)
+	if model == null or not HeroModel.fit(model, PI, Vector3.AXIS_Y, height, Vector3.ZERO):
+		if model != null:
+			model.free()
+		return false
+	figure.add_child(model)
+	var rig := Rig.new()
+	if rig.bind(model, figure, NEIGHBOURS.find(id)):
+		rig.animate(1.0, 0.0)
+		var idle := Idle.new()
+		idle.rig = rig
+		figure.add_child(idle)
+	return true
+
+
+static func _tint(model: Node3D, tone: Color) -> void:
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for i in range(mesh.mesh.get_surface_count()):
+			var material := mesh.get_active_material(i).duplicate() as BaseMaterial3D
+			material.albedo_color *= tone
+			mesh.set_surface_override_material(i, material)
+
+
+## Helena nas duas formas: a noiva (estrada e carro) e a afogada (caça e quarto).
+static func helena() -> Node3D:
+	var figure := Node3D.new()
+	figure.add_child(build("mulher"))
+	figure.add_child(build("mulher_afogada"))
+	set_drowned(figure, false)
+	return figure
+
+
+static func set_drowned(figure: Node3D, drowned: bool) -> void:
+	(figure.get_child(0) as Node3D).visible = not drowned
+	(figure.get_child(1) as Node3D).visible = drowned
+
+
+static func is_drowned(figure: Node3D) -> bool:
+	return (figure.get_child(1) as Node3D).visible
 
 
 static func _paint(color: Color, roughness: float, glow := 0.0) -> StandardMaterial3D:

@@ -69,9 +69,13 @@ var campfire_lights: Array[OmniLight3D] = []
 var campfire_fx: Array[Node3D] = []
 var snow: CPUParticles3D
 var cage: Node3D
+## Some nas cenas de estrada: fecha o caminho só depois que os caçadores passam.
+var road_block: Node3D
 ## Porta da gaiola onde um caçador é preso; gira quando aberta.
 var hunter_door: Node3D
 var _noise_normal: NoiseTexture2D
+var _lumps: Array[ArrayMesh] = []
+var _prototypes: Dictionary = {}
 
 
 func _enter_tree() -> void:
@@ -90,6 +94,7 @@ func _ready() -> void:
 	_mine()
 	_gates()
 	_campfires()
+	_supplies()
 	_forest()
 	_perch_trees()
 	_ridges()
@@ -208,19 +213,41 @@ func _snow_box(at: Vector3, size: Vector3, tint := SNOW) -> MeshInstance3D:
 
 
 func _mound(at: Vector3, radius: float, height: float, material: Material, squash := 1.0) -> MeshInstance3D:
-	var sphere := SphereMesh.new()
-	sphere.radius = radius
-	sphere.height = height * 2.0
-	sphere.is_hemisphere = false
-	sphere.radial_segments = 18
-	sphere.rings = 9
 	var mesh := MeshInstance3D.new()
-	mesh.mesh = sphere
+	mesh.mesh = _lump(_materials.size() + get_child_count())
 	mesh.material_override = material
 	mesh.position = at
-	mesh.scale.z = squash
+	mesh.scale = Vector3(radius, height, radius * squash)
 	add_child(mesh)
 	return mesh
+
+
+## Monte irregular de raio 1 (neve soprada, pedra): nada de bola lisa.
+func _lump(pick: int) -> ArrayMesh:
+	const VARIANTS := 6
+	var which := posmod(pick, VARIANTS)
+	if _lumps.is_empty():
+		var noise := FastNoiseLite.new()
+		noise.frequency = 1.0
+		var sphere := SphereMesh.new()
+		sphere.radius = 1.0
+		sphere.height = 2.0
+		sphere.radial_segments = 24
+		sphere.rings = 12
+		var arrays := sphere.get_mesh_arrays()
+		var round_points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for variant in range(VARIANTS):
+			noise.seed = 40 + variant
+			var tool := SurfaceTool.new()
+			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for point in round_points:
+				var bulge := 1.0 + 0.45 * noise.get_noise_3dv(point * 1.1) + 0.2 * noise.get_noise_3dv(point * 3.0)
+				tool.add_vertex(point * bulge)
+			for index: int in arrays[Mesh.ARRAY_INDEX]:
+				tool.add_index(index)
+			tool.generate_normals()
+			_lumps.append(tool.commit())
+	return _lumps[which]
 
 
 func _ground() -> void:
@@ -228,7 +255,7 @@ func _ground() -> void:
 	floor_box.size = Vector3(90, 1, 170)
 	_shape_collision(self, Vector3(0, -0.5, -38), floor_box)
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(130, 190)
+	plane.size = Vector2(130, 260)
 	var ground := MeshInstance3D.new()
 	ground.name = "SnowGround"
 	ground.mesh = plane
@@ -335,31 +362,83 @@ func _camp_props() -> void:
 	var roster := table + Vector3(0.1, 1.16, 0.05)
 	add_child(Evidence.ledger(roster, true))
 	for i in range(3):
-		_box(table + Vector3(-1.0, 0.35, -1.4 + i * 1.3), Vector3(0.5, 0.7, 0.5), LOG, true, "wood")
+		_model("remanso/dining_chair_02", table + Vector3(-1.1, 0.04, -1.3 + i * 1.3), PI * 0.5 + 0.2 * (i - 1), true)
 	# 1 — diário da enfermeira.
 	var bed := Vector3(-14.6, 0, -23)
 	for i in range(2):
 		var cot := bed + Vector3(0, 0, -1.8 + i * 3.6)
-		_box(cot + Vector3.UP * 0.4, Vector3(1.9, 0.18, 0.95), LOG, true, "wood")
+		_model("hospital/old_bed_frame", cot + Vector3.UP * 0.04, PI * 0.5, true)
 		_box(cot + Vector3.UP * 0.55, Vector3(1.8, 0.14, 0.88), Color("#8d887c"), false, "plaster")
 	var stand := Vector3(-13.6, 0, -23)
-	_box(stand + Vector3.UP * 0.45, Vector3(0.6, 0.9, 0.6), LOG, true, "wood")
+	_model("remanso/painted_wooden_nightstand", stand, PI * 0.5, true, 1.5)
 	var diary := stand + Vector3(0, 0.93, 0)
 	add_child(Evidence.ledger(diary, false))
 	# 2 — rádio do alojamento, com a voz gravada de um sumido.
 	var shelf := Vector3(14.6, 0, -10)
 	for i in range(3):
 		var bunk := Vector3(13.2, 0, -12.4 + i * 2.4)
-		_box(bunk + Vector3.UP * 0.4, Vector3(1.9, 0.2, 0.9), LOG, true, "wood")
+		_model("hospital/old_bed_frame", bunk + Vector3.UP * 0.04, PI * 0.5, true)
 		_box(bunk + Vector3.UP * 0.55, Vector3(1.8, 0.12, 0.84), Color("#5f6358"), false, "ground")
 	_box(shelf + Vector3.UP * 0.5, Vector3(0.6, 1.0, 1.0), LOG, true, "wood")
 	var radio := shelf + Vector3(0, 1.14, 0)
 	_radio_set(radio)
 	# Escritório: arquivo e mesa do VF-17 (cenário).
 	_table(Vector3(14.2, 0, -23))
-	for i in range(3):
-		_box(Vector3(15.6, 0.7, -25.6 + i * 0.8), Vector3(0.6, 1.4, 0.7), METAL, true, "metal")
+	for z: float in [-25.5, -24.3]:
+		_model("hospital/drawer_cabinet", Vector3(16.05, 0.04, z), -PI * 0.5, true)
 	clue_points = [roster, diary + Vector3.UP * 0.05, radio]
+
+
+## Modelo do Poly Haven (CC0) já creditado, com colisão pela caixa da malha.
+func _model(asset: String, at: Vector3, yaw := 0.0, solid := false, scale_by := 1.0) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.name = asset.get_file()
+	pivot.position = at
+	pivot.rotation.y = yaw
+	add_child(pivot)
+	if not _prototypes.has(asset):
+		_prototypes[asset] = HeroModel.load_model(asset)
+	var source := _prototypes[asset] as Node3D
+	if source == null:
+		return pivot
+	var model := source.duplicate() as Node3D
+	model.scale *= scale_by
+	pivot.add_child(model)
+	if solid:
+		var bounds := HeroModel.mesh_bounds(model)
+		var shape := BoxShape3D.new()
+		shape.size = bounds.size
+		_shape_collision(pivot, bounds.get_center(), shape)
+	return pivot
+
+
+func _exit_tree() -> void:
+	for source: Variant in _prototypes.values():
+		if source != null:
+			(source as Node3D).free()
+	_prototypes.clear()
+
+
+## Fogões, lampiões, barris e caixas: o que um acampamento deixa para trás.
+func _supplies() -> void:
+	# Um fogão por cabana, no canto do fundo.
+	for stove: Vector3 in [Vector3(-15.7, 0, -10.5), Vector3(-15.7, 0, -20.5), Vector3(10.6, 0, -12.6),
+			Vector3(15.6, 0, -20.6), Vector3(15.6, 0, -50.2)]:
+		_model("remanso/barrel_stove", stove + Vector3.UP * 0.04, 0.0, true, 1.15)
+		_cylinder(stove + Vector3(0, 2.0, 0), 0.08, 0.08, 2.0, METAL, 8, "metal")
+	_model("remanso/brass_pot_01", Vector3(-15.7, 1.03, -10.5))
+	_model("remanso/vintage_oil_lamp", Vector3(-12.55, 1.19, -8.2), 0.0, false, 0.55)
+	_model("remanso/vintage_oil_lamp", Vector3(14.0, 1.19, -22.8), 0.0, false, 0.55)
+	for spot: Array in [["wine_barrel_01", -7.0, -11.3, 0.0], ["wine_barrel_01", -7.1, -12.2, 1.1],
+			["wooden_crate_02", -6.9, -4.8, 0.4], ["wooden_crate_02", 7.0, -6.8, 1.7], ["hospital/portable_generator", 7.0, -26.0, -1.4],
+			["wine_barrel_01", 7.2, -19.8, 0.0], ["wooden_crate_02", -7.0, -26.2, 2.8], ["wooden_bucket_01", -6.8, -20.4, 0.0],
+			["hospital/cardboard_box_01", 9.0, -25.8, 0.3], ["hospital/cardboard_box_01", 9.4, -25.6, 1.9],
+			["wooden_crate_02", -14.8, -74.7, 0.2], ["wine_barrel_01", 14.9, -81.0, 0.0], ["wooden_bucket_01", -14.6, -78.9, 0.0]]:
+		_model(spot[0], Vector3(spot[1], 0.02, spot[2]), spot[3], true)
+	# Na trilha, tocos e troncos caídos sob a neve.
+	for spot: Array in [["tree_stump_01", -6.0, -37.0, 0.5], ["dead_tree_trunk_02", 7.5, -45.0, 1.9],
+			["tree_stump_01", 5.0, -58.0, 2.4], ["dead_tree_trunk_02", -7.5, -56.0, -0.4]]:
+		_model(spot[0], Vector3(spot[1], 0.1, spot[2]), spot[3], true)
 
 
 func _radio_set(at: Vector3) -> void:
@@ -626,7 +705,8 @@ func _forest() -> void:
 	while planted < 420 and tries < 6000:
 		tries += 1
 		var at := Vector3(rng.randf_range(-46, 46), 0, rng.randf_range(-64, 44))
-		if (BOUNDS.has_point(Vector2(at.x, at.z)) and _blocked(at, 2.6)) or absf(at.z - GATE_Z[0]) < 1.5:
+		if (BOUNDS.has_point(Vector2(at.x, at.z)) and _blocked(at, 2.6)) or absf(at.z - GATE_Z[0]) < 1.5 \
+				or (at.z > 26.0 and absf(at.x + 1.5) < 5.5):
 			continue
 		var height := rng.randf_range(7.0, 13.5)
 		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(height, height, height))
@@ -688,13 +768,21 @@ func _ridges() -> void:
 
 
 func _road_block() -> void:
+	road_block = Node3D.new()
+	road_block.name = "RoadBlock"
+	add_child(road_block)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 90
 	for i in range(34):
-		_mound(Vector3(rng.randf_range(-10, 7), rng.randf_range(0.0, 0.9), rng.randf_range(27.6, 31.0)),
+		var drift := _mound(Vector3(rng.randf_range(-10, 7), rng.randf_range(0.0, 0.9), rng.randf_range(27.6, 31.0)),
 			rng.randf_range(0.8, 2.2), rng.randf_range(0.5, 1.4), _snow_material(SNOW))
+		drift.reparent(road_block)
 	var fallen := _cylinder(Vector3(-2, 1.1, 27.2), 0.34, 0.42, 13.0, LOG, 12, "bark")
 	fallen.rotation = Vector3(0, 0.14, PI / 2.0 - 0.06)
+	fallen.reparent(road_block)
+	# Os dois sulcos da estrada por onde se chega.
+	for side: float in [-0.8, 0.8]:
+		_snow_box(Vector3(-1.0 + side, 0.006, 41.0), Vector3(0.42, 0.012, 30.0), SNOW_PACKED)
 
 
 func _snowfall() -> void:

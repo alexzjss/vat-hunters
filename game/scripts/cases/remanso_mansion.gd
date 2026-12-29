@@ -156,8 +156,12 @@ func _hall_props() -> void:
 	_part(Vector3(-25, 0.05, 15), Vector3(11, 0.01, 1.7), _flat(Color("#5c2b2b"), 0.98))
 	_desk(Vector3(-20.5, 0.04, 13.6), Vector2(1.3, 0.5), 0.78)
 	_prop("jug_01", Vector3(-20.3, 0.9, 13.6), 0.34)
-	for i in range(5):
-		_picture(Vector3(-30.5 + i * 2.3, 1.85 - (i % 2) * 0.12, 13.14), 0.0, Vector2(0.55, 0.72), 0.07 * (i % 3 - 1))
+	for i in range(3):
+		var at_x: float = [-30.5, -25.9, -23.6][i]
+		var frame := _model("remanso/hanging_picture_frame_0%d" % (1 + i % 2), Vector3(at_x, 1.8 - (i % 2) * 0.12, 13.12))
+		frame.rotation.z = 0.07 * (i - 1)
+	_model("remanso/ornate_mirror_01", Vector3(-19.5, 1.75, 13.12), 0.0, false, 1.4)
+	_model("remanso/Chandelier_02", Vector3(-23.0, 2.23, 15.0))
 	_chair(Vector3(-23, 0.04, 16.2), 2.2, true)
 	_prop("wooden_crate_02", Vector3(-31.2, 0.04, 14.0), 0.7, 0.4, Vector3(0.8, 0.7, 0.8))
 	_debris(Rect2(-31, 13.4, 12, 3.2), 0.04, 45, 51)
@@ -166,25 +170,22 @@ func _hall_props() -> void:
 
 func _living_room() -> void:
 	_part(Vector3(-21.5, 0.05, 9.5), Vector3(4.2, 0.01, 3.4), _flat(Color("#4d3a30"), 0.98))
-	var sofa := Vector3(-21.6, 0.04, 7.2)
-	var velvet := _flat(Color("#3f4a3c"), 0.95)
-	_part(sofa + Vector3(0, 0.3, 0), Vector3(2.4, 0.34, 0.9), velvet, true)
-	_part(sofa + Vector3(0, 0.75, -0.36), Vector3(2.4, 0.62, 0.22), velvet)
-	for side: float in [-1.0, 1.0]:
-		_part(sofa + Vector3(side * 1.18, 0.6, 0), Vector3(0.22, 0.34, 0.9), velvet)
-		var cushion := _part(sofa + Vector3(side * 0.55, 0.55, 0.06), Vector3(1.0, 0.16, 0.68), _flat(Color("#4b5746"), 0.98))
-		cushion.rotation.y = side * 0.08
-	_desk(Vector3(-21.6, 0.04, 9.2), Vector2(1.3, 0.7), 0.45)
+	_model("remanso/Sofa_01", Vector3(-21.6, 0.04, 7.0), 0.0, true, 1.3)
+	_model("remanso/WoodenTable_01", Vector3(-21.6, 0.04, 9.2), 0.06, true, 0.75)
+	_model("remanso/tea_set_01", Vector3(-21.6, 0.45, 9.2), 0.06, false, 0.75)
+	_model("remanso/ArmChair_01", Vector3(-23.3, 0.04, 9.4), PI * 0.5, true)
+	_model("remanso/vintage_grandfather_clock_01", Vector3(-19.1, 0.04, 6.4), 0.0, true)
+	_model("remanso/Chandelier_02", Vector3(-21.5, 2.23, 9.5))
 	_prop("wooden_bookshelf_worn", Vector3(-24.6, 0.04, 8.0), 2.0, PI * 0.5, Vector3(0.5, 2.0, 1.3))
-	_prop("fancy_picture_frame_01", Vector3(-21.6, 1.7, 6.22), 0.8)
+	_prop("fancy_picture_frame_01", Vector3(-23.7, 1.7, 6.22), 0.8)
 	# Lareira apagada e relógio parado.
 	var hearth := Vector3(-18.6, 0, 11.6)
 	_box(hearth + Vector3(0, 0.7, 0), Vector3(0.55, 1.4, 1.7), Color("#9a7566"), true, "brick")
 	_part(hearth + Vector3(-0.29, 0.45, 0), Vector3(0.02, 0.7, 0.9), _flat(Color("#0c0a09"), 1.0))
 	_box(hearth + Vector3(-0.05, 1.45, 0), Vector3(0.68, 0.09, 1.95), WOOD_DARK, false, "wood")
-	var clock := _tube_part(hearth + Vector3(-0.2, 1.7, 0), 0.19, 0.07, _flat(PAPER, 0.5))
-	clock.rotation.z = PI * 0.5
-	_chair(Vector3(-23.2, 0.04, 11.4), 0.7, true)
+	_model("remanso/mantel_clock_01", hearth + Vector3(-0.08, 1.5, -0.45), -PI * 0.5)
+	_model("remanso/brass_candleholders", hearth + Vector3(-0.08, 1.5, 0.45), -PI * 0.5, false, 0.6)
+	_model("remanso/ArmChair_01", Vector3(-23.1, 0.04, 11.6), 2.4, true)
 	_chair(Vector3(-19.9, 0.04, 9.4), -1.6)
 	_debris(Rect2(-24.5, 6.6, 6, 6), 0.04, 40, 52)
 
@@ -193,16 +194,16 @@ func _kitchen() -> void:
 	_box(Vector3(-31.4, 0.45, 9.5), Vector3(0.9, 0.9, 5.0), WOOD_MID, true, "wood")
 	_box(Vector3(-31.4, 0.93, 9.5), Vector3(0.98, 0.06, 5.1), Color("#8a8580"), false, "stone")
 	var stove := Vector3(-26.0, 0, 6.7)
-	_box(stove + Vector3(0, 0.45, 0), Vector3(1.2, 0.9, 0.8), IRON, true, "metal")
-	for x: float in [-0.3, 0.3]:
-		_tube_part(stove + Vector3(x, 0.92, 0), 0.19, 0.02, _flat(Color("#141416"), 0.4, 0.6))
-	_tube_part(stove + Vector3(0.45, 2.1, -0.2), 0.09, 2.3, _flat(IRON, 0.5, 0.7))
-	_tube_part(stove + Vector3(-0.3, 1.08, 0), 0.18, 0.24, _flat(Color("#6a6e73"), 0.35, 0.85))
+	_model("remanso/barrel_stove", stove + Vector3(0, 0.04, 0), 0.0, true, 1.1)
+	_tube_part(stove + Vector3(0, 2.08, -0.1), 0.09, 2.2, _flat(IRON, 0.5, 0.7))
+	_model("remanso/brass_pot_01", stove + Vector3(0.05, 0.98, 0.1))
+	_model("remanso/brass_pot_01", Vector3(-28.95, 0.86, 10.2), 0.6, false, 0.8)
 	_desk(Vector3(-28.2, 0.04, 10.0), Vector2(1.8, 1.0), 0.78)
 	for i in range(3):
 		_tube_part(Vector3(-28.7 + i * 0.5, 0.88, 10.0), 0.13, 0.02, _flat(Color("#c9c4b6"), 0.3))
-	_chair(Vector3(-28.8, 0.04, 11.0), PI)
-	_chair(Vector3(-27.6, 0.04, 8.8), 0.2, true)
+	_model("remanso/dining_chair_02", Vector3(-28.8, 0.04, 11.0), PI, true)
+	var fallen := _model("remanso/dining_chair_02", Vector3(-27.6, 0.27, 8.8), 0.2)
+	fallen.rotation.z = PI * 0.5
 	_shelves(Vector3(-28.8, 0.04, 6.35), 2.2, 0.0, 61)
 	_prop("wooden_bucket_01", Vector3(-30.2, 0.04, 12.2), 0.4)
 	for i in range(3):
@@ -212,14 +213,14 @@ func _kitchen() -> void:
 
 func _bedroom() -> void:
 	var y := FLOOR_2
-	_bed(Vector3(-22.0, y, 7.7), Vector2(1.9, 2.2), Color("#b7ac98"))
+	_model("remanso/GothicBed_01", Vector3(-22.0, y, 7.25), 0.0, true)
 	for x: float in [-23.3, -20.7]:
-		_desk(Vector3(x, y, 6.6), Vector2(0.55, 0.45), 0.6)
-	_prop("wooden_lantern_01", Vector3(-20.7, y + 0.64, 6.6), 0.36)
-	_box(Vector3(-24.4, y + 1.1, 11.0), Vector3(0.7, 2.2, 1.7), WOOD_DARK, true, "wood")
-	var mirror := Vector3(-19.0, y, 11.8)
-	_box(mirror + Vector3(0, 1.0, 0), Vector3(0.12, 1.75, 0.85), WOOD_DARK, true, "wood")
-	_part(mirror + Vector3(-0.07, 1.02, 0), Vector3(0.01, 1.55, 0.68), _flat(Color("#aab6c2"), 0.05, 0.9))
+		_model("remanso/painted_wooden_nightstand", Vector3(x, y, 6.5), 0.0, true)
+	_model("remanso/vintage_oil_lamp", Vector3(-23.3, y + 0.62, 6.5), 0.0, false, 0.7)
+	_model("remanso/standing_picture_frame_01", Vector3(-20.95, y + 0.62, 6.4), -1.2)
+	_model("remanso/GothicCabinet_01", Vector3(-24.3, y, 11.0), PI * 0.5, true, 0.95)
+	_model("remanso/GothicCommode_01", Vector3(-18.48, y, 11.6), -PI * 0.5, true)
+	_model("remanso/ornate_mirror_01", Vector3(-18.17, y + 1.8, 11.6), -PI * 0.5, false, 1.3)
 	_picture(Vector3(-18.18, y + 1.9, 8.0), -PI * 0.5, Vector2(0.8, 1.0), 0.12)
 	_debris(Rect2(-24.5, 7, 6, 5.5), y, 25, 54)
 
@@ -285,6 +286,9 @@ func _sewing_room() -> void:
 	var wheel := _tube_part(table + Vector3(0, 0.95, 0.47), 0.11, 0.04, _flat(IRON, 0.3, 0.9))
 	wheel.rotation.x = PI * 0.5
 	_chair(Vector3(-26.9, 0.04, 20.1), PI * 0.5)
+	_model("remanso/spinning_wheel_01", Vector3(-31.2, 0.04, 20.0), PI * 0.5, true)
+	_model("remanso/wicker_basket_01", Vector3(-26.6, 0.04, 21.0), 0.4, false, 1.3)
+	_model("remanso/brass_candleholders", Vector3(-28.0, 0.62, 23.35), PI, false, 0.35)
 	# Manequim com o que sobrou do vestido.
 	var dummy := Vector3(-30.8, 0.04, 18.2)
 	_tube_part(dummy + Vector3.UP * 0.5, 0.025, 1.0, _flat(IRON, 0.4, 0.7))
@@ -326,11 +330,9 @@ func _garden() -> void:
 	for gate_z: float in [13.0, 17.0]:
 		_box(Vector3(-8, 1.1, gate_z), Vector3(0.45, 2.2, 0.45), Color("#8a8580"), true, "stone")
 		_ball_part(Vector3(-8, 2.35, gate_z), 0.2, _material(Color("#8a8580"), "stone"))
-	# Portão de ferro caído para um lado.
-	var iron := _flat(IRON, 0.6, 0.7)
-	for i in range(8):
-		var foot := Vector3(-8.0 - i * 0.2, 0, 13.3 + i * 0.09)
-		_rod(foot, foot + Vector3(-0.12, 1.5, 0.0), 0.022, iron)
+	# Portão de ferro aberto, meio caído.
+	var gate := _model("remanso/large_iron_gate", Vector3(-8.75, 0, 13.55), 0.5, false, 0.62)
+	gate.rotation.x = -0.12
 	_sign(Vector3(-7.74, 1.7, 17.0), "VIDAL", PI * 0.5, PAPER, 0.004, Vector2(0.4, 0.22))
 	_dead_tree(Vector3(-13, 0, 26), 71)
 	var swing := Vector3(-12.6, 0, 26.0)

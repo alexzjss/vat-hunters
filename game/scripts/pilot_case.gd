@@ -21,6 +21,8 @@ const Audio := preload("res://scripts/case_audio.gd")
 const GhostAI := preload("res://scripts/ghost_ai.gd")
 const PilotUI := preload("res://scripts/pilot_ui.gd")
 const DawnReturn := preload("res://scripts/cinematics/dawn_return.gd")
+const Defeat := preload("res://scripts/cinematics/defeat.gd")
+const Terrain := preload("res://scripts/farm_terrain.gd")
 const MarkedText := preload("res://scripts/ui/marked_text.gd")
 const SheetRules := preload("res://scripts/case_sheet_rules.gd")
 const SaltCircle := preload("res://scripts/salt_circle.gd")
@@ -274,6 +276,7 @@ var solved_before := false
 var falls := 0
 var _dawn_votes: Dictionary = {}
 var _dawn_over := false
+var _defeat_played := false
 var departure_started := false
 var flicker_phase := 0.0
 var hud: PilotUI
@@ -2107,6 +2110,21 @@ func _apply_state(clues: Array, stage: int, result: int, hp: Dictionary, stock: 
 		var defeat_text := DEFEAT_SOLO if _solo() else DEFEAT
 		hud.show_result(result == 1, VICTORY + "\n" + VICTORY_HOOK if result == 1 else defeat_text)
 		_sync_cursor()
+		if result != 1 and not _defeat_played:
+			_defeat_played = true
+			_play_defeat()
+
+
+## O resultado já está na tela; a cena passa por cima e devolve a ele.
+func _play_defeat() -> void:
+	var hidden: Array = [farm.get_node_or_null("maverick_v8_gt")]
+	hidden.append_array(hunters.values())
+	farm.set_headlight_power(0.0)
+	var scene := Defeat.new()
+	scene.finished.connect(_sync_cursor)
+	var at := Vector3(-3.0, 0.0, 16.43)
+	at.y = Terrain.height_at(at.x, at.z) + 0.02
+	scene.play(self, hud, hidden, at, PI)
 
 
 func _on_leave_pressed() -> void:

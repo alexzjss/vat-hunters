@@ -11,7 +11,6 @@ const CLOTH := Color("#8a8478")
 const PAPER := Color("#d5cbb0")
 const THICK := 0.22
 
-var _prototypes: Dictionary = {}
 var _flat_materials: Dictionary = {}
 
 
@@ -96,6 +95,24 @@ func _wall(from: Vector2, to: Vector2, base: float, height: float, tone: Color, 
 		_frame(from, along, hole, base, thick)
 		cursor = right
 	_slab(from, along, cursor, length, base, base + height, thick, tone, texture)
+	_trim(from, along, length, base, height, sorted, thick)
+
+
+## Relevo: rodapé (interrompido nas portas), sanca e cantoneiras.
+func _trim(from: Vector2, along: Vector2, length: float, base: float, height: float, holes: Array, thick: float) -> void:
+	var wood := _material(WOOD_DARK, "wood")
+	var cursor := 0.0
+	for hole: Array in holes + [[length, 0.0, 0.0, 0.0, "open"]]:
+		var left: float = hole[0] - hole[1] * 0.5
+		if float(hole[1]) > 0.0 and float(hole[2]) > 0.2:
+			continue
+		if left - cursor > 0.05:
+			_oriented(from, along, (cursor + left) * 0.5, base + 0.09, left - cursor, 0.16, thick + 0.05, wood)
+		cursor = hole[0] + hole[1] * 0.5
+	_oriented(from, along, length * 0.5, base + height - 0.07, length, 0.1, thick + 0.07, wood)
+	_oriented(from, along, length * 0.5, base + height - 0.15, length, 0.04, thick + 0.035, wood)
+	for end: float in [0.03, length - 0.03]:
+		_oriented(from, along, end, base + height * 0.5, 0.12, height, thick + 0.06, wood)
 
 
 func _slab(from: Vector2, along: Vector2, a: float, b: float, low: float, high: float, thick: float, tone: Color, texture: String) -> void:
@@ -217,13 +234,6 @@ func _prop(asset: String, at: Vector3, height: float, yaw := 0.0, solid := Vecto
 	return pivot
 
 
-func _exit_tree() -> void:
-	for source: Variant in _prototypes.values():
-		if source != null:
-			(source as Node3D).free()
-	_prototypes.clear()
-
-
 # --- móveis ---
 
 func _desk(at: Vector3, size := Vector2(1.5, 0.8), top := 0.82) -> void:
@@ -312,16 +322,14 @@ func _picture(at: Vector3, yaw: float, size: Vector2, crooked := 0.0) -> void:
 
 
 func _lamp_post(at: Vector3, lit := true) -> void:
-	_box(at + Vector3.UP * 2.1, Vector3(0.14, 4.2, 0.14), WOOD_DARK, false, "wood")
-	_wall_collision(at + Vector3.UP, Vector3(0.2, 2.0, 0.2))
-	var head := Vector3(-0.75 if at.x > 0.0 else 0.75, 4.05, 0)
-	_rod(at + Vector3.UP * 4.1, at + head, 0.035, _flat(IRON, 0.5, 0.7))
-	_part(at + head + Vector3.DOWN * 0.08, Vector3(0.34, 0.14, 0.26), _flat(IRON, 0.5, 0.7))
-	_part(at + head + Vector3.DOWN * 0.18, Vector3(0.2, 0.08, 0.16), _flat(Color("#e8a85a"), 0.5, 0.0, 2.4 if lit else 0.0))
+	_model("remanso/street_lamp_01", at)
+	_wall_collision(at + Vector3.UP, Vector3(0.3, 2.0, 0.3))
+	var head := Vector3(0, 3.45, 0)
 	if not lit:
 		return
+	_ball_part(at + head, 0.06, _flat(Color("#e8a85a"), 0.5, 0.0, 2.4))
 	var light := OmniLight3D.new()
-	light.position = at + head + Vector3.DOWN * 0.4
+	light.position = at + head
 	light.light_color = Color("#ffb066")
 	light.light_energy = 2.6
 	light.omni_range = 9.5
