@@ -11,6 +11,8 @@ const BareNeedles := preload("res://shaders/pine_needles.gdshader")
 const Ground := preload("res://shaders/menu_ground.gdshader")
 
 const BELT := 64.0
+## Onde ficam os paredões de rocha em cada trecho (x, z).
+const OUTCROPS: Array[Vector2] = [Vector2(13.0, 9.0), Vector2(-15.0, 34.0), Vector2(12.0, 46.0)]
 
 
 ## A mesma conta do shader do chão, para assentar cada coisa no relevo.
@@ -88,7 +90,38 @@ static func layers() -> Array[Array]:
 	_scatter(result, rng, "dead_tree_trunk_02", 2, 8.0, 15.0, 1.0, Vector2(0.55, 0.85), true, 110.0)
 	_scatter(result, rng, "dry_branches_medium_01", 14, 5.5, 13.0, 1.0, Vector2(0.8, 1.6), false, 45.0)
 	_scatter(result, rng, "fir_sapling", 3, 7.5, 13.0, 1.0, Vector2(1.0, 2.2), true, 80.0)
+	_scatter(result, rng, "shrub_02", 26, 6.5, 19.0, 1.3, Vector2(0.45, 0.95), true, 80.0)
+	# Flores em touceiras, só onde o farol alcança.
+	_scatter(result, rng, "flower_gazania", 70, 4.6, 9.5, 1.4, Vector2(1.1, 1.8), false, 45.0)
+	_scatter(result, rng, "flower_ursinia", 45, 4.8, 10.0, 1.4, Vector2(1.2, 2.0), false, 45.0)
+	_outcrops(result, rng)
 	return result
+
+
+## Paredões: pedras grandes amontoadas e meio enterradas nos barrancos.
+static func _outcrops(result: Array[Array], rng: RandomNumberGenerator) -> void:
+	var model := HeroModel.load_model("rock_moss_set_01")
+	var parts := model.find_children("*", "MeshInstance3D", true, false)
+	var batches: Array[Array] = []
+	for part in parts:
+		batches.append([])
+	for spot: Vector2 in OUTCROPS:
+		for i in range(7):
+			var pick := rng.randi() % parts.size()
+			var mesh: MeshInstance3D = parts[pick]
+			# A primeira é a grande; as outras se encostam nela.
+			var scale := 2.1 if i == 0 else rng.randf_range(0.6, 1.3)
+			var x := spot.x + (0.0 if i == 0 else rng.randf_range(-1.8, 2.2) * signf(spot.x))
+			var z := spot.y + (0.0 if i == 0 else rng.randf_range(-3.6, 3.6))
+			var basis := Basis(Vector3.UP, rng.randf_range(0, TAU)) * mesh.transform.basis
+			var box := mesh.mesh.get_aabb()
+			var foot := basis * Vector3(box.get_center().x, box.position.y, box.get_center().z)
+			var at := Vector3(x, height(x, z) - box.size.y * 0.28 * scale, z) - foot * scale
+			batches[pick].append(Transform3D(basis.scaled(Vector3.ONE * scale), at))
+	for i in range(parts.size()):
+		if not batches[i].is_empty():
+			result.append([(parts[i] as MeshInstance3D).mesh, batches[i], true, 0.0])
+	model.free()
 
 
 static func _trees(result: Array[Array], rng: RandomNumberGenerator) -> void:
@@ -108,6 +141,8 @@ static func _trees(result: Array[Array], rng: RandomNumberGenerator) -> void:
 					continue
 				var x := side * (8.5 + row * 6.0 + rng.randf_range(0.0, 4.5) + (4.0 if side < 0.0 else 0.0))
 				var at_z := fposmod(z + rng.randf_range(-1.8, 1.8), BELT)
+				if _rock_clearing(x, at_z):
+					continue
 				var tall := rng.randf_range(6.0, 13.5) * (1.0 if row > 0 else 0.85)
 				var kind := rng.randi() % 5
 				# Um tronco seco de vez em quando.
@@ -124,6 +159,13 @@ static func _trees(result: Array[Array], rng: RandomNumberGenerator) -> void:
 		var mesh: ArrayMesh = forest._tree(bark, bare_needles, 5) if kind == 5 else _pine(bark, needles, kind)
 		result.append([mesh, batches[kind], true, 0.0])
 	forest.free()
+
+
+static func _rock_clearing(x: float, z: float) -> bool:
+	for spot: Vector2 in OUTCROPS:
+		if signf(x) == signf(spot.x) and absf(x) < absf(spot.x) + 4.0 and absf(fposmod(z - spot.y + BELT * 0.5, BELT) - BELT * 0.5) < 5.0:
+			return true
+	return false
 
 
 ## Um pinheiro (altura 1): tronco afinado e andares de galhos recortados.

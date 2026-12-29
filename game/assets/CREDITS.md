@@ -106,6 +106,9 @@ GlTF com mapas 1K do [Poly Haven](https://polyhaven.com/license), reempacotados 
 | `grass_bermuda_01.glb` | [Grass Bermuda 01](https://polyhaven.com/a/grass_bermuda_01) | Rico Cilliers |
 | `weed_plant_02.glb` | [Weed Plant 02](https://polyhaven.com/a/weed_plant_02) | Rob Tuytel, Rico Cilliers |
 | `fir_sapling.glb` | [Fir Sapling](https://polyhaven.com/a/fir_sapling) | Rob Tuytel, Rico Cilliers |
+| `shrub_02.glb` | [Shrub 02](https://polyhaven.com/a/shrub_02) | Rico Cilliers |
+| `flower_gazania.glb` | [Flower Gazania](https://polyhaven.com/a/flower_gazania) | James Ray Cock, Jenelle van Heerden |
+| `flower_ursinia.glb` | [Flower Ursinia](https://polyhaven.com/a/flower_ursinia) | Jenelle van Heerden, Rico Cilliers |
 | `moss_01.glb` | [Moss 01](https://polyhaven.com/a/moss_01) | Rob Tuytel |
 | `rock_moss_set_02.glb` | [Rock Moss Set 02](https://polyhaven.com/a/rock_moss_set_02) | Kless Gyzen |
 | `dead_tree_trunk_02.glb` | [Dead Tree Trunk 02](https://polyhaven.com/a/dead_tree_trunk_02) | Jenelle van Heerden, Rico Cilliers |
