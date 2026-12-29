@@ -47,14 +47,14 @@ O lobby já vem preenchido com o Worker oficial: `https://vat-hunters-signaling.
 **Configuração opcional para quem quer hospedar o próprio serviço:**
 
 1. Com Node.js 22+ e uma conta Cloudflare no plano **Workers Free**, entre em `signaling/` e execute `npm install` e `npx wrangler login`.
-2. Rode `npx wrangler kv namespace create ROOMS`. Copie o ID retornado para o campo `id` em `signaling/wrangler.toml`; mantenha o binding `ROOMS`.
+2. Não há banco para criar: o `wrangler.toml` declara o Durable Object das salas (SQLite, incluído no plano gratuito) e o deploy o cria.
 3. Rode `npm run deploy` e anote a URL HTTPS `https://….workers.dev`.
 
 **Montagem do jogo para distribuir:** baixe [`godot-extension-webrtc_native.zip`](https://github.com/godotengine/webrtc-native/releases) e extraia `addons/webrtc_native/` dentro de `game/`. Reabra o projeto no editor para detectar a extensão antes de rodar ou exportar. Nas builds distribuídas com a extensão, **os jogadores não instalam nada além do jogo**. LAN não depende do plugin.
 
 Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL alternativa. Em **Multijogador**, um clica em **Abrir frequência** no rádio PX e passa os seis caracteres; o outro os digita e clica em **Sintonizar**. O anfitrião então escolhe o caso no mapa. Compartilhe o código só com o parceiro: ele dá acesso à oferta P2P da sala. O Worker guarda os dados da sala, incluindo SDP e candidatos ICE (que podem conter endereços de rede), por até uma hora; o tráfego do jogo segue entre os dois PCs.
 
-**Limites do modo gratuito:** não há servidor de jogo ou relay TURN. STUN permite conexão direta em muitas redes, mas NAT restritivo, CGNAT ou firewall podem impedi-la; nesse caso, tentem outra rede ou LAN quando estiverem na mesma rede. O plano gratuito tem teto de requisições, leituras, gravações e listagens KV: não é serviço ilimitado. O KV é eventualmente consistente, então a conexão pode levar um minuto ou mais.
+**Limites do modo gratuito:** não há servidor de jogo ou relay TURN. STUN permite conexão direta em muitas redes, mas NAT restritivo, CGNAT ou firewall podem impedi-la; nesse caso, tentem outra rede ou LAN quando estiverem na mesma rede. O plano gratuito tem teto de requisições e de armazenamento em Durable Objects: não é serviço ilimitado.
 
 ## Verificação
 

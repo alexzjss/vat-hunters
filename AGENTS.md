@@ -14,7 +14,7 @@ Antes de criar ou mudar um caso, leia **[docs/GUIA_DE_CASOS.md](docs/GUIA_DE_CAS
 Leia **[docs/AI_INSTRUCTIONS.md](docs/AI_INSTRUCTIONS.md)** antes de qualquer trabalho: lá estão todas as regras do Alex, decisões de design, diretrizes dos bots especialistas e aprendados verificados. Pontos essenciais:
 
 - **Decisões de design são do Alex**: apresente opções selecionáveis com recomendação; nunca decida sozinho. Comunicação e texto ao jogador em **português**. Subagentes/bots em modo **Lite**.
-- **Multiplayer grátis**: LAN ENet + WebRTC P2P via Cloudflare Worker/KV, zero servidores pagos. Modos Solo (1P) e Co-op (2P) sempre funcionando.
+- **Multiplayer grátis**: LAN ENet + WebRTC P2P via Cloudflare Worker/Durable Objects, zero servidores pagos. Modos Solo (1P) e Co-op (2P) sempre funcionando.
 - **Visual**: terror sombrio semirrealista (Supernatural / Alan Wake / Twin Peaks), noite azul-cinza fria com âmbar pontual, PBR completo e realista em tudo — nunca low-poly liso. Vegetação/cenário volumétricos.
 - **Assets**: somente CC0/domínio público confirmado na fonte, creditados em `game/assets/CREDITS.md`. **Tripo Studio só para assets hero difíceis — zero créditos em props/cenário de rotina**; rigging grátis no Blender.
 - **Gameplay**: chegada de Maverick de mãos vazias, loadout de 3 itens/jogador no porta-malas (4 no solo), munição de sal limitada, lanterna que pisca com manifestação, micro-pistas que o jogador lê, grifa e liga na ficha do caso (o jogo não conclui por ninguém; os casos 2–4 ainda precisam ser convertidos). Campanha VF-17 de 4 casos: Fazenda, Wendigo (Vale do Corvo), Cabeça-Crua (Hospital São Lázaro) e Metamorfo (Porto Amaro). **Entidade stalking-first em todos os casos**: espreita e sustos antes de escalar para dano.

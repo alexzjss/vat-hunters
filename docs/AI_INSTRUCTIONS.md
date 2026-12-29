@@ -22,7 +22,7 @@ instrução atual vence.
 - **Modo Lite para subagentes.** Sessões de bots especialistas e subagentes
   rodam em modo Lite (`lite`).
 - **Multiplayer online gratuito, sempre.** LAN por ENet + online por WebRTC
-  P2P com signaling em Cloudflare Worker/KV (`signaling/`). Custo zero de
+  P2P com signaling em Cloudflare Worker/Durable Objects (`signaling/`). Custo zero de
   servidores pagos — nunca proponha infraestrutura paga de relay, matchmaking
   ou hospedagem sem perguntar antes.
 - **Nada é publicado sem aprovação.** Nenhum build público, release em loja,
