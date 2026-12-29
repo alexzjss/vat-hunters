@@ -159,6 +159,20 @@ Para trocar um boneco pelo modelo final, salvar em
 `clara`, `ines`, `cida`, `amaro`, `bento`, `sales` e `zefa`. Origem nos pés,
 frente em -Z; a altura é ajustada sozinha. Animação ainda não está ligada.
 
+## Protótipo da volta de carro
+
+No passeio, **7** faz o carro reaparecer ao norte da cidade e **E** junto dele
+entra ao volante. **W** acelera, **S** freia, **A/D** viram e o mouse olha.
+Depois da cidade ela surge no banco ao lado, o carro deixa de obedecer e para
+diante do casarão. Para escapar: segurar o volante contra o puxão, desligar o
+rádio, virar o retrovisor e bater três vezes na porta. Se o tempo acabar, o
+caçador acorda dentro da casa.
+
+Regras em `scripts/cases/remanso_drive_rules.gd`, cena em `remanso_drive.gd`,
+teste em `tests/remanso_drive_smoke.gd`. Números *(proposta)*, sem calibrar:
+11 m/s de máximo, 32 s para resistir, 3 s no volante. Ainda falta: co-op, as
+mãos no volante, o carro aparecer pelas costas e a perseguição até o quarto.
+
 ## O que precisa ser criado
 
 - Direção semiguiada e interação com o carro (hoje só há cenas; reaproveitar a
@@ -171,7 +185,7 @@ frente em -Z; a altura é ajustada sozinha. Animação ainda não está ligada.
 - Documentos, grifo e ficha em `cases/hunt_case.gd`: a base está na branch
   `claude/dreamy-babbage-ccz8yb`, ainda fora da `main`.
 
-Ordem sugerida: protótipo do carro, depois as provas e a ficha, depois a perseguição.
+Ordem sugerida: as provas e a ficha, depois a perseguição.
 
 ## Em aberto
 
