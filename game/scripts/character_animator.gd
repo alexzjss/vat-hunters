@@ -1,5 +1,6 @@
 extends RefCounted
 
+const AnimClips := preload("res://scripts/anim_clips.gd")
 const PREFIX := "mixamorig_"
 const DIGITS := ["Thumb", "Index", "Middle", "Ring", "Pinky"]
 const DIGIT_CURL := [0.46, 0.86, 1.0, 1.08, 1.15]
@@ -14,6 +15,7 @@ var _target: Array[Quaternion] = []
 var _hips_rest := Vector3.ZERO
 var _character_to_skeleton := Basis.IDENTITY
 var _height_scale := 1.0
+var _walk: Array[Quaternion] = []
 var _time := 0.0
 var _cycle := 0.0
 var _movement := 0.0
@@ -23,7 +25,26 @@ var _gesture := &""
 var _gesture_time := 0.0
 ## "" livre · "dragged" arrastado pelo tornozelo · "caged" sentado na gaiola.
 var captive_pose := &""
+var _clips: AnimClips
+## Altura do quadril acima dos pés, em metros do personagem.
+var _hips_height := 1.0
+var _idle_time := 0.0
+var _downed_time := 0.0
+var _revive_time := 0.0
+var _curl := 0.0
 var _hidden: Array[String] = []
+
+## Gesto -> clipe CC0 (o gesto inteiro cabe na duração do gesto).
+const GESTURE_CLIPS := {&"salt": "sprinkle", &"gas": "pour", &"chalk": "kneel", &"flare": "throw",
+	&"recorder": "interact", &"recorder_take": "interact", &"pickup": "pickup"}
+const SLASH_SECONDS := 0.55
+const IDLE_CURL := 0.3
+const REST_BEND := 14.0
+## A queda e o ajoelhar tocam mais rápido que o original, no ritmo do jogo.
+const FALL_RATE := 2.2
+const KNEEL_RATE := 1.8
+## Trecho ajoelhado do clipe: entra uma vez e repete enquanto durar o trabalho.
+const KNEEL_LOOP := Vector2(1.0, 4.0)
 
 const GESTURE_SECONDS := {&"salt": 0.9, &"gas": 1.4, &"chalk": 1.3, &"flare": 0.75,
 	&"recorder": 0.7, &"recorder_take": 0.7, &"pickup": 0.6, &"dry": 0.3}
@@ -61,6 +82,16 @@ func bind(model: Node3D) -> bool:
 		_rest_axes.append(skeleton.get_bone_global_rest(i).basis.orthonormalized().inverse() * _character_to_skeleton)
 		_target.append(Quaternion.IDENTITY)
 	_hips_rest = skeleton.get_bone_rest(_bones["Hips"]).origin
+	var lowest := skeleton.get_bone_global_rest(_bones["Hips"]).origin
+	var hips_at := _character_to_skeleton.inverse() * lowest
+	var floor_at := hips_at.y
+	for foot: String in ["LeftToeBase", "RightToeBase", "LeftFoot", "RightFoot"]:
+		if _bones.has(foot):
+			floor_at = minf(floor_at, (_character_to_skeleton.inverse() * skeleton.get_bone_global_rest(_bones[foot]).origin).y)
+	_hips_height = maxf(0.1, (hips_at.y - floor_at) * _height_scale)
+	_clips = AnimClips.new()
+	if not _clips.setup(skeleton, _bones, _character_to_skeleton):
+		_clips = null
 	return true
 
 
@@ -93,6 +124,10 @@ func update_hunter(delta: float, speed_ratio: float, look_pitch: float, downed: 
 	var breath := sin(_time * (2.2 + 1.6 * gait))
 	var hips := Vector3(0.013 * sin(_time * 1.65) + 0.020 * stride * gait,
 		0.009 * breath * (1.0 - gait) + (0.026 + 0.022 * sprint) * absf(cos(_cycle)) * gait, 0)
+	_idle_time += delta
+	_downed_time = _downed_time + delta if downed else 0.0
+	_revive_time = _revive_time + delta if reviving and not downed else 0.0
+	_curl = IDLE_CURL
 	if captive_pose == &"dragged":
 		hips = Vector3(0.05 * sin(_time * 4.9), -0.74 + 0.035 * absf(sin(_time * 7.3)), 0)
 		_dragged_pose()
@@ -105,12 +140,29 @@ func update_hunter(delta: float, speed_ratio: float, look_pitch: float, downed: 
 		else:
 			hips = Vector3(0, -0.62 + 0.008 * breath, 0.1)
 			_caged_pose(breath)
+	elif downed and _clips != null:
+		hips = _clip("death", _downed_time * FALL_RATE)
+		_relax_fingers(_curl)
+	elif reviving and _clips != null:
+		hips = _clip("kneel", _kneel_at(_revive_time * KNEEL_RATE))
+		_relax_fingers(_curl)
 	elif downed:
 		hips = Vector3(0.10, -0.63, -0.18)
 		_downed_pose()
 	elif reviving:
 		hips = Vector3(0.045, -0.44 + 0.009 * breath, 0.025)
 		_revive_pose()
+	elif _clips != null:
+		hips = _locomotion(gait, sprint)
+		_rotate("Neck", Vector3(0.35 * rad_to_deg(look_pitch), 0, 0))
+		_rotate("Head", Vector3(0.40 * rad_to_deg(look_pitch), 0, 0))
+		if _attack_slot == 2:
+			_attack_pose()
+		elif _attack_slot == 3:
+			_slash_pose()
+		if _gesture != &"":
+			hips += _gesture_pose(delta)
+		_relax_fingers(_curl)
 	else:
 		_rotate("Hips", Vector3(-5.0 * sprint, 5.0 * stride * gait, -3.0 * stride * gait))
 		_rotate("Spine", Vector3(-3.0 * gait - 11.0 * sprint + 0.9 * breath, -4.0 * stride * gait, 2.0 * stride * gait))
@@ -135,7 +187,7 @@ func update_hunter(delta: float, speed_ratio: float, look_pitch: float, downed: 
 			hips += _gesture_pose(delta)
 	if _attack_slot != 0:
 		_attack_time += delta
-		if _attack_time >= (0.35 if _attack_slot == 2 else 0.55):
+		if _attack_time >= (0.35 if _attack_slot == 2 else SLASH_SECONDS):
 			_attack_slot = 0
 	_apply_pose(hips, 1.0 - exp(-15.0 * delta))
 
@@ -244,6 +296,67 @@ func _attack_pose() -> void:
 		_arm("Right", 1.0, lerpf(5.0, 60.0, smoothstep(0.13, 0.32, _attack_time)), 65, 32, 66, arc)
 
 
+## Amostra um clipe com peso e devolve o deslocamento do quadril em metros.
+func _clip(clip: String, time: float, weight := 1.0) -> Vector3:
+	return _clips.sample(clip, time, _target, weight) * _hips_height
+
+
+## Parado, andar, trote e corrida misturados pela velocidade, com os passos em fase.
+func _locomotion(gait: float, sprint: float) -> Vector3:
+	var hips := _clip("idle", _idle_time)
+	if gait < 0.001:
+		_curl = IDLE_CURL
+		return hips
+	var phase := _cycle / TAU
+	var jog := smoothstep(0.45, 0.9, gait)
+	var moving := _clips.sample("walk", phase * _clips.length("walk"), _scratch(), 1.0)
+	if jog > 0.0:
+		moving = moving.lerp(_clips.sample("jog", phase * _clips.length("jog"), _walk, jog), jog)
+	if sprint > 0.0:
+		moving = moving.lerp(_clips.sample("sprint", phase * _clips.length("sprint"), _walk, sprint), sprint)
+	var amount := smoothstep(0.0, 0.3, gait)
+	for bone: int in _bones.values():
+		_target[bone] = _target[bone].slerp(_walk[bone], amount)
+	_curl = lerpf(IDLE_CURL, 0.75, smoothstep(0.3, 1.0, gait + sprint * 0.5))
+	return hips.lerp(moving * _hips_height, amount)
+
+
+## A biblioteca fica de punhos cerrados e algumas falanges retas: mistura os
+## dedos do clipe com uma curvatura de descanso.
+func _relax_fingers(curl: float) -> void:
+	for limb: String in ["Left", "Right"]:
+		var wrist := limb + "Hand"
+		var side := -1.0 if limb == "Left" else 1.0
+		var across := _direction(wrist, wrist + "Index1") - _direction(wrist, wrist + "Pinky1")
+		var palm := _direction(wrist, wrist + "Middle1").cross(across).normalized() * -side
+		for digit: String in DIGITS:
+			var toward := (palm - across.normalized() * 0.7).normalized() if digit == "Thumb" else palm
+			for segment in range(1, 4):
+				_bend(wrist + digit + str(segment), wrist + digit + str(segment + 1), toward, REST_BEND, 1.0 - curl)
+
+
+func _kneel_at(time: float) -> float:
+	if time < KNEEL_LOOP.y:
+		return time
+	return KNEEL_LOOP.x + fposmod(time - KNEEL_LOOP.x, KNEEL_LOOP.y - KNEEL_LOOP.x)
+
+
+func _scratch() -> Array[Quaternion]:
+	_walk.resize(_target.size())
+	_walk.fill(Quaternion.IDENTITY)
+	return _walk
+
+
+## Golpe de barra ou foice: corte e recuperação dentro da duração do ataque.
+func _slash_pose() -> void:
+	var progress := _attack_time / SLASH_SECONDS
+	var weight := smoothstep(0.0, 0.1, progress) * (1.0 - smoothstep(0.8, 1.0, progress))
+	if progress < 0.55:
+		_clip("slash", progress / 0.55 * _clips.length("slash"), weight)
+	else:
+		_clip("slash_rec", (progress - 0.55) / 0.45 * _clips.length("slash_rec"), weight)
+
+
 ## Braços e tronco das ações cosméticas; devolve o deslocamento do quadril.
 func _gesture_pose(delta: float) -> Vector3:
 	_gesture_time += delta
@@ -254,6 +367,12 @@ func _gesture_pose(delta: float) -> Vector3:
 	var progress := _gesture_time / length
 	var weight := smoothstep(0.0, 0.18, progress) * (1.0 - smoothstep(0.8, 1.0, progress))
 	var drop := Vector3.ZERO
+	if _clips != null and GESTURE_CLIPS.has(_gesture):
+		var clip: String = GESTURE_CLIPS[_gesture]
+		# Ajoelhar é um laço de trabalho; os demais tocam uma vez, do começo ao fim.
+		var at := _kneel_at(KNEEL_LOOP.x + _gesture_time) if clip == "kneel" else progress * _clips.length(clip)
+		var moved := _clip(clip, at, weight)
+		return moved * weight
 	match _gesture:
 		&"salt":
 			_rotate("Spine1", Vector3(-10, sin(progress * TAU) * 12.0, 0) * weight)

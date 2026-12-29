@@ -353,3 +353,11 @@ Modelos e texturas do [Poly Haven](https://polyhaven.com), sob [CC0 1.0](https:/
 | `textures/vila_*.jpg` (1k: albedo, normal OpenGL, rugosidade) | [farm_soil](https://polyhaven.com/a/farm_soil), [cobblestone_floor_04](https://polyhaven.com/a/cobblestone_floor_04), [weathered_plank_siding](https://polyhaven.com/a/weathered_plank_siding), [rusty_corrugated_iron](https://polyhaven.com/a/rusty_corrugated_iron), [hessian_230](https://polyhaven.com/a/hessian_230), [thatch_roof_angled](https://polyhaven.com/a/thatch_roof_angled), [bark_willow_02](https://polyhaven.com/a/bark_willow_02), [withered_grass](https://polyhaven.com/a/withered_grass), [clay_roof_tiles_02](https://polyhaven.com/a/clay_roof_tiles_02), [whitewashed_brick](https://polyhaven.com/a/whitewashed_brick) |
 
 Originais do VAT Hunters, sem fontes externas: o milho, a figueira, os bonecos provisórios e a foice (geometria no código); `audio/{cantiga,straw,knock}.ogg` (sintetizados por `tools/gerar_audio_vila.py`, melodia própria); `ui/vila_foto_*.jpg` e `ui/case_restolho.jpg` (renderizados no próprio jogo).
+
+## Animações
+
+| Arquivo | Asset | Autoria |
+| --- | --- | --- |
+| `animations/hunter_clips.json` | [Universal Animation Library](https://opengameart.org/content/universal-animation-library) e [Universal Animation Library 2](https://opengameart.org/content/universal-animation-library-2) (CC0 1.0) | Quaternius |
+
+Clipes selecionados (parado, andar, trote, corrida, ajoelhar, queda, pegar, interagir, arremessar, despejar, semear e golpe) convertidos por `tools/build_hunter_anims.py`.

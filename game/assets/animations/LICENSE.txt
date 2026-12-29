@@ -1,0 +1,2 @@
+hunter_clips.json: derivado da Universal Animation Library 1 e 2, de Quaternius.
+CC0 1.0 Universal (domínio público): https://creativecommons.org/publicdomain/zero/1.0/
