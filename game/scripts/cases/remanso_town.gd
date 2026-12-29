@@ -110,16 +110,13 @@ func _garage() -> void:
 		_tube_part(Vector3(-10.4 - i * 0.65, 0.45, -76.2), 0.29, 0.9, _flat(Color("#4f5a4a"), 0.6, 0.6))
 	_wall_collision(Vector3(-11.1, 0.45, -76.2), Vector3(2.1, 0.9, 0.65))
 	_shelves(Vector3(-13.0, 0.04, -67.35), 3.0, PI, 63)
+	_model("remanso/tool_cart", Vector3(-10.2, 0.04, -68.2), PI, true)
 
 
 func _tyres(at: Vector3, count: int) -> void:
-	var rubber := _flat(Color("#121314"), 0.95)
 	for i in range(count):
-		var torus := TorusMesh.new()
-		torus.inner_radius = 0.2
-		torus.outer_radius = 0.42
-		var tyre := _mesh(torus, at + Vector3.UP * (0.11 + i * 0.21), Color.WHITE)
-		tyre.material_override = rubber
+		var tyre := _model("remanso/old_tyre", at + Vector3.UP * (0.11 + i * 0.21), 0.0, false, 1.35)
+		tyre.rotation = Vector3(PI * 0.5, i * 1.3, 0)
 	_wall_collision(at + Vector3.UP * 0.5, Vector3(0.8, 1.0, 0.8))
 
 
@@ -128,7 +125,8 @@ func _store() -> void:
 	_board("armazem", "ARMAZÉM SANTA CIDA", Color("#d8d0b0"))
 	_box(Vector3(-13.6, 0.55, -88), Vector3(0.7, 1.1, 4.4), WOOD_MID, true, "wood")
 	_box(Vector3(-13.6, 1.12, -88), Vector3(0.85, 0.06, 4.6), WOOD_DARK, false, "wood")
-	_part(Vector3(-13.6, 1.28, -89.4), Vector3(0.3, 0.26, 0.34), _flat(Color("#6a5630"), 0.3, 0.7))
+	_model("remanso/CashRegister_01", Vector3(-13.6, 1.15, -89.5), PI * 0.5, false, 0.8)
+	_model("remanso/wooden_display_shelves_01", Vector3(-9.0, 0.04, -91.3), PI, true)
 	_tube_part(Vector3(-13.6, 1.19, -86.8), 0.2, 0.05, _flat(Color("#9aa0a4"), 0.3, 0.8))
 	for i in range(3):
 		_shelves(Vector3(-17.15, 0.04, -91 + i * 2.9), 2.6, PI * 0.5, 64 + i)
@@ -149,7 +147,7 @@ func _store() -> void:
 ## Delegacia: balcão, mesa, arquivos e uma cela.
 func _station() -> void:
 	_board("delegacia", "DELEGACIA", Color("#9fc0e0"))
-	_desk(Vector3(-12.4, 0.04, -104.2), Vector2(0.9, 1.7))
+	_model("remanso/metal_office_desk", Vector3(-12.4, 0.04, -104.2), PI * 0.5, true, 1.07)
 	_chair(Vector3(-13.4, 0.04, -104.2), PI * 0.5)
 	_part(Vector3(-12.4, 0.94, -103.8), Vector3(0.34, 0.14, 0.4), _flat(Color("#1b1d20"), 0.4, 0.5))
 	_prop("wooden_lantern_01", Vector3(-12.4, 0.87, -104.8), 0.34)
@@ -183,6 +181,8 @@ func _tyre_shop() -> void:
 	_desk(Vector3(16.2, 0.04, -74.0), Vector2(0.8, 2.0), 0.9)
 	_tube_part(Vector3(14.5, 0.55, -76.2), 0.33, 1.1, _flat(Color("#7a3228"), 0.5, 0.6))
 	_wall_collision(Vector3(14.5, 0.55, -76.2), Vector3(0.7, 1.1, 0.7))
+	for i in range(3):
+		_model("remanso/cement_bag", Vector3(15.6, 0.04 + i * 0.17, -76.0), PI * 0.5 + i * 0.25)
 
 
 ## Consultório do Dr. Sales: maca, armário de vidro, mesa e balança.
@@ -267,8 +267,8 @@ func _chapel() -> void:
 	_part(altar + Vector3.UP * 1.12, Vector3(1.0, 0.03, 2.5), _flat(Color("#cfc9b8"), 0.95))
 	_cross(Vector3(rect.position.x + 0.3, 2.9, mid), 1.9)
 	for side: float in [-0.9, 0.9]:
-		_tube_part(altar + Vector3(0, 1.32, side), 0.04, 0.36, _flat(Color("#d8d0b4"), 0.7))
-		_ball_part(altar + Vector3(0, 1.55, side), 0.035, _flat(Color("#ffb45a"), 0.5, 0.0, 3.0))
+		_model("remanso/brass_candleholders", altar + Vector3(0, 1.13, side), PI * 0.5, false, 0.7)
+		_ball_part(altar + Vector3(0, 1.75, side), 0.03, _flat(Color("#ffb45a"), 0.5, 0.0, 3.0))
 	_dim_light(altar + Vector3(0.6, 1.8, 0), Color("#ffab60"), 1.6, 8.0)
 	# Torre com sino.
 	var tower := Vector3(rect.end.x - 1.4, 0, rect.position.y - 1.4)
@@ -351,11 +351,7 @@ func _square() -> void:
 	for bench: Array in [[Vector3(-5, 0, 0), PI * 0.5], [Vector3(0, 0, -5), 0.0], [Vector3(0, 0, 5), PI]]:
 		var at: Vector3 = fountain + bench[0]
 		var yaw: float = bench[1]
-		var direction := Basis(Vector3.UP, yaw)
-		for part: Array in [[Vector3(0, 0.45, 0), Vector3(1.8, 0.07, 0.45)], [Vector3(0, 0.82, -0.22), Vector3(1.8, 0.4, 0.06)],
-				[Vector3(-0.8, 0.22, 0), Vector3(0.08, 0.44, 0.4)], [Vector3(0.8, 0.22, 0), Vector3(0.08, 0.44, 0.4)]]:
-			var piece := _box(at + direction * (part[0] as Vector3), part[1], WOOD_MID, false, "wood")
-			piece.rotation.y = yaw
+		_model("remanso/painted_wooden_bench", at, yaw, false, 1.3)
 		_wall_collision(at + Vector3.UP * 0.4, Vector3(0.5 if absf(yaw - PI * 0.5) < 0.1 else 1.8, 0.8, 1.8 if absf(yaw - PI * 0.5) < 0.1 else 0.5))
 	for at: Vector3 in [Vector3(8, 0, -118), Vector3(22, 0, -130), Vector3(22, 0, -118)]:
 		_dead_tree(at, int(at.x + at.z) + 900)
@@ -381,6 +377,7 @@ func _street() -> void:
 				_rod(sag, head + Vector3(side, 0, 0), 0.012, wire)
 		previous = head
 		z -= 17.0
+	_model("remanso/covered_car", Vector3(-6.4, 0, -96.0), 0.03, true)
 	# Casas sem cidadãos: varais, latões e caixas.
 	for at: Vector3 in [Vector3(-7.4, 0, -79), Vector3(7.6, 0, -98), Vector3(-7.4, 0, -137), Vector3(7.6, 0, -151)]:
 		_prop("wine_barrel_01", at, 0.9, at.z, Vector3(0.65, 0.9, 0.65))

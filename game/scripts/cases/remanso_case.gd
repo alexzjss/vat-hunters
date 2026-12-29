@@ -165,7 +165,7 @@ func _build_case() -> void:
 	map.name = "Map"
 	add_child(map)
 	threat.rng.seed = case_seed + 5
-	woman = Figures.build("mulher")
+	woman = Figures.helena()
 	woman.name = "Helena"
 	woman.hide()
 	add_child(woman)
@@ -482,11 +482,13 @@ func _push_woman() -> void:
 		if id != driver and offset.length() < 20.0:
 			facing = atan2(-offset.x, -offset.z)
 			break
-	_sync_woman.rpc(threat.position, facing, shown)
+	var drowned := room_reached or threat.mode in [Threat.Mode.STALK, Threat.Mode.CHASE]
+	_sync_woman.rpc(threat.position, facing, shown, drowned)
 
 
 @rpc("authority", "call_local", "unreliable_ordered")
-func _sync_woman(at: Vector3, yaw: float, shown: bool) -> void:
+func _sync_woman(at: Vector3, yaw: float, shown: bool, drowned: bool) -> void:
+	Figures.set_drowned(woman, drowned)
 	woman.position = at
 	woman.rotation.y = yaw
 	woman.visible = shown and scene == null

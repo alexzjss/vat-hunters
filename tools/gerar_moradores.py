@@ -1,5 +1,6 @@
-"""Gera os cinco moradores de Porto Amaro com MPFB (assets CC0 do MakeHuman).
-uso: python gerar_moradores.py <mpfb.zip> <pasta dos assets> <pasta de saída>"""
+"""Gera moradores com MPFB (assets CC0 do MakeHuman).
+uso: python gerar_moradores.py <mpfb.zip> <pasta dos assets> <pasta de saída> [amaro|remanso]
+"amaro" (padrão): os cinco de Porto Amaro. "remanso": os cinco de Remanso Fundo."""
 import os, sys
 import bpy, addon_utils
 
@@ -17,6 +18,16 @@ PEOPLE = [
     ("moraes", 0.0, 0.66, 0.55, "african", "middleage_african_female", "ponytail01", (0.07, 0.05, 0.04), "male_casualsuit01", (0.08, 0.11, 0.20), False, "shoes04"),
     ("irene", 0.0, 0.60, 0.46, "caucasian", "middleage_caucasian_female", "braid01", (0.22, 0.09, 0.05), "male_casualsuit05", (0.20, 0.21, 0.23), True, "shoes02"),
 ]
+
+REMANSO = [
+    ("cida", 0.0, 0.80, 0.70, "caucasian", "old_caucasian_female", "bob02", (0.45, 0.42, 0.40), "female_casualsuit01", (0.28, 0.17, 0.25), False, "shoes01"),
+    ("amaro", 1.0, 0.70, 0.60, "caucasian", "middleage_caucasian_male", "short01", (0.16, 0.12, 0.09), "male_worksuit01", (0.13, 0.18, 0.22), False, "shoes05"),
+    ("bento", 1.0, 0.95, 0.45, "caucasian", "old_caucasian_male", "short03", (0.62, 0.60, 0.57), "male_elegantsuit01", (0.045, 0.045, 0.05), False, "shoes04"),
+    ("sales", 1.0, 0.92, 0.55, "asian", "old_asian_male", "short04", (0.70, 0.68, 0.64), "male_elegantsuit01", (0.33, 0.29, 0.21), False, "shoes02"),
+    ("zefa", 0.0, 0.90, 0.40, "african", "old_african_female", "braid01", (0.30, 0.28, 0.27), "female_casualsuit02", (0.20, 0.25, 0.17), False, "shoes03"),
+]
+if len(sys.argv) > 4 and sys.argv[4] == "remanso":
+    PEOPLE = REMANSO
 
 
 def asset(folder, name, ext="mhclo"):

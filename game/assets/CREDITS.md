@@ -36,6 +36,14 @@ Criaturas e itens gerados pela mesma conta em 28/12/2026 (conector oficial do Tr
 | `hero_items/lighter.glb` | `01a2beee-c611-71b3-abe9-4421ee528b44` |
 | `hero_items/flare.glb` | `01a2beee-b064-7863-a284-1b620b510439` |
 
+Mulher de Branco (Caso 5), geradas em 29/12/2026 na mesma conta e sob os mesmos termos (não são CC0). Ajustes locais com `tools/assentar_figuras.py`: desquantização, braços baixados e frente virada para -Z; sem rig. As duas filhas usam o mesmo modelo, com tamanho e tom diferentes.
+
+| Arquivo em `models/` | ID do modelo no Tripo |
+| --- | --- |
+| `characters/remanso_mulher.glb` | `01a2c201-99b6-77ad-9798-9292687e5750` |
+| `characters/remanso_mulher_afogada.glb` | `01a2c202-2179-7321-a140-9ee537815b8b` |
+| `characters/remanso_filha.glb` | `01a2c1ff-014c-7429-9cfd-114521024f40` |
+
 ## Texturas PBR
 
 Mapas 1K `Diffuse` (albedo), `nor_gl` (normal OpenGL) e `Rough` (rugosidade), baixados da [API do Poly Haven](https://polyhaven.com/our-api) ([licença](https://polyhaven.com/license)):
@@ -179,6 +187,12 @@ conferido em 29/12/2026; pacote
 Gerados com a extensão MPFB 2.0.18 (GPL; só a ferramenta, o resultado é CC0) por
 `tools/gerar_moradores.py`, com roupas e cabelos repintados.
 
+## Moradores de Remanso Fundo (Caso 5)
+
+`models/townsfolk/{cida,amaro,bento,sales,zefa}.glb`: mesmas fontes, licença e
+ferramenta dos moradores de Porto Amaro
+(`tools/gerar_moradores.py ... remanso`), com roupas e cabelos repintados.
+
 ## Hospital São Lázaro (Poly Haven, CC0)
 
 Modelos em 1K e texturas em 2K/1K, baixados de [Poly Haven](https://polyhaven.com) (CC0). Os glTF foram empacotados em GLB sem alterar geometria ou mapas.
@@ -208,3 +222,44 @@ Modelos em 1K e texturas em 2K/1K, baixados de [Poly Haven](https://polyhaven.co
 | `textures/hosp_rust_*.jpg` | [rusty_metal_02](https://polyhaven.com/a/rusty_metal_02) | Rob Tuytel |
 | `textures/hosp_plank_*.jpg` | [weathered_brown_planks](https://polyhaven.com/a/weathered_brown_planks) | Dimitrios Savva, Rico Cilliers |
 | `textures/hosp_fabric_*.jpg` | [rough_linen](https://polyhaven.com/a/rough_linen) | colormass, Rico Cilliers |
+
+## Cenário de Remanso Fundo (Poly Haven, CC0)
+
+Arquivos em `models/remanso/`, baixados de [Poly Haven](https://polyhaven.com) (CC0) por
+`tools/baixar_polyhaven.py`: texturas reduzidas a 512 px e malhas acima de 20 mil
+triângulos simplificadas.
+
+| Arquivo | Asset | Autoria |
+| --- | --- | --- |
+| `ArmChair_01.glb` | [ArmChair_01](https://polyhaven.com/a/ArmChair_01) | Kirill Sannikov |
+| `CashRegister_01.glb` | [CashRegister_01](https://polyhaven.com/a/CashRegister_01) | Joe Seabuhr |
+| `Chandelier_02.glb` | [Chandelier_02](https://polyhaven.com/a/Chandelier_02) | Kirill Sannikov |
+| `GothicBed_01.glb` | [GothicBed_01](https://polyhaven.com/a/GothicBed_01) | Kirill Sannikov |
+| `GothicCabinet_01.glb` | [GothicCabinet_01](https://polyhaven.com/a/GothicCabinet_01) | Kirill Sannikov |
+| `GothicCommode_01.glb` | [GothicCommode_01](https://polyhaven.com/a/GothicCommode_01) | Kirill Sannikov |
+| `Sofa_01.glb` | [Sofa_01](https://polyhaven.com/a/Sofa_01) | Kirill Sannikov |
+| `WoodenTable_01.glb` | [WoodenTable_01](https://polyhaven.com/a/WoodenTable_01) | Ethan Place |
+| `barrel_stove.glb` | [barrel_stove](https://polyhaven.com/a/barrel_stove) | MP |
+| `brass_candleholders.glb` | [brass_candleholders](https://polyhaven.com/a/brass_candleholders) | Tina |
+| `brass_pot_01.glb` | [brass_pot_01](https://polyhaven.com/a/brass_pot_01) | Rico Cilliers |
+| `cement_bag.glb` | [cement_bag](https://polyhaven.com/a/cement_bag) | PierreB3D |
+| `covered_car.glb` | [covered_car](https://polyhaven.com/a/covered_car) | MP |
+| `dining_chair_02.glb` | [dining_chair_02](https://polyhaven.com/a/dining_chair_02) | James Ray Cock |
+| `hanging_picture_frame_01.glb` | [hanging_picture_frame_01](https://polyhaven.com/a/hanging_picture_frame_01) | James Ray Cock |
+| `hanging_picture_frame_02.glb` | [hanging_picture_frame_02](https://polyhaven.com/a/hanging_picture_frame_02) | James Ray Cock |
+| `large_iron_gate.glb` | [large_iron_gate](https://polyhaven.com/a/large_iron_gate) | Josh Dean |
+| `mantel_clock_01.glb` | [mantel_clock_01](https://polyhaven.com/a/mantel_clock_01) | Yann Kervran, Rico Cilliers |
+| `metal_office_desk.glb` | [metal_office_desk](https://polyhaven.com/a/metal_office_desk) | Ulan Cabanilla |
+| `old_tyre.glb` | [old_tyre](https://polyhaven.com/a/old_tyre) | MP |
+| `ornate_mirror_01.glb` | [ornate_mirror_01](https://polyhaven.com/a/ornate_mirror_01) | James Ray Cock |
+| `painted_wooden_bench.glb` | [painted_wooden_bench](https://polyhaven.com/a/painted_wooden_bench) | Kirill Sannikov |
+| `painted_wooden_nightstand.glb` | [painted_wooden_nightstand](https://polyhaven.com/a/painted_wooden_nightstand) | Kirill Sannikov |
+| `spinning_wheel_01.glb` | [spinning_wheel_01](https://polyhaven.com/a/spinning_wheel_01) | Sofia Pahaoja |
+| `standing_picture_frame_01.glb` | [standing_picture_frame_01](https://polyhaven.com/a/standing_picture_frame_01) | James Ray Cock |
+| `street_lamp_01.glb` | [street_lamp_01](https://polyhaven.com/a/street_lamp_01) | Josh Dean |
+| `tea_set_01.glb` | [tea_set_01](https://polyhaven.com/a/tea_set_01) | James Ray Cock, Rico Cilliers, Jurita Burger |
+| `tool_cart.glb` | [tool_cart](https://polyhaven.com/a/tool_cart) | Savva Zakharov |
+| `vintage_grandfather_clock_01.glb` | [vintage_grandfather_clock_01](https://polyhaven.com/a/vintage_grandfather_clock_01) | Yann Kervran, James Ray Cock |
+| `vintage_oil_lamp.glb` | [vintage_oil_lamp](https://polyhaven.com/a/vintage_oil_lamp) | Monsta3D |
+| `wicker_basket_01.glb` | [wicker_basket_01](https://polyhaven.com/a/wicker_basket_01) | Kuutti Siitonen |
+| `wooden_display_shelves_01.glb` | [wooden_display_shelves_01](https://polyhaven.com/a/wooden_display_shelves_01) | James Ray Cock |
