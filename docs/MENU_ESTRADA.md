@@ -114,3 +114,11 @@ Escolhas do Alex (29/12/2026): take fixo na beira da estrada ao pôr do sol; out
 - Rostos: `shaders/hunter_skin.gdshader`, aplicado só nos vértices da cabeça.
 - As falas são provisórias até o Alex revisar.
 
+### Nomes, faca, passada e cenário (29/12/2026)
+
+- Os irmãos: **Renato** (branco, ruivo, motorista) e **Anderson** (negro, carona).
+- Partida: falas antes de entrar, closes (maçaneta, chave, pneu), rodas recortadas que giram (`scripts/car/car_wheels.gd`) e sons próprios (`tools/make_car_sounds.py`).
+- Passada refeita: pés no chão, calcanhar e ponta, braços opostos às pernas.
+- Faca de caça detalhada nas mãos do Anderson.
+- Asfalto com poças e marcas de pneu, cascalho 3D, nuvens em camadas, névoa entre os pinheiros e réstias de sol.
+

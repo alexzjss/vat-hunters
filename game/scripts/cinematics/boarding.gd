@@ -9,24 +9,57 @@ const Doors := preload("res://scripts/car/car_doors.gd")
 const Seated := preload("res://scripts/cinematics/seated_hunter.gd")
 const HandPose := preload("res://scripts/cinematics/hand_pose.gd")
 
-const TOTAL := 12.6
+const TOTAL := 13.5
+## A volta do carona pela frente do carro.
+const WALK_FROM := 1.15
+const WALK_TO := 5.75
+## Antes de se mexerem, os dois trocam duas falas (segundos).
+const TALK := 3.6
+## Plano da conversa: olho de, olho até, alvo, abertura.
+const TALK_SHOT := [Vector3(-4.3, 1.45, -3.3), Vector3(-3.8, 1.4, -2.85), Vector3(-0.8, 1.22, -0.65), 36.0]
+## Falas por lugar (Renato e depois Anderson), tiradas do que o mapa já conta.
+## Provisórias até o Alex revisar.
+const LINES := {
+	"wendigo": ["RENATO: A neve fechou a mina.", "ANDERSON: Então leva fogo."],
+	"hospital": ["RENATO: Três sumiram num porão alagado.", "ANDERSON: Vou de bota."],
+	"shapeshifter": ["RENATO: Gente vista em dois lugares.", "ANDERSON: Leva prata. E não confia em mim."],
+	"remanso": ["RENATO: Estrada velha, de noite.", "ANDERSON: Se pedirem carona, não para."],
+}
+const LINES_DEFAULT := ["RENATO: Geada nessa época não é normal.", "ANDERSON: Então pega o sal."]
 ## Momentos do roteiro.
 const DRIVER_SHUT := 4.35
 ## Quando cada um solta o peso no banco: o carro afunda.
 const DRIVER_SIT := 3.7
-const PASSENGER_SIT := 6.45
-const PASSENGER_SHUT := 7.0
-const IGNITION := 7.85
-const PULL_AWAY := 9.1
+const PASSENGER_SIT := 7.35
+const PASSENGER_SHUT := 7.9
+const IGNITION := 8.75
+const PULL_AWAY := 10.0
 const GROUND := 0.09
 const IGNITION_AT := Vector3(-0.19, 0.93, -0.25)
 
 ## Planos: [começo, olho de, olho até, alvo de, alvo até, abertura], em coordenadas do carro.
 const SHOTS := [
-	[0.0, Vector3(-3.6, 1.25, -5.0), Vector3(-3.3, 1.22, -3.5), Vector3(1.0, 1.0, -1.14), Vector3(-0.7, 1.0, -0.2), 43.0],
+	[0.0, Vector3(-3.6, 1.25, -5.0), Vector3(-3.45, 1.23, -4.3), Vector3(1.0, 1.0, -1.14), Vector3(0.2, 1.0, -0.6), 43.0],
+	# A mão na maçaneta.
+	[1.42, Vector3(-2.15, 1.27, -1.5), Vector3(-2.25, 1.25, -1.42), Vector3(-1.2, 1.0, 0.36), Vector3(-1.32, 1.0, 0.4), 30.0],
+	[2.12, Vector3(-3.4, 1.23, -4.0), Vector3(-3.25, 1.22, -3.4), Vector3(0.0, 1.0, -0.45), Vector3(-0.7, 1.0, -0.2), 43.0],
 	[4.55, Vector3(2.7, 1.62, 3.5), Vector3(2.6, 1.55, 2.7), Vector3(0.9, 1.0, -0.6), Vector3(0.8, 0.95, 0.0), 42.0],
-	[7.2, Vector3(-0.55, 1.36, -2.3), Vector3(-0.3, 1.32, -1.85), Vector3(0.0, 1.1, 0.0), Vector3(-0.05, 1.1, 0.0), 32.0],
-	[8.85, Vector3(-3.6, 1.25, -5.0), Vector3(-3.6, 1.25, -5.0), Vector3(1.0, 1.0, -1.14), Vector3(1.0, 1.0, -1.14), 45.0],
+	[8.05, Vector3(-0.55, 1.36, -2.3), Vector3(-0.42, 1.34, -2.05), Vector3(0.0, 1.1, 0.0), Vector3(-0.03, 1.1, 0.0), 32.0],
+	# A chave.
+	[8.52, Vector3(0.18, 1.1, -0.05), Vector3(0.14, 1.07, -0.08), Vector3(-0.2, 0.93, -0.22), Vector3(-0.2, 0.93, -0.22), 34.0],
+	[9.12, Vector3(-0.42, 1.34, -2.05), Vector3(-0.3, 1.32, -1.85), Vector3(-0.03, 1.1, 0.0), Vector3(-0.05, 1.1, 0.0), 32.0],
+	# O pneu sai cuspindo cascalho.
+	[10.0, Vector3(-2.5, 0.42, 2.7), Vector3(-2.45, 0.42, 2.65), Vector3(-0.7, 0.42, 1.0), Vector3(-0.3, 0.45, -0.2), 40.0],
+	[10.85, Vector3(-3.6, 1.25, -5.0), Vector3(-3.6, 1.25, -5.0), Vector3(1.0, 1.0, -1.14), Vector3(1.0, 1.0, -1.14), 45.0],
+]
+## Sons do roteiro: [instante, arquivo, volume em dB].
+const SOUNDS := [
+	[0.35, "car_seat", -10.0], [0.75, "step_1", -8.0], [1.0, "step_2", -9.0], [1.25, "step_3", -10.0],
+	[1.55, "car_latch", -6.0], [1.62, "creak", -16.0], [1.7, "step_1", -10.0], [2.15, "step_2", -10.0],
+	[2.6, "step_3", -11.0], [3.05, "step_1", -12.0], [3.5, "step_2", -12.0], [3.68, "car_seat", -5.0],
+	[3.95, "step_3", -13.0], [4.35, "car_slam", -2.0], [4.4, "step_1", -12.0], [5.98, "car_latch", -6.0],
+	[6.05, "creak", -16.0], [7.32, "car_seat", -5.0], [7.9, "car_slam", -2.0], [8.56, "car_key", -3.0],
+	[8.76, "car_starter", -4.0], [10.02, "car_gravel", -3.0],
 ]
 
 var car: Node3D
@@ -34,6 +67,7 @@ var doors: Array[Node3D] = []
 var outdoors: Array[RefCounted] = []
 var seated: Array[Node3D] = []
 var driver: Skeleton3D
+var _car_key: Node3D
 var _grip := {}
 var _tracks: Array[Array] = []
 var _walk: Curve3D
@@ -48,6 +82,7 @@ func setup(on_car: Node3D, door_nodes: Array[Node3D], posed: Array[RefCounted], 
 	if driver != null:
 		for i in range(driver.get_bone_count()):
 			_grip[i] = driver.get_bone_pose_rotation(i)
+	_build_key()
 	if outdoors.size() == 2:
 		_tracks = [_driver_keys(), _passenger_keys()]
 
@@ -64,19 +99,21 @@ func pose(t: float, clock: float) -> void:
 		if aboard:
 			continue
 		var keys: Array = _tracks[i]
-		if i == 1 and t >= 1.25 and t < 4.85:
-			var walked := _gait(smoothstep(0.0, 1.0, (t - 1.25) / 3.6) * 0.35 + (t - 1.25) / 3.6 * 0.65)
+		if i == 1 and t >= WALK_FROM and t < WALK_TO:
+			var k := (t - WALK_FROM) / (WALK_TO - WALK_FROM)
+			var walked := _gait(smoothstep(0.0, 1.0, k) * 0.25 + k * 0.75)
 			outdoors[i].apply(walked)
 			# Olha onde pisa e, de passagem, para dentro do carro.
-			var peek := smoothstep(2.0, 2.4, t) - smoothstep(3.1, 3.5, t)
+			var peek := smoothstep(2.2, 2.7, t) - smoothstep(3.6, 4.1, t)
 			outdoors[i].breathe(clock, i * 1.9, -0.75 * peek, 0.1 * (1.0 - peek))
+			outdoors[i].twist(walked.twist)
 		else:
 			var frame := _sample(keys, t)
 			outdoors[i].apply(frame)
 			var look: Vector2 = frame.get("look", Vector2.ZERO)
 			outdoors[i].breathe(clock, i * 1.9, look.x, look.y)
 	Doors.swing(doors[0], 0, _swing(t, 1.55, 2.25, DRIVER_SHUT))
-	Doors.swing(doors[1], 1, _swing(t, 5.0, 5.55, PASSENGER_SHUT))
+	Doors.swing(doors[1], 1, _swing(t, 5.9, 6.45, PASSENGER_SHUT))
 	_turn_key(t)
 
 
@@ -99,18 +136,50 @@ func shot(t: float) -> Array:
 	return [(now[1] as Vector3).lerp(now[2], k), (now[3] as Vector3).lerp(now[4], k), now[5]]
 
 
+## A chave no contato, com o chaveiro pendurado.
+func _build_key() -> void:
+	_car_key = Node3D.new()
+	car.add_child(_car_key)
+	_car_key.position = IGNITION_AT + Vector3(0, 0, 0.03)
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color("#b9b4a8")
+	steel.metallic = 0.85
+	steel.roughness = 0.3
+	for part: Array in [[Vector3(0.008, 0.008, 0.05), Vector3(0, 0, 0)], [Vector3(0.008, 0.032, 0.022), Vector3(0, 0, 0.032)],
+			[Vector3(0.003, 0.06, 0.003), Vector3(0, -0.04, 0.036)], [Vector3(0.004, 0.028, 0.022), Vector3(0, -0.082, 0.036)]]:
+		var node := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = part[0]
+		node.mesh = box
+		node.material_override = steel
+		node.position = part[1]
+		_car_key.add_child(node)
+	# O aro cromado do contato, no painel.
+	var ring := MeshInstance3D.new()
+	var barrel := CylinderMesh.new()
+	barrel.top_radius = 0.022
+	barrel.bottom_radius = 0.022
+	barrel.height = 0.02
+	ring.mesh = barrel
+	ring.material_override = steel
+	ring.rotation.x = PI / 2.0
+	ring.position = IGNITION_AT + Vector3(0, 0, -0.005)
+	car.add_child(ring)
+
+
 ## A mão direita sai do volante, vira a chave e volta.
 func _turn_key(t: float) -> void:
 	if driver == null or not seated[0].visible:
 		return
 	for i: int in _grip:
 		driver.set_bone_pose_rotation(i, _grip[i])
-	var reach := smoothstep(7.25, 7.65, t) - smoothstep(8.35, 8.85, t)
+	var reach := smoothstep(8.15, 8.55, t) - smoothstep(9.25, 9.75, t)
 	var hand := Seated.bone(driver, "RightHand")
 	var head := Seated.bone(driver, "Head")
+	_car_key.rotation.z = -0.9 * (smoothstep(IGNITION - 0.2, IGNITION, t) - smoothstep(IGNITION + 0.25, IGNITION + 0.5, t) * 0.4)
 	if head >= 0:
 		# Os dois se olham antes de arrancar.
-		var glance := smoothstep(8.2, 8.5, t) - smoothstep(8.85, 9.1, t)
+		var glance := smoothstep(9.1, 9.4, t) - smoothstep(9.75, 10.0, t)
 		driver.set_bone_pose_rotation(head, _grip[head] * Quaternion(Vector3.UP, -0.6 * glance))
 	if reach <= 0.001 or hand < 0:
 		return
@@ -119,7 +188,7 @@ func _turn_key(t: float) -> void:
 	var twist := smoothstep(IGNITION - 0.2, IGNITION, t) - smoothstep(IGNITION + 0.25, IGNITION + 0.5, t)
 	var fingers := Vector3(0.15, -0.1, -1.0)
 	var palm := Vector3(-1.0, 0.0, 0.0).rotated(fingers.normalized(), -0.9 * twist)
-	tool.place("Right", 1.0, at.lerp(IGNITION_AT + Vector3(0.02, 0, 0.08), reach), fingers, palm, Vector3(1, -1, 0.3))
+	tool.place("Right", 1.0, at.lerp(IGNITION_AT + Vector3(0.0, -0.01, 0.15), reach), fingers, palm, Vector3(1, -1, 0.3))
 	tool.curl("Right", 1.0, fingers, palm, [0.7, 1.0, 0.8])
 
 
@@ -136,7 +205,7 @@ func _stand(hips: Vector3, yaw: float, extra := {}) -> Dictionary:
 		pose["ankle" + end] = Vector3(hips.x, GROUND, hips.z) + right * side * 0.1
 		pose["knee" + end] = ahead + right * side * 0.12
 		pose["toe" + end] = ahead + right * side * 0.18 + Vector3(0, -0.45, 0)
-		pose["wrist" + end] = hips + right * side * 0.26 + Vector3(0, 0.0, 0) + ahead * 0.02
+		pose["wrist" + end] = hips + right * side * 0.25 + Vector3(0, -0.025, 0) + ahead * 0.02
 		pose["hand" + end] = Vector3(0, -1, 0) + ahead * 0.15
 		pose["palm" + end] = -right * side
 		pose["elbow" + end] = -ahead + right * side * 0.5
@@ -240,9 +309,9 @@ func _passenger_keys() -> Array:
 	var approach := _stand(Vector3(1.12, 0.92, 0.24), 0.15, {"back": -0.08, "look": Vector2(0.5, 0.3),
 		"wrist_l": Vector3(0.68, 1.5, 0.02), "hand_l": Vector3(-1, 0.1, -0.2), "palm_l": Vector3(0, -1, 0),
 		"elbow_l": Vector3(-0.3, -1, 0.4), "curl": 0.5})
-	return [_key(0.0, idle), _key(0.38, ready), _key(0.74, slide), _key(1.0, land), _key(1.25, start),
-		_key(4.85, arrive), _key(5.1, grab), _key(5.55, open), _key(5.85, approach),
-		_key(6.15, leg_in), _key(PASSENGER_SIT, sink), _key(6.72, sat), _key(PASSENGER_SHUT, pulled)]
+	return [_key(0.0, idle), _key(0.38, ready), _key(0.74, slide), _key(1.0, land), _key(1.15, start),
+		_key(5.75, arrive), _key(6.0, grab), _key(6.45, open), _key(6.75, approach),
+		_key(7.05, leg_in), _key(PASSENGER_SIT, sink), _key(7.62, sat), _key(PASSENGER_SHUT, pulled)]
 
 
 ## Curva suave que passa por todos os quadros.
@@ -266,6 +335,13 @@ func _sample(keys: Array, t: float) -> Dictionary:
 			out[name] = (from as Vector2).lerp(to, k)
 		elif name == "yaw":
 			out[name] = lerp_angle(from, to, k)
+		elif from is Vector3 and name.begins_with("ankle") and (from as Vector3).y < 0.2 and (to as Vector3).y < 0.2:
+			# Um pé de cada vez: o direito primeiro, o esquerdo em seguida.
+			var own := clampf(k / 0.65 if name.ends_with("_r") else (k - 0.35) / 0.65, 0.0, 1.0)
+			own = smoothstep(0.0, 1.0, own)
+			var stepped: Vector3 = (from as Vector3).lerp(to, own)
+			stepped.y += 0.075 * sin(own * PI) * clampf(Vector2(to.x - from.x, to.z - from.z).length() / 0.25, 0.0, 1.0)
+			out[name] = stepped
 		elif from is Vector3:
 			var eased: Vector3 = (from as Vector3).lerp(to, k)
 			if name == "hips" or name.begins_with("wrist"):
@@ -289,20 +365,23 @@ func _gait(progress: float) -> Dictionary:
 			_walk.add_point(points[i], -tangent, tangent)
 	var total := _walk.get_baked_length()
 	var s := clampf(progress, 0.0, 1.0) * total
-	const CYCLE := 1.3
+	const CYCLE := 1.16
 	const STANCE := 0.6
 	var ahead := _walk_ahead(s, total)
 	var yaw := atan2(-ahead.x, -ahead.z)
 	# Sai e chega virado para o carro.
-	yaw = lerp_angle(PI / 2.0, yaw, smoothstep(0.0, 0.45, s))
-	yaw = lerp_angle(yaw, PI / 2.0, smoothstep(total - 0.5, total, s))
+	yaw = lerp_angle(PI / 2.0, yaw, smoothstep(0.0, 0.5, s))
+	yaw = lerp_angle(yaw, PI / 2.0, smoothstep(total - 0.55, total, s))
 	var right := (Basis(Vector3.UP, yaw) * Vector3.FORWARD).cross(Vector3.UP)
 	var cycle := s / CYCLE
 	var moving := smoothstep(0.0, 0.5, s) * smoothstep(0.0, 0.5, total - s)
-	# O quadril vai para cima do pé de apoio e o tronco compensa.
+	# Quadril: mais baixo quando o calcanhar bate, mais alto sobre o pé de apoio, e
+	# puxado para o lado dele.
 	var weight := sin(cycle * TAU) * moving
-	var hips := _walk.sample_baked(s) + Vector3(0, 0.915 + 0.024 * cos(cycle * 4.0 * PI), 0) + right * 0.022 * weight
-	var pose := _stand(hips, yaw, {"back": -0.07, "curl": 0.3, "side": -0.035 * weight})
+	var height := 0.868 - 0.032 * cos(cycle * 2.0 * TAU) * moving
+	var hips := _walk.sample_baked(s) + Vector3(0, height, 0) + right * 0.024 * weight
+	var pose := _stand(hips, yaw, {"back": -0.06, "curl": 0.3, "side": -0.03 * weight})
+	pose["twist"] = -0.1 * cos(cycle * TAU) * moving
 	for side: float in [-1.0, 1.0]:
 		var end := "_r" if side > 0.0 else "_l"
 		var offset := 0.0 if side > 0.0 else 0.5
@@ -311,13 +390,27 @@ func _gait(progress: float) -> Dictionary:
 		var part := u - whole
 		var planted := clampf((whole - offset + STANCE * 0.5) * CYCLE, 0.0, total)
 		var next := clampf((whole + 1.0 - offset + STANCE * 0.5) * CYCLE, 0.0, total)
-		var swing := smoothstep(0.0, 1.0, clampf((part - STANCE) / (1.0 - STANCE), 0.0, 1.0))
-		var foot := _foot(planted, side, total).lerp(_foot(next, side, total), swing)
-		foot.y = GROUND + 0.1 * sin(swing * PI)
+		var foot: Vector3
+		var lift := 0.0
+		var pitch := -0.45
+		if part < STANCE:
+			# Calcanhar, pé chapado e, no fim, sobe o calcanhar para sair pela ponta.
+			var heel := smoothstep(0.36, STANCE, part) * moving
+			foot = _foot(planted, side, total) + _walk_ahead(planted, total) * 0.05 * heel
+			lift = 0.1 * heel
+			pitch = lerpf(-0.1, -0.45, smoothstep(0.0, 0.12, part)) - 0.75 * heel
+		else:
+			var k := smoothstep(0.0, 1.0, (part - STANCE) / (1.0 - STANCE))
+			foot = _foot(planted, side, total).lerp(_foot(next, side, total), k)
+			lift = (0.1 * (1.0 - k) + 0.065 * sin(k * PI)) * moving
+			pitch = lerpf(-1.2, -0.1, k)
+		foot.y = GROUND + lift
 		pose["ankle" + end] = foot
-		pose["toe" + end] = ahead + Vector3(0, -0.45 - 0.5 * sin(swing * PI) * (1.0 - swing), 0)
-		var sway := sin((cycle + offset) * TAU)
-		pose["wrist" + end] = hips + right * side * 0.27 + Vector3(0, 0.02 + 0.06 * maxf(-sway, 0.0) * moving, 0) + ahead * (0.04 - 0.2 * sway * moving)
+		pose["toe" + end] = ahead + Vector3(0, lerpf(-0.45, pitch, moving), 0)
+		# O braço vai para a frente junto com a perna do outro lado.
+		var swing := -cos(u * TAU) * moving
+		pose["wrist" + end] = hips + right * side * 0.25 + Vector3(0, -0.025 + 0.06 * maxf(swing, 0.0), 0) + ahead * (0.02 + 0.17 * swing)
+		pose["elbow" + end] = -ahead + right * side * 0.35
 	return pose
 
 

@@ -5,7 +5,7 @@ extends Node
 
 const HoldSkip := preload("res://scripts/cinematics/hold_skip.gd")
 
-const ROAD_SECONDS := 12.6
+const ROAD_SECONDS := 17.1
 const ROUTE_SECONDS := 1.8
 const DIVE_SECONDS := 1.1
 ## Repetições são mais curtas.
