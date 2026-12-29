@@ -35,8 +35,15 @@ const PANELS: Array[Vector3] = [Vector3(-21.7, 1.45, -9), Vector3(21.7, 1.45, -9
 const PANEL_ROOMS := [[WARD_A], [WARD_B], [CORRIDOR, GENERATOR]]
 const LEVER_AT := Vector3(-2.6, 0.25, -33.75)
 const SOCKET_AT := Vector3(1.0, -1.05, -35.6)
+## Estrados fora d'água: pisar neles é silencioso, mas quem chega molhado deixa pegada.
+const DRY_HEIGHT := 0.14
+const DRY: Array[Rect2] = [
+	Rect2(-2, -9, 4, 5), Rect2(-19, -10, 5, 4), Rect2(-12.5, -3, 4, 4.5), Rect2(10, -12, 5, 4),
+	Rect2(13.5, -4, 4, 4), Rect2(-10, -32, 5, 3.5), Rect2(5, -31.5, 5, 3.5), Rect2(-10.5, -40, 3.5, 3),
+]
 
 var doors: Array[Node3D] = []
+var extra_points: Array[Vector3] = []
 var door_open := [false, false]
 var room_lights: Array = []
 var panel_leds: Array[StandardMaterial3D] = []
@@ -54,7 +61,21 @@ static func room_of(at: Vector3) -> int:
 	return -1
 
 
+## Estrado ou o alto da rampa: chão fora d'água dentro do hospital.
+static func is_dry(at: Vector3) -> bool:
+	if absf(at.x) < 3.0 and at.z < -14.0 and at.z > -24.6:
+		return true
+	var flat := Vector2(at.x, at.z)
+	return DRY.any(func(rect: Rect2) -> bool: return rect.has_point(flat))
+
+
 static func floor_y(at: Vector3) -> float:
+	var flat := Vector2(at.x, at.z)
+	var lift := DRY_HEIGHT if DRY.any(func(rect: Rect2) -> bool: return rect.has_point(flat)) else 0.0
+	return _base_y(at) + lift
+
+
+static func _base_y(at: Vector3) -> float:
 	if at.z >= -14.0:
 		return 0.0
 	if at.z > -26.0:
@@ -73,6 +94,8 @@ func _ready() -> void:
 	_panels()
 	_generator()
 	_waters()
+	_dry_floors()
+	_extra_papers()
 	_lamps()
 	_facade()
 	_car()
@@ -384,6 +407,39 @@ func _waters() -> void:
 		ring.material_override = pale
 		ripples.add_child(ring)
 	ripples.hide()
+
+
+## Estrados de tábua, com a borda chanfrada para dar para subir andando.
+func _dry_floors() -> void:
+	for rect in DRY:
+		var center := rect.get_center()
+		var base := _base_y(Vector3(center.x, 0, center.y))
+		var boards := maxi(1, roundi(rect.size.x / 0.45))
+		var width := rect.size.x / boards
+		for i in range(boards):
+			var x := rect.position.x + width * (i + 0.5)
+			_box(Vector3(x, base + DRY_HEIGHT - 0.03, center.y), Vector3(width - 0.03, 0.06, rect.size.y),
+				WOOD_OLD.darkened(0.25 + 0.1 * float(i % 3)), false, "wood")
+		for z: float in [rect.position.y + 0.15, center.y, rect.end.y - 0.15]:
+			_box(Vector3(center.x, base + 0.045, z), Vector3(rect.size.x, 0.09, 0.14), WOOD_OLD.darkened(0.5), false, "wood")
+		var shape := ConvexPolygonShape3D.new()
+		var points := PackedVector3Array()
+		var half := rect.size / 2.0
+		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			points.append(Vector3(corner.x * half.x, DRY_HEIGHT, corner.y * half.y))
+			points.append(Vector3(corner.x * (half.x + 0.3), 0.0, corner.y * (half.y + 0.3)))
+		shape.points = points
+		_shape_collision(self, Vector3(center.x, base, center.y), shape)
+
+
+## Papéis que não dizem nada sobre o caso: quem investiga precisa escolher.
+func _extra_papers() -> void:
+	var menu := _desk(Vector3(4.4, 0, -1.0))
+	var shots := _desk(Vector3(8.0, 0, -18.6))
+	var rota := _desk(Vector3(-6.0, BASEMENT_Y, -33.0))
+	for at: Vector3 in [menu, shots, rota]:
+		_box(at + Vector3.UP * 0.005, Vector3(0.24, 0.01, 0.32), Color("#d9d2bd"), false, "plaster")
+	extra_points = [menu, shots, rota]
 
 
 static func water_surface(room: int) -> float:
