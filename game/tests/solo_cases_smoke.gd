@@ -101,6 +101,14 @@ func _defeat(index: int, id: String) -> bool:
 		_fail("A segunda queda devia encerrar " + id)
 		return false
 	case._update_hud()
+	var scene: Node = case.get_node_or_null("DefeatScene")
+	if scene == null or case.hud.visible or not case.finish.visible:
+		_fail("A derrota não abriu a cena por cima do resultado: " + id)
+		return false
+	scene.end()
+	if not case.hud.visible:
+		_fail("O resultado não voltou depois da cena de derrota: " + id)
+		return false
 	if case.finish_message.text.contains("dois caçadores"):
 		_fail("A derrota solo fala em dois caçadores: " + id)
 		return false

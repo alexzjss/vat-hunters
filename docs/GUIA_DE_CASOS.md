@@ -85,6 +85,14 @@ ainda não têm nada disso.
 - O que fica tempo na tela precisa de efeito completo (o fogo do ritual era um
   bloco laranja enquanto durava um instante).
 
+### Derrota
+
+Uma cena só para todos os casos (decisão do Alex): o Maverick parado, os bancos
+vazios e o rádio chamando sem resposta; o fundo é o do próprio caso. Dura 17 s,
+pula-se segurando Espaço e termina na tela de resultado
+(`cinematics/defeat.gd`). As falas do rádio são *(proposta)*. Um caso novo que
+não estacione o carro no lugar padrão sobrescreve `_defeat_spot()`.
+
 ## 4. Onde está no código
 
 | Assunto | Arquivo |

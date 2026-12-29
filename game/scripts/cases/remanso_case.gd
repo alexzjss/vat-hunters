@@ -803,6 +803,11 @@ func _case_journal() -> Array:
 	return ["DIÁRIO DE CAMPO\n%s • %s\n\n%s" % [CASE_TITLE, CASE_LOCATION, goal], "", "", goal]
 
 
+## O carro fica onde quebrou, diante do casarão.
+func _defeat_spot() -> Dictionary:
+	return {"at": RemansoMap.CAR_BROKEN + Vector3.UP * 0.02, "yaw": PI, "hidden": [map.car, woman]}
+
+
 func _result_text(won: bool) -> String:
 	if not won:
 		return DEFEAT_SOLO if _solo() else DEFEAT

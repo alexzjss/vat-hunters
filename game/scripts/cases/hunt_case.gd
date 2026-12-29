@@ -14,6 +14,7 @@ const Equipment := preload("res://scripts/equipment_view.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const PilotUI := preload("res://scripts/pilot_ui.gd")
 const TrunkCase := preload("res://scripts/trunk_case.gd")
+const Defeat := preload("res://scripts/cinematics/defeat.gd")
 const SoloRules := preload("res://scripts/cases/solo_rules.gd")
 const Difficulty := preload("res://scripts/cases/difficulty.gd")
 
@@ -808,6 +809,30 @@ func _apply_state(result: int, hp: Dictionary, stock: Dictionary, kits: Dictiona
 		hud.show_result(result == 1, _result_text(result == 1))
 		hud.finish_back.text = "Voltar ao lobby"
 		_sync_cursor()
+		if result != 1:
+			_play_defeat()
+
+
+## Onde o Maverick ficou: {"at", "yaw", "hidden"}. O fundo da cena de derrota é
+## o que houver em volta.
+func _defeat_spot() -> Dictionary:
+	var parked: Node3D = null
+	var world: Node = get("map")
+	if world != null:
+		parked = world.get_node_or_null("maverick_v8_gt")
+		if world.has_method("set_headlight_power"):
+			world.set_headlight_power(0.0)
+	return {"at": Vector3(-3.0, 0.02, 16.43), "yaw": PI, "hidden": [parked, trunk_case]}
+
+
+## O resultado já está na tela; a cena passa por cima e devolve a ele.
+func _play_defeat() -> void:
+	var spot := _defeat_spot()
+	var hidden: Array = spot.hidden
+	hidden.append_array(hunters.values())
+	var scene := Defeat.new()
+	scene.finished.connect(_sync_cursor)
+	scene.play(self, hud, hidden, spot.at, spot.yaw)
 
 
 func _notify(id: int, message: String) -> void:

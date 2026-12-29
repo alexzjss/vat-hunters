@@ -22,6 +22,8 @@ const BEAM_ENERGY := 14.0
 const SEATS := [Seated.DRIVER_HIPS, Seated.PASSENGER_HIPS]
 
 var short := false
+## Falso na cena de derrota: os bancos ficam vazios.
+var manned := true
 ## 0 dirige (anfitrião ou solo); 1 vai no passageiro.
 var seat_index := 0
 var elapsed := 0.0
@@ -159,6 +161,8 @@ func _build_car() -> void:
 			model = null
 	var eye := Vector3(0.40 if seat_index == 1 else -0.40, 1.32, 0.24)
 	for number in range(2):
+		if not manned:
+			break
 		var skeleton := Seated.seat(car, number + 1, SEATS[number], number == 0)
 		if skeleton != null:
 			_riders.append({"skeleton": skeleton, "rest": Seated.gaze_rest(skeleton), "driver": number == 0})
