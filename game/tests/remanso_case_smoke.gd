@@ -1,20 +1,23 @@
-## A investigação do Caso 5: a ficha tem resposta, as pistas falsas não passam,
-## dá para pegar a lanterna, ler, grifar, fechar as três etapas e dirigir de volta.
+## Joga o Caso 5 sozinho do começo ao fim: cena de chegada, itens, ficha, carro,
+## perseguição, parede, os dois finais e a derrota. Também confere que a ficha
+## tem resposta e que nenhuma pista falsa passa.
 extends SceneTree
 
-const Scene := preload("res://scenes/remanso_investigacao.tscn")
+const Scene := preload("res://scenes/remanso_case.tscn")
 const Case := preload("res://scripts/cases/remanso_case.gd")
 const Story := preload("res://scripts/cases/remanso_story.gd")
+const Threat := preload("res://scripts/cases/remanso_threat.gd")
 const RemansoMap := preload("res://scripts/cases/remanso_map.gd")
 const SheetRules := preload("res://scripts/case_sheet_rules.gd")
 const MarkedText := preload("res://scripts/ui/marked_text.gd")
 
 var failures := 0
 var case: Case
+var me := 1
 
 
 func _initialize() -> void:
-	create_timer(300.0).timeout.connect(func() -> void:
+	create_timer(900.0).timeout.connect(func() -> void:
 		printerr("CASE5 FAIL: tempo limite")
 		quit(1))
 	_run.call_deferred()
@@ -24,6 +27,11 @@ func _expect(ok: bool, what: String) -> void:
 	if not ok:
 		failures += 1
 		printerr("CASE5 FAIL: " + what)
+
+
+func _frames(count: int) -> void:
+	for i in range(count):
+		await physics_frame
 
 
 ## Primeiro trecho de `doc` (índices das palavras) que vale para o campo.
@@ -45,21 +53,45 @@ func _face(at: Vector3, floor_y: float, check: Callable) -> bool:
 		for k in range(16):
 			var side := Vector3(cos(k * TAU / 16.0), 0, sin(k * TAU / 16.0)) * distance
 			hunter.position = Vector3(at.x, floor_y, at.z) + side
-			var eye: Vector3 = hunter.position + Vector3.UP * hunter.head.position.y
-			var to := at - eye
-			hunter.rotation.y = atan2(-to.x, -to.z)
-			hunter.head.rotation.x = atan2(to.y, Vector2(to.x, to.z).length())
-			hunter.force_update_transform()
-			if check.call(eye, -hunter.head.global_basis.z):
+			_look(at)
+			if check.call(hunter.head.global_position, -hunter.head.global_basis.z):
 				return true
 	return false
+
+
+func _look(at: Vector3) -> void:
+	var hunter = case.local_hunter
+	var eye: Vector3 = hunter.position + Vector3.UP * hunter.head.position.y
+	var to := at - eye
+	hunter.rotation.y = atan2(-to.x, -to.z)
+	hunter.head.rotation.x = atan2(to.y, Vector2(to.x, to.z).length())
+	hunter.force_update_transform()
 
 
 func _use() -> void:
 	case._send_action(Case.ACT_USE)
 
 
-func _run() -> void:
+func _attack() -> void:
+	case.cooldown[me] = 0.0
+	case._send_action(Case.ACT_ATTACK)
+
+
+func _open(with_intro := false) -> void:
+	case = Scene.instantiate()
+	case.peer_ids = PackedInt32Array([me])
+	case.intro = with_intro
+	root.add_child(case)
+	await _frames(10)
+	case.local_hunter.set_physics_process(false)
+
+
+func _close() -> void:
+	case.queue_free()
+	await _frames(3)
+
+
+func _sheet_is_sound() -> void:
 	_expect(Story.DOCUMENTS.size() == RemansoMap.PROOF_SPOTS.size(), "um lugar para cada documento")
 	for stage in range(Story.SHEET.size()):
 		for entry: Dictionary in Story.SHEET[stage]:
@@ -74,24 +106,8 @@ func _run() -> void:
 					sources += 1
 			_expect(sources > 0, "%s não tem resposta legível na etapa %d" % [entry.id, stage + 1])
 
-	var scene := Scene.instantiate()
-	root.add_child(scene)
-	case = scene.get_node("Case")
-	for i in range(10):
-		await physics_frame
-	var id := root.multiplayer.get_unique_id()
-	_expect(case.local_hunter != null and case.loadout[id].is_empty(), "chega de mãos vazias")
-	case.local_hunter.set_physics_process(false)
 
-	_expect(_face(RemansoMap.ITEM_SPOTS.lanterna, 0.05, case._aims_at_lamp), "alcança a lanterna")
-	_use()
-	await physics_frame
-	_expect(Case.LAMP in case.loadout[id] and case.local_hunter.lamp.visible, "a lanterna acende")
-
-	_expect(_face(RemansoMap.PROOF_SPOTS[6], RemansoMap.FLOOR_2 + 0.05, func(o: Vector3, a: Vector3) -> bool: return case._aimed_clue(o, a) == 6), "alcança a carta")
-	_use()
-	_expect(not case.found_docs.has(6), "a carta não faz sentido antes da hora")
-
+func _investigate() -> void:
 	for stage in range(1, 4):
 		for index in range(Story.DOCUMENTS.size()):
 			if case.found_docs.has(index) or int(Story.DOCUMENTS[index].stage) not in [0, stage]:
@@ -114,40 +130,21 @@ func _run() -> void:
 		case._send_check(stage)
 		await physics_frame
 		_expect(case.stage_done(stage), "etapa %d fecha: %s" % [stage, case.answers])
-	_expect(case.investigation_done(), "a ficha inteira confere")
 
-	for id_person: String in Story.NPCS:
-		var at: Vector3 = RemansoMap.NPC_SPOTS[id_person][0] + Vector3.UP * 1.45
-		_expect(_face(at, 0.05, func(o: Vector3, a: Vector3) -> bool: return case._aimed_person(o, a) == id_person), "conversa com " + id_person)
 
-	await _car(true)
-	scene.queue_free()
-	await physics_frame
-	# Segunda partida, direto ao carro, sem resistir.
-	scene = Scene.instantiate()
-	root.add_child(scene)
-	case = scene.get_node("Case")
-	for i in range(10):
+func _items() -> void:
+	for key: String in ["lanterna", "ferro", "sal", "gravador", "radios"]:
+		var at: Vector3 = RemansoMap.ITEM_SPOTS[key]
+		_expect(_face(at, 0.05, func(o: Vector3, a: Vector3) -> bool: return case._aimed_item(me, o, a) == key), "alcança " + key)
+		_use()
 		await physics_frame
-	case.local_hunter.set_physics_process(false)
-	case.solved_stages = {1: true, 2: true}
-	await _car(false)
-	if failures == 0:
-		print("CASE5 OK")
-	quit(0 if failures == 0 else 1)
-
-
-func _frames(count: int) -> void:
-	for i in range(count):
-		await physics_frame
+	_expect((case.loadout[me] as Array).size() == 4 and "radios" in case.taken, "carrega os quatro itens e os rádios: %s" % [case.loadout[me]])
 
 
 ## Do sumiço do carro até sair dele, fugindo ou não.
 func _car(escape: bool) -> void:
-	var id := root.multiplayer.get_unique_id()
 	var spot: Vector3 = RemansoMap.CAR_RETURNS[1]
 	var hunter = case.local_hunter
-	# Na cidade, olhando para onde o carro vai surgir.
 	hunter.position = spot + Vector3(0, 0.05, 30)
 	hunter.rotation.y = 0.0
 	hunter.head.rotation.x = 0.0
@@ -158,6 +155,8 @@ func _car(escape: bool) -> void:
 	hunter.rotation.y = PI
 	await _frames(5)
 	_expect(case.car_phase == Case.CarPhase.RETURNED and case.map.car.visible, "surge pelas costas")
+	_expect(case._car_sounds.all(func(p: AudioStreamPlayer3D) -> bool: return p.playing), "e se ouve de longe")
+	var health: int = case.health[me]
 	hunter.position = spot + Vector3(-2.5, 0.05, 0)
 	await _frames(3)
 	_expect(case.drive != null and not hunter.visible and not case.hud.visible, "quem chega perto vai ao volante")
@@ -178,5 +177,150 @@ func _car(escape: bool) -> void:
 		await physics_frame
 	await _frames(20)
 	_expect(case.drive == null and hunter.visible and case.hud.visible and case.car_phase == Case.CarPhase.ARRIVED, "sai do carro (%s)" % escape)
-	_expect(case.health[id] == (100 if escape else 100 - Case.TRANCE_DAMAGE), "vida depois do carro: %d" % case.health[id])
+	_expect(case.health[me] == (health if escape else health - Case.TRANCE_DAMAGE), "vida depois do carro: %d" % case.health[me])
 	_expect((hunter.position.x < -15.0) != escape, "fora do carro ou dentro da casa: %s" % hunter.position)
+
+
+func _chase() -> void:
+	var hunter = case.local_hunter
+	hunter.position = Vector3(-22, 0.05, 15)
+	case.threat.repel(0.0)
+	await _frames(3)
+	_expect(case.threat.mode == Threat.Mode.CHASE and case.woman.visible, "ela entra atrás")
+	var health: int = case.health[me]
+	for i in range(900):
+		if case.health[me] < health:
+			break
+		await physics_frame
+	_expect(case.health[me] < health, "a perseguição alcança e fere")
+	_expect(case.threat.mode == Threat.Mode.AWAY, "e depois ela recua")
+	case.health[me] = 100
+	# O ferro a desfaz.
+	case.threat.repel(0.0)
+	await _frames(3)
+	case.threat.position = hunter.position + Vector3(-2.0, 0, 0)
+	case._push_woman()
+	await physics_frame
+	case._select_kit(Case.IRON)
+	_look(case.woman.position + Vector3.UP * 1.3)
+	_attack()
+	await physics_frame
+	_expect(case.threat.mode == Threat.Mode.AWAY, "o ferro a espanta")
+	# O sal barra a passagem.
+	case.threat.repel(0.0)
+	await _frames(3)
+	case._select_kit(Case.SALT)
+	hunter.position = Vector3(-24, 0.05, 15)
+	case.threat.position = Vector3(-28.5, 0, 15)
+	_look(Vector3(-28.5, 1.2, 15))
+	_attack()
+	await physics_frame
+	_expect(case.salts.size() == 1 and case.supplies[me][Case.S_SALT] == Case.SALT_CHARGES - 1, "risca uma linha de sal")
+	health = case.health[me]
+	hunter.position = case.salts[0]
+	await _frames(240)
+	_expect(case.health[me] == health, "o sal segura (vida %d)" % case.health[me])
+	case.health[me] = 100
+
+
+func _break_wall() -> void:
+	case._select_kit(Case.IRON)
+	var hunter = case.local_hunter
+	hunter.position = Vector3(-28.5, 0.05, 15.6)
+	_look(Vector3(-28.5, 1.4, 16.9))
+	for i in range(3):
+		case.threat.repel(30.0)
+		_attack()
+		await physics_frame
+	_expect(case.wall_open() and not case.map.sewing_wall.visible and case.girls[0].visible, "três golpes abrem o quarto")
+	await _frames(3)
+	hunter.position = Vector3(-28.5, 0.05, 19)
+	await _frames(3)
+	_expect(case.room_reached and case.woman.visible, "ela chega ao quarto e para")
+
+
+func _wait_ending() -> void:
+	for i in range(1500):
+		if case.outcome != 0:
+			break
+		await physics_frame
+	_expect(case.outcome == 1 and case.scene == null, "o amanhecer termina em vitória")
+
+
+func _run() -> void:
+	_sheet_is_sound()
+
+	# Partida completa: liberta.
+	await _open(true)
+	_expect(case.scene != null and not case.local_hunter.visible, "começa na cena da estrada")
+	for i in range(1500):
+		if case.scene == null:
+			break
+		await physics_frame
+	_expect(case.scene == null and case.local_hunter.visible and case.hud.visible, "a cena termina no casarão")
+	case.local_hunter.set_physics_process(false)
+	_expect(case.loadout[me].is_empty(), "chega de mãos vazias")
+	await _items()
+	_expect(_face(RemansoMap.PROOF_SPOTS[6], RemansoMap.FLOOR_2 + 0.05, func(o: Vector3, a: Vector3) -> bool: return case._aimed_clue(o, a) == 6), "alcança a carta")
+	_use()
+	_expect(not case.found_docs.has(6), "a carta não faz sentido antes da hora")
+	await _investigate()
+	for id: String in Story.NPCS:
+		var at: Vector3 = RemansoMap.NPC_SPOTS[id][0] + Vector3.UP * 1.45
+		_expect(_face(at, 0.05, func(o: Vector3, a: Vector3) -> bool: return case._aimed_person(o, a) == id), "conversa com " + id)
+	await _car(true)
+	case.health[me] = 100
+	await _chase()
+	await _break_wall()
+	_expect(_face(Case.HELENA_AT + Vector3.UP * 1.3, 0.05, func(o: Vector3, a: Vector3) -> bool: return case._aims_at_woman(o, a, 5.0)), "encara Helena")
+	_use()
+	await physics_frame
+	_expect(case.choice == Case.Choice.FREE and case.scene != null, "contar a verdade a liberta")
+	await _wait_ending()
+	_expect(case.finish_message.text.begins_with(Case.VICTORY_FREE), "texto da libertação")
+	await _close()
+
+	# Atalho até o carro, sem resistir, e prende com sal.
+	await _open()
+	case.solved_stages = {1: true, 2: true, 3: true}
+	case.health[me] = 100
+	_face(RemansoMap.ITEM_SPOTS.sal, 0.05, func(o: Vector3, a: Vector3) -> bool: return case._aimed_item(me, o, a) == "sal")
+	_use()
+	await physics_frame
+	await _car(false)
+	await _break_wall_by_hand()
+	case._select_kit(Case.SALT)
+	_attack()
+	await physics_frame
+	_expect(case.choice == Case.Choice.BIND, "o círculo de sal a prende")
+	case.scene.skip.held.emit()
+	await _frames(3)
+	_expect(case.outcome == 1 and case.finish_message.text.begins_with(Case.VICTORY_BIND), "texto da prisão")
+	await _close()
+
+	# Derrota: sozinho, com o segundo fôlego gasto.
+	await _open()
+	case.damage(me, 100)
+	case.damage(me, 100)
+	await _frames(3)
+	_expect(case.outcome == -1, "duas quedas encerram")
+	await _close()
+
+	if failures == 0:
+		print("CASE5 OK")
+	quit(0 if failures == 0 else 1)
+
+
+func _break_wall_by_hand() -> void:
+	var hunter = case.local_hunter
+	hunter.position = Vector3(-28.5, 0.05, 15.6)
+	_look(Vector3(-28.5, 1.4, 16.9))
+	for i in range(8):
+		case.threat.repel(30.0)
+		_use()
+		await physics_frame
+	_expect(case.wall_open(), "oito golpes de mão abrem")
+	await _frames(3)
+	hunter.position = Vector3(-28.5, 0.05, 19)
+	await _frames(3)
+	_expect(case.room_reached, "chega ao quarto")

@@ -292,8 +292,8 @@ func _sewing_room() -> void:
 	skirt.top_radius = 0.16
 	skirt.bottom_radius = 0.48
 	skirt.height = 0.85
-	_mesh(skirt, dummy + Vector3.UP * 0.62, Color.WHITE).material_override = _flat(Color("#cfcabb"), 0.95)
-	_tube_part(dummy + Vector3.UP * 1.28, 0.17, 0.48, _flat(Color("#cfcabb"), 0.95))
+	_mesh(skirt, dummy + Vector3.UP * 0.62, Color.WHITE).material_override = _flat(Color("#8f8b80"), 0.95)
+	_tube_part(dummy + Vector3.UP * 1.28, 0.17, 0.48, _flat(Color("#8f8b80"), 0.95))
 	_ball_part(dummy + Vector3.UP * 1.56, 0.07, _flat(WOOD_PALE, 0.8))
 	# Caixinha de música, boneca e desenhos.
 	_desk(Vector3(-28.0, 0.04, 23.5), Vector2(0.7, 0.45), 0.55)

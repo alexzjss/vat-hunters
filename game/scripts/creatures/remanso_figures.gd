@@ -12,7 +12,7 @@ const HEIGHTS := {
 }
 ## [roupa, cabelo, saia/vestido]
 const LOOKS := {
-	"mulher": [Color("#e6e4dc"), Color("#14100e"), true],
+	"mulher": [Color("#b9b6ac"), Color("#14100e"), true],
 	"clara": [Color("#b9c2c8"), Color("#3a2618"), true],
 	"ines": [Color("#c8b4b4"), Color("#5a3a20"), true],
 	"cida": [Color("#6f5a6a"), Color("#a8a29a"), true],
@@ -35,7 +35,7 @@ static func build(id: String) -> Node3D:
 		model.free()
 	figure.set_meta(&"template", true)
 	var look: Array = LOOKS[id]
-	var cloth := _paint(look[0], 0.9, 0.35 if id == "mulher" else 0.0)
+	var cloth := _paint(look[0], 0.9, 0.07 if id == "mulher" else 0.0)
 	var hair := _paint(look[1], 0.75)
 	var skin := _paint(Color("#c9c2bc") if id == "mulher" else Color("#b48a72"), 0.65)
 	var body := Node3D.new()

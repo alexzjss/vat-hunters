@@ -1,8 +1,8 @@
 # Caso 5 — A Mulher de Branco
 
-O **mapa**, a **investigação** e um protótipo da volta de carro estão
-construídos; perseguição e desfecho **ainda não**. Os nomes são provisórios. O que está marcado
-com *(proposta)* não foi decidido pelo Alex e pode mudar.
+O caso está **jogável do começo ao fim**, solo e em dupla, e está na seleção de
+casos (liberado sem resolver o anterior, enquanto está em teste). Os nomes são
+provisórios. O que está marcado com *(proposta)* não foi decidido pelo Alex.
 
 ## Decisões do Alex
 
@@ -16,6 +16,10 @@ com *(proposta)* não foi decidido pelo Alex e pode mudar.
 | Até o quarto | Perseguição. |
 | Desfecho | Escolha final. |
 | Cena final | Curva ao amanhecer: o rádio liga e três silhuetas acenam. |
+| Menu | Na seleção de casos, solo e dupla. |
+| Se ela alcançar | Fere e recua; sem vida, o caso é perdido. |
+| Libertar ou prender | Libertar pede as provas (queixa e laudo); prender, o círculo de sal. |
+| Carro que volta | Avisado pelo som: motor e rádio ao longe. |
 
 ## A verdade (só se descobre jogando)
 
@@ -134,77 +138,42 @@ Amanhecer. O carro pega de primeira. Na mesma curva, o rádio liga sozinho e há
 três silhuetas acenando. Se ela foi presa *(proposta)*: o rádio liga, e há uma só,
 de branco, no meio da pista.
 
-## Mapa
+## Como foi construído
 
-Passeio livre (WASD, F lanterna, 1–6 teleportam, P derruba a parede do quarto
-de costura, G mostra a mulher):
+- **Menu:** Caso 5 no mapa rodoviário. A entrada em `case_catalog.gd` tem
+  `"open": true`; tirando a linha, volta a exigir o Caso 4 resolvido.
+- **Chegada e amanhecer:** `remanso_scenes.gd`, puláveis segurando Espaço.
+- **Itens:** lanterna, barra de ferro e rádios na oficina, sal no armazém,
+  gravador na casa paroquial. Cada caçador tem a sua lanterna; o resto é único.
+- **Ameaça** (`remanso_threat.gd`): sinais ao longe, voz às costas, espreita com
+  15 de dano e, dentro do casarão, perseguição com 30. O ferro a espanta por 8 s
+  e o sal barra a passagem por 12 s.
+- **Perseguição:** começa com a ficha fechada, depois do carro, ao entrar em
+  casa. A parede cai com três golpes de ferro ou oito de mão.
+- **Dupla:** quem chega primeiro ao carro vai ao volante; o outro pode abrir a
+  parede, e com os rádios o motorista é avisado.
+- **Final:** `[E]` olhando para Helena liberta; clique com o sal prende.
 
-```
-godot4 --path game res://scenes/remanso_preview.tscn
-```
+`remanso_preview.tscn` continua como passeio livre pelo mapa. Testes:
+`remanso_case_smoke.gd`, `remanso_duo_smoke.gd` (ENet, `--host` e `--join`),
+`remanso_drive_smoke.gd` e `remanso_map_smoke.gd`.
 
-Do sul para o norte: estrada com a curva da aparição, casarão a oeste (térreo,
-escada, andar de cima e quintal), rio com ponte e a cidade (oficina, armazém,
-delegacia, borracharia, consultório, casa paroquial, praça, capela, cemitério,
-pensão, casa da Zefa e duas casas fechadas). O código está em
-`scripts/cases/remanso_*.gd`; o teste é `tests/remanso_map_smoke.gd`.
+*(proposta)*, sem calibrar em partida: textos e respostas da ficha
+(`remanso_story.gd`), falas das cenas e todos os números acima. Na dupla, quem
+agir primeiro no quarto decide o final.
 
-`remanso_map.gd` já traz os pontos para a implementação: `ROAD` (trajeto da
-direção), `CAR_BROKEN` e `CAR_RETURNS`, `PROOF_SPOTS`, `ITEM_SPOTS`,
-`NPC_SPOTS`, `set_car()` e `open_sewing_room()`.
+## O que ainda falta
 
-### Personagens provisórios
-
-Para trocar um boneco pelo modelo final, salvar em
-`game/assets/models/characters/remanso_<id>.glb`, com `<id>` entre `mulher`,
-`clara`, `ines`, `cida`, `amaro`, `bento`, `sales` e `zefa`. Origem nos pés,
-frente em -Z; a altura é ajustada sozinha. Animação ainda não está ligada.
-
-## Protótipo da volta de carro
-
-No passeio, **7** faz o carro reaparecer ao norte da cidade e **E** junto dele
-entra ao volante. **W** acelera, **S** freia, **A/D** viram e o mouse olha.
-Depois da cidade ela surge no banco ao lado, o carro deixa de obedecer e para
-diante do casarão. Para escapar: segurar o volante contra o puxão, desligar o
-rádio, virar o retrovisor e bater três vezes na porta. Se o tempo acabar, o
-caçador acorda dentro da casa.
-
-Regras em `scripts/cases/remanso_drive_rules.gd`, cena em `remanso_drive.gd`,
-teste em `tests/remanso_drive_smoke.gd`. Números *(proposta)*, sem calibrar:
-11 m/s de máximo, 32 s para resistir, 3 s no volante. Ainda falta: co-op, as
-mãos no volante, o carro aparecer pelas costas e a perseguição até o quarto.
-
-## Investigação
-
-```
-godot4 --path game res://scenes/remanso_investigacao.tscn
-```
-
-Chegada de mãos vazias diante do casarão, lanterna na bancada da oficina, 15
-documentos (9 provas, 6 pistas falsas ou objetos sem relação), ficha em três
-etapas e uma fala por etapa para cada morador. O Maverick some quando alguém
-chega à cidade e, fechada a segunda etapa, reaparece ao norte, fora da vista;
-quem chega perto é posto no volante (só no solo). Sem resistir, o caçador acorda
-no casarão com 40 de dano. Textos e respostas estão em `scripts/cases/remanso_story.gd`
-*(proposta)*; o teste é `tests/remanso_case_smoke.gd`.
-
-Ainda não ligado: rádios, ferro, sal e gravador, a ameaça das etapas, o carro
-em dupla e a entrada no menu.
-
-## O que precisa ser criado
-
-- Direção semiguiada e interação com o carro (hoje só há cenas; reaproveitar a
-  cabine de `ui/car_cabin.gd` e `cinematics/`).
-- Carro que some e reaparece fora da vista dos dois jogadores.
-- Separação da dupla, voz no rádio e estado sincronizado pelo anfitrião.
-- Perseguição dentro de casa: navegação, portas e parede que se derruba.
-- Modelos finais da Mulher de Branco, das filhas e dos moradores (créditos do
-  Tripo só com aprovação), malha de navegação e sons do mapa além do vento.
-
-Ordem sugerida: a perseguição e a escolha final.
+- Modelos finais da Mulher de Branco, das filhas e dos moradores: salvar em
+  `game/assets/models/characters/remanso_<id>.glb` (`mulher`, `clara`, `ines`,
+  `cida`, `amaro`, `bento`, `sales`, `zefa`); origem nos pés, frente em -Z.
+  Animação não está ligada.
+- Vozes e sons próprios (choro, caixinha de música, parede caindo).
+- Móveis e objetos pequenos com o acabamento do resto do projeto.
+- Partida humana, Forward+ e medição de desempenho.
 
 ## Em aberto
 
 - O quinto caso estava reservado para o final da campanha (consórcio VF-17). Este
   vira o 5 e o final passa para o 6?
-- Na escolha final em dupla, quem decide: os dois precisam concordar?
+- Na escolha final em dupla, os dois precisam concordar? Hoje decide quem agir.

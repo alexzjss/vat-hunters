@@ -235,6 +235,10 @@ func _desk(at: Vector3, size := Vector2(1.5, 0.8), top := 0.82) -> void:
 
 func _chair(at: Vector3, yaw: float, fallen := false) -> void:
 	var chair := _prop("painted_wooden_chair_01", at, 0.95, yaw)
+	if chair != null:
+		# A pintura branca do modelo brilha no escuro; aqui é madeira gasta.
+		for part: MeshInstance3D in chair.find_children("*", "MeshInstance3D", true, false):
+			part.material_override = _material(WOOD_MID, "wood")
 	if chair != null and fallen:
 		chair.rotation.z = PI * 0.5
 		chair.position.y += 0.24
