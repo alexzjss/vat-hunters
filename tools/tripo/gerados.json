@@ -1,0 +1,117 @@
+[
+  {
+    "n": 1,
+    "nome": "wendigo",
+    "model_id_studio": "01a2bee9-d717-7ee0-8ad4-333fe5f6f2ff"
+  },
+  {
+    "n": 2,
+    "nome": "cabeca_crua",
+    "model_id_studio": "01a2beea-505e-73dc-8e59-1156cda6ef5e"
+  },
+  {
+    "n": 3,
+    "nome": "metamorfo",
+    "model_id_studio": "01a2beea-216c-7ada-8846-963057b44c62"
+  },
+  {
+    "n": 4,
+    "nome": "nora",
+    "model_id_studio": "01a2beea-5c3d-7e69-9680-67e7349235d4"
+  },
+  {
+    "n": 5,
+    "nome": "lurdes",
+    "model_id_studio": "01a2beea-562a-74c8-b080-ba6ffbd5edd1"
+  },
+  {
+    "n": 6,
+    "nome": "baltazar",
+    "model_id_studio": "01a2beea-369d-7448-ab07-be70a893ac1f"
+  },
+  {
+    "n": 7,
+    "nome": "nico",
+    "model_id_studio": "01a2beea-63f3-791f-8f09-3db95299cd7b"
+  },
+  {
+    "n": 8,
+    "nome": "moraes",
+    "model_id_studio": "01a2beea-768c-71c6-8054-99605977179a"
+  },
+  {
+    "n": 9,
+    "nome": "irene",
+    "model_id_studio": "01a2beea-7caa-7d99-b2b0-b78c84517d3d"
+  },
+  {
+    "n": 10,
+    "nome": "pistola_sinalizadora",
+    "model_id_studio": "01a2beeb-1d2b-771e-9221-737d846d5bf8"
+  },
+  {
+    "n": 11,
+    "nome": "coquetel",
+    "model_id_studio": "01a2beeb-013c-75c3-a3b0-f541b7236b43"
+  },
+  {
+    "n": 12,
+    "nome": "arma_de_choque",
+    "model_id_studio": "01a2beed-254b-7441-8d4e-b0fbad62bf09"
+  },
+  {
+    "n": 13,
+    "nome": "cabo",
+    "model_id_studio": "01a2beed-6a88-7bd8-8c9e-1ddd21c4713d"
+  },
+  {
+    "n": 14,
+    "nome": "fusiveis",
+    "model_id_studio": "01a2beed-23c4-7082-bc09-bee7b084990d"
+  },
+  {
+    "n": 15,
+    "nome": "lamina_de_prata",
+    "model_id_studio": "01a2beec-f713-732a-ae5b-f6f2fb672ab2"
+  },
+  {
+    "n": 16,
+    "nome": "camera",
+    "model_id_studio": "01a2beed-b708-7602-98aa-9ab63024cc9d"
+  },
+  {
+    "n": 17,
+    "nome": "emf",
+    "model_id_studio": "01a2beed-4835-71f8-be2d-88b00483495c"
+  },
+  {
+    "n": 18,
+    "nome": "lanterna",
+    "model_id_studio": "01a2beed-132a-7093-a7ed-bce839a1d2fe"
+  },
+  {
+    "n": 19,
+    "nome": "barra_de_ferro",
+    "model_id_studio": "01a2beec-f792-7834-9461-c94a337f8c20"
+  },
+  {
+    "n": 20,
+    "nome": "sal",
+    "model_id_studio": "01a2beed-d879-7c69-9c79-52fbeddefd24"
+  },
+  {
+    "n": 21,
+    "nome": "galao",
+    "model_id_studio": "01a2beed-dc89-7cb2-a7ff-bcbb807bbbad"
+  },
+  {
+    "n": 22,
+    "nome": "isqueiro",
+    "model_id_studio": "01a2beee-c611-71b3-abe9-4421ee528b44"
+  },
+  {
+    "n": 23,
+    "nome": "sinalizador",
+    "model_id_studio": "01a2beee-b064-7863-a284-1b620b510439"
+  }
+]

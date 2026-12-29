@@ -1,6 +1,7 @@
 extends Node3D
 
 const MODEL_DIR := "res://assets/models/equipment/"
+const HeroItems := preload("res://scripts/hero_items.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const HunterRig := preload("res://scripts/fp_hunter_rig.gd")
 const TapeRecorder := preload("res://scripts/tape_recorder.gd")
@@ -138,6 +139,9 @@ var items: Array[Node3D] = []
 var leds: Array[StandardMaterial3D] = []
 var cold_leds: Array[StandardMaterial3D] = []
 var temperature_display: Label3D
+var emf_needle: Node3D
+## Ângulo do ponteiro em 0 e em 5.
+const EMF_SWING := Vector2(150, 30)
 var flashlight_lens: StandardMaterial3D
 var uv_flashlight_lens: StandardMaterial3D
 var selected := 1
@@ -423,6 +427,9 @@ func _process(delta: float) -> void:
 	for i in mini(em_level, leds.size()):
 		var tremor := randf_range(0.35, 1.25) if em_level >= 3 and i == em_level - 1 else 1.0
 		leds[i].emission_energy_multiplier = pulse * (0.8 + em_level * 0.15) * tremor
+	if emf_needle != null:
+		var swing := lerpf(EMF_SWING.x, EMF_SWING.y, em_level / 5.0) + randf_range(-1.5, 1.5) * em_level
+		emf_needle.rotation.z = lerpf(emf_needle.rotation.z, deg_to_rad(swing), 1.0 - exp(-9.0 * delta))
 	_update_geiger(delta)
 	_update_lamp_faults(delta)
 	if fuel_flame.visible:
@@ -517,7 +524,7 @@ func set_emf(level: int) -> void:
 		return
 	em_level = level
 	for i in range(leds.size()):
-		leds[i].albedo_color = LED_ON if i < level else LED_OFF
+		leds[i].albedo_color = leds[i].get_meta(&"on", LED_ON) if i < level else leds[i].get_meta(&"off", LED_OFF)
 		leds[i].emission_enabled = i < level
 
 
@@ -528,7 +535,7 @@ func set_cold(level: int, celsius: int) -> void:
 		return
 	cold_level = level
 	for i in range(cold_leds.size()):
-		cold_leds[i].albedo_color = COLD_ON if i < level else COLD_OFF
+		cold_leds[i].albedo_color = cold_leds[i].get_meta(&"on", COLD_ON) if i < level else cold_leds[i].get_meta(&"off", COLD_OFF)
 		cold_leds[i].emission_enabled = i < level
 
 
@@ -822,6 +829,98 @@ func _build_emf(item: Node3D) -> void:
 	temperature_display.layers = 2
 	item.add_child(temperature_display)
 	_build_cold_row(item)
+	_mount_readout(item, model)
+
+
+## Com o corpo novo, tudo é lido no próprio aparelho: LEDs coloridos para o EMF,
+## brancos para o frio, ponteiro e temperatura no mostrador. As posições estão em
+## unidades do modelo, visto de frente (largura 1).
+func _mount_readout(item: Node3D, model: Node3D) -> void:
+	if not model.has_meta(&"face"):
+		return
+	var face := _pivot(model, "Face")
+	face.transform = model.get_meta(&"face")
+	for child in item.get_children():
+		if child is Label3D and child != temperature_display or String(child.name).begins_with("ColdLed"):
+			child.hide()
+	var colors := [Color("#ffd21f"), Color("#f2f2e8"), Color("#35ff7a"), Color("#ffb08a"), Color("#ff2a1a")]
+	var rows := [-0.029, 0.056, 0.131, 0.214, 0.292]
+	for i in range(5):
+		var lamp := model.find_child("Led%d" % i, true, false) as MeshInstance3D
+		if lamp != null:
+			lamp.hide()
+		_lens(face, "DeviceLed%d" % i, Vector3(0.108, rows[i], 0.385), leds[i], colors[i])
+		_lens(face, "DeviceCold%d" % i, Vector3(-0.014, rows[i] + 0.006, 0.385), cold_leds[i], Color("#1f8fff"))
+		cold_leds[i].emission_energy_multiplier = 0.7
+	# Mostrador novo por cima do desenhado, para haver um só ponteiro. O aparelho
+	# fica de pé (girado 90°), então o mostrador gira ao contrário.
+	var dial := _pivot(face, "Dial")
+	dial.position = Vector3(-0.248, 0.135, 0.392)
+	dial.rotation.z = PI / 2.0
+	_plate(dial, Vector3.ZERO, Vector2(0.385, 0.294), Color("#d9d3bd"))
+	var pivot := Vector3(0, -0.045, 0.008)
+	for i in range(6):
+		var angle := deg_to_rad(lerpf(EMF_SWING.x, EMF_SWING.y, i / 5.0))
+		var tick := _plate(dial, pivot + Vector3(cos(angle), sin(angle), -0.004) * 0.155,
+			Vector2(0.034, 0.011), Color("#a8211a") if i >= 4 else Color("#23211d"))
+		tick.rotation.z = angle
+	emf_needle = _pivot(dial, "Needle")
+	emf_needle.position = pivot
+	emf_needle.rotation.z = deg_to_rad(EMF_SWING.x)
+	_plate(emf_needle, Vector3(0.07, 0, 0), Vector2(0.14, 0.012), Color("#8c140f"))
+	_plate(dial, pivot + Vector3(0, 0, 0.004), Vector2(0.034, 0.034), Color("#23211d"))
+	_dial_text(dial, "EMF", Vector3(-0.13, -0.045, 0.006), 26)
+	temperature_display.reparent(dial, false)
+	temperature_display.position = Vector3(0, -0.103, 0.012)
+	temperature_display.pixel_size = 0.0015
+	temperature_display.font_size = 56
+	temperature_display.modulate = Color("#14130f")
+
+
+func _lens(parent: Node3D, node_name: String, at: Vector3, material: StandardMaterial3D, on: Color) -> void:
+	material.set_meta(&"on", on)
+	material.set_meta(&"off", on.darkened(0.78))
+	material.albedo_texture = null
+	material.albedo_color = on.darkened(0.78)
+	material.emission = on
+	material.emission_enabled = false
+	var lens := MeshInstance3D.new()
+	lens.name = node_name
+	var ball := SphereMesh.new()
+	ball.radius = 0.029
+	ball.height = 0.036
+	lens.mesh = ball
+	lens.material_override = material
+	lens.position = at
+	parent.add_child(lens)
+	_configure_meshes(lens)
+
+
+func _plate(parent: Node3D, at: Vector3, size: Vector2, color: Color) -> MeshInstance3D:
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(size.x, size.y, 0.004)
+	mesh.mesh = box
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = color
+	paint.roughness = 0.6
+	mesh.material_override = paint
+	mesh.position = at
+	parent.add_child(mesh)
+	_configure_meshes(mesh)
+	return mesh
+
+
+func _dial_text(parent: Node3D, text: String, at: Vector3, size: int, color := Color("#14130f")) -> void:
+	var label := Label3D.new()
+	label.text = text
+	label.font_size = size
+	label.pixel_size = 0.0015
+	label.outline_size = 0
+	label.modulate = color
+	label.position = at
+	label.layers = 2
+	parent.add_child(label)
 
 
 func _build_cold_row(item: Node3D) -> void:
@@ -963,7 +1062,7 @@ func _load_model(asset: String) -> Node3D:
 
 
 func _mount_model(parent: Node3D, asset: String, at := Vector3.ZERO) -> Node3D:
-	var model := _load_model(asset)
+	var model := HeroItems.dress(_load_model(asset), asset)
 	model.name = asset
 	model.position += at
 	parent.add_child(model)
