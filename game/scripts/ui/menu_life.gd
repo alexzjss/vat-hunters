@@ -15,11 +15,11 @@ const LINES: Array[Array] = [
 	[[2.0, 4.2, "RÁDIO", "…terceiro caminhoneiro desaparecido na Rota VF-17 este mês."],
 		[6.4, 3.8, "RÁDIO", "A polícia fala em fuga. As famílias, em luzes na mata."],
 		[14.0, 2.4, "", "— Viu aquilo?"], [16.8, 2.8, "", "— Vi. Não encara."],
-		[22.0, 3.0, "", "— O pai anotou essa estrada. Duas vezes."], [25.6, 2.6, "", "— Então não é caminhoneiro fugindo."]],
+		[22.0, 3.0, "", "— Essa estrada não me desce."], [25.6, 2.6, "", "— Caminhoneiro não larga a carga."]],
 	[[2.0, 4.0, "RÁDIO", "Geada fora de época em Vale Frio. Criadores acham o gado intacto, sem sangue."],
-		[6.2, 3.6, "RÁDIO", "Em Remanso Fundo, motoristas juram dar carona a uma noiva."],
+		[6.2, 3.6, "RÁDIO", "Moradores relatam uivos perto do rio. A prefeitura fala em cães soltos."],
 		[14.0, 2.4, "", "— De novo, ali."], [16.8, 2.8, "", "— Se chegar perto, o problema é dele."],
-		[22.0, 3.0, "", "— Três noites. O diário diz que ela volta na terceira."], [25.6, 2.6, "", "— Hoje é a segunda. Ainda dá tempo."]],
+		[22.0, 3.0, "", "— Geada nessa época não é normal."], [25.6, 2.6, "", "— Então vamos antes que anoiteça."]],
 ]
 
 var caption: Label
