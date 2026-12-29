@@ -26,7 +26,7 @@ final **A** (prata na frente do original vivo). As opções ficam abaixo como re
 - **Vulto:** quando observa, fica sem rosto; encarado no centro da visão, some e
   deixa a marca dos pés.
 - **Reflexo:** se a geometria de espelho permite, a vidraça mostra a forma sem
-  rosto, mesmo que ele esteja vestido.
+  rosto, mesmo que ele esteja vestido (modelo 3D espelhado, atrás de vidro escuro).
 - **Rastros:** pegadas de sapato que viram pé descalço quando ninguém olha, e pele
   largada onde ele troca. As duas podem ser registradas no diário com **E**.
 - **Captura:** o caçador acorda amarrado na ala antiga e a criatura sai com o
@@ -39,7 +39,8 @@ final **A** (prata na frente do original vivo). As opções ficam abaixo como re
   usar a prata com ele a até 9 m e com visada. Sem ele, a cópia foge e troca de corpo.
 - **Danos:** garra 25, lâmina no parceiro 30. Ferir inocente muda o final.
 
-Os moradores são bonecos provisórios até os modelos 3D. A forma verdadeira já usa
+Os moradores são modelos do MakeHuman (CC0), gerados por `tools/gerar_moradores.py`
+e animados por código (`creatures/townsfolk_rig.gd`). A forma verdadeira já usa
 `metamorfo_sem_rosto.glb`, animado por código (`creatures/metamorfo_body.gd`).
 
 ## Verificação

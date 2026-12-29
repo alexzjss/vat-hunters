@@ -184,6 +184,8 @@ var _print_side := 1
 var _print_bare := false
 var _figure_last := Vector3.ZERO
 var _figure_speed := 0.0
+var _resident_last: Array[Vector3] = []
+var _resident_speed: Array[float] = []
 var _was_bound := false
 var _blackout: ColorRect
 
@@ -238,6 +240,8 @@ func _build_case() -> void:
 		add_child(copy)
 		copies.append(copy)
 		originals.append(POSTS[i])
+		_resident_last.append(POSTS[i])
+		_resident_speed.append(0.0)
 	for number in [1, 2]:
 		var copy := Townsfolk.hunter_copy(number)
 		copy.hide()
@@ -275,6 +279,7 @@ func _build_photo() -> void:
 	add_child(_photo)
 	_photo_camera = Camera3D.new()
 	_photo_camera.fov = 30.0
+	_photo_camera.cull_mask &= ~Reflection.LAYER
 	_photo.add_child(_photo_camera)
 	var layer := CanvasLayer.new()
 	layer.layer = 3
@@ -1167,6 +1172,16 @@ func _animate_figures(delta: float) -> void:
 	faceless.pose = _pose as Body.Pose
 	if faceless.visible:
 		faceless.animate(delta, _figure_speed)
+	# Moradores e cópias andam ou respiram parados.
+	for i in range(NAMES.size()):
+		var gone := residents[i].position.distance_to(_resident_last[i])
+		_resident_last[i] = residents[i].position
+		if gone < 1.0 and delta > 0.0:
+			_resident_speed[i] = lerpf(_resident_speed[i], gone / delta, 1.0 - exp(-8.0 * delta))
+		if residents[i].has_meta(&"rig"):
+			(residents[i].get_meta(&"rig") as Townsfolk.Rig).animate(delta, _resident_speed[i])
+		if copies[i].visible and copies[i].has_meta(&"rig"):
+			(copies[i].get_meta(&"rig") as Townsfolk.Rig).animate(delta, _figure_speed)
 	# A cópia de um caçador anda como ele, sem deslizar pela rua.
 	for copy in hunter_copies:
 		if copy.visible and copy.has_meta(&"animator"):
@@ -1174,7 +1189,8 @@ func _animate_figures(delta: float) -> void:
 			if animator.is_bound():
 				animator.update_hunter(delta, clampf(_figure_speed / Hunter.SPEED, 0.0, 1.5), 0.0, false, false)
 	reflection.advance(delta, local_hunter.camera, fake_at, fake_yaw,
-		outcome == 0 and look != Look.HIDDEN and fake_at.distance_to(local_hunter.position) < 14.0)
+		outcome == 0 and look != Look.HIDDEN and fake_at.distance_to(local_hunter.position) < 14.0,
+		faceless.pose, _figure_speed)
 
 
 ## Só denuncia a criatura depois que ela se revela; senão a lanterna a entregaria.

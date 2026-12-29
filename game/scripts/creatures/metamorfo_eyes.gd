@@ -9,15 +9,21 @@ const FACES := {
 	"faceless": {"eyes": [Vector2(0.0284, 1.706), Vector2(-0.0338, 1.706)], "size": Vector2(0.0165, 0.0078)},
 	"hunter_1": {"eyes": [Vector2(0.034, 1.654), Vector2(-0.039, 1.655)], "size": Vector2(0.0135, 0.0062)},
 	"hunter_2": {"eyes": [Vector2(0.034, 1.667), Vector2(-0.034, 1.667)], "size": Vector2(0.0135, 0.0062)},
+	# Moradores: só pele e globo, para cabelo e sobrancelha não ficarem brancos.
+	"lurdes": {"eyes": [Vector2(0.0315, 1.624), Vector2(-0.0315, 1.624)], "size": Vector2(0.013, 0.0058), "skin_only": true},
+	"baltazar": {"eyes": [Vector2(0.0282, 1.635), Vector2(-0.0282, 1.635)], "size": Vector2(0.012, 0.0055), "skin_only": true},
+	"nico": {"eyes": [Vector2(0.0317, 1.619), Vector2(-0.0317, 1.619)], "size": Vector2(0.013, 0.0055), "skin_only": true},
+	"moraes": {"eyes": [Vector2(0.0302, 1.630), Vector2(-0.0302, 1.630)], "size": Vector2(0.013, 0.0058), "skin_only": true},
+	"irene": {"eyes": [Vector2(0.0311, 1.623), Vector2(-0.0311, 1.623)], "size": Vector2(0.013, 0.0058), "skin_only": true},
 }
-## Brilho do olho na foto: 0,6 opaco · 1,0 leitoso · 2,2 aceso.
+## Olho "aceso" (2,2), escolhido pelo Alex: estoura no flash.
 const SURFACE_LIFT := 0.0007
 const CODE := """
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, fog_disabled, cull_back;
 
 uniform float lift = 0.0004;
-uniform float glow = 1.0;
+uniform float glow = 2.2;
 
 void vertex() {
 	VERTEX += NORMAL * lift;
@@ -44,11 +50,14 @@ void fragment() {
 
 
 ## Cria a película dos olhos em cada malha da figura. Devolve se achou o rosto.
-static func apply(figure: Node3D, face: String, glow := 1.0) -> bool:
+static func apply(figure: Node3D, face: String, glow := 2.2) -> bool:
 	var data: Dictionary = FACES[face]
 	var found := false
 	for source: MeshInstance3D in figure.find_children("*", "MeshInstance3D", true, false):
 		if source.mesh == null or source.has_meta(&"eyes"):
+			continue
+		var part := String(source.name)
+		if data.get("skin_only", false) and part != "Human" and not "low" in part:
 			continue
 		var to_figure := Transform3D.IDENTITY
 		var node: Node3D = source
