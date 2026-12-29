@@ -360,4 +360,4 @@ Originais do VAT Hunters, sem fontes externas: o milho, a figueira, os bonecos p
 | --- | --- | --- |
 | `animations/hunter_clips.json` | [Universal Animation Library](https://opengameart.org/content/universal-animation-library) e [Universal Animation Library 2](https://opengameart.org/content/universal-animation-library-2) (CC0 1.0) | Quaternius |
 
-Clipes selecionados (parado, andar, trote, corrida, ajoelhar, queda, pegar, interagir, arremessar, despejar, semear, golpe, tocha, lampião e pistola) convertidos por `tools/build_hunter_anims.py`.
+Clipes selecionados (parado, andar, trote, corrida, ajoelhar, queda, pegar, interagir, arremessar, despejar, semear, golpe, tocha, lampião, pistola e zumbi) convertidos por `tools/build_hunter_anims.py`.

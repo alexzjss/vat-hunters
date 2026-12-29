@@ -25,6 +25,8 @@ var _gesture := &""
 var _gesture_time := 0.0
 ## "" livre · "dragged" arrastado pelo tornozelo · "caged" sentado na gaiola.
 var captive_pose := &""
+var _ghost_last := GhostPose.FLOAT
+var _ghost_time := 0.0
 ## Como o braço segura o item: "" pendurado · "carry" · "torch" · "lantern" · "pistol" · "long".
 var hold := &""
 ## Lado -> curvatura dos dedos em graus (5 dedos, 3 falanges) em volta do item.
@@ -42,6 +44,8 @@ var _hidden: Array[String] = []
 const GESTURE_CLIPS := {&"salt": "sprinkle", &"gas": "pour", &"chalk": "kneel", &"flare": "throw",
 	&"recorder": "interact", &"recorder_take": "interact", &"pickup": "pickup"}
 const SLASH_SECONDS := 0.55
+## Instante do clipe de garra em que o braço começa a descer.
+const SCRATCH_SWING := 0.52
 const IDLE_CURL := 0.3
 const REST_BEND := 14.0
 ## A queda e o ajoelhar tocam mais rápido que o original, no ritmo do jogo.
@@ -502,7 +506,34 @@ func update_ghost(delta: float, pose: GhostPose, travel: float, look_pitch: floa
 		_arm(limb, side, spread + 4.0 * sway, reach + 5.0 * sway, elbow, claws,
 			1.0, Vector3(side * -0.55, -0.25, -1.0))
 		_rotate(limb + "Hand", Vector3(-14.0, side * 8.0, 0))
+	if _clips != null:
+		_ghost_upper_body(delta, pose, lean, look_pitch, drift, wave)
 	_apply_pose(hips, 1.0 - exp(-(13.0 if pose == GhostPose.FLOAT else 21.0) * delta))
+
+
+## Tronco, braços e cabeça vêm dos clipes de zumbi; pernas, quadril e garras
+## seguem procedurais, porque a entidade flutua.
+func _ghost_upper_body(delta: float, pose: GhostPose, lean: float, look_pitch: float, drift: float, wave: float) -> void:
+	_ghost_time = _ghost_time + delta if pose == _ghost_last else delta
+	_ghost_last = pose
+	var posed := _scratch()
+	if pose == GhostPose.FLOAT:
+		_clips.sample("zombie_idle", _time, posed, 1.0)
+		if lean > 0.0:
+			_clips.sample("zombie_walk", _time, posed, minf(lean, 1.0))
+	else:
+		# A garra recua durante o aviso e desce no começo do bote.
+		var at := minf(_ghost_time * 1.45, SCRATCH_SWING)
+		if pose == GhostPose.LUNGE_STRIKE:
+			at = SCRATCH_SWING + minf(_ghost_time, 0.14) + maxf(0.0, _ghost_time - 0.3) * 1.6
+		_clips.sample("scratch", at, posed, 1.0)
+	for bone_name: String in _bones:
+		if bone_name.begins_with("Spine") or bone_name in ["Neck", "Head"] or bone_name.ends_with("Shoulder") \
+				or bone_name.ends_with("Arm") or bone_name.ends_with("Hand"):
+			_target[_bones[bone_name]] = posed[_bones[bone_name]]
+	# A cabeça continua torta e procurando o caçador.
+	_rotate("Neck", Vector3(20.0, 0, 0))
+	_rotate("Head", Vector3(18.0 + 0.6 * rad_to_deg(look_pitch), 4.0 * drift, 8.0 + 3.0 * wave))
 
 
 func _begin_pose(delta: float) -> void:

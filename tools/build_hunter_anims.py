@@ -26,6 +26,8 @@ CLIPS = {
     "slash_rec": ("Sword_Regular_A_Rec", False),
     "torch": ("Idle_Torch_Loop", True), "lantern": ("Idle_Lantern_Loop", True),
     "pistol": ("Pistol_Idle_Loop", True),
+    "zombie_idle": ("Zombie_Idle_Loop", True), "zombie_walk": ("Zombie_Walk_Fwd_Loop", True),
+    "scratch": ("Zombie_Scratch", False),
 }
 # osso mixamo: (UAL1, UAL2, filho mixamo usado para alinhar a pose de repouso)
 BONES = {"Hips": ("DEF-hips", "pelvis", None), "Spine": ("DEF-spine.001", "spine_01", None),
