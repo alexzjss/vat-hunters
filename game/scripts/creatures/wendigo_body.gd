@@ -10,6 +10,8 @@ var _model: Node3D
 var _rig := CreatureRig.new()
 var _clips := CreatureClips.new()
 var _striding := 0.0
+## No salto entre copas: 1 subindo, -1 caindo sobre o próximo tronco.
+var rise := 0.0
 
 var _arms: Array[Node3D] = []
 var _legs: Array[Node3D] = []
@@ -99,7 +101,7 @@ func play(clip: StringName) -> void:
 
 
 ## mode: "" no chão (parado, andando ou correndo pela velocidade), "perch" na copa,
-## "warn" pronto para o bote, "leap", "drag", "stunned", "flee" ou "dead".
+## "vault" saltando entre troncos, "warn" pronto para o bote, "leap", "drag", "stunned", "flee" ou "dead".
 func animate(delta: float, speed: float, mode: StringName = &"") -> void:
 	_time += delta
 	if _clip != &"":
@@ -129,6 +131,22 @@ func animate(delta: float, speed: float, mode: StringName = &"") -> void:
 			pose["Spine1"] = Vector3(-0.3 + sin(_time * 1.7) * 0.03, 0, 0)
 			pose["Neck"] = Vector3(0.45, sin(_time * 0.8) * 0.5 * (1.0 - ready), 0)
 			pose["Head"] = Vector3(0.25, sin(_time * 0.8) * 0.3 * (1.0 - ready), sin(_time * 2.9) * 0.12)
+		&"vault":
+			# Impulso esticado; na queda, braços à frente e pernas recolhidas para agarrar.
+			sharp = 20.0
+			var catching := clampf(0.5 - rise, 0.0, 1.0)
+			lift = -0.15
+			lean = lerpf(-1.15, -0.45, catching)
+			_both(pose, "Arm", lerpf(0.35, 2.2, catching), 0.0, 0.35)
+			_both(pose, "ForeArm", lerpf(0.2, 0.55, catching))
+			_both(pose, "Hand", lerpf(0.1, -0.5, catching))
+			for limb: String in ["Left", "Right"]:
+				var lead := 0.25 if limb == "Left" else -0.15
+				pose[limb + "UpLeg"] = Vector3(lerpf(-0.6, 1.25, catching) + lead, 0, 0)
+				pose[limb + "Leg"] = Vector3(lerpf(-0.35, -1.5, catching) - lead, 0, 0)
+				pose[limb + "Foot"] = Vector3(lerpf(-0.3, 0.5, catching), 0, 0)
+			pose["Spine"] = Vector3(lerpf(0.15, -0.35, catching), 0, 0)
+			pose["Neck"] = Vector3(lerpf(0.9, 0.45, catching), 0, 0)
 		&"leap":
 			sharp = 18.0
 			lean = -0.75

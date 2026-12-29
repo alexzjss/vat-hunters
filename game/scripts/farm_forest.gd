@@ -173,7 +173,7 @@ func _process(_delta: float) -> void:
 		distant.visible_instance_count = distant_count
 
 
-func _tree(bark: StandardMaterial3D, needles: ShaderMaterial, kind: int, distant := false) -> ArrayMesh:
+func _tree(bark: StandardMaterial3D, needles: ShaderMaterial, kind: int, distant := false, crown := -1.0) -> ArrayMesh:
 	var wood := SurfaceTool.new()
 	var leaves := SurfaceTool.new()
 	wood.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -201,9 +201,12 @@ func _tree(bark: StandardMaterial3D, needles: ShaderMaterial, kind: int, distant
 	for i in range(branches):
 		var t := float(i) / branches
 		var tier := floorf(float(i) / 5.0)
-		var up := lerpf(0.30 if bare else 0.22 + float(kind % 3) * 0.035, 0.98, t)
+		var low := 0.30 if bare else 0.22 + float(kind % 3) * 0.035
+		if crown >= 0.0:
+			low = crown
+		var up := lerpf(low, 0.98, t)
 		if not bare:
-			up = clampf(up + cos(TAU * t * 17.6) * 0.013, 0.20, 0.98)
+			up = clampf(up + cos(TAU * t * 17.6) * 0.013, minf(0.20, low), 0.98)
 		var angle := i * 2.39996 + tier * 0.45 + rng.randf_range(-0.38, 0.38)
 		var outward := Vector3(cos(angle), 0, sin(angle))
 		var lateral := outward.cross(Vector3.UP)

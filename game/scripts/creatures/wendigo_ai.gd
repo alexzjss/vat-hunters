@@ -9,7 +9,10 @@ enum Cue { NONE, DROP, SCREECH, SNUFF }
 const HUNT_SPEED := 3.7
 const PROWL_SPEED := 2.2
 const FLEE_SPEED := 6.4
-const CANOPY_SPEED := 5.0
+## Salto entre copas: alcance, velocidade no ar e a parada agarrado no tronco.
+const HOP_REACH := 11.0
+const LEAP_SPEED := 11.0
+const CLING_SECONDS := 0.35
 const HEAT_RANGE := 22.0
 const SNUFF_SECONDS := 9.0
 const STRIKE_RANGE := 1.55
@@ -28,6 +31,13 @@ var goal := Vector3.ZERO
 var rng := RandomNumberGenerator.new()
 var perches: Array[Vector3] = []
 var graph := AStar3D.new()
+var canopy_graph := AStar3D.new()
+var _leap_from := Vector3.ZERO
+var _leap_to := Vector3.ZERO
+var _leap_at := Vector3.INF
+var _leap_clock := 0.0
+var _leap_time := 0.0
+var _cling := 0.0
 
 
 ## Solo e dificuldade: multiplica o passo.
@@ -43,6 +53,48 @@ func setup(points: Array, links: Array, canopy: Array, seed_value: int) -> void:
 		graph.connect_points(link[0], link[1])
 	perches.assign(canopy)
 	perch = perches[0] if not perches.is_empty() else Vector3.ZERO
+	_link_canopy()
+
+
+## Liga cada poleiro aos que alcança num salto (e sempre aos três mais próximos).
+func _link_canopy() -> void:
+	canopy_graph.clear()
+	for i in range(perches.size()):
+		canopy_graph.add_point(i, perches[i])
+	for i in range(perches.size()):
+		var near: Array = range(perches.size())
+		near.sort_custom(func(a: int, b: int) -> bool: return perches[i].distance_squared_to(perches[a]) < perches[i].distance_squared_to(perches[b]))
+		for n in range(1, near.size()):
+			if n <= 3 or perches[i].distance_to(perches[near[n]]) <= HOP_REACH:
+				canopy_graph.connect_points(i, near[n])
+
+
+## Nas copas ele não desliza: salta de tronco em tronco até o poleiro escolhido.
+func _leap_along(at: Vector3, delta: float) -> Vector3:
+	# Derrubado, levado pelo bote ou reposicionado: o salto em curso já não vale.
+	if _leap_time > 0.0 and at.distance_to(_leap_at) > 0.5:
+		_leap_time = 0.0
+	if _leap_time <= 0.0:
+		_cling -= delta
+		if _cling > 0.0 or at.distance_to(perch) < 0.1 or canopy_graph.get_point_count() == 0:
+			return at
+		var first := canopy_graph.get_closest_point(at)
+		var path := canopy_graph.get_point_path(first, canopy_graph.get_closest_point(perch))
+		var next := perch
+		if path.size() > 1:
+			next = path[0] if at.distance_to(path[0]) > 2.0 and at.distance_to(path[1]) > HOP_REACH else path[1]
+		_leap_from = at
+		_leap_to = next
+		_leap_clock = 0.0
+		_leap_time = maxf(0.35, at.distance_to(next) / LEAP_SPEED) / pace
+	_leap_clock += delta
+	var t := minf(_leap_clock / _leap_time, 1.0)
+	_leap_at = _leap_from.lerp(_leap_to, t) + Vector3.UP * sin(t * PI) * (0.25 + _leap_from.distance_to(_leap_to) * 0.03)
+	if t >= 1.0:
+		_leap_time = 0.0
+		_cling = CLING_SECONDS
+		_leap_at = _leap_to
+	return _leap_at
 
 
 ## Portas fechadas: cortam as ligações que as atravessam.
@@ -117,7 +169,7 @@ func advance(delta: float, at: Vector3, preys: Array[Dictionary], fires: Array[D
 			if aggression >= 2 or (aggression == 1 and rng.randf() < 0.45):
 				drop()
 				return Vector3(at.x, 0, at.z)
-		return at.move_toward(perch, CANOPY_SPEED * pace * delta)
+		return _leap_along(at, delta)
 	hunt_left -= delta
 	if aggression < 2 and hunt_left <= 0.0:
 		state = State.CANOPY

@@ -126,6 +126,7 @@ var _snapshot := Vector3.ZERO
 var _last_at := Vector3.ZERO
 var _speed := 0.0
 var _perched := true
+var _airborne := false
 var _voice_player: AudioStreamPlayer3D
 var _screech_player: AudioStreamPlayer3D
 var _burning_left := 0.0
@@ -702,8 +703,18 @@ func _animate(delta: float) -> void:
 	var mode := _pose
 	if _burning_left > 0.0 and outcome == 1:
 		mode = &"dead"
+	var vaulting := mode == &"" and creature.position.y > 2.0 \
+			and motion.length() > 3.0 * maxf(delta, 0.0001) and motion.length() < 2.0
+	if vaulting:
+		mode = &"vault"
+		body.rise = clampf(motion.y / maxf(delta, 0.0001) / 2.5, -1.0, 1.0)
 	elif mode == &"" and creature.position.y > 2.0:
 		mode = &"perch"
+	if vaulting != _airborne:
+		_airborne = vaulting
+		# O galho que o soltou ou o recebeu treme e despeja neve.
+		if outcome == 0 and creature.position.y > 2.0:
+			capture.branch_shake(creature.position)
 	body.animate(delta, _speed, mode)
 	body.visible = outcome == 0 or _burning_left > 0.0
 

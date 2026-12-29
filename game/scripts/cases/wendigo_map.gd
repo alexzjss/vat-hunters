@@ -18,6 +18,9 @@ const OUTDOOR_AMBIENT := 0.34
 const FOG_NIGHT := Color("#46566b")
 const FOG_MINE := Color("#0b0908")
 const GATE_Z: Array[float] = [-33.0, -66.0]
+## Lado dos blocos de árvores e distância até onde valem os ramos completos.
+const GROVE_SIZE := 16.0
+const GROVE_DETAIL := 30.0
 ## Áreas caminháveis da mina (x, z, largura, profundidade).
 const MINE_ROOMS: Array[Rect2] = [
 	Rect2(-3, -90, 6, 24),
@@ -39,6 +42,14 @@ const PERCHES: Array[Vector3] = [
 	Vector3(-22, 6.5, 2), Vector3(21, 6.5, 0), Vector3(-23, 7.0, -16), Vector3(23, 6.5, -18),
 	Vector3(-9, 7.5, -36), Vector3(10, 7.0, -38), Vector3(-18, 6.5, -48), Vector3(22, 7.0, -54),
 	Vector3(-11, 7.0, -60), Vector3(11, 6.5, -61), Vector3(-16, 6.5, 14), Vector3(15, 7.0, 16),
+	# Cinturão fechado em volta do acampamento, para ele saltar de tronco em tronco.
+	Vector3(-21, 6.8, -7), Vector3(-22, 7.2, -25), Vector3(-19, 6.6, -34), Vector3(-23, 7.0, -41),
+	Vector3(-20, 6.8, -56), Vector3(-21, 7.0, 9), Vector3(-11, 6.8, 19),
+	Vector3(20, 7.0, 9), Vector3(20, 6.8, -9), Vector3(21, 6.6, -27), Vector3(17, 7.2, -33),
+	Vector3(19, 6.8, -46), Vector3(17, 7.0, -62), Vector3(9, 6.6, 22),
+	# Travessias por cima da trilha.
+	Vector3(-5.5, 7.4, -29.5), Vector3(5.5, 7.2, -37), Vector3(-5.5, 7.0, -45), Vector3(5.5, 7.4, -49),
+	Vector3(-5.5, 7.2, -57), Vector3(5.5, 7.0, -60),
 ]
 ## Malha de navegação no chão: portas, trilha e galerias.
 const NAV_POINTS: Array[Vector3] = [
@@ -693,13 +704,19 @@ func _forest() -> void:
 	needles.shader = Forest3D.PineNeedles
 	needles.set_shader_parameter(&"snow", 0.85)
 	var bark := _material(Color("#4f4540"), "bark")
-	var meshes: Array[ArrayMesh] = []
-	for kind in range(6):
-		meshes.append(builder._tree(bark, needles, kind, true))
+	# Três feitios: pinheiro comum, do cinturão (saia alta) e o que cobre a trilha.
+	# Cada um tem a versão leve usada de longe.
+	var near: Array[ArrayMesh] = []
+	var far: Array[ArrayMesh] = []
+	for crown: float in [-1.0, 0.58, 0.78]:
+		for kind in range(5 if crown >= 0.0 else 6):
+			near.append(builder._tree(bark, needles, kind, false, crown))
+			far.append(builder._tree(bark, needles, kind, true, crown))
 	builder.free()
-	var batches: Array[Array] = [[], [], [], [], [], []]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1978
+	var groves: Dictionary = {}
+	var taken: Array[Vector2] = []
 	var planted := 0
 	var tries := 0
 	while planted < 420 and tries < 6000:
@@ -708,20 +725,82 @@ func _forest() -> void:
 		if (BOUNDS.has_point(Vector2(at.x, at.z)) and _blocked(at, 2.6)) or absf(at.z - GATE_Z[0]) < 1.5 \
 				or (at.z > 26.0 and absf(at.x + 1.5) < 5.5):
 			continue
+		if _screens_perch(at):
+			continue
 		var height := rng.randf_range(7.0, 13.5)
-		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(height, height, height))
-		batches[planted % 6].append(Transform3D(basis, at))
+		_plant(groves, taken, planted % 6, at, height, 1.0, rng.randf() * TAU)
 		planted += 1
-		if BOUNDS.has_point(Vector2(at.x, at.z)):
-			var trunk := CylinderShape3D.new()
-			trunk.radius = height * 0.022
-			trunk.height = 3.0
-			_shape_collision(self, at + Vector3.UP * 1.5, trunk)
-	for kind in range(6):
-		_scatter(meshes[kind], batches[kind], null)
+	# Cinturão: pinheiros juntos e largos em volta do acampamento e da trilha.
+	planted = 0
+	tries = 0
+	while planted < 170 and tries < 6000:
+		tries += 1
+		var at := Vector3(rng.randf_range(14, 31) * (1.0 if tries % 2 == 0 else -1.0), 0, rng.randf_range(-64, 27))
+		if _blocked(at, 1.8) or absf(at.z - GATE_Z[0]) < 1.5 or not _room(taken, at, 2.0) or _screens_perch(at):
+			continue
+		_plant(groves, taken, 6 + planted % 5, at, rng.randf_range(10.0, 14.5), 1.4, rng.randf() * TAU)
+		planted += 1
+	# Trilha: troncos dos dois lados e copas que se encontram por cima.
+	var row := 0
+	for z in range(-64, -27, 4):
+		for side: float in [-1.0, 1.0]:
+			var at := Vector3(side * rng.randf_range(3.6, 4.6), 0, z + rng.randf_range(-1.0, 1.0) + side)
+			if _blocked(at, 1.2) or absf(at.z - GATE_Z[0]) < 1.5:
+				continue
+			_plant(groves, taken, 11 + row % 5, at, rng.randf_range(11.0, 13.5), 2.15, rng.randf() * TAU)
+			row += 1
+	for key: Vector3i in groves:
+		var poses: Array = groves[key]
+		_grove(near[key.x], poses, 0.0, GROVE_DETAIL)
+		_grove(far[key.x], poses, GROVE_DETAIL, 0.0)
 
 
-func _scatter(mesh: Mesh, poses: Array, material: Material) -> void:
+func _room(taken: Array[Vector2], at: Vector3, gap: float) -> bool:
+	var flat := Vector2(at.x, at.z)
+	if PERCHES.any(func(spot: Vector3) -> bool: return Vector2(spot.x, spot.z).distance_to(flat) < gap):
+		return false
+	return not taken.any(func(other: Vector2) -> bool: return other.distance_to(flat) < gap)
+
+
+## Fresta do lado de dentro de cada poleiro: o vulto aparece entre os galhos.
+func _screens_perch(at: Vector3) -> bool:
+	var flat := Vector2(at.x, at.z)
+	return PERCHES.any(func(spot: Vector3) -> bool:
+		var from := Vector2(spot.x, spot.z)
+		var to := from - Vector2(signf(spot.x) * 8.0, 0)
+		return flat.distance_to(Geometry2D.get_closest_point_to_segment(flat, from, to)) < 2.6)
+
+
+## Agrupa por feitio e por bloco de terreno, para o motor descartar o que não se vê.
+func _plant(groves: Dictionary, taken: Array[Vector2], shape: int, at: Vector3, height: float, spread: float, yaw: float) -> void:
+	var basis := Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(height * spread, height, height * spread))
+	var key := Vector3i(shape, floori(at.x / GROVE_SIZE), floori(at.z / GROVE_SIZE))
+	if not groves.has(key):
+		groves[key] = []
+	groves[key].append(Transform3D(basis, at))
+	taken.append(Vector2(at.x, at.z))
+	if BOUNDS.has_point(Vector2(at.x, at.z)):
+		var trunk := CylinderShape3D.new()
+		trunk.radius = height * 0.022
+		trunk.height = 3.0
+		_shape_collision(self, at + Vector3.UP * 1.5, trunk)
+
+
+## Um bloco de árvores visível só na faixa de distância pedida (0 = sem limite).
+func _grove(mesh: Mesh, poses: Array, from: float, to: float) -> void:
+	var center := Vector3.ZERO
+	for pose: Transform3D in poses:
+		center += pose.origin / poses.size()
+	var local: Array = []
+	for pose: Transform3D in poses:
+		local.append(Transform3D(pose.basis, pose.origin - center))
+	var node := _scatter(mesh, local, null)
+	node.position = center
+	node.visibility_range_begin = from
+	node.visibility_range_end = to
+
+
+func _scatter(mesh: Mesh, poses: Array, material: Material) -> MultiMeshInstance3D:
 	var instances := MultiMesh.new()
 	instances.transform_format = MultiMesh.TRANSFORM_3D
 	instances.mesh = mesh
@@ -732,6 +811,7 @@ func _scatter(mesh: Mesh, poses: Array, material: Material) -> void:
 	node.multimesh = instances
 	node.material_override = material
 	add_child(node)
+	return node
 
 
 ## Um pinheiro morto com galho grosso sob cada poleiro: a criatura se apoia em algo.

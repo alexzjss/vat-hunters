@@ -788,6 +788,14 @@ func _vanish(at: Vector3) -> void:
 	claws.stamp(Vector3(at.x, 0, at.z + 0.2), 0.5, 1, 0.0)
 
 
+func branch_shake(at: Vector3) -> void:
+	_snow_fall(at)
+	_creak.position = at
+	if _creak.stream != null and not _creak.playing:
+		_creak.pitch_scale = 1.5
+		_creak.play()
+
+
 func _snow_fall(at: Vector3) -> void:
 	if at.y > 2.0:
 		ItemFx.puff(case, at, Color(0.85, 0.89, 0.95, 0.75), 0.7, 40, Vector3(0, -3.5, 0), 1.8)

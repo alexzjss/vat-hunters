@@ -103,6 +103,9 @@ e ainda não calibrados jogando:
   de 8 m.
 - Fuga solo: ele ouve corrida a 16 m, passo a 7 m, Ctrl a 2 m; vê a 6 m (11 m com
   lanterna). Flagrado: 25 de dano e volta à gaiola.
+- Nas copas ele salta de tronco em tronco (arco baixo, parada curta agarrado) e o
+  galho despeja neve; o cinturão de pinheiros e a trilha fechada por cima deixam
+  só o vulto à vista.
 - Encarar o vulto na copa por 1,2 s o faz mudar de galho e deixar marca no chão.
 
 ## Verificação
