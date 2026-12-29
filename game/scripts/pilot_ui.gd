@@ -8,6 +8,8 @@ const BrightnessShader := preload("res://shaders/brightness.gdshader")
 const MarkedText := preload("res://scripts/ui/marked_text.gd")
 const CaseSheet := preload("res://scripts/ui/case_sheet.gd")
 const Dossier := preload("res://scripts/ui/dossier.gd")
+const KeyPrompt := preload("res://scripts/ui/key_prompt.gd")
+const Sign := preload("res://scripts/ui/road_sign.gd")
 const ItemWheel := preload("res://scripts/ui/item_wheel.gd")
 const DamageShader := preload("res://shaders/hud_damage.gdshader")
 const JOURNAL_TABS := ["Pistas", "Dedução", "Ritual"]
@@ -59,6 +61,12 @@ var _status: Label
 var _partner: Label
 var _crosshair: Crosshair
 var _action_panel: PanelContainer
+## Só o botão, embaixo no centro; avisos curtos no canto; legenda só para fala.
+var keys: KeyPrompt
+var note: Label
+var speaker: Label
+var subtitle: Label
+var _needs_reload := false
 var _tabs: TabContainer
 var _pages: Array[Label] = []
 var _clue_badge: Label
@@ -203,17 +211,37 @@ func _build_hud() -> void:
 	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	bottom.offset_bottom = -22
 	var center := _centered(bottom)
-	_status = _field_text(center, "DERRUBADO — AGUARDE O PARCEIRO", 19, Color("#D2E7F6"))
+	_status = _field_text(center, "", 19, Color("#D2E7F6"))
 	var marker := UI.row(bottom, 8)
 	marker.alignment = BoxContainer.ALIGNMENT_CENTER
 	_bearing = Bearing.new()
 	marker.add_child(_bearing)
 	_partner = _field_text(marker, "", 14, UI.LIGHT_AMBER)
+	speaker = Sign.text(bottom, "", 13, Sign.AMBER)
+	subtitle = Sign.text(bottom, "", 20)
+	for line: Label in [speaker, subtitle]:
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		# Sem largura mínima a quebra de linha é medida com 1 px e a fala sai da tela.
+		line.custom_minimum_size.x = 620
+		line.add_theme_color_override("font_outline_color", Color.BLACK)
+		line.add_theme_constant_override("outline_size", 8)
+		line.hide()
 	_revive = Ring.new()
 	_centered(bottom).add_child(_revive)
-	_action_panel = _tag(_centered(bottom))
-	action = UI.label(_action_panel, "", 14)
-	action.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	keys = KeyPrompt.new()
+	_centered(bottom).add_child(keys)
+	keys.hide()
+	# O texto inteiro do pedido fica guardado aqui, sem aparecer.
+	action = UI.label(_base, "", 14)
+	action.hide()
+	var corner := UI.stack(_base, 0)
+	corner.position = Vector2(26, 24)
+	corner.size = Vector2(300, 0)
+	_action_panel = _tag(corner)
+	_action_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_action_panel.modulate.a = 0.0
+	note = UI.label(_action_panel, "", 12)
 
 
 func _build_journal(case_title: String, case_location: String) -> void:
@@ -675,9 +703,10 @@ func update_ammo(holding_shotgun: bool, loaded: int, pocket: int) -> void:
 		_ammo_until = now + 2800 if holding_shotgun else 0
 		_ammo_seen = reading if holding_shotgun else Vector2i(-1, -1)
 	var empty := loaded == 0
+	_needs_reload = holding_shotgun and empty and pocket > 0
 	_ammo.visible = holding_shotgun and (empty or now < _ammo_until)
 	if empty:
-		_ammo.text = "ARMA VAZIA — [R] recarregar" if pocket > 0 else "SEM CARTUCHOS"
+		_ammo.text = "ARMA VAZIA" if pocket > 0 else "SEM CARTUCHOS"
 	else:
 		_ammo.text = "Cartuchos %d  ·  bolso %d" % [loaded, pocket]
 	var hit := now < _hit_until
@@ -709,12 +738,55 @@ func update_field(downed: bool, partner_distance: float, angle: float, revive_pr
 	_bearing.get_parent().visible = partner_distance >= 0.0
 	_bearing.angle = angle
 	_bearing.queue_redraw()
-	_partner.text = "PARCEIRO DERRUBADO   /   %.1f m" % partner_distance
-	_revive.get_parent().visible = revive_progress >= 0.0
+	_partner.text = "%.0f m" % partner_distance
+	action.text = prompt
+	var asked := keys.read(prompt, revive_progress) if not downed else false
+	if not asked:
+		keys.show_keys(PackedStringArray(["R"] if _needs_reload and prompt.is_empty() and not downed else []), KeyPrompt.Mode.PRESS)
+	_revive.get_parent().visible = revive_progress >= 0.0 and not keys.visible
 	_revive.progress = revive_progress
 	_revive.queue_redraw()
-	action.text = notice + ("\n" if not notice.is_empty() and not prompt.is_empty() else "") + prompt
-	_action_panel.get_parent().visible = not action.text.is_empty()
+	keys.get_parent().visible = keys.visible
+	var spoken := notice.contains("“")
+	_say(notice if spoken else "")
+	var written := "" if spoken else _short(notice)
+	if written.is_empty() and not asked:
+		written = _short(prompt)
+	elif written.is_empty():
+		written = _item_of(prompt)
+	_write_note(written)
+
+
+## Só a primeira frase: o canto não é lugar de explicação.
+func _short(message: String) -> String:
+	var first := message.get_slice("\n", 0).get_slice(". ", 0)
+	return first.trim_suffix(".")
+
+
+## Na maleta, o nome do item sob a mira.
+func _item_of(prompt: String) -> String:
+	for verb: String in ["[Clique] Pegar ", "[Clique] Devolver "]:
+		if prompt.begins_with(verb) and not prompt.begins_with("[Clique] Pegar um item"):
+			return prompt.get_slice("\n", 0).substr(verb.length())
+	return ""
+
+
+func _write_note(message: String) -> void:
+	if not message.is_empty():
+		note.text = message
+		note.custom_minimum_size.x = minf(280.0, note.get_theme_font("font").get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 6.0)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_action_panel.modulate.a = move_toward(_action_panel.modulate.a, 0.0 if message.is_empty() else 1.0, 0.08)
+
+
+## Fala de alguém: “Nome: “…”” vira legenda com quem disse em cima.
+func _say(line: String) -> void:
+	var open := line.find("“")
+	var who := line.left(maxi(0, open)).strip_edges().trim_suffix(":").trim_prefix("📻 ") if open > 0 else ""
+	speaker.text = who
+	subtitle.text = line.substr(open).trim_prefix("“").trim_suffix("”") if open >= 0 else ""
+	speaker.visible = not who.is_empty()
+	subtitle.visible = open >= 0
 
 
 func _arrange() -> void:

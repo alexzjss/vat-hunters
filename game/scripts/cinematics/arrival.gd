@@ -6,6 +6,7 @@ extends Node3D
 const Terrain := preload("res://scripts/farm_terrain.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const Audio := preload("res://scripts/case_audio.gd")
+const CarInterior := preload("res://scripts/car/car_interior.gd")
 const Seated := preload("res://scripts/cinematics/seated_hunter.gd")
 const HoldSkip := preload("res://scripts/cinematics/hold_skip.gd")
 const Lines := preload("res://scripts/cinematics/arrival_lines.gd")
@@ -18,7 +19,7 @@ const PATH: Array[Vector2] = [
 ]
 const FIGURE_AT := Vector2(0.2, 13.0)
 const BEAM_ENERGY := 14.0
-const SEATS := [Vector3(-0.40, 0.56, 0.30), Vector3(0.40, 0.56, 0.30)]
+const SEATS := [Seated.DRIVER_HIPS, Seated.PASSENGER_HIPS]
 
 var short := false
 ## 0 dirige (anfitrião ou solo); 1 vai no passageiro.
@@ -78,8 +79,9 @@ func _subtitle(script: Array, hold := 3.2) -> void:
 	for entry: Array in script:
 		if elapsed >= entry[0] and elapsed < entry[0] + hold:
 			line = [entry[1], entry[2]]
+	# Legenda é só para fala: narração ("" como quem) fica por conta do som.
 	speaker.text = line[0]
-	caption.text = line[1]
+	caption.text = line[1] if not (line[0] as String).is_empty() else ""
 
 
 func _fade_edges() -> void:
@@ -151,21 +153,23 @@ func _build_car() -> void:
 	if model != null:
 		if HeroModel.fit(model, PI / 2.0, Vector3.AXIS_Z, 4.6, Vector3.ZERO):
 			car.add_child(model)
+			CarInterior.apply(car, model)
 		else:
 			model.free()
 			model = null
-	var eye := Vector3(SEATS[seat_index].x, 1.32, 0.24)
+	var eye := Vector3(0.40 if seat_index == 1 else -0.40, 1.32, 0.24)
 	for number in range(2):
 		var skeleton := Seated.seat(car, number + 1, SEATS[number], number == 0)
 		if skeleton != null:
 			_riders.append({"skeleton": skeleton, "rest": Seated.gaze_rest(skeleton), "driver": number == 0})
 		if skeleton == null or number != seat_index:
 			continue
+		var neck := Seated.bone(skeleton, "Neck")
 		var head := Seated.bone(skeleton, "Head")
-		if head >= 0:
-			eye = Seated.relative(skeleton, car) * skeleton.get_bone_global_pose(head).origin + Vector3(0, 0.16, -0.06)
-			# A própria cabeça sumiria dentro da câmera.
-			skeleton.set_bone_pose_scale(head, Vector3.ONE * 0.01)
+		if neck >= 0 and head >= 0:
+			eye = Seated.relative(skeleton, car) * skeleton.get_bone_global_pose(head).origin + Vector3(0, 0.15, 0.03)
+			# A própria cabeça e o pescoço ficariam na frente da câmera.
+			skeleton.set_bone_pose_scale(neck, Vector3.ONE * 0.001)
 	camera = Camera3D.new()
 	camera.fov = 72.0
 	camera.near = 0.04
@@ -239,11 +243,11 @@ func _build_overlay(coop: bool) -> void:
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_layer.add_child(words)
 	words.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	words.offset_top = -108
-	words.offset_bottom = -40
-	# Falas longas quebram a linha antes de encostar no "segure para pular".
-	words.offset_left = 320
-	words.offset_right = -320
+	# Acima do botão de pular, que fica embaixo no centro.
+	words.offset_top = -180
+	words.offset_bottom = -96
+	words.offset_left = 160
+	words.offset_right = -160
 	words.alignment = BoxContainer.ALIGNMENT_END
 	speaker = Sign.text(words, "", 13, Sign.AMBER)
 	caption = Sign.text(words, "", 21)
@@ -255,7 +259,7 @@ func _build_overlay(coop: bool) -> void:
 	skip = HoldSkip.new()
 	_layer.add_child(skip)
 	if coop:
-		skip.set_note("Segurem [Espaço] para pular (os dois)")
+		skip.set_note("os dois")
 
 
 func _sound(clip: String, volume: float) -> AudioStreamPlayer:

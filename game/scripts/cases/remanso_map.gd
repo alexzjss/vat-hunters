@@ -4,6 +4,7 @@
 extends "res://scripts/cases/remanso_town.gd"
 
 const Figures := preload("res://scripts/creatures/remanso_figures.gd")
+const CarInterior := preload("res://scripts/car/car_interior.gd")
 
 const LIMITS := Rect2(-42, -170, 68, 268)
 ## Eixo da pista, do sul para o norte: o trajeto da direção semiguiada.
@@ -215,8 +216,13 @@ func _car_node() -> void:
 	car.name = "Car"
 	add_child(car)
 	var model := HeroModel.load_model("vehicles/maverick_v8_gt")
-	if model != null and HeroModel.fit(model, -PI / 2.0, Vector3.AXIS_Z, 4.6, Vector3.ZERO):
-		car.add_child(model)
+	if model != null and HeroModel.fit(model, PI / 2.0, Vector3.AXIS_Z, 4.6, Vector3.ZERO):
+		# A frente deste carro é +Z; o acabamento da cabine é medido com a frente em -Z.
+		var shell := Node3D.new()
+		shell.rotation.y = PI
+		car.add_child(shell)
+		shell.add_child(model)
+		CarInterior.apply(shell, model)
 	else:
 		if model != null:
 			model.free()

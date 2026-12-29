@@ -12,13 +12,13 @@ const Audio := preload("res://scripts/case_audio.gd")
 const Sign := preload("res://scripts/ui/road_sign.gd")
 
 ## Medidas na cabine: -Z é a frente, como na chegada.
-const DRIVER_SEAT := Vector3(-0.40, 0.56, 0.30)
+const DRIVER_SEAT := Seated.DRIVER_HIPS
 const RADIO_AT := Vector3(-0.01, 1.07, -0.3)
 const MIRROR_AT := Vector3(0.02, 1.42, -0.3)
 const DOOR_AT := Vector3(-0.70, 1.03, 0.13)
 const WOMAN_AT := Vector3(0.36, -0.4, 0.14)
 const REACH_ANGLE := 0.3
-const WHEEL_AT := Seated.WHEEL_AT
+const WHEEL_AT := Seated.WHEEL
 
 const PROMPTS := {
 	Rules.Step.WHEEL: "Segure o volante: vire contra o puxão (%s)",
@@ -54,13 +54,15 @@ func start(map: RemansoMap) -> void:
 	_cabin.rotation.y = PI
 	map.car.add_child(_cabin)
 	_place_car()
-	var eye := Vector3(DRIVER_SEAT.x, 1.32, 0.24)
+	var eye := Vector3(-0.40, 1.32, 0.24)
 	var skeleton := Seated.seat(_cabin, 1, DRIVER_SEAT, true)
 	if skeleton != null:
+		var neck := Seated.bone(skeleton, "Neck")
 		var head := Seated.bone(skeleton, "Head")
-		if head >= 0:
-			eye = Seated.relative(skeleton, _cabin) * skeleton.get_bone_global_pose(head).origin + Vector3(0, 0.16, -0.06)
-			skeleton.set_bone_pose_scale(head, Vector3.ONE * 0.01)
+		if neck >= 0 and head >= 0:
+			eye = Seated.relative(skeleton, _cabin) * skeleton.get_bone_global_pose(head).origin + Vector3(0, 0.15, 0.03)
+			# A própria cabeça e o pescoço ficariam na frente da câmera.
+			skeleton.set_bone_pose_scale(neck, Vector3.ONE * 0.001)
 	camera = Camera3D.new()
 	camera.fov = 75.0
 	camera.near = 0.04

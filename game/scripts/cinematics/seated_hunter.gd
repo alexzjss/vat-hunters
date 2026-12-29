@@ -4,9 +4,15 @@ extends RefCounted
 
 const HeroModel := preload("res://scripts/hero_model.gd")
 
-## Centro do volante do Maverick e o raio do aro.
-const WHEEL_AT := Vector3(-0.40, 0.93, -0.22)
-const WHEEL_RADIUS := 0.17
+## Onde o quadril de cada um assenta no banco, e o volante do carro.
+const DRIVER_HIPS := Vector3(-0.37, 0.63, 0.07)
+const PASSENGER_HIPS := Vector3(0.37, 0.63, 0.07)
+## Centro, raio do aro e grossura do aro, medidos na malha do carro.
+const WHEEL := Vector3(-0.370, 1.0425, -0.2055)
+const WHEEL_UP := Vector3(0.0, 0.891, -0.454)
+const WHEEL_RADIUS := 0.1685
+## Distância do eixo do aro ao meio dos dedos que o envolvem.
+const GRIP := 0.026
 ## Quanto do olhar fica em cada osso: tronco, pescoço e cabeça.
 const GAZE := {"Spine2": 0.3, "Neck": 0.3, "Head": 0.4}
 
@@ -17,7 +23,7 @@ static func seat(car: Node3D, number: int, hips_at: Vector3, driving: bool) -> S
 	if hunter == null:
 		return null
 	# O modelo olha para o lado; o mesmo giro que o jogo usa o põe de frente (-Z).
-	if not HeroModel.fit(hunter, PI / 2.0, Vector3.AXIS_Y, 1.72, Vector3.ZERO):
+	if not HeroModel.fit(hunter, PI / 2.0, Vector3.AXIS_Y, 1.68, Vector3.ZERO):
 		hunter.free()
 		return null
 	var holder := Node3D.new()
@@ -32,22 +38,70 @@ static func seat(car: Node3D, number: int, hips_at: Vector3, driving: bool) -> S
 		# Direções no espaço do carro: -Z é a frente, -X a esquerda do motorista.
 		aim(car, skeleton, prefix + "UpLeg", prefix + "Leg", Vector3(side * 0.12, -0.08, -1.0))
 		aim(car, skeleton, prefix + "Leg", prefix + "Foot", Vector3(0, -0.8, -0.6))
+		aim(car, skeleton, prefix + "Arm", prefix + "ForeArm", Vector3(side * 0.18, -0.85, -0.35))
+		aim(car, skeleton, prefix + "ForeArm", prefix + "Hand", Vector3(-side * 0.14, 0.18, -1.0))
 	var hips := bone(skeleton, "Hips")
 	if hips >= 0:
 		var local := relative(skeleton, holder) * skeleton.get_bone_global_pose(hips).origin
 		holder.position = hips_at - local
-	# Mãos no volante; o carona descansa as dele sobre as coxas.
+	if driving:
+		_hold_wheel(car, skeleton)
+		return skeleton
+	# O carona descansa as mãos sobre as coxas.
 	for side: float in [-1.0, 1.0]:
 		var prefix := "Left" if side < 0.0 else "Right"
-		if driving:
-			reach(car, skeleton, prefix, WHEEL_AT + Vector3(side * WHEEL_RADIUS, 0.03, 0.02), side)
-			continue
 		var thigh := bone(skeleton, prefix + "UpLeg")
 		var knee := bone(skeleton, prefix + "Leg")
 		if thigh >= 0 and knee >= 0:
 			var at := at_car(car, skeleton, thigh).lerp(at_car(car, skeleton, knee), 0.6)
 			reach(car, skeleton, prefix, at + Vector3(0, 0.09, 0), side)
 	return skeleton
+
+
+## As duas mãos fechadas no volante, perto das dez e das duas. A palma encosta por
+## fora do aro, os dedos dão a volta pela frente até por dentro e o polegar abraça pelo
+## lado de quem dirige. Cada junta mira um ponto do círculo em volta do próprio aro.
+static func _hold_wheel(car: Node3D, skeleton: Skeleton3D) -> void:
+	var pose: RefCounted = load("res://scripts/cinematics/hand_pose.gd").new(car, skeleton)
+	var back := Vector3.RIGHT.cross(WHEEL_UP).normalized()
+	for side: float in [-1.0, 1.0]:
+		var prefix := "Left" if side < 0.0 else "Right"
+		var middle: int = pose.bone(prefix + "HandMiddle1")
+		if middle < 0:
+			continue
+		var clock := 1.2
+		var out := Vector3(side * sin(clock), 0, 0) + WHEEL_UP * cos(clock)
+		var along := Vector3(-side * cos(clock), 0, 0) + WHEEL_UP * sin(clock)
+		var up := -back + along * 0.45 + Vector3(0, 0.1, 0)
+		var palm := -out
+		var knuckle := _around(side, clock, 0.3)
+		var wrist := knuckle - up.normalized() * 0.085 + out * 0.01
+		# O pulso é corrigido até o nó do dedo médio assentar no aro.
+		for i in range(4):
+			pose.place(prefix, side, wrist, up, palm, Vector3(side, -0.9, 0.25))
+			wrist += knuckle - pose.at(middle)
+		for f in range(4):
+			var finger: String = prefix + "Hand" + ["Index", "Middle", "Ring", "Pinky"][f]
+			var turn := clock + (f - 1.3) * 0.115
+			var angles := [-0.85, -1.85, -2.65]
+			for k in range(3):
+				var joint: int = pose.bone(finger + str(k + 1))
+				if joint >= 0:
+					pose.aim(finger + str(k + 1), finger + str(k + 2), _around(side, turn, angles[k]) - pose.at(joint))
+		var thumb := prefix + "HandThumb"
+		var steps := [[clock - 0.34, 1.0], [clock - 0.36, 1.9], [clock - 0.34, 2.8]]
+		for k in range(3):
+			var joint: int = pose.bone(thumb + str(k + 1))
+			if joint >= 0:
+				pose.aim(thumb + str(k + 1), thumb + str(k + 2), _around(side, steps[k][0], steps[k][1]) - pose.at(joint))
+
+
+## Ponto em volta do aro: `clock` é a hora no volante (0 no alto) e `angle`, a volta no
+## tubo (0 por fora, +90° do lado do motorista, -90° pela frente).
+static func _around(side: float, clock: float, angle: float) -> Vector3:
+	var back := Vector3.RIGHT.cross(WHEEL_UP).normalized()
+	var out := Vector3(side * sin(clock), 0, 0) + WHEEL_UP * cos(clock)
+	return WHEEL + out * WHEEL_RADIUS + (out * cos(angle) + back * sin(angle)) * GRIP
 
 
 ## Onde um osso está, no espaço do carro.

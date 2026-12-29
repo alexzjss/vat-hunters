@@ -4,17 +4,16 @@ extends SubViewportContainer
 ## O carro fica na origem e o mundo corre na direção dele, em camadas.
 
 const Farm := preload("res://scripts/farm.gd")
-const Forest := preload("res://scripts/farm_forest.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const Seated := preload("res://scripts/cinematics/seated_hunter.gd")
 const Cabin := preload("res://scripts/ui/car_cabin.gd")
+const CarInterior := preload("res://scripts/car/car_interior.gd")
 const MapHands := preload("res://scripts/ui/map_hands.gd")
 const Audio := preload("res://scripts/case_audio.gd")
-const PineNeedles := preload("res://shaders/pine_needles.gdshader")
+const Scenery := preload("res://scripts/ui/menu_scenery.gd")
 const Sky3D := preload("res://shaders/menu_sky.gdshader")
 const RoadShader := preload("res://shaders/menu_road.gdshader")
-const GroundShader := preload("res://shaders/menu_ground.gdshader")
 const RidgeShader := preload("res://shaders/menu_ridge.gdshader")
 const GrassShader := preload("res://shaders/menu_grass.gdshader")
 
@@ -35,6 +34,11 @@ const BELT := 64.0
 const OUT_FOV := 50.0
 const MOVE_SECONDS := 1.1
 const LIGHTS_OUT_SECONDS := 1.6
+## Na entrada a câmera para um instante no banco de trás, com os dois em quadro.
+const BACK_EYE := Vector3(0.02, 1.42, 0.86)
+const BACK_AT := Vector3(0.0, 1.13, -0.3)
+const BACK_FOV := 74.0
+const BACK_HOLD := 0.55
 const SIGNS := ["FAZENDA VALE FRIO  12", "VALES DO SUL  80"]
 
 var touring := false
@@ -44,9 +48,12 @@ var cabin: Cabin
 var view := "title"
 
 var _blend := 1.0
+var _passing := false
+var _held := 0.0
 var _from := Transform3D.IDENTITY
 var _from_fov := OUT_FOV
 var _passenger_body: Node3D
+var _driver: Skeleton3D
 var _dome: OmniLight3D
 var _hands: MapHands
 var _holding := false
@@ -160,11 +167,13 @@ func _process(delta: float) -> void:
 func go(to: String, instant := false) -> void:
 	if to == view and not instant:
 		return
+	_passing = view == "title" and to != "title" and not instant
+	_held = 0.0
 	_from = _car.global_transform.affine_inverse() * _camera.global_transform
 	_from_fov = _camera.fov
 	view = to
 	# Os faróis só começam a apagar quando a câmera chega ao botão.
-	_lights_out = -MOVE_SECONDS if to == "quit" else 0.0
+	_lights_out = -(MOVE_SECONDS * 2.0 + BACK_HOLD) if to == "quit" else 0.0
 	_blend = 1.0 if instant else 0.0
 	cabin.open(to, instant)
 	if to == "title":
@@ -175,12 +184,12 @@ func go(to: String, instant := false) -> void:
 
 
 func settled() -> bool:
-	return _blend >= 1.0
+	return _blend >= 1.0 and not _passing
 
 
 ## A passagem por dentro da lataria é coberta por um piscar escuro.
 func crossing_dark() -> float:
-	if _blend >= 1.0:
+	if _blend >= 1.0 or view != "title" and not _passing and _from.origin.z < 1.2:
 		return 0.0
 	var outside_before := _from.origin.z > 2.5 or _from.origin.y > 2.0 or absf(_from.origin.x) > 1.2
 	if (view == "title") == outside_before:
@@ -200,8 +209,8 @@ func surface_uv(id: String, mouse: Vector2) -> Vector2:
 ## Onde a câmera quer estar, no espaço do carro, e com que abertura.
 func _goal() -> Array:
 	if view == "quit":
-		# O botão das luzes à esquerda e a estrada no para-brisa, para ver apagar.
-		return [_look(Vector3(-0.2, 1.29, 0.08), Vector3(-0.54, 1.08, -0.42)), 58.0]
+		# Pelos olhos do motorista: o botão das luzes à mão e a estrada para ver apagar.
+		return [_look(Vector3(-0.4, 1.42, 0.13), Vector3(-0.48, 1.08, -0.45)), 68.0]
 	if Cabin.SURFACES.has(view):
 		var surface: Dictionary = Cabin.SURFACES[view]
 		var quad := cabin.screen_size(view)
@@ -210,7 +219,7 @@ func _goal() -> Array:
 		# A folga deixa ver em volta: o objeto é parte do carro.
 		var room := 1.14 if view == "map" else 1.42
 		var away := maxf(quad.y, quad.x * 1.3 / aspect) * room * 0.5 / tan(deg_to_rad(fov) * 0.5)
-		var from := Vector3(0.04, 0.2, 1.0) if view == "map" else Vector3(0.1 if view == "radio" else -0.12, 0.22, 1.0)
+		var from := Vector3(0.04, 0.2, 1.0) if view == "map" else Vector3(0.5 if view == "radio" else -0.12, 0.24, 1.0)
 		return [_look(surface.at + from.normalized() * away, surface.at), fov]
 	return []
 
@@ -223,7 +232,7 @@ func _move_camera(delta: float) -> void:
 	_blend = minf(1.0, _blend + delta / MOVE_SECONDS)
 	if view == "title":
 		_tour_clock += delta
-	var goal := _goal()
+	var goal := [_look(BACK_EYE, BACK_AT), BACK_FOV] if _passing else _goal()
 	var to: Transform3D
 	var fov := OUT_FOV
 	if goal.is_empty():
@@ -238,12 +247,32 @@ func _move_camera(delta: float) -> void:
 	_camera.global_transform = _car.global_transform * _from.interpolate_with(to, t)
 	# Dentro do carro o carona somos nós: só os braços aparecem, segurando o mapa.
 	if t >= 0.5:
-		_hold_map(view == "map")
+		var reading := view == "map" and not _passing
+		_hold_map(reading)
 		if _passenger_body != null:
-			_passenger_body.visible = view == "title" or view == "map"
+			# De perto do rádio e do painel a câmera ocupa o lugar do carona.
+			_passenger_body.visible = view in ["title", "map", "quit"] or _passing
+		_driver_eyes(view == "quit" and not _passing)
 	var lit := 0.0 if view == "title" or view == "quit" else (0.2 if view == "map" else 0.45)
 	_dome.light_energy = lit if _backdrop_instant else move_toward(_dome.light_energy, lit, delta * 1.2)
 	_backdrop_instant = false
+	if _passing and _blend >= 1.0:
+		# Segura o quadro dos dois e só então vai até o objeto.
+		_held += delta
+		if _held >= BACK_HOLD:
+			_passing = false
+			_from = to
+			_from_fov = fov
+			_blend = 0.0
+
+
+## A câmera ocupa o lugar do motorista: a cabeça dele sai da frente.
+func _driver_eyes(taken: bool) -> void:
+	if _driver == null:
+		return
+	var neck := Seated.bone(_driver, "Neck")
+	if neck >= 0:
+		_driver.set_bone_pose_scale(neck, Vector3.ONE * (0.001 if taken else 1.0))
 
 
 ## Os braços do carona: no colo do lado de fora, segurando o mapa por dentro.
@@ -298,6 +327,11 @@ func _build_air(world: Node3D) -> void:
 	environment.ambient_light_color = Color("#7a6a86")
 	environment.ambient_light_energy = 0.75
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	# Sombra de contato: é o que assenta as peças e os dois no carro.
+	environment.ssao_enabled = true
+	environment.ssao_radius = 0.22
+	environment.ssao_intensity = 2.6
+	environment.ssao_power = 1.6
 	environment.fog_enabled = true
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
 	environment.fog_light_color = Color("#8a4a3a")
@@ -353,14 +387,9 @@ func _plane(world: Node3D, size: Vector2, at: Vector3, material: Material) -> vo
 
 
 func _build_ground(world: Node3D) -> void:
-	var source := Farm.new()
-	var soil: StandardMaterial3D = source._material(Color.WHITE, "forest_floor")
-	source.free()
-	var ground := _shader(GroundShader, {"albedo": soil.albedo_texture})
-	var road := _shader(RoadShader)
-	_scrolled.append(ground)
+	_scrolled.append(Scenery.ground(world))
+	var road := _shader(RoadShader, {"gravel": load("res://assets/textures/gravel_normal.jpg")})
 	_scrolled.append(road)
-	_plane(world, Vector2(500, 420), Vector3(0, -0.02, -170), ground)
 	_plane(world, Vector2(7.4, 420), Vector3(0, 0, -170), road)
 
 
@@ -412,49 +441,34 @@ func _add_multi(parent: Node3D, instances: MultiMesh, shadows := true) -> void:
 
 
 func _build_trees(world: Node3D) -> void:
-	var source := Farm.new()
-	var bark: StandardMaterial3D = source._material(Color("#675750"), "bark")
-	source.free()
-	var needles := ShaderMaterial.new()
-	needles.shader = PineNeedles
-	var forest := Forest.new()
-	forest.rng.seed = 4113
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1747
-	var batches: Array[Array] = [[], [], [], []]
-	for side: float in [-1.0, 1.0]:
-		var z := 0.0
-		while z < BELT:
-			for row in range(3):
-				# À esquerda a mata é mais rala, para o sol e a serra aparecerem.
-				if side < 0.0 and rng.randf() < 0.45:
-					continue
-				var x := side * (8.0 + row * 7.5 + rng.randf_range(0.0, 5.0) + (3.0 if side < 0.0 else 0.0))
-				var height := rng.randf_range(6.5, 13.0)
-				var basis := Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3.ONE * height)
-				batches[rng.randi() % 4].append(Transform3D(basis, Vector3(x, -0.05, z + rng.randf_range(-1.8, 1.8))))
-			z += rng.randf_range(4.2, 6.4)
-	var trees: Array[MultiMesh] = []
-	for kind in range(4):
-		trees.append(_multi(forest._tree(bark, needles, kind), batches[kind]))
-	forest.free()
+	var layers := Scenery.layers()
+	var batches: Array[Array] = []
+	for layer: Array in layers:
+		batches.append([_multi(layer[0], layer[1]), layer[2], layer[3]])
 	_belt(world, func(node: Node3D) -> void:
-		for instances in trees:
-			_add_multi(node, instances))
+		for batch in batches:
+			var item := MultiMeshInstance3D.new()
+			item.multimesh = batch[0]
+			if not batch[1]:
+				item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if batch[2] > 0.0:
+				# O alcance conta a partir do centro do trecho.
+				item.visibility_range_end = batch[2] + BELT * 0.5
+			node.add_child(item))
 
 
 func _build_roadside(world: Node3D) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 88
-	var tuft := QuadMesh.new()
-	tuft.size = Vector2(0.9, 0.55)
-	tuft.center_offset = Vector3(0, 0.27, 0)
-	tuft.material = _shader(GrassShader)
+	var tuft := Scenery.tuft()
+	tuft.surface_set_material(0, _shader(GrassShader))
 	var tufts: Array = []
-	for i in range(520):
+	for i in range(2200):
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
 		var basis := Basis(Vector3.UP, rng.randf_range(-0.9, 0.9)).scaled(Vector3.ONE * rng.randf_range(0.6, 1.4))
-		tufts.append(Transform3D(basis, Vector3(side * (4.5 + pow(rng.randf(), 1.6) * 7.0), -0.03, rng.randf() * BELT)))
+		var x := side * (4.4 + pow(rng.randf(), 1.6) * 8.0)
+		var z := rng.randf() * BELT
+		tufts.append(Transform3D(basis, Vector3(x, Scenery.height(x, z) - 0.05, z)))
 	var grass := _multi(tuft, tufts)
 	var wood := _flat(Color("#2b1c12"), 0.95)
 	var wire := _flat(Color("#0c0a0a"), 0.6)
@@ -467,7 +481,7 @@ func _build_roadside(world: Node3D) -> void:
 		_add_multi(node, grass, false)
 		for i in range(2):
 			var z := i * BELT * 0.5
-			_box(node, Vector3(0.24, 8.6, 0.24), Vector3(-6.4, 4.3, z), wood)
+			_box(node, Vector3(0.24, 9.2, 0.24), Vector3(-6.4, 4.0, z), wood)
 			_box(node, Vector3(1.9, 0.14, 0.14), Vector3(-6.4, 8.0, z), wood)
 			for x: float in [-7.2, -5.6]:
 				_box(node, Vector3(0.025, 0.025, BELT * 0.5), Vector3(x, 8.1, z + BELT * 0.25), wire)
@@ -510,7 +524,7 @@ func _build_signs(world: Node3D) -> void:
 		holder.rotation.y = -0.12
 		node.add_child(holder)
 		for x: float in [-1.1, 1.1]:
-			_box(holder, Vector3(0.12, 2.6, 0.12), Vector3(x, 1.3, -0.08), steel)
+			_box(holder, Vector3(0.12, 3.2, 0.12), Vector3(x, 1.0, -0.08), steel)
 		_box(holder, Vector3(3.6, 1.0, 0.05), Vector3(0, 2.9, -0.03), white)
 		_box(holder, Vector3(3.46, 0.86, 0.06), Vector3(0, 2.9, -0.015), green)
 		var text := Label3D.new()
@@ -534,10 +548,11 @@ func _build_car(world: Node3D) -> void:
 	if model != null:
 		if HeroModel.fit(model, PI / 2.0, Vector3.AXIS_Z, 4.6, Vector3.ZERO):
 			_car.add_child(model)
+			CarInterior.apply(_car, model)
 		else:
 			model.free()
-	Seated.seat(_car, 1, Vector3(-0.40, 0.56, 0.30), true)
-	_passenger = Seated.seat(_car, 2, Vector3(0.40, 0.56, 0.30), false)
+	_driver = Seated.seat(_car, 1, Seated.DRIVER_HIPS, true)
+	_passenger = Seated.seat(_car, 2, Seated.PASSENGER_HIPS, false)
 	if _passenger != null:
 		_passenger_body = _passenger
 		while _passenger_body.get_parent() != _car:
@@ -595,6 +610,20 @@ func _build_car(world: Node3D) -> void:
 	_dome.light_energy = 0.0
 	_dome.shadow_enabled = true
 	_dome.shadow_bias = 0.02
+	_dome.light_size = 0.04
+	_dome.shadow_blur = 1.5
+	# O sol baixo entrando pelo para-brisa, que dá volume aos bancos e aos dois.
+	var low_sun := SpotLight3D.new()
+	low_sun.position = Vector3(0.75, 1.5, -1.25)
+	low_sun.light_color = Color("#ffb27a")
+	low_sun.light_energy = 0.85
+	low_sun.spot_range = 3.2
+	low_sun.spot_angle = 38.0
+	low_sun.shadow_enabled = true
+	low_sun.shadow_bias = 0.015
+	low_sun.shadow_blur = 1.2
+	_car.add_child(low_sun)
+	low_sun.transform = Transform3D(Basis.IDENTITY, low_sun.position).looking_at(Vector3(-0.15, 0.85, 0.1))
 	_car.add_child(_dome)
 
 

@@ -239,7 +239,7 @@ func _quit_game() -> void:
 	_leave_title()
 	_go("quit")
 	quit_requested.emit()
-	await get_tree().create_timer(Backdrop.MOVE_SECONDS + Backdrop.LIGHTS_OUT_SECONDS + 0.2).timeout
+	await get_tree().create_timer(Backdrop.MOVE_SECONDS * 2.0 + Backdrop.BACK_HOLD + Backdrop.LIGHTS_OUT_SECONDS + 0.2).timeout
 	if _backdrop != null and _backdrop.view == "quit":
 		get_tree().quit()
 

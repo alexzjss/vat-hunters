@@ -75,6 +75,21 @@ dentro do carro, até o objeto dela; Esc volta para fora. A estrada nunca para.
 - Código: `car_cabin.gd` (aparelhos e mapa), `relief.gd` (dá volume a teclas, fotos e
   chaves a partir da interface), `car_mesh.gd`, `car_style.gd`.
 
+## Etapa 7: cabine com materiais e os dois a bordo (feita, aguardando aprovação)
+
+- Na entrada a câmera para no banco de trás, com os dois nos bancos, e só então vai ao objeto.
+- `shaders/car_interior.gdshader` dá material a cada parte da cabine pela posição (couro
+  costurado, vinil, nogueira com frisos, carpete, forro, volante). A pintura externa não muda.
+- Sombra de contato (SSAO) e sol baixo pelo para-brisa.
+- O motorista segura o volante; "Sair" é visto pelos olhos dele. Os bancos foram corrigidos:
+  antes os dois sentavam dentro do encosto. A chegada usa a mesma cabine.
+
 ## Depois
 
 - Garagem e Diário de caçador.
+
+## Etapa 8: mãos no volante e paisagem da estrada (feita, aguardando aprovação)
+
+- O motorista fecha as duas mãos no aro: `seated_hunter.gd::_hold_wheel` usa o centro, o raio e a grossura do volante medidos na malha do carro.
+- Paisagem em `scripts/ui/menu_scenery.gd`: relevo (acostamento, valeta, barranco e morros), pinheiros de galhos recortados, capim, samambaias, arbustos, pedras, tocos, troncos e galhos caídos, todos CC0 (Poly Haven) já creditados.
+- Asfalto com brita em relevo e trincas remendadas.
