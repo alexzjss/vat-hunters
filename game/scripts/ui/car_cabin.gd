@@ -1,7 +1,7 @@
 extends Node3D
 
 ## O interior do Maverick como menu: o rádio e o painel encaixados no painel do carro, o
-## botão das luzes e o mapa que o carona abre nas mãos. Filho do carro; todas as medidas
+## botão das luzes e o mapa aberto em cima do painel. Filho do carro; todas as medidas
 ## são no espaço dele (-Z é a frente).
 
 const Sign := preload("res://scripts/ui/road_sign.gd")
@@ -12,7 +12,8 @@ const Relief := preload("res://scripts/ui/relief.gd")
 const KNOB_AT := Vector3(-0.68, 1.0, -0.29)
 ## Onde cada tela fica: centro, largura em metros e abertura da câmera.
 const SURFACES := {
-	"map": {"at": Vector3(0.3, 1.19, -0.1), "width": 0.62, "fov": 52.0},
+	# O mapa fica aberto em cima do painel, junto ao para-brisa.
+	"map": {"at": Vector3(0.34, 1.2, -0.42), "width": 0.5, "fov": 50.0, "tilt": -1.4},
 	"radio": {"at": Vector3(0.0, 1.035, -0.235), "width": 0.25, "fov": 46.0},
 	"options": {"at": Vector3(0.36, 1.045, -0.23), "width": 0.29, "fov": 46.0},
 }
@@ -27,6 +28,7 @@ var _knob: Node3D
 var _open := ""
 var _pull := 0.0
 var _unfold := 0.0
+var _stowed := false
 
 
 func _init() -> void:
@@ -42,6 +44,7 @@ func add_screen(id: String, texture: Texture2D, pixels: Vector2i, root: Control)
 	var size := Vector2(width, width * pixels.y / pixels.x)
 	var mount := Node3D.new()
 	mount.position = SURFACES[id].at
+	mount.rotation.x = SURFACES[id].get("tilt", 0.0)
 	mount.hide()
 	add_child(mount)
 	_mounts[id] = mount
@@ -88,6 +91,11 @@ func open(id: String, instant := false) -> void:
 	_apply()
 
 
+## Na partida o mapa sai do painel, para não ficar na frente dos dois.
+func stow_map() -> void:
+	_stowed = true
+
+
 func screen_size(id: String) -> Vector2:
 	var width: float = SURFACES[id].width
 	var mesh: Mesh = (_faces[id] as MeshInstance3D).mesh
@@ -97,23 +105,27 @@ func screen_size(id: String) -> Vector2:
 ## Ponto do carro em que está o lugar `uv` (0 a 1) de uma tela.
 func point_on(id: String, uv: Vector2) -> Vector3:
 	var size := screen_size(id)
-	var at: Vector3 = SURFACES[id].at + Vector3((uv.x - 0.5) * size.x, (0.5 - uv.y) * size.y, 0.006)
+	var at := Vector3((uv.x - 0.5) * size.x, (0.5 - uv.y) * size.y, 0.006)
 	if id == "map":
 		at.z += _crease(uv.x)
-	return at
+	return _surface(id) * at
 
 
 ## Ponto da tela atingido pelo raio, de (0,0) a (1,1); fora dela os valores saem da faixa.
 func surface_uv(id: String, origin: Vector3, direction: Vector3) -> Vector2:
-	var to_local := global_transform.affine_inverse()
+	var to_local := (global_transform * _surface(id)).affine_inverse()
 	var from := to_local * origin
 	var ray := to_local.basis * direction
 	if absf(ray.z) < 0.0001:
 		return Vector2(-1, -1)
-	var plane: Vector3 = SURFACES[id].at + Vector3(0, 0, 0.006)
-	var hit := from + ray * ((plane.z - from.z) / ray.z)
+	var hit := from + ray * ((0.006 - from.z) / ray.z)
 	var size := screen_size(id)
-	return Vector2((hit.x - plane.x) / size.x + 0.5, 0.5 - (hit.y - plane.y) / size.y)
+	return Vector2(hit.x / size.x + 0.5, 0.5 - hit.y / size.y)
+
+
+## Onde a tela fica quando está aberta.
+func _surface(id: String) -> Transform3D:
+	return Transform3D(Basis(Vector3.RIGHT, SURFACES[id].get("tilt", 0.0)), SURFACES[id].at)
 
 
 func _process(delta: float) -> void:
@@ -126,18 +138,15 @@ func _process(delta: float) -> void:
 		(_reliefs[_open] as Relief).refresh()
 
 
-## O mapa sai de cima do painel e se abre nas mãos; os aparelhos já estão no lugar.
+## O mapa se abre no lugar; os aparelhos já estão prontos.
 func _apply() -> void:
 	var t := smoothstep(0.0, 1.0, _unfold)
 	for id: String in _mounts:
 		var mount: Node3D = _mounts[id]
 		mount.visible = id == _open
 		if id == "map" and id == _open:
-			var folded: Vector3 = _folded.position + Vector3(0, 0.02, 0)
-			mount.position = folded.lerp(SURFACES.map.at, t)
-			mount.rotation.x = lerpf(-1.45, -0.04, t)
-			mount.scale = Vector3(lerpf(0.3, 1.0, t * t), lerpf(0.5, 1.0, t), 1.0)
-	_folded.visible = _open != "map"
+			mount.scale = Vector3(lerpf(0.45, 1.0, t), lerpf(0.55, 1.0, t), 1.0)
+	_folded.visible = _open != "map" and not _stowed
 
 
 static func _crease(u: float) -> float:
@@ -236,7 +245,7 @@ func _build_knob() -> void:
 ## O mapa rodoviário dobrado em cima do painel.
 func _build_folded_map() -> void:
 	_folded = Node3D.new()
-	_folded.position = Vector3(0.5, 1.19, -0.43)
+	_folded.position = Vector3(0.34, 1.19, -0.42)
 	_folded.rotation = Vector3(0.05, -0.3, 0)
 	add_child(_folded)
 	var skin := Mesh3.material(Color.WHITE, 0.9)

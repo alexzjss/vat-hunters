@@ -233,6 +233,9 @@ func _start_case_instance(pair: PackedInt32Array, case_id: String, seed_value: i
 	if pilot is Pilot:
 		pilot.short_arrival = short
 		pilot.solved_before = Progress.solved(entry.id)
+	# Casos com cena de estrada própria.
+	if "intro" in pilot:
+		pilot.intro = cinematics
 	pilot.leave_requested.connect(_leave_case, CONNECT_DEFERRED)
 	add_child(pilot)
 	Progress.mark_travelled(entry.id)

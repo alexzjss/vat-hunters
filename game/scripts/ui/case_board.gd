@@ -123,7 +123,7 @@ func _end_route() -> void:
 
 
 func unlocked(index: int) -> bool:
-	return index == 0 or _progress.has(_cases[index - 1].id)
+	return index == 0 or _cases[index].get("open", false) or _progress.has(_cases[index - 1].id)
 
 
 func select(index: int) -> void:

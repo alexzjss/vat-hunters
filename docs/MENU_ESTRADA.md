@@ -75,6 +75,42 @@ dentro do carro, até o objeto dela; Esc volta para fora. A estrada nunca para.
 - Código: `car_cabin.gd` (aparelhos e mapa), `relief.gd` (dá volume a teclas, fotos e
   chaves a partir da interface), `car_mesh.gd`, `car_style.gd`.
 
+## Etapa 7: cabine com materiais e os dois a bordo (feita, aguardando aprovação)
+
+- Na entrada a câmera para no banco de trás, com os dois nos bancos, e só então vai ao objeto.
+- `shaders/car_interior.gdshader` dá material a cada parte da cabine pela posição (couro
+  costurado, vinil, nogueira com frisos, carpete, forro, volante). A pintura externa não muda.
+- Sombra de contato (SSAO) e sol baixo pelo para-brisa.
+- O motorista segura o volante; "Sair" é visto pelos olhos dele. Os bancos foram corrigidos:
+  antes os dois sentavam dentro do encosto. A chegada usa a mesma cabine.
+
 ## Depois
 
 - Garagem e Diário de caçador.
+
+## Etapa 8: mãos no volante e paisagem da estrada (feita, aguardando aprovação)
+
+- O motorista fecha as duas mãos no aro: `seated_hunter.gd::_hold_wheel` usa o centro, o raio e a grossura do volante medidos na malha do carro.
+- Paisagem em `scripts/ui/menu_scenery.gd`: relevo (acostamento, valeta, barranco e morros), pinheiros de galhos recortados, capim, samambaias, arbustos, pedras, tocos, troncos e galhos caídos, todos CC0 (Poly Haven) já creditados.
+- Asfalto com brita em relevo e trincas remendadas.
+
+## Etapa 9: menu com o carro parado e os dois do lado de fora (em andamento)
+
+Escolhas do Alex (29/12/2026): take fixo na beira da estrada ao pôr do sol; outdoor com o logo e poste de setas à esquerda; painel e rádio com o mesmo zoom; mapa parado sobre o painel; irmãos vivos (olhar, objetos, conversa, reagir à mata); algo na mata; rádio com notícias; partida com câmera parada e o carro sumindo; animações a partir de movimentos CC0 (Quaternius).
+
+- Feito: poses (`scripts/cinematics/posed_hunter.gd`), outdoor e setas (`scripts/ui/menu_signs3d.gd`), mapa no painel, saída do carro com a câmera acompanhando.
+- Falta: animação de abrir as portas (recortar da malha), entrar e dar partida; objetos na mão, conversa, reação à mata, olhos e vultos, rádio com notícias, folhas e insetos, carro vivo.
+
+### Partida e acabamento (29/12/2026)
+
+- Portas recortadas da malha do Maverick (`scripts/car/car_doors.gd`); a partida é um roteiro em quadros-chave de 12,6 s (`scripts/cinematics/boarding.gd`): desencostar, descer do capô, contornar o carro, abrir, entrar, fechar, dar a chave e sair. A viagem curta roda a 55%.
+- Animação feita à mão com IK: a biblioteca CC0 da Quaternius no itch.io fica atrás de uma verificação contra robôs e não foi baixada.
+- Luz: ACES, sombra fria contra sol laranja, luzes de set, folhas e poeira, vinheta, grão e faixas de cinema.
+
+### Refinamentos escolhidos (29/12/2026)
+
+- Partida com movimento mais natural: impulso antes de desencostar, mão no teto ao entrar, peso no banco (o carro cede) e olhares.
+- Cena parada num ciclo de 34 s (`scripts/ui/menu_life.gd`): notícias no rádio (legenda e chiado), um limpa a faca, o outro abre o diário, falas curtas, olhos e um vulto na mata.
+- Rostos: `shaders/hunter_skin.gdshader`, aplicado só nos vértices da cabeça.
+- As falas são provisórias até o Alex revisar.
+

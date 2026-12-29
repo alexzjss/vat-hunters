@@ -106,6 +106,9 @@ GlTF com mapas 1K do [Poly Haven](https://polyhaven.com/license), reempacotados 
 | `grass_bermuda_01.glb` | [Grass Bermuda 01](https://polyhaven.com/a/grass_bermuda_01) | Rico Cilliers |
 | `weed_plant_02.glb` | [Weed Plant 02](https://polyhaven.com/a/weed_plant_02) | Rob Tuytel, Rico Cilliers |
 | `fir_sapling.glb` | [Fir Sapling](https://polyhaven.com/a/fir_sapling) | Rob Tuytel, Rico Cilliers |
+| `shrub_02.glb` | [Shrub 02](https://polyhaven.com/a/shrub_02) | Rico Cilliers |
+| `flower_gazania.glb` | [Flower Gazania](https://polyhaven.com/a/flower_gazania) | James Ray Cock, Jenelle van Heerden |
+| `flower_ursinia.glb` | [Flower Ursinia](https://polyhaven.com/a/flower_ursinia) | Jenelle van Heerden, Rico Cilliers |
 | `moss_01.glb` | [Moss 01](https://polyhaven.com/a/moss_01) | Rob Tuytel |
 | `rock_moss_set_02.glb` | [Rock Moss Set 02](https://polyhaven.com/a/rock_moss_set_02) | Kless Gyzen |
 | `dead_tree_trunk_02.glb` | [Dead Tree Trunk 02](https://polyhaven.com/a/dead_tree_trunk_02) | Jenelle van Heerden, Rico Cilliers |
@@ -160,7 +163,22 @@ Manuscritos dos documentos e inscrições das lápides, obtidas dos pacotes `@fo
 
 O rótulo do pote de sal (`ritual_salt.glb`) teve as letras enroladas em volta da lata.
 
-`ui/car/*.png` (papel do mapa, metais, madeira, teclas, fita e alavanca do menu) são desenhados por `tools/make_menu_textures.py` (CC0-1.0).
+`ui/car/*.png` (papel do mapa, metais, madeira, teclas, fita, alavanca e relevos do interior) são desenhados por `tools/make_menu_textures.py` (CC0-1.0).
+
+`ui/car/logo.png` (o outdoor do menu) é desenhado por `tools/make_menu_logo.py`, arte do projeto (CC0-1.0), com a fonte DejaVu Sans Bold.
+
+`textures/veg/fir_branch.png` é um galho fotografado de cima do modelo `fir_sapling.glb` (Poly Haven, CC0), gerado por `tools/bake_fir_branch.gd`.
+
+
+## Moradores de Porto Amaro (Caso 4)
+
+`models/townsfolk/{lurdes,baltazar,nico,moraes,irene}.glb`: corpos, peles, cabelos,
+olhos, roupas e sapatos do pacote **MakeHuman system assets**, **CC0 1.0**, da
+MakeHuman Community (<https://static.makehumancommunity.org/about/license.html>,
+conferido em 29/12/2026; pacote
+<https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip>).
+Gerados com a extensão MPFB 2.0.18 (GPL; só a ferramenta, o resultado é CC0) por
+`tools/gerar_moradores.py`, com roupas e cabelos repintados.
 
 ## Hospital São Lázaro (Poly Haven, CC0)
 
@@ -201,3 +219,30 @@ conferido em 29/12/2026; pacote
 <https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip>).
 Gerados com a extensão MPFB 2.0.18 (GPL; só a ferramenta, o resultado é CC0) por
 `tools/gerar_moradores.py`, com roupas e cabelos repintados.
+
+## Poly Haven — Barro Preto (Caso 6)
+
+Baixados em 29/12/2026 pela API do Poly Haven, em 1K, sob [CC0](https://polyhaven.com/license)
+(página conferida na mesma data). Os modelos glTF foram empacotados em `.glb`, sem mudar
+geometria nem texturas. A foto `ui/case_barro_preto.jpg` é uma captura do próprio jogo.
+
+| Arquivo | Asset | Autoria |
+| --- | --- | --- |
+| `models/dead_tree_trunk.glb` | [dead_tree_trunk](https://polyhaven.com/a/dead_tree_trunk) | Rob Tuytel |
+| `models/single_root.glb` | [single_root](https://polyhaven.com/a/single_root) | Jenelle van Heerden |
+| `models/tree_stump_02.glb` | [tree_stump_02](https://polyhaven.com/a/tree_stump_02) | Rob Tuytel |
+| `models/rock_07.glb` | [rock_07](https://polyhaven.com/a/rock_07) | Jenelle van Heerden |
+| `models/stone_fire_pit.glb` | [stone_fire_pit](https://polyhaven.com/a/stone_fire_pit) | Sebastian Platen |
+| `models/street_rat.glb` | [street_rat](https://polyhaven.com/a/street_rat) | Sean Buckley |
+| `models/wooden_axe.glb` | [wooden_axe](https://polyhaven.com/a/wooden_axe) | Ulan Cabanilla |
+| `models/wooden_picnic_table.glb` | [wooden_picnic_table](https://polyhaven.com/a/wooden_picnic_table) | Ulan Cabanilla |
+| `models/barrel_stove.glb` | [barrel_stove](https://polyhaven.com/a/barrel_stove) | MP |
+| `models/wooden_bucket_02.glb` | [wooden_bucket_02](https://polyhaven.com/a/wooden_bucket_02) | James Ray Cock |
+| `models/GothicCabinet_01.glb` | [GothicCabinet_01](https://polyhaven.com/a/GothicCabinet_01) | Kirill Sannikov |
+| `models/vintage_day_bed.glb` | [vintage_day_bed](https://polyhaven.com/a/vintage_day_bed) | Aron Łyczek |
+| `models/brass_candleholders.glb` | [brass_candleholders](https://polyhaven.com/a/brass_candleholders) | Tina |
+| `textures/leaf_ground_*.jpg` | [leaves_forest_ground](https://polyhaven.com/a/leaves_forest_ground) | Dario Barresi, Dimitrios Savva |
+| `textures/mud_leaves_*.jpg` | [brown_mud_leaves_01](https://polyhaven.com/a/brown_mud_leaves_01) | Rob Tuytel |
+| `textures/old_planks_*.jpg` | [weathered_planks](https://polyhaven.com/a/weathered_planks) | Dario Barresi, Dimitrios Savva |
+| `textures/pine_bark_*.jpg` | [pine_bark](https://polyhaven.com/a/pine_bark) | Dimitrios Savva |
+| `textures/mossy_stone_*.jpg` | [mossy_stone_wall](https://polyhaven.com/a/mossy_stone_wall) | Amal Kumar |

@@ -1,7 +1,8 @@
 extends CanvasLayer
 
-## Menu principal: placas de rodovia sobre o Maverick numa estrada sem fim. Cada opção
-## leva a câmera para dentro do carro, até o objeto dela: o mapa nas mãos (jogar solo), o
+## Menu principal: o Maverick parado na beira da estrada, com o outdoor do jogo e um
+## poste de setas. Cada opção leva a câmera para dentro do carro, até o objeto dela: o
+## mapa sobre o painel (jogar solo), o
 ## rádio PX (multijogador), o painel (opções) e o botão das luzes (sair).
 
 const UI := preload("res://scripts/ui_theme.gd")
@@ -15,8 +16,6 @@ const Departure := preload("res://scripts/cinematics/departure.gd")
 ## Tamanho, em pixels, das telas desenhadas nos objetos do carro.
 const SCREENS := {"map": Vector2i(1280, 720), "radio": Radio.PIXELS, "options": Options.PIXELS}
 
-## Parado por este tempo, o menu some e a câmera passeia.
-const IDLE_SECONDS := 25.0
 const DEFAULT_STATUS := "Quando o parceiro entrar, o anfitrião escolhe o caso."
 
 signal case_chosen(index: int)
@@ -44,7 +43,7 @@ var _backdrop: Control
 var _title: Control
 var _options: Control
 var _notice: Label
-var _idle := 0.0
+var _buttons: Array[Button] = []
 var departure: Departure
 var _screens := {}
 var _fade: ColorRect
@@ -114,40 +113,30 @@ func _screen(pixels: Vector2i) -> SubViewport:
 	return view
 
 
+## Botões invisíveis em cima das setas do poste: dão o mouse, o teclado e o controle.
 func _build_title() -> void:
-	var margin := MarginContainer.new()
-	_title = margin
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(margin)
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 56)
-	var column := VBoxContainer.new()
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	column.add_theme_constant_override("separation", 14)
-	margin.add_child(column)
-
-	var shield := PanelContainer.new()
-	shield.add_theme_stylebox_override("panel", Sign.plate(Sign.GREEN, Sign.WHITE, 4, 30, 14))
-	column.add_child(shield)
-	var names := VBoxContainer.new()
-	names.add_theme_constant_override("separation", -6)
-	shield.add_child(names)
-	Sign.text(names, "ROTA VF-17", 17, Sign.AMBER)
-	Sign.text(names, "VAT HUNTERS", 66)
-
-	var gap := Control.new()
-	gap.custom_minimum_size.y = 14
-	column.add_child(gap)
-	for entry: Array in [["Jogar solo", func() -> void: solo_opened.emit()],
-			["Multijogador", open_radio],
-			["Opções", _open_options],
-			["Sair do jogo", _quit_game]]:
-		var button := Sign.button(column, entry[0] + "   ➔", entry[1], 28, 320)
-		button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_notice = Sign.text(column, "", 15, Sign.AMBER)
+	_title = Control.new()
+	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_title)
+	_title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var actions := [func() -> void: solo_opened.emit(), open_radio, _open_options, _quit_game]
+	for i in range(Backdrop.OPTIONS.size()):
+		var button := Button.new()
+		button.text = Backdrop.OPTIONS[i]
+		for style: String in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+			button.add_theme_stylebox_override(style, StyleBoxEmpty.new())
+		for role: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+			button.add_theme_color_override(role, Color.TRANSPARENT)
+		button.mouse_entered.connect(button.grab_focus)
+		button.pressed.connect(actions[i])
+		_title.add_child(button)
+		_buttons.append(button)
+	for i in range(_buttons.size()):
+		_buttons[i].focus_neighbor_top = _buttons[i].get_path_to(_buttons[wrapi(i - 1, 0, _buttons.size())])
+		_buttons[i].focus_neighbor_bottom = _buttons[i].get_path_to(_buttons[wrapi(i + 1, 0, _buttons.size())])
+	_notice = Sign.text(_title, "", 18, Sign.AMBER)
+	_notice.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 40)
+	_notice.grow_vertical = Control.GROW_DIRECTION_BEGIN
 
 
 ## O menu sai de cena e começa a viagem até o caso.
@@ -175,21 +164,19 @@ func cancel_departure() -> void:
 			_show_backdrop()
 
 
-## Do lado de fora, com o nome do jogo e as placas.
+## Do lado de fora, com o outdoor e as setas.
 func show_title() -> void:
 	cancel_departure()
 	board.hide()
 	radio.hide()
 	_options.hide()
 	_title.show()
-	_idle = 0.0
 	_go("title")
-	var buttons := _title.find_children("*", "Button", true, false)
-	if not buttons.is_empty() and visible:
-		(buttons[0] as Button).grab_focus()
+	if not _buttons.is_empty() and visible:
+		_buttons[0].grab_focus()
 
 
-## Aviso sob as placas (conexão perdida, saída do caso).
+## Aviso no canto (conexão perdida, saída do caso).
 func notify(message: String) -> void:
 	_notice.text = message
 
@@ -214,8 +201,8 @@ func open_radio() -> void:
 func _leave_title() -> void:
 	_title.hide()
 	_notice.text = ""
-	if _backdrop != null and _backdrop.touring:
-		_backdrop.set_touring(false)
+	if _backdrop != null:
+		_backdrop.signs.light(-1)
 
 
 ## Voltar do mapa ou do rádio; quem está na sala desliga a conexão.
@@ -263,10 +250,16 @@ func _process(_delta: float) -> void:
 		return
 	if _backdrop.view != "title":
 		return
-	_idle += _delta
-	if _idle > IDLE_SECONDS and not _backdrop.touring and not _backdrop.still:
-		_backdrop.set_touring(true)
-		_title.hide()
+	if not _title.visible:
+		return
+	var lit := -1
+	for i in range(_buttons.size()):
+		var rect: Rect2 = _backdrop.signs.screen_rect(i, _backdrop._camera)
+		_buttons[i].position = rect.position
+		_buttons[i].size = rect.size
+		if _buttons[i].has_focus():
+			lit = i
+	_backdrop.signs.light(lit if _backdrop.settled() else -1)
 
 
 func _input(event: InputEvent) -> void:
@@ -275,12 +268,7 @@ func _input(event: InputEvent) -> void:
 	if not (event is InputEventMouseMotion or event is InputEventKey or event is InputEventMouseButton
 			or event is InputEventJoypadButton):
 		return
-	_idle = 0.0
 	if _backdrop.view == "title":
-		if _backdrop.touring:
-			_backdrop.set_touring(false)
-			_title.show()
-			get_viewport().set_input_as_handled()
 		return
 	if _backdrop.view != "quit":
 		_screen_input(_backdrop.view, event)
