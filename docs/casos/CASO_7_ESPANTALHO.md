@@ -138,12 +138,12 @@ produzir".
 
 **Cantiga** (rádio da praça e caderno escolar):
 
-> Um vendia fita e não voltou pra casa,
-> dois deixou o giz caído pelo chão,
-> três rodou a noite e deu na mesma estrada,
-> quatro quis guardar a vila num clarão,
-> cinco foi subir pra consertar a voz,
-> e o seis chegou de carro, ainda sem nome entre nós.
+> O primeiro vendia fita e não voltou pra casa,
+> a segunda deixou o giz caído pelo chão,
+> o terceiro rodou a noite e deu na mesma estrada,
+> a quarta quis guardar a vila num clarão,
+> o quinto foi subir pra consertar a voz,
+> e o sexto chegou de carro, ainda sem nome entre nós.
 
 ## Moradores sorridentes *(proposta)*
 
@@ -186,6 +186,27 @@ ficha, ele segura um dos outros durante o cerco. Tempos *(proposta)*, sem calibr
 
 **Final:** a figueira queima, os cinco param onde estão e amanhece. Os postes
 ficam vazios. Na saída, a vila inteira olha para o chão.
+
+## Como foi construído
+
+- **Menu:** Caso 7 no mapa rodoviário, com `"open": true` em `case_catalog.gd`.
+- **Código:** `vila_case.gd` (sobre `sheet_case.gd`), `vila_story.gd`,
+  `vila_map.gd`, `vila_threat.gd` (os cinco, sem cena nem rede), `vila_scenes.gd`
+  e `creatures/vila_figures.gd`.
+- **Foice:** item 18 em `equipment_view.gd` e `item_props.gd`, com a empunhadura
+  da lâmina de prata.
+- **Testes:** `vila_case_smoke.gd` (solo do começo ao fim) e `vila_duo_smoke.gd`
+  (ENet, `--host` e `--join`).
+
+*(proposta)*, sem calibrar em partida: textos, respostas, velocidades, distâncias
+e tempos.
+
+## O que ainda falta
+
+- Modelos finais (os bonecos são provisórios e sem animação de andar).
+- Vozes dos moradores e som próprio do fogo maior.
+- A cantiga toca no alto-falante da praça; no rádio do carro, não.
+- Partida humana, Forward+ e medição de desempenho em GPU.
 
 ## Modelos (templates)
 
