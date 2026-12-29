@@ -20,10 +20,11 @@ const TALK_SHOT := [Vector3(-4.3, 1.45, -3.3), Vector3(-3.8, 1.4, -2.85), Vector
 ## Falas por lugar (Renato e depois Anderson), tiradas do que o mapa já conta.
 ## Provisórias até o Alex revisar.
 const LINES := {
-	"wendigo": ["RENATO: A neve fechou a mina.", "ANDERSON: Então leva fogo."],
-	"hospital": ["RENATO: Três sumiram num porão alagado.", "ANDERSON: Vou de bota."],
-	"shapeshifter": ["RENATO: Gente vista em dois lugares.", "ANDERSON: Leva prata. E não confia em mim."],
-	"remanso": ["RENATO: Estrada velha, de noite.", "ANDERSON: Se pedirem carona, não para."],
+	"case_02_galeria_fechada": ["RENATO: A neve fechou a mina.", "ANDERSON: Então leva fogo."],
+	"case_03_hospital_alagado": ["RENATO: Três sumiram num porão alagado.", "ANDERSON: Vou de bota."],
+	"case_04_porto_amaro": ["RENATO: Gente vista em dois lugares.", "ANDERSON: Leva prata. E não confia em mim."],
+	"case_05_mulher_de_branco": ["RENATO: Estrada velha, de noite.", "ANDERSON: Se pedirem carona, não para."],
+	"case_06_lobisomem": ["RENATO: Lua cheia hoje.", "ANDERSON: Então a prata vai no bolso."],
 }
 const LINES_DEFAULT := ["RENATO: Geada nessa época não é normal.", "ANDERSON: Então pega o sal."]
 ## Momentos do roteiro.
