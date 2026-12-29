@@ -121,10 +121,12 @@ seu Nicanor), que não são suspeitos. *(números proposta)*
 - **Morte:** a bala no lobo novo. Ele morre diante da vila e o velho foge.
 - **Derrota:** os dois caídos (no solo, sem vida) ou o amanhecer da lua sem o tiro.
 
-## Modelos (template)
+## Modelos
 
-`assets/models/characters/curtume_<id>.glb` para os moradores (`benta`, `davi`,
-`rosa`, `tiao`, `celia`, `otto`, `inacio`, `nena`, `jonas`, `zulmira`,
-`pedrinho`, `cecilia`, `nicanor`) e `curtume_lobo.glb` para a fera: origem nos
-pés, frente em -Z, 1 unidade = 1 metro. A marca do dono é acrescentada pelo
-jogo sobre o modelo do lobo.
+Os oito suspeitos e os quatro abrigados são do MakeHuman (CC0), gerados por
+`tools/gerar_moradores.py` com o elenco `barro_preto`. A marca colorida é posta
+pelo jogo, presa ao pescoço e ao quadril do esqueleto.
+
+Ainda provisórios, para gerar em 3D: a fera (`curtume_lobo.glb`) e o Jonas
+(`curtume_jonas.glb`), em `assets/models/characters/`: origem nos pés, frente em
+-Z, 1 unidade = 1 metro.
