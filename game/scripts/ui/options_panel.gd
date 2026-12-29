@@ -1,10 +1,14 @@
 extends PanelContainer
 
-## Tela de opções: som, tela, controles e acessibilidade. Tudo vale na hora e fica salvo.
+## O painel de opções do carro: som, tela, controles e acessibilidade. Tudo vale na hora
+## e fica salvo.
 
 const Sign := preload("res://scripts/ui/road_sign.gd")
+const Style := preload("res://scripts/ui/car_style.gd")
 const Settings := preload("res://scripts/game_settings.gd")
 const Audio := preload("res://scripts/case_audio.gd")
+
+const PIXELS := Vector2i(760, 470)
 
 const VOLUMES := [["Master", "Geral"], ["Music", "Música"], ["Ambience", "Ambiente"], ["SFX", "Efeitos"],
 	["Ghost", "Entidade"], ["Voice", "Falas"], ["UI", "Interface"]]
@@ -16,8 +20,7 @@ var _key_buttons := {}
 
 
 func _ready() -> void:
-	add_theme_stylebox_override("panel", Sign.plate(Color(0.06, 0.2, 0.15, 0.96), Color(Sign.WHITE, 0.8), 3, 24, 18))
-	custom_minimum_size = Vector2(660, 0)
+	add_theme_stylebox_override("panel", Style.skin("wood", 4, 20, 14))
 	_build()
 
 
@@ -25,15 +28,20 @@ func _build() -> void:
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 10)
 	add_child(page)
-	Sign.text(page, "OPÇÕES", 34)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 14)
+	page.add_child(head)
+	Style.tape(head, "Opções", 28).size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_BEGIN
+	Style.key(head, "‹  VOLTAR", func() -> void: closed.emit(), 22, 170)
 	var tabs := TabContainer.new()
-	tabs.custom_minimum_size.y = 380
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tabs.add_theme_font_override("font", Sign.font())
-	tabs.add_theme_stylebox_override("panel", Sign.plate(Color(0, 0, 0, 0.25), Color(Sign.WHITE, 0.2), 1, 16, 14))
-	for state: Array in [["tab_selected", Sign.GREEN_LIT], ["tab_unselected", Color(0, 0, 0, 0.3)], ["tab_hovered", Sign.GREEN]]:
-		tabs.add_theme_stylebox_override(state[0], Sign.plate(state[1], Color(Sign.WHITE, 0.3), 1, 14, 6))
+	tabs.add_theme_font_size_override("font_size", 19)
+	tabs.add_theme_stylebox_override("panel", Style.skin("brushed", 4, 16, 10))
+	for state: Array in [["tab_selected", "key_lit"], ["tab_unselected", "key_down"], ["tab_hovered", "key"]]:
+		tabs.add_theme_stylebox_override(state[0], Style.skin(state[1], 9, 16, 5))
 	for role in ["font_selected_color", "font_unselected_color", "font_hovered_color"]:
-		tabs.add_theme_color_override(role, Sign.WHITE)
+		tabs.add_theme_color_override(role, Style.INK)
 	page.add_child(tabs)
 
 	var sound := _tab(tabs, "Som")
@@ -56,21 +64,19 @@ func _build() -> void:
 	for entry: Array in Settings.ACTIONS:
 		var action: String = entry[0]
 		var row := _row(controls, entry[1])
-		var key := Sign.button(row, Settings.key_name(action), func() -> void: pass, 15, 170)
+		var key := Style.key(row, Settings.key_name(action), func() -> void: pass, 17, 180)
 		key.pressed.connect(func() -> void:
 			_refresh_keys()
 			_waiting = action
 			key.text = "aperte a tecla…")
 		_key_buttons[action] = key
-	Sign.button(controls, "Restaurar teclas", func() -> void:
+	Style.key(controls, "Restaurar teclas", func() -> void:
 		Settings.reset_keys()
-		_refresh_keys(), 15)
+		_refresh_keys(), 17)
 
 	var access := _tab(tabs, "Acessibilidade")
 	_choice(access, "Tamanho da interface", "ui_scale", [["100%", 1.0], ["115%", 1.15], ["130%", 1.3]])
 	_toggle(access, "Menu calmo (estrada parada)", "calm_menu")
-
-	Sign.button(page, "‹  Voltar", func() -> void: closed.emit(), 22, 200)
 
 
 func _input(event: InputEvent) -> void:
@@ -105,8 +111,8 @@ func _row(parent: Control, title: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	parent.add_child(row)
-	var label := Sign.text(row, title, 18)
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var label := Style.tape(row, title, 17)
+	label.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_BEGIN
 	return row
 
 
@@ -116,32 +122,40 @@ func _slider(parent: Control, title: String, low: float, high: float, value: flo
 	slider.max_value = high
 	slider.step = 0.05
 	slider.value = value
-	slider.custom_minimum_size = Vector2(260, 24)
+	slider.custom_minimum_size = Vector2(300, 40)
 	slider.value_changed.connect(changed)
-	# Trilhos claros: o tema de tinta do dossiê some no verde da placa.
-	for state: Array in [["slider", Color(Sign.WHITE, 0.25)], ["grabber_area", Sign.AMBER], ["grabber_area_highlight", Sign.AMBER]]:
+	# Uma fenda no painel com a alavanca cromada.
+	for state: Array in [["slider", Color("#0b0a09")], ["grabber_area", Style.AMBER], ["grabber_area_highlight", Style.AMBER]]:
 		var track := StyleBoxFlat.new()
 		track.bg_color = state[1]
-		track.content_margin_top = 3.0
-		track.content_margin_bottom = 3.0
+		track.set_corner_radius_all(4)
+		track.content_margin_top = 4.0
+		track.content_margin_bottom = 4.0
 		slider.add_theme_stylebox_override(state[0], track)
-	var knob := Image.create_empty(8, 20, false, Image.FORMAT_RGBA8)
-	knob.fill(Sign.WHITE)
 	for role in ["grabber", "grabber_highlight"]:
-		slider.add_theme_icon_override(role, ImageTexture.create_from_image(knob))
+		slider.add_theme_icon_override(role, Style.texture("lever"))
 	_row(parent, title).add_child(slider)
 
 
 func _toggle(parent: Control, title: String, key: String) -> void:
 	var check := CheckButton.new()
 	check.button_pressed = Settings.get_value(key)
+	# A chave é uma peça 3D (relief.gd); aqui fica só o espaço dela.
+	var room := ImageTexture.create_from_image(Image.create_empty(44, 56, false, Image.FORMAT_RGBA8))
+	for role in ["checked", "checked_mirrored", "unchecked", "unchecked_mirrored"]:
+		check.add_theme_icon_override(role, room)
 	check.toggled.connect(func(on: bool) -> void: Settings.set_value(key, on, get_tree().root))
 	_row(parent, title).add_child(check)
 
 
 func _choice(parent: Control, title: String, key: String, options: Array) -> void:
 	var picker := OptionButton.new()
-	picker.custom_minimum_size.x = 170
+	picker.custom_minimum_size.x = 190
+	for role in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		picker.add_theme_color_override(role, Style.INK)
+	picker.add_theme_stylebox_override("normal", Style.skin("key"))
+	picker.add_theme_stylebox_override("hover", Style.skin("key_lit"))
+	picker.add_theme_stylebox_override("pressed", Style.skin("key_down"))
 	for i in range(options.size()):
 		picker.add_item(options[i][0])
 		if is_equal_approx(float(options[i][1]), float(Settings.get_value(key))):
