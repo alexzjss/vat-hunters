@@ -2,8 +2,7 @@
 
 Implementado com as escolhas do Alex: **origem A, golpe final A, assinatura
 A+B+C, objetivo A**. Substitui a Represa no lobby (o código dela continua no
-repositório). Modelo 3D só depois dos três casos; até lá, a criatura usa um
-substituto.
+repositório). Modelo 3D do Tripo com poses feitas em código (`rawhead_body.gd`).
 
 ## Base comum
 
@@ -43,22 +42,58 @@ arma de choque, cabo de força e fusíveis (novos).
 - **B — Achar um menino sumido** e carregá-lo para fora, de mãos ocupadas.
 - **C — Recuperar os prontuários** antes que a água os destrua (contra o tempo).
 
+## Encontros por sinais (escolhas do Alex)
+
+- **Caça:** ouve a água, fareja as pegadas molhadas e tocaia no ralo. Parado,
+  ninguém existe para ele, mesmo encostado.
+- **Captura:** afoga onde pegou. Etapa 1 só espreita e assusta; etapa 2 agarra e
+  solta sozinho; etapa 3 afoga até cair.
+- **Resgate:** arma de choque ou a luz da sala acesa. Sozinho, apertar E até
+  agarrar um cano (com dano).
+- **O que move:** calar quem faz barulho (a ameaça da enfermeira).
+- **Chão seco:** estrados fora d'água, silenciosos, onde os pés molhados marcam.
+- **Ficha:** três folhas com grifo, como no piloto.
+
 ## Como ficou no jogo (números definidos na implementação, revisáveis)
 
 - Cada caçador leva até 3 itens. Fusíveis: 4. Arma de choque: 3 cargas.
-- Três etapas (ala oeste, ala leste, subsolo). A grade seguinte abre com as três
-  provas e o quadro da ala ligado.
-- Barulho: correndo alcança 30 m, andando 14 m, com **Ctrl** 3 m, tiro 45 m.
+- Três etapas (ala oeste, ala leste, subsolo). A grade seguinte abre com a folha
+  da etapa conferida e o quadro da ala ligado. Folha errada: 30 s de espera e ele
+  ouve.
+- Barulho na água: correndo alcança 30 m, andando 14 m, com **Ctrl** 3 m, tiro
+  45 m. No estrado só correr faz barulho (14 m).
+- Raiva: sobe com o barulho ouvido e cai em 45 s de silêncio. Deixa-o mais rápido
+  e faz os fusíveis queimarem antes. Calmo por 30 s, ele volta à banheira.
+- Sinais: "shhh" quando ouve, marolas no caminho, bolhas no ralo da tocaia,
+  pegadas pequenas no estrado, vulto na periferia que some quando encarado e deixa
+  mão na parede ou lodo na água. O EMF só reage a ele.
+- Afogamento: aviso de 0,6 s e depois 12 de dano por segundo (vale a
+  dificuldade). Na etapa 2 dura 2 s. Sozinho: 10 apertos de E, 10 de dano.
+- Arma de choque paralisa 4,5 s a até 3 m (preso, não precisa mirar); dentro da
+  água funda, fere quem atirou (15). O sal não faz soltar.
 - Ele não entra em sala acesa. A recepção e a hidroterapia nunca acendem.
-- Antes da primeira etapa só assusta. Depois, golpe de 30, com aviso de 0,6 s.
-- Com alguém numa ala acesa, um fusível estala por 3 s e queima (a cada 45–75 s);
-  para com o cabo já na água.
-- Arma de choque paralisa 4,5 s a até 3 m; disparada dentro da água funda, fere
-  quem atirou (15).
 - Corrente: exige cabo na água e quadro do subsolo ligado. Quem estiver na água
-  leva 60. Só mata com as nove provas.
+  leva 60. Só mata com as três folhas conferidas.
+
+## Documentos e respostas (revisar)
+
+| Folha | Campo | Resposta | De onde sai |
+| --- | --- | --- | --- |
+| Quem sumiu? | Quem sumiu primeiro | J. Couto | livro de ponto (capacetes) + prancheta + fita |
+| | Onde acharam o rastro | sala das banheiras | fita do vigia |
+| | A que horas | 2h40 | fita do vigia |
+| O que é isso? | Quem o inventou | Dalva Nogueira | diário (“D.”) + prontuários |
+| | Que nome ganhou | Cabeça-Crua | desenhos (o diário não diz o nome) |
+| | O que o atiça | barulho | diário |
+| Onde ele dorme? | Onde se deita | banheira do fundo | avental + armário |
+| | O que chega nele | corrente | manual do gerador |
+| | O que não pode haver | alguém dentro da água | manual do gerador |
+
+Irrelevantes: cardápio, cartaz de vacinação e escala de limpeza. As pegadas dele
+viram um documento opcional.
 
 ## Verificação
 
 Na pasta `game/`: `godot4 --headless --path . --script res://tests/hospital_smoke.gd`
-(`-- --loss`, `-- --host`, `-- --join`).
+(`-- --loss`, `-- --host`, `-- --join`) e `res://tests/rawhead_smoke.gd` (sem
+argumentos, ou `-- --host` / `-- --join`).
