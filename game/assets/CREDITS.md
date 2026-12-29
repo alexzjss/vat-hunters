@@ -191,3 +191,13 @@ Modelos em 1K e texturas em 2K/1K, baixados de [Poly Haven](https://polyhaven.co
 | `textures/hosp_rust_*.jpg` | [rusty_metal_02](https://polyhaven.com/a/rusty_metal_02) | Rob Tuytel |
 | `textures/hosp_plank_*.jpg` | [weathered_brown_planks](https://polyhaven.com/a/weathered_brown_planks) | Dimitrios Savva, Rico Cilliers |
 | `textures/hosp_fabric_*.jpg` | [rough_linen](https://polyhaven.com/a/rough_linen) | colormass, Rico Cilliers |
+
+## Moradores de Porto Amaro (Caso 4)
+
+`models/townsfolk/{lurdes,baltazar,nico,moraes,irene}.glb`: corpos, peles, cabelos,
+olhos, roupas e sapatos do pacote **MakeHuman system assets**, **CC0 1.0**, da
+MakeHuman Community (<https://static.makehumancommunity.org/about/license.html>,
+conferido em 29/12/2026; pacote
+<https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip>).
+Gerados com a extensão MPFB 2.0.18 (GPL; só a ferramenta, o resultado é CC0) por
+`tools/gerar_moradores.py`, com roupas e cabelos repintados.

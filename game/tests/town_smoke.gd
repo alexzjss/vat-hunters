@@ -93,6 +93,8 @@ func _hold(at: Vector3) -> void:
 	case._mimic_wait = 999.0
 	case._scatter_wait = 999.0
 	case._attack_wait = 999.0
+	case._mode = Town.Mode.ROAM
+	case._mode_time = 999.0
 	case.fake_at = at
 	case._flee_left = 0.0
 
