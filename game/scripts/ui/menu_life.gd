@@ -14,12 +14,12 @@ const EYES_AT: Array[Vector3] = [Vector3(8.6, 1.55, 2.9), Vector3(9.8, 1.75, 4.6
 const LINES: Array[Array] = [
 	[[2.0, 4.2, "RÁDIO", "…terceiro caminhoneiro desaparecido na Rota VF-17 este mês."],
 		[6.4, 3.8, "RÁDIO", "A polícia fala em fuga. As famílias, em luzes na mata."],
-		[14.0, 2.4, "", "— Viu aquilo?"], [16.8, 2.8, "", "— Vi. Não encara."],
-		[22.0, 3.0, "", "— Essa estrada não me desce."], [25.6, 2.6, "", "— Caminhoneiro não larga a carga."]],
+		[14.0, 2.4, "ANDERSON", "Viu aquilo?"], [16.8, 2.8, "RENATO", "Vi. Não encara."],
+		[22.0, 3.0, "RENATO", "Essa estrada não me desce."], [25.6, 2.6, "ANDERSON", "Caminhoneiro não larga a carga."]],
 	[[2.0, 4.0, "RÁDIO", "Geada fora de época em Vale Frio. Criadores acham o gado intacto, sem sangue."],
 		[6.2, 3.6, "RÁDIO", "Moradores relatam uivos perto do rio. A prefeitura fala em cães soltos."],
-		[14.0, 2.4, "", "— De novo, ali."], [16.8, 2.8, "", "— Se chegar perto, o problema é dele."],
-		[22.0, 3.0, "", "— Geada nessa época não é normal."], [25.6, 2.6, "", "— Então vamos antes que anoiteça."]],
+		[14.0, 2.4, "RENATO", "De novo, ali."], [16.8, 2.8, "ANDERSON", "Se chegar perto, o problema é dele."],
+		[22.0, 3.0, "RENATO", "Geada nessa época não é normal."], [25.6, 2.6, "ANDERSON", "Então vamos antes que anoiteça."]],
 ]
 
 var caption: Label
@@ -45,8 +45,8 @@ func build(hunters: Array[RefCounted]) -> void:
 	caption = Label.new()
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	caption.offset_top = -74.0
-	caption.offset_bottom = -34.0
+	caption.offset_top = -124.0
+	caption.offset_bottom = -86.0
 	caption.add_theme_font_size_override("font_size", 22)
 	caption.add_theme_color_override("font_color", Color("#efe6d2"))
 	caption.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
@@ -95,8 +95,8 @@ func _say(t: float, round_index: int, outside: bool) -> void:
 	var radio := false
 	for line: Array in LINES[round_index]:
 		if t >= float(line[0]) and t < float(line[0]) + float(line[1]):
-			radio = not String(line[2]).is_empty()
-			text = "%s: %s" % [line[2], line[3]] if radio else String(line[3])
+			radio = String(line[2]) == "RÁDIO"
+			text = "%s: %s" % [line[2], line[3]]
 	caption.text = text
 	caption.visible = outside and not text.is_empty()
 	if radio and outside and not _static.playing:
@@ -174,6 +174,9 @@ func _hold_props(reading: float, alert: float, _t: float) -> void:
 	_knife.visible = true
 	_knife.position = hilt
 	_knife.look_at_from_position(get_parent().to_global(hilt), get_parent().to_global(tip))
+	# Deita a face da lâmina para o lado da câmera.
+	_knife.rotate_object_local(Vector3.FORWARD, 0.55)
+	_knife.scale = Vector3.ONE * 1.1
 	_cloth.visible = alert < 0.3
 	_cloth.position = cleaner.hand("Left")
 
@@ -183,14 +186,18 @@ func _build_props() -> void:
 	var grip := _material(Color("#2a1a10"), 0.6, 0.0)
 	var cover := _material(Color("#4a2a17"), 0.7, 0.0)
 	var paper := _material(Color("#d8ccab"), 0.95, 0.0)
-	_knife = Node3D.new()
-	add_child(_knife)
-	_box(_knife, Vector3(0.005, 0.028, 0.17), Vector3(0, 0.01, -0.15), steel)
-	_box(_knife, Vector3(0.022, 0.06, 0.012), Vector3(0, 0.01, -0.06), steel)
-	_box(_knife, Vector3(0.024, 0.03, 0.11), Vector3(0, 0.01, 0.0), grip)
+	_build_knife()
 	_cloth = Node3D.new()
 	add_child(_cloth)
-	_box(_cloth, Vector3(0.09, 0.025, 0.07), Vector3(0.0, 0.035, 0.0), _material(Color("#8d8270"), 1.0, 0.0))
+	# Um pano vermelho dobrado, com as pontas caindo.
+	var rag := _material(Color("#7a2620"), 1.0, 0.0)
+	_box(_cloth, Vector3(0.075, 0.016, 0.06), Vector3(0.0, 0.03, 0.0), rag)
+	for side: float in [-1.0, 1.0]:
+		var flap := Node3D.new()
+		flap.position = Vector3(side * 0.036, 0.028, 0.0)
+		flap.rotation.z = -side * 1.15
+		_cloth.add_child(flap)
+		_box(flap, Vector3(0.055, 0.008, 0.055), Vector3(side * 0.026, 0.0, 0.006 * side), rag)
 	_journal = Node3D.new()
 	add_child(_journal)
 	for side: float in [-1.0, 1.0]:
@@ -203,6 +210,55 @@ func _build_props() -> void:
 			_box(leaf, Vector3(0.1 - 0.02 * (line % 3), 0.002, 0.004), Vector3(side * 0.072, 0.0155, -0.07 + line * 0.022), grip)
 	for node: Node3D in [_knife, _cloth, _journal]:
 		node.hide()
+
+
+## Faca de caça: lâmina larga com ponta recurvada e fio claro, guarda de latão, cabo
+## de couro em anéis e pomo. A lâmina aponta para -Z e o gume para baixo.
+func _build_knife() -> void:
+	_knife = Node3D.new()
+	add_child(_knife)
+	var steel := _material(Color("#8d949e"), 0.32, 0.8)
+	var edge := _material(Color("#e8ecf2"), 0.18, 0.7)
+	edge.emission_enabled = true
+	edge.emission = Color("#3a3f48")
+	var groove := _material(Color("#3b4048"), 0.45, 0.8)
+	var brass := _material(Color("#b98a34"), 0.3, 0.85)
+	var leather := _material(Color("#6b3a1c"), 0.7, 0.0)
+	var dark := _material(Color("#1d100a"), 0.8, 0.0)
+	# Perfil visto de lado, em (comprimento, altura).
+	var spine: Array[Vector2] = [Vector2(0.065, 0.024), Vector2(0.21, 0.026), Vector2(0.245, 0.014), Vector2(0.29, 0.03), Vector2(0.325, 0.036)]
+	var belly: Array[Vector2] = [Vector2(0.065, -0.026), Vector2(0.19, -0.032), Vector2(0.255, -0.024), Vector2(0.3, 0.002), Vector2(0.325, 0.036)]
+	var middle: Array[Vector2] = []
+	for i in range(spine.size()):
+		middle.append((belly[i] as Vector2).lerp(spine[i], 0.32))
+	_knife.add_child(_strip(spine, middle, 0.0035, steel))
+	_knife.add_child(_strip(middle, belly, 0.0025, edge))
+	_box(_knife, Vector3(0.0082, 0.007, 0.115), Vector3(0, 0.011, -0.135), groove)
+	_box(_knife, Vector3(0.022, 0.085, 0.016), Vector3(0, -0.002, -0.058), brass)
+	for i in range(7):
+		_box(_knife, Vector3(0.024, 0.033 + 0.003 * (i % 2), 0.0145), Vector3(0, 0, -0.043 + i * 0.0155), leather if i % 2 == 0 else dark)
+	_box(_knife, Vector3(0.028, 0.044, 0.022), Vector3(0, 0, 0.069), brass)
+
+
+## Uma faixa chata entre duas linhas do perfil, com espessura.
+static func _strip(top: Array[Vector2], bottom: Array[Vector2], half: float, material: Material) -> MeshInstance3D:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(top.size() - 1):
+		for x: float in [-half, half]:
+			var a := Vector3(x, top[i].y, -top[i].x)
+			var b := Vector3(x, top[i + 1].y, -top[i + 1].x)
+			var c := Vector3(x, bottom[i + 1].y, -bottom[i + 1].x)
+			var d := Vector3(x, bottom[i].y, -bottom[i].x)
+			tool.set_normal(Vector3(signf(x), 0, 0))
+			for point: Vector3 in ([a, b, c, a, c, d] if x > 0.0 else [a, c, b, a, d, c]):
+				tool.add_vertex(point)
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	var both: StandardMaterial3D = material.duplicate()
+	both.cull_mode = BaseMaterial3D.CULL_DISABLED
+	node.material_override = both
+	return node
 
 
 func _build_woods() -> void:

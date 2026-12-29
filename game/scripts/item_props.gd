@@ -122,7 +122,50 @@ static func _build_simple(asset: String) -> Node3D:
 		"fuses": return fuses()
 		"silver_blade": return silver_blade()
 		"instant_camera": return instant_camera()
+		"sickle": return sickle()
 	return null
+
+
+## Foice de roça: cabo curto de madeira e lâmina curva; aponta para -Z.
+static func sickle() -> Node3D:
+	var root := Node3D.new()
+	root.name = "sickle"
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color("#6b4a2e")
+	wood.roughness = 0.78
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color("#8d8a84")
+	steel.metallic = 0.9
+	steel.roughness = 0.34
+	steel.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var handle := CylinderMesh.new()
+	handle.top_radius = 0.017
+	handle.bottom_radius = 0.02
+	handle.height = 0.16
+	_mesh(root, "Handle", handle, wood, Vector3(0, 0, 0.01), Vector3(90, 0, 0))
+	var collar := CylinderMesh.new()
+	collar.top_radius = 0.021
+	collar.bottom_radius = 0.021
+	collar.height = 0.022
+	_mesh(root, "Collar", collar, steel, Vector3(0, 0, -0.078), Vector3(90, 0, 0))
+	# A lâmina é uma meia-lua que afina até a ponta.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps := 16
+	var center := Vector3(0, 0.12, -0.09)
+	for i in range(steps):
+		var points: Array[Vector3] = []
+		for k in [i, i + 1]:
+			var t := float(k) / steps
+			var angle := -PI * 0.5 - t * PI * 1.15
+			var out := Vector3(0, sin(angle), cos(angle))
+			points.append(center + out * 0.12)
+			points.append(center + out * (0.12 - 0.036 * (1.0 - t) - 0.002))
+		for index: int in [0, 1, 2, 1, 3, 2]:
+			surface.set_normal(Vector3.RIGHT)
+			surface.add_vertex(points[index])
+	_mesh(root, "Blade", surface.commit(), steel, Vector3.ZERO)
+	return root
 
 
 ## Pistola sinalizadora de cano grosso; aponta para -Z.

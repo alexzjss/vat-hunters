@@ -12,9 +12,13 @@ const CarInterior := preload("res://scripts/car/car_interior.gd")
 const Settings := preload("res://scripts/game_settings.gd")
 const Boarding := preload("res://scripts/cinematics/boarding.gd")
 const Doors := preload("res://scripts/car/car_doors.gd")
+const Wheels := preload("res://scripts/car/car_wheels.gd")
+const Cases := preload("res://scripts/cases/case_catalog.gd")
 const Life := preload("res://scripts/ui/menu_life.gd")
 const HunterSkin := preload("res://scripts/cinematics/hunter_skin.gd")
 const Posed := preload("res://scripts/cinematics/posed_hunter.gd")
+const MistShader := preload("res://shaders/menu_mist.gdshader")
+const ShaftShader := preload("res://shaders/menu_shaft.gdshader")
 const FilmShader := preload("res://shaders/menu_film.gdshader")
 const Signs3D := preload("res://scripts/ui/menu_signs3d.gd")
 const Audio := preload("res://scripts/case_audio.gd")
@@ -67,6 +71,11 @@ var _engine: AudioStreamPlayer
 var _doors: Array[Node3D] = []
 var _driver_bones: Skeleton3D
 var _life: Life
+var _wheels: Array[Node3D] = []
+var _talk: Array = []
+var _last_t := -1.0
+var _rolled := 0.0
+var _burst: CPUParticles3D
 var _boarding: Boarding
 var _stage: Array[Light3D] = []
 var _stage_energy := PackedFloat32Array()
@@ -100,6 +109,8 @@ func _ready() -> void:
 	_build_car(world)
 	_build_sound()
 	_build_billboard(world)
+	_build_pebbles(world)
+	_build_haze(world)
 	_build_stage(world)
 	_build_film()
 	_camera = Camera3D.new()
@@ -143,6 +154,12 @@ func depart(destination: String, seconds: float) -> void:
 	for i in range(_outdoors.size()):
 		if not _life.current[i].is_empty():
 			_outdoors[i].idle = _life.current[i]
+	var case_id := ""
+	for entry: Dictionary in Cases.CASES:
+		if entry.location == destination:
+			case_id = entry.id
+	_talk = Boarding.LINES.get(case_id, Boarding.LINES_DEFAULT)
+	_last_t = -1.0
 	_boarding = Boarding.new()
 	_boarding.setup(_car, _doors, _outdoors, _seated, _driver_bones)
 	signs.light(-1)
@@ -188,8 +205,17 @@ func _process(delta: float) -> void:
 ## A partida: o roteiro move os dois, as portas, o carro e a câmera.
 func _depart_step(delta: float) -> void:
 	_leaving += delta
-	var t := clampf(_leaving / _leave_seconds, 0.0, 1.0) * Boarding.TOTAL
+	var raw := clampf(_leaving / _leave_seconds, 0.0, 1.0) * (Boarding.TALK + Boarding.TOTAL)
+	var t := maxf(raw - Boarding.TALK, 0.0)
+	var talking := raw < Boarding.TALK
 	_boarding.pose(t, _clock)
+	_say(raw)
+	if talking:
+		# Os dois se viram um para o outro enquanto falam.
+		for i in range(_outdoors.size()):
+			var turn := smoothstep(0.1, 0.7, raw) - smoothstep(Boarding.TALK - 0.5, Boarding.TALK, raw)
+			_outdoors[i].breathe(_clock, i * 1.9, (-0.9 if i == 0 else 0.8) * turn, 0.05 * turn * sin(raw * 6.0 + i))
+	_play_sounds(t if not talking else -1.0)
 	if _engine != null and t >= Boarding.IGNITION and not _engine.playing:
 		_engine.play()
 	# Os faróis só acendem quando o motor pega, com um tranco.
@@ -215,6 +241,11 @@ func _depart_step(delta: float) -> void:
 		var since := t - shut
 		if since > 0.0 and since < 0.7:
 			_car.rotation.z = sin(since * 22.0) * 0.011 * exp(-since * 7.0) * (1.0 if shut == Boarding.DRIVER_SHUT else -1.0)
+	# As rodas giram com o caminho andado; o cascalho voa na arrancada.
+	_rolled = CAR_AT.z - _car.position.z
+	for wheel in _wheels:
+		wheel.rotation.x = -_rolled / Wheels.RADIUS
+	_burst.emitting = away > 0.0 and away < 0.3
 	var view_now: Array = _boarding.shot(t)
 	var eye: Vector3 = CAR_AT + view_now[0]
 	var at: Vector3 = CAR_AT + view_now[1]
@@ -222,9 +253,15 @@ func _depart_step(delta: float) -> void:
 		at = at.lerp(_car.position + Vector3(0, 0.9, 0), smoothstep(0.0, 0.45, away))
 	_camera.near = 0.03
 	# Perto do para-brisa a luz principal estouraria os rostos.
-	_stage[0].light_energy = _stage_energy[0] * (1.0 - 0.8 * (smoothstep(7.1, 7.25, t) - smoothstep(8.8, 8.95, t)))
-	_film.set_shader_parameter("bars", 0.085 * smoothstep(0.0, 1.2, t))
+	_stage[0].light_energy = _stage_energy[0] * (1.0 - 0.8 * (smoothstep(8.0, 8.15, t) - smoothstep(9.7, 9.85, t)))
+	_film.set_shader_parameter("bars", 0.085 * smoothstep(0.0, 1.2, raw))
 	_camera.fov = view_now[2]
+	if talking:
+		var close: Array = Boarding.TALK_SHOT
+		var k := smoothstep(0.0, 1.0, raw / Boarding.TALK)
+		eye = CAR_AT + (close[0] as Vector3).lerp(close[1], k)
+		at = CAR_AT + (close[2] as Vector3)
+		_camera.fov = close[3]
 	_camera.look_at_from_position(eye, at)
 
 
@@ -313,6 +350,96 @@ func _move_camera(delta: float) -> void:
 	_backdrop_instant = false
 
 
+## As falas antes de se mexerem.
+func _say(raw: float) -> void:
+	var line := 0 if raw < Boarding.TALK * 0.5 else 1
+	_life.caption.visible = raw > 0.25 and raw < Boarding.TALK and _talk.size() == 2
+	if _life.caption.visible:
+		_life.caption.text = _talk[line]
+
+
+## Toca os sons do roteiro que ficaram para trás neste quadro.
+func _play_sounds(t: float) -> void:
+	for cue: Array in Boarding.SOUNDS:
+		if float(cue[0]) > _last_t and float(cue[0]) <= t:
+			var player := AudioStreamPlayer.new()
+			player.stream = Audio.clip("res://assets/audio/%s.ogg" % cue[1])
+			if player.stream == null:
+				player.free()
+				continue
+			player.bus = &"SFX"
+			player.volume_db = cue[2]
+			add_child(player)
+			player.finished.connect(player.queue_free)
+			player.play()
+	_last_t = maxf(_last_t, t)
+
+
+## Cascalho solto do acostamento, em pedra de verdade, e o que voa na arrancada.
+func _build_pebbles(world: Node3D) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	var stone := SphereMesh.new()
+	stone.radius = 1.0
+	stone.height = 1.6
+	stone.radial_segments = 5
+	stone.rings = 2
+	var rock := _flat(Color("#5a4d43"), 0.85)
+	rock.albedo_texture = load("res://assets/ui/car/h_carpet.png")
+	rock.uv1_triplanar = true
+	stone.material = rock
+	var all: Array = []
+	for i in range(3200):
+		var near := i < 2000
+		var side := 1.0 if near or rng.randf() < 0.5 else -1.0
+		var x := side * rng.randf_range(3.62, 4.9 if rng.randf() < 0.85 else 3.8)
+		var z := rng.randf_range(-9.0, 9.0) if near else rng.randf_range(-40.0, 30.0)
+		var size := rng.randf_range(0.008, 0.03) * (2.0 if rng.randf() < 0.04 else 1.0)
+		var turn := Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU))
+		all.append(Transform3D(turn.scaled(Vector3(size, size * 0.7, size)), Vector3(x, Scenery.height(x, z) + size * 0.3, z)))
+	_add_multi(world, _multi(stone, all), false)
+	_burst = CPUParticles3D.new()
+	_burst.emitting = false
+	_burst.amount = 140
+	_burst.lifetime = 0.8
+	_burst.position = CAR_AT + Vector3(0.0, 0.06, 1.6)
+	_burst.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_burst.emission_box_extents = Vector3(0.95, 0.02, 0.2)
+	_burst.direction = Vector3(0.0, 0.6, 1.0)
+	_burst.spread = 28.0
+	_burst.initial_velocity_min = 1.5
+	_burst.initial_velocity_max = 4.5
+	_burst.scale_amount_min = 0.006
+	_burst.scale_amount_max = 0.022
+	_burst.mesh = stone
+	world.add_child(_burst)
+
+
+## Névoa baixa entre os pinheiros e réstias de sol que atravessam a copa.
+func _build_haze(world: Node3D) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	for spec: Array in [[14.0, 5.0, 0.2], [18.0, 12.0, 0.26], [24.0, 6.0, 0.3], [12.0, 17.0, 0.24], [9.0, 25.0, 0.28], [27.0, 17.0, 0.34], [-11.0, 8.0, 0.2]]:
+		var card := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2(rng.randf_range(12.0, 18.0), rng.randf_range(2.6, 3.6))
+		card.mesh = quad
+		card.material_override = _shader(MistShader, {"strength": spec[2], "seed": rng.randf() * 20.0})
+		card.position = Vector3(spec[0], 1.3, spec[1])
+		card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		world.add_child(card)
+	for i in range(5):
+		var beam := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2(rng.randf_range(0.7, 1.6), 13.0)
+		beam.mesh = quad
+		beam.material_override = _shader(ShaftShader, {"strength": rng.randf_range(0.05, 0.1), "seed": float(i) * 3.7})
+		beam.position = Vector3(10.0 + i * 2.6, 4.6, 14.0 - i * 2.9)
+		beam.rotation = Vector3(0.0, atan2(-4.6, -3.86), 0.6)
+		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		world.add_child(beam)
+
+
 ## A câmera do lado de fora não sai do lugar, só respira um pouco.
 func _outside() -> Array:
 	return [EYE + Vector3(sin(_clock * 0.19) * 0.015, sin(_clock * 0.27) * 0.008, 0), LOOK]
@@ -357,6 +484,11 @@ func _build_air(world: Node3D) -> void:
 	environment.fog_depth_end = 240.0
 	environment.fog_density = 0.85
 	environment.fog_sky_affect = 0.0
+	# O asfalto molhado reflete o carro e o céu.
+	if Atmosphere.forward_effects():
+		environment.ssr_enabled = true
+		environment.ssr_max_steps = 48
+		environment.ssr_fade_in = 0.1
 	environment.glow_enabled = true
 	environment.glow_intensity = 0.45
 	environment.glow_bloom = 0.04
@@ -660,6 +792,7 @@ func _build_car(world: Node3D) -> void:
 			_car.add_child(model)
 			CarInterior.apply(_car, model)
 			_doors = Doors.split(_car, model)
+			_wheels = Wheels.split(_car, model)
 		else:
 			model.free()
 	for number: int in [1, 2]:

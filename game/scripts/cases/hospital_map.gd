@@ -299,8 +299,8 @@ func _furniture() -> void:
 	var apron := Vector3(-2.6, -1.0, -38.5)
 	_box(apron + Vector3(0, -0.55, 0), Vector3(0.5, 0.9, 0.5), TRIM_TILE, true, "hosp_tile")
 	var cloth := _material(Color("#d8d3c4"), "hosp_fabric")
-	_surface(_soft_box(Vector3(0.46, 0.08, 0.58), 0.01, 5), cloth, apron + Vector3(0, -0.06, 0))
-	_surface(_soft_box(Vector3(0.05, 0.52, 0.44), 0.0, 6), cloth, apron + Vector3(0.24, -0.3, 0))
+	_surface(Kit.soft_box(Vector3(0.46, 0.08, 0.58), 0.01, 5), cloth, apron + Vector3(0, -0.06, 0))
+	_surface(Kit.soft_box(Vector3(0.05, 0.52, 0.44), 0.0, 6), cloth, apron + Vector3(0.24, -0.3, 0))
 	_box(apron + Vector3(0.272, -0.22, 0.05), Vector3(0.006, 0.09, 0.14), Color("#7c2018"))
 	# Banheiras e barras da hidroterapia.
 	for x: float in [1.0, 6.0, 10.0]:

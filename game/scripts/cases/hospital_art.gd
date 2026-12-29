@@ -3,6 +3,7 @@
 extends "res://scripts/cases/wendigo_map.gd"
 
 const Hero := preload("res://scripts/hero_model.gd")
+const Kit := preload("res://scripts/scenery_kit.gd")
 const Vegetation := preload("res://scripts/farm_vegetation.gd")
 
 ## Repetições por metro, rugosidade e metal de cada textura do hospital.
@@ -222,54 +223,16 @@ func _pipe(from: Vector3, to: Vector3, radius: float, valve := false) -> void:
 
 # --- móveis ---
 
-## Caixa de cantos arredondados e superfície irregular (colchão, travesseiro).
-func _soft_box(size: Vector3, sag: float, seed_value: int) -> ArrayMesh:
-	var noise := FastNoiseLite.new()
-	noise.seed = seed_value
-	noise.frequency = 2.6
-	var half := size / 2.0
-	var round_by := minf(half.y, 0.09)
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var cuts := 18
-	for axis in range(3):
-		for side: float in [-1.0, 1.0]:
-			var grid: Array[Vector3] = []
-			for j in range(cuts + 1):
-				for i in range(cuts + 1):
-					var p := Vector3.ZERO
-					p[axis] = side * half[axis]
-					p[(axis + 1) % 3] = lerpf(-1.0, 1.0, float(i) / cuts) * half[(axis + 1) % 3]
-					p[(axis + 2) % 3] = lerpf(-1.0, 1.0, float(j) / cuts) * half[(axis + 2) % 3]
-					var core := p.clamp(-half + Vector3.ONE * round_by, half - Vector3.ONE * round_by)
-					p = core + (p - core).normalized() * round_by
-					var middle := (1.0 - pow(p.x / half.x, 2.0)) * (1.0 - pow(p.z / half.z, 2.0))
-					p.y -= sag * maxf(0.0, middle) * (1.0 if p.y > 0.0 else 0.3)
-					p.y += noise.get_noise_3dv(p) * 0.018
-					grid.append(p)
-			for j in range(cuts):
-				for i in range(cuts):
-					var a := j * (cuts + 1) + i
-					var quad: Array[int] = [a, a + 1, a + cuts + 2, a, a + cuts + 2, a + cuts + 1]
-					if side < 0.0:
-						quad.reverse()
-					for index in quad:
-						surface.add_vertex(grid[index])
-	surface.index()
-	surface.generate_normals()
-	return surface.commit()
-
-
 ## Cama de ferro enferrujada; algumas ainda têm colchão manchado.
 func _iron_bed(at: Vector3, yaw: float, dressed: bool, seed_value: int) -> void:
 	var bed := _prop("old_bed_frame", at, yaw)
 	if dressed:
 		var linen := _material(Color("#b3ab93"), "hosp_fabric")
-		_surface(_soft_box(Vector3(0.78, 0.17, 1.82), 0.05, seed_value), linen, Vector3(0, 0.55, 0), bed)
-		var pillow := _surface(_soft_box(Vector3(0.52, 0.13, 0.34), 0.02, seed_value + 1),
+		_surface(Kit.soft_box(Vector3(0.78, 0.17, 1.82), 0.05, seed_value), linen, Vector3(0, 0.55, 0), bed)
+		var pillow := _surface(Kit.soft_box(Vector3(0.52, 0.13, 0.34), 0.02, seed_value + 1),
 			_material(Color("#cdc7b4"), "hosp_fabric"), Vector3(0.02, 0.67, -0.68), bed)
 		pillow.rotation.y = 0.18 * sin(seed_value * 2.0)
-		var sheet := _surface(_soft_box(Vector3(0.84, 0.05, 0.9), 0.03, seed_value + 2),
+		var sheet := _surface(Kit.soft_box(Vector3(0.84, 0.05, 0.9), 0.03, seed_value + 2),
 			_material(Color("#8d9a8f"), "hosp_fabric"), Vector3(0.03, 0.65, 0.36), bed)
 		sheet.rotation.y = 0.07 * cos(seed_value * 3.0)
 
@@ -416,7 +379,7 @@ func _drip_stand(at: Vector3, tilt: float) -> void:
 		rod.call(Vector3(side * 0.13, 1.86, 0), Vector3(side * 0.13, 1.81, 0), 0.007)
 	var bag := _finish("drip", Color(0.75, 0.68, 0.45, 0.6), 0.1)
 	bag.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_surface(_soft_box(Vector3(0.13, 0.22, 0.05), 0.0, 3), bag, Vector3(0.13, 1.68, 0), root)
+	_surface(Kit.soft_box(Vector3(0.13, 0.22, 0.05), 0.0, 3), bag, Vector3(0.13, 1.68, 0), root)
 
 
 ## Biombo de três folhas com pano manchado e armação de ferro.
@@ -432,7 +395,7 @@ func _folding_screen(at: Vector3, yaw: float) -> void:
 		leaf.position = Vector3((i - 1) * 0.6, 0, 0.09 if i == 1 else 0.0)
 		leaf.rotation.y = (0.32 if i == 0 else (-0.32 if i == 2 else 0.0))
 		root.add_child(leaf)
-		_surface(_soft_box(Vector3(0.56, 1.25, 0.025), 0.0, 20 + i), cloth, Vector3(0, 0.98, 0), leaf)
+		_surface(Kit.soft_box(Vector3(0.56, 1.25, 0.025), 0.0, 20 + i), cloth, Vector3(0, 0.98, 0), leaf)
 		for bar: Array in [[Vector3(-0.29, 0.85, 0), Vector3(0.028, 1.7, 0.028)], [Vector3(0.29, 0.85, 0), Vector3(0.028, 1.7, 0.028)],
 				[Vector3(0, 1.64, 0), Vector3(0.6, 0.028, 0.028)], [Vector3(0, 0.32, 0), Vector3(0.6, 0.028, 0.028)]]:
 			var mesh := BoxMesh.new()

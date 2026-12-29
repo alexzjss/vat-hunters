@@ -32,11 +32,15 @@ func _run() -> void:
 		case.moments_enabled = false
 		for i in range(4):
 			await physics_frame
-		for index in range(case.PROOFS.size()):
-			var target: Vector3 = case.targets[index]
+		for slot in range(case.targets.size()):
+			var document: int = case._target_document(slot)
+			if document < 0:
+				continue
+			var index := slot
+			var target: Vector3 = case.targets[slot]
 			seen["%d:%s" % [index, target.snappedf(0.1)]] = true
 			if not await _reachable(case, index, target):
-				broken.append("%s em %s (semente %d)" % [case.PROOFS[index].name, target.snappedf(0.01), seed_value])
+				broken.append("%s em %s (semente %d)" % [case._document(document).name, target.snappedf(0.01), seed_value])
 		game._leave_case()
 		await process_frame
 		await process_frame
