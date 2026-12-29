@@ -6,6 +6,10 @@ extends "res://scripts/cases/hunt_case.gd"
 const TownMap := preload("res://scripts/cases/town_map.gd")
 const Townsfolk := preload("res://scripts/creatures/townsfolk.gd")
 const ItemAudio := preload("res://scripts/item_audio.gd")
+const Body := preload("res://scripts/creatures/metamorfo_body.gd")
+const Prints := preload("res://scripts/creatures/metamorfo_prints.gd")
+const ShedSkin := preload("res://scripts/creatures/metamorfo_skin.gd")
+const Reflection := preload("res://scripts/creatures/metamorfo_reflection.gd")
 
 const CASE_ID := "case_04_porto_amaro"
 const CASE_TITLE := "Sem Rosto"
@@ -33,6 +37,31 @@ const WITNESS_RANGE := 9.0
 const STALK_SPEED := 2.6
 const CHASE_SPEED := 3.6
 const ESCORT_SPEED := 3.3
+
+## Como a criatura aparece: vestida, sem rosto (vulto, desmascarada) ou sumida.
+enum Look { DRESSED, FACELESS, HIDDEN }
+## Anda entre os moradores, observa de longe, avança ou está fora de vista.
+enum Mode { ROAM, WATCH, HUNT, GONE }
+const STARE_DOT := 0.95
+const STARE_SECONDS := 3.0
+const STUDY_SECONDS := 5.0
+const GONE_SECONDS := 4.0
+const STRIDE := 0.7
+## Tempo sem ser olhado até o pé voltar a ser o dele.
+const RELAX_SECONDS := 4.0
+const ISOLATED_GAP := 8.0
+const CAPTURE_REST := 45.0
+const UNTIE_SECONDS := 3.0
+const STRUGGLE_SECONDS := 8.0
+const VISIT_EVERY := 13.0
+const VISIT_STAY := 3.0
+const CELLS: Array[Vector3] = [Vector3(16, 0, -39), Vector3(16, 0, -52)]
+const SIGNS := {
+	"prints": {"name": "pegadas de dois tamanhos",
+		"text": "Rastro — a sola de um sapato vira um pé descalço, maior, no meio do passo. Quem andava ali mudou de corpo andando."},
+	"skin": {"name": "pele fresca",
+		"text": "Pele fresca — morna, deixada onde ele largou um rosto. Quanto mais úmida, mais perto ele está."},
+}
 
 ## Moradores: nome, posto de trabalho e esconderijo do original.
 const NAMES := ["Dona Lurdes", "Seu Baltazar", "Nico", "Delegada Moraes", "Irene"]
@@ -84,7 +113,7 @@ const CLEAN_ENDING := "Porto Amaro amanhece com os mesmos cinco. No porão, um s
 const DIRTY_ENDING := "Porto Amaro não vai esquecer quem vocês feriram. O relatório vai omitir."
 const DEFEAT := "Na manhã seguinte, dois caçadores saem da cidade no Maverick. Não são vocês."
 const DEFEAT_SOLO := "Na manhã seguinte, um caçador sai da cidade no Maverick. Não é você."
-const FIELD_GUIDE := "WASD mover · Shift correr · mouse olhar\nClique pega/devolve na maleta · E reabastece\nSegure Q: roda de equipamento (ou 1–3) · F lanterna\nClique fotografa ou golpeia · [E] investiga e solta o original\nFoto: olhos brancos denunciam a cópia. Ferir gente tem preço\nTab/J dossiê de campo · Esc abrir ou fechar este menu"
+const FIELD_GUIDE := "WASD mover · Shift correr · mouse olhar\nClique pega/devolve na maleta · E reabastece\nSegure Q: roda de equipamento (ou 1–3) · F lanterna\nClique fotografa ou golpeia · [E] investiga e solta\nOlhe os vidros, o chão e quem está atrás de você\nPreso: sozinho, segure E; em dupla, E bate na parede\nFoto: olhos brancos denunciam a cópia. Ferir gente tem preço\nTab/J dossiê de campo · Esc abrir ou fechar este menu"
 
 var map: TownMap
 var clues: Array = [false, false, false, false, false, false, false, false, false]
@@ -122,6 +151,41 @@ var _photo_frame: PanelContainer
 var _photo_left := 0.0
 var _flash: ColorRect
 var _voice: AudioStreamPlayer3D
+var look := Look.DRESSED
+## Caçadores amarrados: id -> cela.
+var captured: Dictionary = {}
+var captures := 0
+var bound_progress := 0.0
+var signs := {"prints": false, "skin": false}
+var faceless: Body
+var prints: Prints
+var reflection: Reflection
+var skins: Array[ShedSkin] = []
+## Pontos onde o rastro muda de pé, com a idade.
+var print_shifts: Array[Dictionary] = []
+var _mode := Mode.ROAM
+var _mode_time := 12.0
+var _spot := Vector3.ZERO
+var _pose := Body.Pose.IDLE
+var _stare := 0.0
+var _studied := 0.0
+var _unseen := 0.0
+var _unmask_left := 0.0
+var _strike_left := 0.0
+var _capture_rest := 0.0
+var _grudge := 0
+var _holding: Dictionary = {}
+var _sent_hold := false
+var _visit_wait := VISIT_EVERY
+var _visit_left := 0.0
+var _knock_wait := 0.0
+var _last_print := Vector3.INF
+var _print_side := 1
+var _print_bare := false
+var _figure_last := Vector3.ZERO
+var _figure_speed := 0.0
+var _was_bound := false
+var _blackout: ColorRect
 
 
 func case_title() -> String:
@@ -179,6 +243,15 @@ func _build_case() -> void:
 		copy.hide()
 		add_child(copy)
 		hunter_copies.append(copy)
+	faceless = Body.new()
+	faceless.name = "SemRosto"
+	faceless.hide()
+	add_child(faceless)
+	faceless.add_photo_eyes()
+	prints = Prints.new()
+	add_child(prints)
+	reflection = Reflection.new()
+	add_child(reflection)
 	form = rng.randi_range(0, NAMES.size() - 1)
 	originals[form] = HIDES[form]
 	fake_at = POSTS[form]
@@ -211,6 +284,11 @@ func _build_photo() -> void:
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_flash)
 	_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_blackout = ColorRect.new()
+	_blackout.color = Color(0, 0, 0, 0)
+	_blackout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_blackout)
+	_blackout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_photo_frame = PanelContainer.new()
 	var paper := StyleBoxFlat.new()
 	paper.bg_color = Color("#e6dfcc")
@@ -292,7 +370,7 @@ func _witnessed() -> bool:
 ## Alguém olhando para este ponto, sem parede no caminho.
 func observed(at: Vector3) -> bool:
 	for id in peer_ids:
-		if health[id] == 0:
+		if health[id] == 0 or captured.has(id):
 			continue
 		var hunter: Hunter = hunters[id]
 		var eye := hunter.position + Vector3.UP * 1.65
@@ -304,6 +382,16 @@ func observed(at: Vector3) -> bool:
 
 
 # --- ações (só no anfitrião) ---
+
+func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
+	if captured.has(id):
+		# Amarrado, só dá para fazer barulho.
+		if kind == ACT_USE and not _solo() and _knock_wait <= 0.0 and outcome == 0:
+			_knock_wait = 1.2
+			_knock.rpc(captured[id])
+		return
+	super(id, kind, slot, aim)
+
 
 func _case_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 	var origin: Vector3 = (hunters[id] as Hunter).head.global_position
@@ -331,6 +419,13 @@ func _use(id: int, origin: Vector3, aim: Vector3) -> void:
 				_notify_all(STAGE_OPENED[number - 1])
 		if solved():
 			_notify_all(STAGE_OPENED[2])
+		_grudge = id
+		_send_state()
+		return
+	var trace := _aimed_sign(origin, aim)
+	if not trace.is_empty():
+		signs[trace] = true
+		_notify(id, "Registrado: %s." % SIGNS[trace].name)
 		_send_state()
 		return
 	if not freed and _aims_at_figure(origin, aim, originals[form], 3.0, 0.8) and originals[form] == HIDES[form]:
@@ -352,7 +447,7 @@ func _shoot(id: int, origin: Vector3, aim: Vector3) -> void:
 	items[S_LOADED] -= 1
 	cooldown[id] = 0.85
 	_play_attack.rpc(id, SHOTGUN)
-	if _aims_at_figure(origin, aim, fake_at, 12.0, 0.8):
+	if _hittable() and _aims_at_figure(origin, aim, fake_at, 12.0, 0.8):
 		_spirit_hit.rpc(fake_at + Vector3.UP * 1.2, id)
 		_flee()
 		_notify(id, "O sal só o espantou. Gente de verdade não foge assim.")
@@ -371,8 +466,10 @@ func _stab(id: int, origin: Vector3, aim: Vector3) -> void:
 			_notify(id, "Era o seu parceiro de verdade!")
 			damage(other, BLADE_PARTNER_DAMAGE)
 			return
-	if _aims_at_figure(origin, aim, fake_at, BLADE_RANGE, 0.8):
+	if _hittable() and _aims_at_figure(origin, aim, fake_at, BLADE_RANGE, 0.8):
 		_spirit_hit.rpc(fake_at + Vector3.UP * 1.2, id)
+		_unmask_left = 2.5
+		_grudge = id
 		if mimic == 0 and solved() and _witnessed():
 			outcome = 1
 		elif not freed:
@@ -399,9 +496,12 @@ func _snap(id: int, origin: Vector3, aim: Vector3) -> void:
 	cooldown[id] = 1.4
 	_play_flash.rpc(id)
 	var offset := fake_at + Vector3.UP * 1.5 - origin
-	if offset.length() < PHOTO_RANGE and aim.dot(offset.normalized()) > 0.92 and _clear_line(origin, fake_at + Vector3.UP * 1.5):
+	if _hittable() and offset.length() < PHOTO_RANGE and aim.dot(offset.normalized()) > 0.92 and _clear_line(origin, fake_at + Vector3.UP * 1.5):
 		identified = 10 + mimic if mimic > 0 else form
 		_notify(id, "Na foto, os olhos saíram brancos.")
+		# Ser visto é o que ele não suporta: foge e guarda quem o viu.
+		_grudge = id
+		_flee()
 	else:
 		var resident := _aimed_resident(origin, aim, PHOTO_RANGE)
 		if resident >= 0:
@@ -429,6 +529,8 @@ func _flee() -> void:
 	mimic = 0
 	_mimic_left = 0.0
 	_flee_left = 6.0
+	_mode = Mode.ROAM
+	_mode_time = 8.0
 
 
 ## Veste outro morador: o anterior volta ao posto, o novo vai para o esconderijo.
@@ -439,6 +541,7 @@ func _swap() -> void:
 			choices.append(i)
 	if choices.is_empty():
 		return
+	_leave_skin.rpc(fake_at)
 	originals[form] = POSTS[form]
 	form = choices[rng.randi_range(0, choices.size() - 1)]
 	originals[form] = HIDES[form]
@@ -454,13 +557,22 @@ func _update_case(delta: float) -> void:
 	_photo_frame.visible = _photo_left > 0.0 and outcome == 0
 	_flash.color.a = move_toward(_flash.color.a, 0.0, delta * 3.0)
 	map.set_alarm(alarm_left > 0.0)
+	_blackout.color.a = move_toward(_blackout.color.a, 0.0, delta * 0.6)
+	_send_hold()
 	if multiplayer.is_server():
 		_update_server(delta)
+	for shift in print_shifts:
+		shift.age += delta
 	_apply_figures()
+	_animate_figures(delta)
 
 
 func _update_server(delta: float) -> void:
 	_attack_wait = maxf(0.0, _attack_wait - delta)
+	_capture_rest = maxf(0.0, _capture_rest - delta)
+	_knock_wait = maxf(0.0, _knock_wait - delta)
+	_unmask_left = maxf(0.0, _unmask_left - delta)
+	_strike_left = maxf(0.0, _strike_left - delta)
 	if outcome != 0:
 		return
 	var changed := false
@@ -473,9 +585,15 @@ func _update_server(delta: float) -> void:
 			if i != form:
 				originals[i] = originals[i].move_toward(POSTS[i], 2.0 * delta)
 	_update_escort(delta)
-	_update_mimic(delta)
+	changed = _update_captives(delta) or changed
+	if captured.is_empty():
+		_update_mimic(delta)
+	else:
+		mimic = Array(peer_ids).find(captured.keys()[0]) + 1
 	_update_fake(delta)
-	if not freed and _aggression() >= 1:
+	_update_prints(delta)
+	# Na 1ª etapa ele também troca de cara: é assim que aprende a cidade.
+	if not freed and captured.is_empty():
 		_swap_wait -= delta
 		if _swap_wait <= 0.0:
 			_swap_wait = 6.0
@@ -486,7 +604,7 @@ func _update_server(delta: float) -> void:
 	_sync_wait += delta
 	if _sync_wait >= 0.1:
 		_sync_wait = 0.0
-		_update_figures.rpc(fake_at, fake_yaw, form, mimic, PackedVector3Array(originals))
+		_update_figures.rpc(fake_at, fake_yaw, form, mimic, PackedVector3Array(originals), look, _pose, bound_progress)
 	if changed:
 		_send_state()
 
@@ -510,11 +628,13 @@ func _mob(delta: float) -> void:
 func _update_escort(delta: float) -> void:
 	if not freed:
 		return
-	if health.get(_guide, 0) == 0:
+	if health.get(_guide, 0) == 0 or captured.has(_guide):
 		for id in peer_ids:
-			if health[id] > 0:
+			if health[id] > 0 and not captured.has(id):
 				_guide = id
 				break
+	if captured.has(_guide):
+		return
 	var target: Vector3 = (hunters[_guide] as Hunter).position
 	target.y = 0.0
 	if originals[form].distance_to(target) > 1.8:
@@ -531,6 +651,18 @@ func _update_mimic(delta: float) -> void:
 			fake_at = originals[form] if freed else POSTS[form]
 		return
 	_mimic_wait -= delta
+	if peer_ids.size() == 1 and not freed:
+		# Sozinho: a voz de um morador pede ajuda de um canto escuro.
+		if _mimic_wait <= 0.0 and _aggression() == 1:
+			_mimic_wait = rng.randf_range(35.0, 55.0)
+			var prey: Hunter = hunters[peer_ids[0]]
+			var corner := _hidden_spot(prey.position, 8.0, 14.0)
+			if corner.is_finite() and not observed(fake_at):
+				_move_unseen(corner)
+				_mode = Mode.HUNT
+				_mode_time = 14.0
+				_call_resident(corner)
+		return
 	if peer_ids.size() == 2:
 		if _mimic_wait > 0.0:
 			return
@@ -562,35 +694,221 @@ func _update_mimic(delta: float) -> void:
 			_notify_all("Os dois agora falam juntos: “É ele. Não sou eu.”")
 
 
+# --- cérebro (só no anfitrião) ---
+
+## Etapa 1 infiltra e observa; etapa 2 estuda, chama e isola; etapa 3 e original
+## solto chegam por trás e capturam. Sempre foge de quem o encara demais.
 func _update_fake(delta: float) -> void:
 	_flee_left = maxf(0.0, _flee_left - delta)
+	_mode_time -= delta
 	var before := fake_at
+	_unseen = 0.0 if observed(fake_at) else _unseen + delta
+	# Conferindo a cela: quem o move é a visita.
+	if _visit_left > 0.0:
+		return
+	look = Look.DRESSED
+	_pose = Body.Pose.WALK
+	if _mode == Mode.GONE:
+		look = Look.HIDDEN
+		if _mode_time <= 0.0:
+			_reappear()
+		return
 	if _flee_left > 0.0:
 		var away := POSTS[form] if not freed else TownMap.TOWN_POINTS[5 if originals[form].z > -30.0 else 0]
 		fake_at = _walk(fake_at, away, CHASE_SPEED * creature_pace() * delta)
 	else:
-		var target := _nearest_hunter(fake_at)
+		var target := _prey()
+		if mimic > 0 and peer_ids.size() == 2 and _free_hunter(peer_ids[2 - mimic]):
+			target = peer_ids[2 - mimic]
 		if target == 0:
 			return
 		var hunter: Hunter = hunters[target]
 		var at := Vector3(hunter.position.x, 0, hunter.position.z)
-		var gap := fake_at.distance_to(at)
-		var hunting := freed or mimic > 0 or (_aggression() >= 1 and not observed(fake_at) and gap < 16.0)
-		if hunting and gap > 1.3:
-			fake_at = _walk(fake_at, at, (CHASE_SPEED if freed else STALK_SPEED) * creature_pace() * delta)
-		elif not hunting and _aggression() == 0:
-			fake_at = _walk(fake_at, POSTS[form], STALK_SPEED * creature_pace() * delta)
-		if gap <= 1.5 and _aggression() >= 1 and _attack_wait <= 0.0 and (freed or not observed(fake_at)):
-			_attack_wait = creature_rest(2.4)
-			_telegraph.rpc(fake_at)
-			creature_damage(target, CLAW_DAMAGE)
-			_flee_left = 2.5
+		if _aggression() >= 2 or mimic > 0:
+			_hunt(delta, target, at)
+		elif _mode == Mode.WATCH:
+			_watch(delta, hunter, at)
+		elif _mode == Mode.HUNT:
+			_lure(delta, target, at)
+		else:
+			_roam(delta, at)
 		var facing := at - fake_at
-		if facing.length() > 0.1:
+		if (_mode != Mode.ROAM or _aggression() >= 2) and facing.length() > 0.1:
 			fake_yaw = atan2(-facing.x, -facing.z)
 	var motion := fake_at - before
 	if motion.length() > 0.002:
 		fake_yaw = atan2(-motion.x, -motion.z)
+	elif _pose == Body.Pose.WALK:
+		_pose = Body.Pose.IDLE
+	if _strike_left > 0.0:
+		look = Look.FACELESS
+		_pose = Body.Pose.GRAB
+	elif _unmask_left > 0.0:
+		look = Look.FACELESS
+		_pose = Body.Pose.UNMASK
+
+
+## Vive a vida de quem copia e, de tempos em tempos, vai olhar um caçador.
+func _roam(delta: float, prey_at: Vector3) -> void:
+	if _mode_time > 0.0:
+		var home: Vector3 = POSTS[form]
+		# Vai e volta do posto até a calçada, como quem tem uma rotina.
+		var walk_to := home if fmod(_mode_time, 14.0) > 7.0 else Vector3(signf(home.x) * 4.6, 0, home.z)
+		fake_at = _walk(fake_at, walk_to, 1.3 * creature_pace() * delta)
+		return
+	var spot := _hidden_spot(prey_at, 9.0, 18.0)
+	if not spot.is_finite():
+		_mode_time = 3.0
+		return
+	_spot = spot
+	_mode = Mode.WATCH
+	_mode_time = 22.0
+	_studied = 0.0
+
+
+## O vulto: parado, sem rosto, na borda da visão. Encarado, some e deixa marca.
+func _watch(delta: float, prey: Hunter, prey_at: Vector3) -> void:
+	if fake_at.distance_to(_spot) > 0.4:
+		fake_at = _walk(fake_at, _spot, STALK_SPEED * creature_pace() * delta)
+		return
+	look = Look.FACELESS
+	_pose = Body.Pose.WATCH
+	if _stared(fake_at):
+		_vanish()
+		return
+	_studied += delta
+	var done := _studied >= STUDY_SECONDS
+	if done or _mode_time <= 0.0 or prey_at.distance_to(fake_at) < 4.0:
+		_mode = Mode.ROAM
+		_mode_time = rng.randf_range(10.0, 18.0)
+		if done and _aggression() >= 1:
+			# Aprendeu o bastante: agora quer a presa sozinha.
+			_mimic_wait = minf(_mimic_wait, 1.0)
+
+
+## Depois de chamar, espera no escuro e só avança se não estiver sendo visto.
+func _lure(delta: float, target: int, prey_at: Vector3) -> void:
+	var gap := fake_at.distance_to(prey_at)
+	if _mode_time <= 0.0:
+		_mode = Mode.ROAM
+		_mode_time = rng.randf_range(8.0, 14.0)
+		return
+	if gap > 6.0:
+		_pose = Body.Pose.IDLE
+		return
+	_pose = Body.Pose.STALK
+	if not observed(fake_at) and gap > 1.3:
+		fake_at = _walk(fake_at, prey_at, STALK_SPEED * creature_pace() * delta)
+	if gap <= 1.5 and _attack_wait <= 0.0:
+		_claw(target)
+
+
+## Chega por trás: só anda quando ninguém olha. Encurralado, arranha.
+func _hunt(delta: float, target: int, prey_at: Vector3) -> void:
+	_mode = Mode.HUNT
+	var gap := fake_at.distance_to(prey_at)
+	var seen := observed(fake_at)
+	_stare = _stare + delta if seen and _stared(fake_at) else maxf(0.0, _stare - delta)
+	if not seen:
+		var hunter: Hunter = hunters[target]
+		var behind := prey_at + Vector3(hunter.global_basis.z.x, 0, hunter.global_basis.z.z) * 2.0
+		var goal := behind if gap > 4.0 else prey_at
+		if gap > 1.3:
+			fake_at = _walk(fake_at, goal, (CHASE_SPEED if freed else STALK_SPEED) * creature_pace() * delta)
+		# Sem ninguém olhando, o rosto escorrega.
+		if mimic == 0 and gap < 7.0:
+			look = Look.FACELESS
+		_pose = Body.Pose.STALK if gap < 7.0 else Body.Pose.WALK
+	else:
+		_pose = Body.Pose.IDLE
+		if _stare >= STARE_SECONDS and gap > 3.0:
+			_stare = 0.0
+			_vanish()
+			return
+	if gap <= 1.5 and _attack_wait <= 0.0:
+		# Só toma o lugar de alguém na 3ª etapa ou com o original solto.
+		if not seen and _aggression() >= 2 and _can_capture(target):
+			_capture(target)
+		else:
+			_claw(target)
+
+
+func _claw(target: int) -> void:
+	_attack_wait = creature_rest(2.4)
+	_strike_left = 0.9
+	_telegraph.rpc(fake_at)
+	creature_damage(target, CLAW_DAMAGE)
+	_flee_left = 2.5
+
+
+func _vanish() -> void:
+	# A marca: os dois pés descalços de onde ele estava olhando.
+	_mark.rpc(fake_at, fake_yaw)
+	_mode = Mode.GONE
+	_mode_time = GONE_SECONDS
+	look = Look.HIDDEN
+
+
+func _reappear() -> void:
+	var target := _prey()
+	if target != 0:
+		var spot := _hidden_spot((hunters[target] as Hunter).position, 7.0, 16.0)
+		if spot.is_finite():
+			_move_unseen(spot)
+	_mode = Mode.ROAM
+	_mode_time = rng.randf_range(6.0, 12.0)
+
+
+func _move_unseen(to: Vector3) -> void:
+	fake_at = to
+	_last_print = to
+
+
+## Ponto da malha a essa distância que ninguém está vendo, ou INF.
+func _hidden_spot(around: Vector3, near: float, far: float) -> Vector3:
+	var choices: Array[Vector3] = []
+	for point: Vector3 in TownMap.TOWN_POINTS:
+		var gap := Vector2(point.x - around.x, point.z - around.z).length()
+		var shut: bool = (not doors[1] and point.x > 7.0 and point.z < -36.0) or (not doors[0] and point.x < -7.5 and absf(point.z + 24.0) < 4.0)
+		if not shut and gap >= near and gap <= far and not observed(point):
+			choices.append(point)
+	if choices.is_empty():
+		return Vector3.INF
+	return choices[rng.randi_range(0, choices.size() - 1)]
+
+
+## Algum caçador com o centro da visão nele.
+func _stared(at: Vector3) -> bool:
+	for id in peer_ids:
+		if health[id] == 0 or captured.has(id):
+			continue
+		var hunter: Hunter = hunters[id]
+		var eye := hunter.position + Vector3.UP * 1.65
+		var offset := at + Vector3.UP * 1.3 - eye
+		var forward := -(hunter.global_basis * hunter.head.basis).z
+		if offset.length() < 26.0 and forward.dot(offset.normalized()) > STARE_DOT and _clear_line(eye, at + Vector3.UP * 1.3):
+			return true
+	return false
+
+
+func _hittable() -> bool:
+	return look != Look.HIDDEN
+
+
+func _free_hunter(id: int) -> bool:
+	return health[id] > 0 and not captured.has(id)
+
+
+## Quem o viu ou apontou o erro; senão, quem está mais longe de companhia.
+func _prey() -> int:
+	if health.has(_grudge) and _free_hunter(_grudge):
+		return _grudge
+	if peer_ids.size() == 2 and _free_hunter(peer_ids[0]) and _free_hunter(peer_ids[1]):
+		var first: Vector3 = (hunters[peer_ids[0]] as Hunter).position
+		var second: Vector3 = (hunters[peer_ids[1]] as Hunter).position
+		if first.distance_to(second) > ISOLATED_GAP:
+			return peer_ids[0] if fake_at.distance_to(first) < fake_at.distance_to(second) else peer_ids[1]
+	return _nearest_hunter(fake_at)
 
 
 func _nearest_hunter(at: Vector3) -> int:
@@ -598,10 +916,206 @@ func _nearest_hunter(at: Vector3) -> int:
 	var gap := INF
 	for id in peer_ids:
 		var distance: float = at.distance_to((hunters[id] as Hunter).position)
-		if health[id] > 0 and distance < gap:
+		if _free_hunter(id) and distance < gap:
 			gap = distance
 			best = id
 	return best
+
+
+# --- captura ---
+
+func _can_capture(id: int) -> bool:
+	if _capture_rest > 0.0 or not _free_hunter(id) or not captured.is_empty() and _solo():
+		return false
+	for other in peer_ids:
+		if other != id and _free_hunter(other):
+			if (hunters[other] as Hunter).position.distance_to((hunters[id] as Hunter).position) < ISOLATED_GAP:
+				return false
+	return true
+
+
+## Ele toma o lugar: o caçador acorda amarrado e a cara dele sai andando.
+func _capture(id: int) -> void:
+	var from := fake_at
+	var cell: Vector3 = CELLS[0] if originals[form].distance_to(CELLS[0]) > originals[form].distance_to(CELLS[1]) else CELLS[1]
+	captures += 1
+	captured[id] = cell
+	bound_progress = 0.0
+	_visit_wait = VISIT_EVERY
+	_holding.clear()
+	_stop_reviving(id)
+	_leave_skin.rpc((hunters[id] as Hunter).position)
+	_drag_trail(from, cell)
+	_telegraph.rpc(from)
+	mimic = Array(peer_ids).find(id) + 1
+	_attack_wait = creature_rest(4.0)
+	_move_unseen(TownMap.WING_DOOR + Vector3(-2.0, 0, 0))
+	_mode = Mode.GONE
+	_mode_time = 3.0
+	look = Look.HIDDEN
+	if _solo() and captures >= 2:
+		outcome = -1
+	_check_overrun()
+	for other in peer_ids:
+		if other == id:
+			_notify(other, "Algo te segura por trás. Ele está com a sua cara." + (" Segure [E] e pare quando ele vier." if _solo() else " Bata na parede com [E]."))
+		else:
+			_notify(other, "Seu parceiro sumiu. Alguma coisa com a cara dele está na rua.")
+	_send_state()
+
+
+## Ele andou até a cela levando alguém: o chão guarda o caminho.
+func _drag_trail(from: Vector3, to: Vector3) -> void:
+	var path := graph.get_point_path(graph.get_closest_point(from), graph.get_closest_point(to))
+	var points := PackedVector3Array([Vector3(from.x, 0, from.z)])
+	points.append_array(path)
+	points.append(to)
+	var side := 1
+	for i in range(points.size() - 1):
+		var segment := points[i + 1] - points[i]
+		if segment.length() < 0.1:
+			continue
+		var yaw := atan2(-segment.x, -segment.z)
+		for step in range(int(segment.length() / STRIDE)):
+			side = -side
+			_print.rpc(points[i] + segment.normalized() * STRIDE * step, yaw, side, true)
+
+
+func _release(id: int, message: String) -> void:
+	captured.erase(id)
+	bound_progress = 0.0
+	_visit_left = 0.0
+	_capture_rest = CAPTURE_REST
+	_attack_wait = 4.0
+	mimic = 0
+	_holding.clear()
+	_vanish()
+	_notify_all(message)
+	_send_state()
+
+
+func _update_captives(delta: float) -> bool:
+	if captured.is_empty():
+		return false
+	var id: int = captured.keys()[0]
+	var cell: Vector3 = captured[id]
+	if _solo():
+		_update_visit(delta, cell)
+		if _holding.get(id, false):
+			if _visit_left > 0.0 and fake_at.distance_to(cell) < 6.0:
+				if bound_progress > 0.0:
+					_notify(id, "Ele viu. As cordas apertam de novo.")
+				bound_progress = 0.0
+			else:
+				bound_progress += delta / STRUGGLE_SECONDS
+		if bound_progress >= 1.0:
+			_release(id, "Você se soltou. Ele ainda está com a sua cara lá fora.")
+			return true
+		return false
+	var helping := false
+	for other in peer_ids:
+		if other != id and _free_hunter(other) and _holding.get(other, false):
+			helping = (hunters[other] as Hunter).position.distance_to(cell) <= REVIVE_DISTANCE + 0.4
+	bound_progress = bound_progress + delta / UNTIE_SECONDS if helping else 0.0
+	if bound_progress >= 1.0:
+		_release(id, "Solto. Confiram o rosto de quem anda com vocês.")
+		return true
+	return false
+
+
+## No solo ele volta para conferir a cela: os passos avisam antes.
+func _update_visit(delta: float, cell: Vector3) -> void:
+	_visit_wait -= delta
+	if _visit_wait > 0.0:
+		return
+	var door := cell + Vector3(-1.6, 0, 0)
+	if _visit_left <= 0.0:
+		_visit_left = VISIT_STAY
+		_telegraph.rpc(door)
+	look = Look.DRESSED
+	var before := fake_at
+	fake_at = _walk(fake_at, door, CHASE_SPEED * delta)
+	var motion := fake_at - before
+	_pose = Body.Pose.WALK if motion.length() > 0.002 else Body.Pose.IDLE
+	if motion.length() > 0.002:
+		fake_yaw = atan2(-motion.x, -motion.z)
+	if fake_at.distance_to(door) < 0.3:
+		_visit_left -= delta
+		var facing := cell - fake_at
+		fake_yaw = atan2(-facing.x, -facing.z)
+		if _visit_left <= 0.0:
+			_visit_wait = VISIT_EVERY
+			_move_unseen(TownMap.WING_DOOR + Vector3(-2.0, 0, 0))
+
+
+## Os dois sem ação é o fim. No solo quem decide é a segunda captura.
+func _check_overrun() -> void:
+	if outcome == 0 and not _solo() and Array(peer_ids).all(func(peer: int) -> bool: return not _free_hunter(peer)):
+		outcome = -1
+
+
+func damage(id: int, amount: int) -> void:
+	super(id, amount)
+	if not captured.is_empty() and outcome == 0:
+		_check_overrun()
+		if outcome != 0:
+			_send_state()
+
+
+## Cada peer avisa quando começa ou para de segurar E numa corda.
+func _send_hold() -> void:
+	var id := multiplayer.get_unique_id()
+	var held := outcome == 0 and Input.is_action_pressed("interact") and not local_hunter.downed \
+		and (captured.has(id) and _solo() or _aimed_captive() != 0)
+	if held == _sent_hold:
+		return
+	_sent_hold = held
+	if multiplayer.is_server():
+		_holding[1] = held
+	else:
+		_request_hold.rpc_id(1, held)
+
+
+func _aimed_captive() -> int:
+	var id := multiplayer.get_unique_id()
+	if captured.has(id):
+		return 0
+	for other: int in captured:
+		var cell: Vector3 = captured[other]
+		if _aims_at(local_hunter.head.global_position, -local_hunter.head.global_basis.z, cell + Vector3.UP * 0.5, REVIVE_DISTANCE + 0.4, 0.9):
+			return other
+	return 0
+
+
+# --- rastros ---
+
+func _update_prints(delta: float) -> void:
+	if look == Look.HIDDEN or not _last_print.is_finite():
+		_last_print = fake_at
+		return
+	var moved := fake_at - _last_print
+	var gap := moved.length()
+	if gap > 3.0:
+		_last_print = fake_at
+		return
+	if gap < STRIDE:
+		return
+	_last_print = fake_at
+	_print_side = -_print_side
+	_print.rpc(fake_at, atan2(-moved.x, -moved.z), _print_side, look == Look.FACELESS or _unseen > RELAX_SECONDS)
+
+
+## Prova nova ao alcance da mira: onde o pé muda, ou pele ainda fresca.
+func _aimed_sign(origin: Vector3, aim: Vector3) -> String:
+	if not signs.prints:
+		for shift in print_shifts:
+			if shift.age < prints.LIFE and _aims_at(origin, aim, shift.at + Vector3.UP * 0.05, 3.5, 0.6):
+				return "prints"
+	if not signs.skin:
+		for skin in skins:
+			if is_instance_valid(skin) and _aims_at(origin, aim, skin.position + Vector3.UP * 0.05, 3.0, 0.6):
+				return "skin"
+	return ""
 
 
 ## Passo no chão: em linha reta quando há visada, senão pela malha.
@@ -633,18 +1147,40 @@ func _apply_figures() -> void:
 			# Parado no posto, olha para a rua.
 			resident.rotation.y = -PI / 2.0 if POSTS[i].x > 0.0 else PI / 2.0
 		resident.position = originals[i]
-		copies[i].visible = i == form and mimic == 0
+		copies[i].visible = i == form and mimic == 0 and look == Look.DRESSED
 		copies[i].position = fake_at
 		copies[i].rotation.y = fake_yaw
 	for i in range(hunter_copies.size()):
-		hunter_copies[i].visible = mimic == i + 1
+		hunter_copies[i].visible = mimic == i + 1 and look == Look.DRESSED
 		hunter_copies[i].position = fake_at
 		hunter_copies[i].rotation.y = fake_yaw
+	faceless.visible = look == Look.FACELESS
+	faceless.position = fake_at
+	faceless.rotation.y = fake_yaw
+
+
+func _animate_figures(delta: float) -> void:
+	var moved := fake_at.distance_to(_figure_last)
+	_figure_last = fake_at
+	if moved < 1.0 and delta > 0.0:
+		_figure_speed = lerpf(_figure_speed, moved / delta, 1.0 - exp(-8.0 * delta))
+	faceless.pose = _pose as Body.Pose
+	if faceless.visible:
+		faceless.animate(delta, _figure_speed)
+	# A cópia de um caçador anda como ele, sem deslizar pela rua.
+	for copy in hunter_copies:
+		if copy.visible and copy.has_meta(&"animator"):
+			var animator: Townsfolk.CharacterAnimator = copy.get_meta(&"animator")
+			if animator.is_bound():
+				animator.update_hunter(delta, clampf(_figure_speed / Hunter.SPEED, 0.0, 1.5), 0.0, false, false)
+	reflection.advance(delta, local_hunter.camera, fake_at, fake_yaw,
+		outcome == 0 and look != Look.HIDDEN and fake_at.distance_to(local_hunter.position) < 14.0)
 
 
 ## Só denuncia a criatura depois que ela se revela; senão a lanterna a entregaria.
 func _threat_position() -> Vector3:
-	return fake_at + Vector3.UP * 1.3 if map != null and (freed or alarm_left > 0.0) else Vector3(0, -100, 0)
+	var revealed := map != null and look != Look.HIDDEN and (freed or alarm_left > 0.0)
+	return fake_at + Vector3.UP * 1.3 if revealed else Vector3(0, -100, 0)
 
 
 func _emf_distance(at: Vector3) -> float:
@@ -669,7 +1205,8 @@ func _refill(id: int, bag: Array) -> void:
 
 func _case_state() -> Dictionary:
 	return {"clues": clues, "doors": doors, "form": form, "freed": freed, "identified": identified,
-		"harmed": harmed, "alarm": alarm_left, "mimic": mimic, "fake": fake_at, "originals": PackedVector3Array(originals)}
+		"harmed": harmed, "alarm": alarm_left, "mimic": mimic, "fake": fake_at, "originals": PackedVector3Array(originals),
+		"captured": captured, "signs": signs, "look": look}
 
 
 func _apply_case_state(state: Dictionary) -> void:
@@ -685,7 +1222,10 @@ func _apply_case_state(state: Dictionary) -> void:
 	identified = state.identified
 	harmed = state.harmed
 	mimic = state.mimic
+	signs = (state.signs as Dictionary).duplicate()
+	_apply_captives(state.captured)
 	if not multiplayer.is_server():
+		look = state.look
 		alarm_left = state.alarm
 		fake_at = state.fake
 		originals.assign(Array(state.originals))
@@ -693,18 +1233,54 @@ func _apply_case_state(state: Dictionary) -> void:
 		map.set_door(number, doors[number - 1])
 
 
+## Amarrado: não anda nem usa nada, mas olha em volta.
+func _apply_captives(now: Dictionary) -> void:
+	captured = now.duplicate()
+	var id := multiplayer.get_unique_id()
+	var bound: bool = captured.has(id) and health[id] > 0
+	for other: int in captured:
+		var hunter: Hunter = hunters[other]
+		hunter.position = captured[other] + Vector3.UP * 0.05
+		hunter.velocity = Vector3.ZERO
+		if not hunter.is_local:
+			hunter.set_downed(true)
+	if bound:
+		local_hunter.head.position.y = 0.95
+		_set_flashlight(false)
+		if not _was_bound:
+			_blackout.color.a = 1.0
+			local_hunter.rotation.y = PI / 2.0
+	local_hunter.set_physics_process(not bound)
+	_was_bound = bound
+
+
+func _update_hud() -> void:
+	super()
+	if captured.has(multiplayer.get_unique_id()):
+		local_hunter.equipment_view.visible = false
+
+
 func _case_prompt() -> String:
 	var origin := local_hunter.head.global_position
 	var aim := -local_hunter.head.global_basis.z
+	if captured.has(multiplayer.get_unique_id()):
+		if _solo():
+			return "Segure [E] para soltar as cordas (%d%%)" % int(bound_progress * 100.0)
+		return "[E] Bater na parede"
+	if _aimed_captive() != 0:
+		return "Segure [E] para desamarrar (%d%%)" % int(bound_progress * 100.0)
 	var clue := _aimed_clue(origin, aim)
 	if clue >= 0:
 		return "[E] Registrar " + PROOFS[clue].name
+	var trace := _aimed_sign(origin, aim)
+	if not trace.is_empty():
+		return "[E] Registrar " + SIGNS[trace].name
 	if not freed and originals[form] == HIDES[form] and _aims_at_figure(origin, aim, originals[form], 3.0, 0.8):
 		return "[E] Soltar %s" % NAMES[form]
 	var resident := _aimed_resident(origin, aim, 6.0)
 	if resident >= 0:
 		return NAMES[resident]
-	if _aims_at_figure(origin, aim, fake_at, 6.0) and mimic == 0:
+	if look == Look.DRESSED and _aims_at_figure(origin, aim, fake_at, 6.0) and mimic == 0:
 		return NAMES[form]
 	return ""
 
@@ -717,6 +1293,9 @@ func _case_journal() -> Array:
 	for i in range(PROOFS.size()):
 		if clues[i]:
 			notes.append(PROOFS[i].text)
+	for key: String in SIGNS:
+		if signs[key]:
+			notes.append(SIGNS[key].text)
 	if identified >= 10:
 		notes.append("Foto: olhos brancos em quem parecia um de nós.")
 	elif identified >= 0:
@@ -747,12 +1326,61 @@ func _result_text(won: bool) -> String:
 # --- RPCs ---
 
 @rpc("authority", "call_remote", "unreliable_ordered")
-func _update_figures(at: Vector3, yaw: float, shape: int, copied: int, spots: PackedVector3Array) -> void:
+func _update_figures(at: Vector3, yaw: float, shape: int, copied: int, spots: PackedVector3Array,
+		shown: int, stance: int, progress: float) -> void:
 	fake_at = at
 	fake_yaw = yaw
 	form = shape
 	mimic = copied
 	originals.assign(Array(spots))
+	look = shown as Look
+	_pose = stance as Body.Pose
+	bound_progress = progress
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_hold(active: bool) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if multiplayer.is_server() and hunters.has(id):
+		_holding[id] = active
+
+
+@rpc("authority", "call_local", "unreliable_ordered")
+func _print(at: Vector3, yaw: float, side: int, bare: bool) -> void:
+	if bare != _print_bare:
+		_print_bare = bare
+		print_shifts.append({"at": Vector3(at.x, 0, at.z), "age": 0.0})
+		if print_shifts.size() > 12:
+			print_shifts.pop_front()
+	prints.step_at(at, yaw, side, bare)
+
+
+@rpc("authority", "call_local", "reliable")
+func _mark(at: Vector3, yaw: float) -> void:
+	for side: int in [-1, 1]:
+		prints.step_at(at, yaw, side, true)
+
+
+@rpc("authority", "call_local", "reliable")
+func _leave_skin(at: Vector3) -> void:
+	var skin := ShedSkin.new()
+	skin.position = Vector3(at.x, 0.03, at.z)
+	add_child(skin)
+	skins.append(skin)
+	skins.assign(skins.filter(func(item: Variant) -> bool: return is_instance_valid(item)))
+
+
+@rpc("authority", "call_local", "reliable")
+func _knock(cell: Vector3) -> void:
+	ItemAudio.play_at(self, "tape_clunk", cell + Vector3.UP, 4.0, 40.0, 0.55)
+
+
+func _call_resident(at: Vector3) -> void:
+	_show_notice("Alguém chama do escuro: “Me ajuda aqui. Por favor.”")
+	_voice.position = at + Vector3.UP * 1.6
+	if _voice.stream != null:
+		_voice.pitch_scale = 1.55
+		_voice.play()
 
 
 @rpc("authority", "call_remote", "reliable")
