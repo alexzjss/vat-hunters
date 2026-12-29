@@ -783,6 +783,10 @@ func _end_intro() -> void:
 func _process(delta: float) -> void:
 	super(delta)
 	map.follow(local_hunter.camera.global_position)
+	# Os moradores respiram e viram a cabeça.
+	for figure: Node3D in map.npcs.values():
+		if figure.visible and figure.has_meta(&"rig"):
+			figure.get_meta(&"rig").animate(delta, 0.0)
 	if scene != null:
 		scene.advance(scene.elapsed + delta)
 		if scene.elapsed >= scene.duration():

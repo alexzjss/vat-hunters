@@ -3,10 +3,13 @@
 ## ele é usado no lugar do boneco, sem mudar código. Contrato: origem nos pés,
 ## frente em -Z, 1 unidade = 1 metro; a altura de HEIGHTS é aplicada sozinha.
 ## A marca do morador (xale, boné...) é posta pelo jogo sobre qualquer modelo.
+## Os moradores são do MakeHuman (CC0), feitos por tools/gerar_moradores.py; o
+## esqueleto "mixamo" deles sai em pose de A e os braços são baixados aqui.
 extends RefCounted
 
 const HeroModel := preload("res://scripts/hero_model.gd")
 const Story := preload("res://scripts/cases/lobo_story.gd")
+const Rig := preload("res://scripts/creatures/townsfolk_rig.gd")
 
 const HEIGHTS := {
 	"benta": 1.6, "davi": 1.74, "rosa": 1.64, "tiao": 1.78, "celia": 1.68, "otto": 1.8, "inacio": 1.74, "nena": 1.58,
@@ -36,8 +39,20 @@ static func build(id: String) -> Node3D:
 	figure.name = "Figure_" + id
 	var height: float = HEIGHTS[id]
 	var model := HeroModel.load_model("characters/curtume_" + id)
-	if model != null and HeroModel.fit(model, 0.0, Vector3.AXIS_Y, height, Vector3.ZERO):
+	# Onde o pescoço e o quadril ficam, para as marcas (frente em -Z).
+	var k := height / 1.8
+	var neck := Vector3(0, 1.5 * k, 0)
+	var hips := Vector3(0, 0.95 * k, 0)
+	# O MakeHuman exporta olhando para +Z.
+	if model != null and HeroModel.fit(model, PI, Vector3.AXIS_Y, height, Vector3.ZERO):
 		figure.add_child(model)
+		var rig := Rig.new()
+		if rig.bind(model, figure, absi(hash(id)) % 17):
+			figure.set_meta(&"rig", rig)
+			# A pose só pega com o esqueleto já dentro da cena.
+			figure.tree_entered.connect(func() -> void: rig.animate(1.0, 0.0), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+			neck = _rest(figure, rig.skeleton, "Neck")
+			hips = _rest(figure, rig.skeleton, "Hips")
 	else:
 		if model != null:
 			model.free()
@@ -47,7 +62,7 @@ static func build(id: String) -> Node3D:
 		figure.add_child(body)
 		_person(body, id)
 	if Story.PEOPLE.has(id):
-		figure.add_child(mark_of(id, height))
+		figure.add_child(mark_of(id, height, false, neck, hips))
 	return figure
 
 
@@ -68,8 +83,19 @@ static func wolf(owner_id := "") -> Node3D:
 	return figure
 
 
-## A peça de cor que identifica o morador, no corpo dele ou no da fera.
-static func mark_of(id: String, height: float, on_wolf := false) -> Node3D:
+## Posição de repouso de um osso, no espaço da figura.
+static func _rest(figure: Node3D, skeleton: Skeleton3D, bone: String) -> Vector3:
+	var chain := Transform3D.IDENTITY
+	var node: Node = skeleton
+	while node != figure:
+		chain = (node as Node3D).transform * chain
+		node = node.get_parent()
+	return chain * skeleton.get_bone_global_rest(skeleton.find_bone(Rig.PREFIX + bone)).origin
+
+
+## A peça de cor que identifica o morador, no corpo dele ou no da fera. `neck` e
+## `hips` dizem onde o corpo está; a fera tem a sua própria forma.
+static func mark_of(id: String, height: float, on_wolf := false, neck := Vector3.ZERO, hips := Vector3.ZERO) -> Node3D:
 	var mark := Node3D.new()
 	mark.name = "Mark_" + id
 	var cloth := _paint(Story.PEOPLE[id].color, 0.85, 0.18 if on_wolf else 0.05)
@@ -82,25 +108,31 @@ static func mark_of(id: String, height: float, on_wolf := false) -> Node3D:
 			strip.rotation = Vector3(0.2, 0, side * 0.18)
 		return mark
 	var k := height / 1.8
+	# Meio do tronco e o quanto o peito avança.
+	var chest := neck.lerp(hips, 0.4)
+	var front := Vector3(0, 0, -0.135 * k)
 	match id:
 		"davi":
-			_ball(mark, Vector3(0, 1.79, 0) * k, 0.12 * k, cloth).scale.y = 0.6
-			_box(mark, Vector3(0, 1.77, -0.14) * k, Vector3(0.14, 0.025, 0.12) * k, cloth)
+			var crown := Vector3(neck.x, height - 0.03, neck.z - 0.01)
+			_ball(mark, crown, 0.11 * k, cloth).scale.y = 0.55
+			_box(mark, crown + Vector3(0, -0.02, -0.12 * k), Vector3(0.13, 0.02, 0.11) * k, cloth)
 		"rosa":
-			_box(mark, Vector3(0, 0.92, -0.25) * k, Vector3(0.36, 0.74, 0.03) * k, cloth)
+			_box(mark, Vector3(0, hips.y - 0.1 * k, hips.z) + front * 1.05, Vector3(0.3, 0.6, 0.025) * k, cloth)
+			_box(mark, neck.lerp(hips, 0.55) + front, Vector3(0.17, 0.24, 0.02) * k, cloth)
 		"otto":
 			for side: float in [-1.0, 1.0]:
-				_box(mark, Vector3(side * 0.09, 1.28, -0.19) * k, Vector3(0.05, 0.6, 0.02) * k, cloth)
+				_box(mark, chest + front + Vector3(side * 0.085 * k, 0, 0), Vector3(0.035, 0.5, 0.02) * k, cloth)
 		"inacio":
 			for side: float in [-1.0, 1.0]:
-				_box(mark, Vector3(side * 0.08, 1.14, -0.2) * k, Vector3(0.07, 0.9, 0.02) * k, cloth)
+				_box(mark, neck.lerp(hips, 0.6) + front + Vector3(side * 0.07 * k, 0, 0), Vector3(0.055, 0.68, 0.02) * k, cloth)
 		"nena":
-			_node(mark, _torus(0.17 * k, 0.23 * k), Vector3(0, 1.05, 0) * k, cloth)
+			var belt := _node(mark, _torus(0.14 * k, 0.19 * k), hips + Vector3.UP * 0.07 * k, cloth)
+			belt.scale.z = 0.85
 		_:
 			# Xale, lenço e cachecol: um anel no pescoço com uma ponta.
-			var wide := 0.25 if id == "benta" else 0.17
-			_node(mark, _torus(0.09 * k, wide * k), Vector3(0, 1.5, 0) * k, cloth)
-			_box(mark, Vector3(0.08, 1.32, -0.21) * k, Vector3(0.1, 0.32, 0.02) * k, cloth)
+			var wide := 0.15 if id == "benta" else 0.1
+			_node(mark, _torus(0.055 * k, wide * k), neck + Vector3.UP * 0.01, cloth)
+			_box(mark, neck + front + Vector3(0.06, -0.15, 0.02) * k, Vector3(0.085, 0.27, 0.02) * k, cloth)
 	return mark
 
 
