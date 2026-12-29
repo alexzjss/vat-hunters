@@ -160,6 +160,8 @@ Manuscritos dos documentos e inscrições das lápides, obtidas dos pacotes `@fo
 
 O rótulo do pote de sal (`ritual_salt.glb`) teve as letras enroladas em volta da lata.
 
+`ui/car/*.png` (papel do mapa, metais, madeira, teclas, fita e alavanca do menu) são desenhados por `tools/make_menu_textures.py` (CC0-1.0).
+
 ## Moradores de Porto Amaro (Caso 4)
 
 `models/townsfolk/{lurdes,baltazar,nico,moraes,irene}.glb`: corpos, peles, cabelos,
