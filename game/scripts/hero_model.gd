@@ -15,7 +15,10 @@ static func _load_source(asset: String) -> Node3D:
 	if ResourceLoader.exists(path) and (not has_source or DirAccess.dir_exists_absolute("res://.godot/imported")):
 		var scene := ResourceLoader.load(path) as PackedScene
 		if scene != null:
-			return scene.instantiate() as Node3D
+			var model := scene.instantiate() as Node3D
+			# Sem esta referência cada duplicate() relê a cena do disco.
+			model.set_meta("source_scene", scene)
+			return model
 	if has_source:
 		var document := GLTFDocument.new()
 		var state := GLTFState.new()

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, alpha_to_coverage;
 
 varying vec3 needle_position;
 // Neve acumulada nos ramos; zero nos mapas sem inverno.
@@ -44,6 +44,8 @@ void fragment() {
 	float aa = max(fwidth(mask), 0.014);
 	ALPHA = smoothstep(-aa, aa, mask);
 	ALPHA_SCISSOR_THRESHOLD = 0.38;
+	ALPHA_ANTIALIASING_EDGE = 0.3;
+	ALPHA_TEXTURE_COORDINATE = UV * vec2(64.0, 128.0);
 	vec2 detail = needle_position.xz * 115.0 + needle_position.y * vec2(34.0, -77.0);
 	float grain = needle_noise(detail);
 	ALBEDO = COLOR.rgb * mix(0.60, 1.15, variation) * mix(0.76, 1.0, radial);

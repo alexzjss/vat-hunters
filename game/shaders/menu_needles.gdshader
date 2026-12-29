@@ -1,6 +1,6 @@
 shader_type spatial;
 // Galhos de pinheiro: textura recortada, luz que atravessa as agulhas e vento.
-render_mode cull_disabled;
+render_mode cull_disabled, alpha_to_coverage;
 
 uniform sampler2D branch : source_color, filter_linear_mipmap_anisotropic;
 
@@ -18,9 +18,10 @@ void fragment() {
 	vec4 leaf = texture(branch, UV);
 	// De longe o recorte afina; o limiar desce para a copa não sumir.
 	float cut = mix(0.42, 0.16, smoothstep(10.0, 70.0, -VERTEX.z));
-	if (leaf.a < cut) {
-		discard;
-	}
+	ALPHA = leaf.a;
+	ALPHA_SCISSOR_THRESHOLD = cut;
+	ALPHA_ANTIALIASING_EDGE = 0.3;
+	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(branch, 0));
 	// Sombra própria: escuro junto ao tronco, claro nas pontas.
 	float shade = mix(0.45, 1.15, smoothstep(0.05, 0.85, UV.x)) * COLOR.r;
 	ALBEDO = leaf.rgb * tint * shade;

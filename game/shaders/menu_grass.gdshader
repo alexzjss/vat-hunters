@@ -1,6 +1,6 @@
 shader_type spatial;
 // Tufos de lâminas finas, iluminados como o chão para não virarem riscos pretos.
-render_mode cull_disabled, specular_disabled;
+render_mode cull_disabled, specular_disabled, alpha_to_coverage;
 
 varying float shade;
 
@@ -17,9 +17,13 @@ void fragment() {
 	float tall = 0.3 + 0.7 * seed;
 	float height = (1.0 - UV.y - (1.0 - tall) * 0.15) / tall;
 	float bend = (seed - 0.5) * 2.8 * height * height;
-	if (abs(fract(cell) - 0.5 - bend) > 0.26 * (1.0 - height) || height > 1.0) {
-		discard;
-	}
+	// Borda da lâmina com a largura de um pixel, para o MSAA ter o que suavizar.
+	float inside = 0.26 * (1.0 - height) - abs(fract(cell) - 0.5 - bend);
+	float edge = max(fwidth(cell), 0.001);
+	ALPHA = height > 1.0 ? 0.0 : clamp(inside / edge + 0.5, 0.0, 1.0);
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	ALPHA_ANTIALIASING_EDGE = 0.3;
+	ALPHA_TEXTURE_COORDINATE = UV * vec2(512.0);
 	ALBEDO = mix(vec3(0.05, 0.065, 0.02), mix(vec3(0.2, 0.25, 0.07), vec3(0.4, 0.3, 0.11), shade), clamp(height, 0.0, 1.0));
 	NORMAL = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	BACKLIGHT = vec3(0.12, 0.1, 0.03);

@@ -6,6 +6,7 @@ const Hospital := preload("res://scripts/cases/hospital_case.gd")
 const Shapeshifter := preload("res://scripts/cases/shapeshifter_case.gd")
 const Remanso := preload("res://scripts/cases/remanso_case.gd")
 const Lobo := preload("res://scripts/cases/lobo_case.gd")
+const Vila := preload("res://scripts/cases/vila_case.gd")
 
 ## Um caso novo é só mais uma ficha aqui: o menu e o carregamento leem desta lista.
 ## A cena precisa ter `peer_ids`, `leave_requested`, `outcome` e `health`.
@@ -18,7 +19,7 @@ const CASES := [
 		"briefing": "Outra fazenda isolada. Outra noite de geada. Descubram quem ele era, como morreu e em qual cova está. Comecem pelo casarão.",
 		# Ficha no mapa rodoviário: posição (0 a 1), foto e o texto sem spoiler no formato do caso
 		# ("manchete", "bilhete" ou "radio"). "clipping" é o recorte colado depois de resolvido.
-		"map": Vector2(0.34, 0.56),
+		"map": Vector2(0.31, 0.56),
 		"photo": "res://assets/ui/case_vale_frio.jpg",
 		"format": "manchete",
 		"headline": "Geada fora de época castiga Vale Frio",
@@ -57,7 +58,7 @@ const CASES := [
 		"location": Shapeshifter.CASE_LOCATION,
 		"scene": "res://scenes/shapeshifter_case.tscn",
 		"briefing": "Em Porto Amaro tem gente sendo vista em dois lugares. Fotografem antes de confiar. Levem prata.",
-		"map": Vector2(0.8, 0.74),
+		"map": Vector2(0.84, 0.74),
 		"photo": "res://assets/ui/case_porto_amaro.jpg",
 		"format": "manchete",
 		"headline": "Moradores juram ver os próprios vizinhos em dobro",
@@ -70,7 +71,7 @@ const CASES := [
 		"location": Remanso.CASE_LOCATION,
 		"scene": "res://scenes/remanso_case.tscn",
 		"briefing": "Uma estrada velha, um casarão revirado e uma cidade que fala baixo. Cheguem como estiverem; lá dentro há o que carregar.",
-		"map": Vector2(0.24, 0.82),
+		"map": Vector2(0.23, 0.85),
 		"photo": "res://assets/ui/case_remanso.jpg",
 		"format": "radio",
 		"headline": "",
@@ -85,13 +86,27 @@ const CASES := [
 		"location": Lobo.CASE_LOCATION,
 		"scene": "res://scenes/lobo_case.tscn",
 		"briefing": "Uma vila de curtidores que se tranca antes das nove. A lua enche hoje. A prata está lá; levem o que puder ler o escuro.",
-		"map": Vector2(0.56, 0.68),
+		"map": Vector2(0.58, 0.68),
 		"photo": "res://assets/ui/case_barro_preto.jpg",
 		"format": "bilhete",
 		"headline": "",
 		"text": "Não venham de noite. Se vierem, não saiam da rua. Ele não sabe o que é. O outro sabe.",
 		"clipping": "Curtume de Barro Preto volta a abrir",
 		# Escolhível sem resolver o anterior, enquanto o caso está em teste.
+		"open": true,
+	},
+	{
+		"id": Vila.CASE_ID,
+		"title": Vila.CASE_TITLE,
+		"location": Vila.CASE_LOCATION,
+		"scene": "res://scenes/vila_case.tscn",
+		"briefing": "Uma vila em festa, seis safras boas seguidas e um Espantalho de que todo mundo fala. Sejam bem-vindos, e leiam antes de comer.",
+		"map": Vector2(0.2, 0.34),
+		"photo": "res://assets/ui/case_restolho.jpg",
+		"format": "manchete",
+		"headline": "Vila Restolho convida para a Festa da Colheita",
+		"text": "Entrada franca, bolo e pouso para quem vem de fora. Venham ver o Espantalho.",
+		"clipping": "Restolho cancela a festa deste ano",
 		"open": true,
 	},
 ]

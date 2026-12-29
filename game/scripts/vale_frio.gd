@@ -1,5 +1,5 @@
 ## Fazenda Vale Frio: três regiões separadas por porteiras, uma por etapa da dedução.
-extends "res://scripts/farm.gd"
+extends "res://scripts/farm_art.gd"
 
 const Weather := preload("res://scripts/weather.gd")
 const BARN_CENTER := Vector3(8, 0, -30)
@@ -103,6 +103,8 @@ func _ready() -> void:
 	_stable_and_silo()
 	_capela()
 	_cemiterio(atmosphere)
+	_dress_up()
+	_scatter_papers()
 	_room_fills()
 	_porteiras()
 	_car()
@@ -163,10 +165,7 @@ func _celeiro(furnishings: Detail) -> void:
 	micro_clue_points[&"receipt"] = receipt_at
 	barn_clue_at = receipt_at
 	for at: Vector3 in [Vector3(12.75, 0.35, -10.25), Vector3(12.60, 0.35, -9.2), Vector3(12.70, 0.98, -9.55)]:
-		var offset := grounded(at + BARN_SHIFT)
-		_box(offset, Vector3(1.04, 0.63, 0.94), Color("#8c7947"), false, "ground")
-		for x in [-0.3, 0.3]:
-			_box(offset + Vector3(x, 0.01, 0.48), Vector3(0.025, 0.63, 0.02), TRIM)
+		_bale(grounded(at + BARN_SHIFT), Vector3(1.04, 0.63, 0.94), int(absf(at.y * 100.0 + at.z * 10.0)))
 	var stump := grounded(Vector3(24.6, 0, -26.2))
 	_cylinder(stump + Vector3.UP * 0.22, 0.27, 0.33, 0.44, TRIM, 12, "bark")
 	var watch_at := _spot([stump + Vector3.UP * 0.45, grounded(Vector3(23.6, 0.06, -25.2)),
@@ -230,13 +229,10 @@ func _alojamento() -> void:
 	_box(at + Vector3(0, 2.38, 2.5), Vector3(1.8, 0.44, 0.18), TRIM, true, "wood")
 	_gable(at, 3.85, 5.6, 2.6, 1.25, Color("#565457"))
 	for bunk: Vector3 in [Vector3(-2.7, 0, -1.6), Vector3(-2.7, 0, 0.5), Vector3(2.7, 0, -1.6)]:
-		_box(at + bunk + Vector3.UP * 0.36, Vector3(1.1, 0.16, 1.85), TRIM, true, "wood")
-		_box(at + bunk + Vector3.UP * 0.50, Vector3(1.0, 0.13, 1.75), Color("#6f7361"), false, "ground")
-		_box(at + bunk + Vector3(0, 0.62, -0.68), Vector3(0.66, 0.11, 0.34), Color("#b9ad91"), false, "plaster")
-		for z: float in [-0.86, 0.86]:
-			_box(at + bunk + Vector3(0, 0.42, z), Vector3(1.14, 0.86, 0.09), WOOD, false, "wood")
+		_collision(self, at + bunk + Vector3.UP * 0.36, Vector3(1.1, 0.16, 1.85))
+		_cot(at + bunk, int(absf(bunk.x * 3.0 + bunk.z * 5.0)))
 	var stand := at + Vector3(1.4, 0, -1.9)
-	_box(stand + Vector3.UP * 0.42, Vector3(0.9, 0.84, 0.55), TRIM, true, "wood")
+	_chest(stand, Vector3(0.9, 0.84, 0.55))
 	photo_at = _spot([stand + Vector3(0, 0.93, 0.05), at + Vector3(-2.7, 0.72, 0.5), at + Vector3(2.7, 0.72, -1.6)])
 	var frame := _box(photo_at, Vector3(0.34, 0.26, 0.03), Color("#2c2320"), false, "wood")
 	frame.rotation.x = -0.25
@@ -301,14 +297,17 @@ func _capela() -> void:
 	_box(tower + Vector3.UP * 2.1, Vector3(0.45, 0.09, 0.09), TRIM)
 	for row in range(3):
 		for side: float in [-1.0, 1.0]:
-			_box(at + Vector3(side * 1.35, 0.42, -0.6 + row * 1.05), Vector3(1.5, 0.12, 0.4), WOOD, true, "wood")
-			_box(at + Vector3(side * 1.35, 0.20, -0.6 + row * 1.05), Vector3(1.3, 0.4, 0.08), TRIM, false, "wood")
+			_collision(self, at + Vector3(side * 1.35, 0.42, -0.6 + row * 1.05), Vector3(1.5, 0.12, 0.4))
+			_bench(at + Vector3(side * 1.35, 0.0, -0.6 + row * 1.05), PI, 1.5)
 	var lectern := at + Vector3(0, 0, -2.1)
-	_box(lectern + Vector3.UP * 0.55, Vector3(0.75, 1.1, 0.45), TRIM, true, "wood")
+	_collision(self, lectern + Vector3.UP * 0.55, Vector3(0.75, 1.1, 0.45))
+	for part: Array in [[0.05, Vector3(0.7, 0.1, 0.48)], [0.13, Vector3(0.56, 0.07, 0.38)], [0.58, Vector3(0.26, 0.86, 0.22)],
+			[1.02, Vector3(0.44, 0.05, 0.32)], [1.09, Vector3(0.78, 0.07, 0.5)]]:
+		_box(lectern + Vector3.UP * part[0], part[1], TRIM, false, "wood")
 	coveiro_at = _spot([lectern + Vector3(0, 1.17, 0), at + Vector3(1.35, 0.56, -0.6), at + Vector3(1.35, 0.56, 0.45)])
 	add_child(Evidence.ledger(coveiro_at, true))
 	var pew := at + Vector3(-1.75, 0, -2.05)
-	_box(pew + Vector3.UP * 0.38, Vector3(0.9, 0.76, 0.55), WOOD, true, "wood")
+	_chest(pew, Vector3(0.9, 0.76, 0.55))
 	margaret_at = _spot([pew + Vector3(0, 0.82, 0), at + Vector3(-1.35, 0.56, -0.6), at + Vector3(-1.35, 0.56, 1.5)])
 	add_child(Evidence.ledger(margaret_at, false))
 	_interior_light(at + Vector3(0.55, 1.2, -2.3), 2.6, 5.5)
@@ -473,6 +472,112 @@ func _room_fills() -> void:
 		light.light_specular = 0.1
 		Atmosphere.fade_light(light, 16.0)
 		add_child(light)
+
+
+## Móveis e detalhes que não carregam pista nenhuma.
+func _dress_up() -> void:
+	var house := grounded(Vector3(-8, 0, 1))
+	_prop("farm/Sofa_01", house + Vector3(2.6, 0.01, 2.2), PI)
+	_prop("barrel_stove", house + Vector3(3.6, 0.01, -2.9), -0.5, Vector3.ONE * 1.1)
+	_cylinder(house + Vector3(3.6, 2.15, -2.9), 0.09, 0.09, 2.4, METAL, 14, "metal")
+	_prop("GothicCabinet_01", house + Vector3(1.0, 0.01, 3.25), PI, Vector3(0.85, 0.9, 0.6))
+	_prop("farm/wooden_stool_01", house + Vector3(3.1, 0.01, -2.1), 0.3)
+	_rug(house + Vector3(0.4, 0.008, 0.4), Vector2(2.6, 1.9), Color("#7d4a3c"), Color("#b39a72"))
+
+	var bunk := grounded(BUNK_CENTER)
+	_prop("barrel_stove", bunk + Vector3(2.9, FLOOR_TOP, 0.9), -1.2)
+	_cylinder(bunk + Vector3(2.9, 1.75, 0.9), 0.08, 0.08, 1.75, METAL, 14, "metal")
+	_prop("farm/wooden_stool_01", bunk + Vector3(-1.4, FLOOR_TOP, -0.6), 0.8)
+	_prop("farm/wooden_stool_01", bunk + Vector3(1.5, FLOOR_TOP, 0.4), -0.4)
+	# Varal com as roupas dos três.
+	_timber(bunk + Vector3(-1.0, 1.95, -2.35), bunk + Vector3(0.7, 1.95, -2.35), 0.012, 1.0, METAL, "metal")
+	for i in range(3):
+		_shirt(bunk + Vector3(-0.75 + i * 0.6, 1.62 - 0.03 * i, -2.32), [Color("#9a6a4c"), Color("#5f6f86"), Color("#8d8466")][i], 50 + i)
+	_rug(bunk + Vector3(0.1, FLOOR_TOP, 0.2), Vector2(1.5, 1.1), Color("#6d6350"), Color("#453c30"))
+	for side: float in [-1.0, 1.0]:
+		_gable_wall(bunk + Vector3(0, 0, side * 2.5), 3.5, 2.6, 1.14, WOOD)
+
+	var chapel := grounded(CHAPEL_CENTER)
+	for z: float in [-1.4, 0.7]:
+		_arch_window(chapel + Vector3(-2.37, 1.75, z), PI / 2.0)
+		_arch_window(chapel + Vector3(2.37, 1.75, z), -PI / 2.0)
+	_gable_wall(chapel + Vector3(0, 0, -3.0), 2.5, 3.2, 1.52, TRIM)
+	_gable_wall(chapel + Vector3(0, 0, 3.0), 2.5, 3.2, 1.52, TRIM)
+	for z: float in [-1.9, 0.0, 1.9]:
+		_box(chapel + Vector3(0, 3.1, z), Vector3(4.8, 0.17, 0.16), TRIM, false, "wood")
+		_box(chapel + Vector3(0, 3.8, z), Vector3(0.14, 1.3, 0.14), TRIM, false, "wood")
+	_box(chapel + Vector3(0, 2.25, -2.85), Vector3(0.1, 1.0, 0.07), WOOD.darkened(0.3), false, "wood")
+	_box(chapel + Vector3(0, 2.45, -2.85), Vector3(0.55, 0.1, 0.07), WOOD.darkened(0.3), false, "wood")
+	_prop("brass_candleholders", chapel + Vector3(0, 0.99, -2.62), 0.0, Vector3.ONE * 0.6)
+	_box(chapel + Vector3(0, 0.45, -2.62), Vector3(1.5, 0.9, 0.42), TRIM, false, "wood")
+	_soft(Vector3(1.66, 0.04, 0.5), 0.0, 60, Color("#cfc7b0"), chapel + Vector3(0, 0.93, -2.62))
+	_rug(chapel + Vector3(0, 0.0, 0.4), Vector2(1.0, 3.4), Color("#7a302c"), Color("#b08a4c"))
+
+	var barn := grounded(BARN_CENTER)
+	_prop("farm/wooden_ladder", barn + Vector3(-3.6, FLOOR_TOP, -2.9), 0.25, Vector3(1.0, 2.6, 1.0))
+	var tools: Array = [["farm/sledgehammer_01", -1.0, 1.55], ["farm/wooden_axe", -0.4, 1.45], ["farm/handsaw_wood", 0.3, 1.5],
+		["farm/wooden_axe", 0.9, 1.5]]
+	for tool: Array in tools:
+		_prop(tool[0], barn + Vector3(tool[1], tool[2], -3.3), PI / 2.0 if (tool[0] as String).ends_with("handsaw_wood") else 0.0,
+			Vector3.ONE * 1.1)
+	_box(barn + Vector3(0, 1.78, -3.36), Vector3(2.6, 0.12, 0.08), TRIM, false, "wood")
+	_box(barn + Vector3(3.2, 1.35, -3.22), Vector3(1.9, 0.07, 0.42), WOOD, false, "wood")
+	_box(barn + Vector3(3.2, 1.95, -3.22), Vector3(1.9, 0.07, 0.42), WOOD, false, "wood")
+	for i in range(5):
+		_cylinder(barn + Vector3(2.45 + i * 0.36, 1.51, -3.22), 0.09, 0.11, 0.24, Color("#6d5a48"), 14, "metal")
+	for i in range(3):
+		_sack(barn + Vector3(-3.9 + i * 0.12, FLOOR_TOP, -0.6 + i * 0.55), 1.0 - 0.08 * i, 0.7 * i)
+	_bale(barn + Vector3(-3.7, 0.33, 1.6), Vector3(1.04, 0.63, 0.94), 7)
+
+
+## Papéis soltos pelo vale (pilot_case.EXTRAS, na mesma ordem), cada um com a
+## sua forma: passagem, carta, talho na parede, telegrama, bilhete, caderneta...
+var _extras: Array[Vector3] = []
+
+
+func extra_points() -> Array[Vector3]:
+	return _extras
+
+
+func _scatter_papers() -> void:
+	var house := grounded(Vector3(-8, 0, 1))
+	var bunk := grounded(BUNK_CENTER)
+	var barn := grounded(BARN_CENTER)
+	var chapel := grounded(CHAPEL_CENTER)
+	var cemetery := Terrain.VALE_CEMETERY
+	var stable := grounded(Vector3(Terrain.VALE_STABLE.x, 0, Terrain.VALE_STABLE.y)) + Vector3(-2.38, 0, 0)
+	var shed := grounded(Vector3(Terrain.VALE_SHED.x, 0, Terrain.VALE_SHED.y))
+	var ticket := _paper(bunk + Vector3(-1.4, 0.47, -0.6), Vector2(0.17, 0.08), Color("#c9a86a"), 0.5)
+	var letter := _paper(shed + Vector3(-0.82, 1.045, -0.66), Vector2(0.2, 0.27), Color("#cfc5a8"), -0.3)
+	# O talho fica na própria parede do alojamento.
+	var carved := bunk + Vector3(-3.38, 1.15, 1.2)
+	_box(carved + Vector3(-0.015, 0, 0), Vector3(0.02, 0.34, 0.6), Color("#8a7358"), false, "wood")
+	for row in range(3):
+		for i in range(7 - row):
+			var cut := _box(carved + Vector3(0.0, 0.09 - row * 0.09, -0.21 + i * 0.065), Vector3(0.004, 0.06, 0.012), Color("#d8c39a"))
+			cut.rotation.x = 0.2 * sin(i * 3.0 + row)
+	var telegram := _paper(house + Vector3(2.6, 0.5, 2.1), Vector2(0.22, 0.15), Color("#d9c060"), 0.2)
+	var note := _paper(barn + Vector3(3.05, 1.4, -3.2), Vector2(0.15, 0.12), Color("#d6cfb8"), 0.9)
+	var notebook := stable + Vector3(2.83, 0.94, 1.36)
+	_box(notebook, Vector3(0.17, 0.035, 0.23), Color("#4a2e22"), false, "wood")
+	_paper(notebook + Vector3.UP * 0.02, Vector2(0.14, 0.2), Color("#cfd3bd"), 0.0)
+	var recipe := _paper(chapel + Vector3(1.35, 0.49, 1.5), Vector2(0.16, 0.2), Color("#c9bb98"), -0.6)
+	var missal := _paper(grounded(Vector3(cemetery.x - 2.3, 0.07, cemetery.y + 3.9)), Vector2(0.18, 0.25), Color("#e4d6bd"), 0.4)
+	var list := _paper(house + Vector3(3.1, 0.47, -2.1), Vector2(0.13, 0.22), Color("#d8d2bd"), -0.2)
+	var almanac := bunk + Vector3(1.5, 0.47, 0.4)
+	_box(almanac, Vector3(0.18, 0.022, 0.24), Color("#6e3b30"), false, "wood")
+	_extras = [ticket, letter, carved, telegram, note, notebook, recipe, missal, list, almanac]
+
+
+## Uma folha pousada, com linhas de tinta; devolve onde ela está.
+func _paper(at: Vector3, size: Vector2, tint: Color, turn: float) -> Vector3:
+	var sheet := _box(at, Vector3(size.x, 0.006, size.y), tint)
+	sheet.rotation.y = turn
+	for i in range(4):
+		var line := _box(Vector3(0, 0.0045, size.y * (-0.3 + i * 0.19)), Vector3(size.x * (0.74 - 0.1 * (i % 3)), 0.001, 0.006),
+			Color("#2c2a28"))
+		line.reparent(sheet, false)
+	return at
 
 
 func proof_points() -> Array[Vector3]:

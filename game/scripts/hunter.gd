@@ -300,8 +300,8 @@ func play_attack(slot: int) -> void:
 		if slot == 2:
 			ItemAudio.play_at(self, "shotgun_pump", WEAPON_OFFSET, -6.0, 16.0, 1.0, 0.2)
 			ItemAudio.play_at(self, "shell_drop", Vector3(0.3, 0.05, 0), -10.0, 9.0, 1.0, 0.78)
-		if slot in [2, 3]:
-			animator.attack(slot)
+		if slot in [2, 3, EquipmentView.SICKLE_SLOT]:
+			animator.attack(3 if slot == EquipmentView.SICKLE_SLOT else slot)
 			_flash_slot = slot
 			_flash_time = 0.08 if slot == 2 else 0.24
 			_update_attack_flash(0.0)

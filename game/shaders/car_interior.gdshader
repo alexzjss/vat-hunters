@@ -93,7 +93,7 @@ void fragment() {
 			float rib = 1.0 - smoothstep(0.0, 0.012, abs(fract(at.z / 0.17) - 0.5) * 0.17);
 			float weave = grain(fabric_tex, at, n, 0.5);
 			height = weave * 0.0006 - rib * 0.004;
-			color = headliner * (0.9 + 0.2 * weave) * (1.0 - rib * 0.3);
+			color = headliner * (0.95 + 0.1 * weave) * (1.0 - rib * 0.3);
 			rough = 0.95;
 		} else if (at.z < -0.305 && at.y < 1.24) {
 			if (n.z > 0.55 && at.y > 0.925 && at.y < 1.095 && wide < 0.68) {
