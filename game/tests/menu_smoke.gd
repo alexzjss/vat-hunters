@@ -81,7 +81,7 @@ func _sign(label: String) -> Button:
 ## Onde, na janela, está um controle desenhado num objeto do carro.
 func _on_screen(id: String, control: Control) -> Vector2:
 	var screen: SubViewport = menu._screens[id]
-	var uv := control.get_global_rect().get_center() / Vector2(screen.size)
+	var uv := control.get_global_rect().get_center() / screen.get_visible_rect().size
 	var at: Vector3 = menu._backdrop.cabin.point_on(id, uv)
 	return menu._backdrop._camera.unproject_position(menu._backdrop.cabin.global_transform * at)
 

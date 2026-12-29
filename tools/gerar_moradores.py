@@ -1,7 +1,6 @@
 """Gera moradores com MPFB (assets CC0 do MakeHuman).
-uso: python gerar_moradores.py <mpfb.zip> <pasta dos assets> <pasta de saída> [amaro|remanso|vale]
-"amaro" (padrão): os cinco de Porto Amaro. "remanso": os cinco de Remanso Fundo;
-"vale": a Nora do Vale do Corvo."""
+uso: python gerar_moradores.py <mpfb.zip> <pasta dos assets> <pasta de saída> [porto_amaro|barro_preto|remanso|vale]
+"porto_amaro" (padrão), "barro_preto", "remanso" (Remanso Fundo) e "vale" (a Nora)."""
 import os, sys
 import bpy, addon_utils
 
@@ -31,8 +30,25 @@ REMANSO = [
 VALE = [
     ("nora", 0.0, 0.48, 0.44, "caucasian", "young_caucasian_female", "long01", (0.12, 0.07, 0.04), "female_casualsuit01", (0.42, 0.07, 0.06), True, "shoes05"),
 ]
-if len(sys.argv) > 4:
-    PEOPLE = {"amaro": PEOPLE, "remanso": REMANSO, "vale": VALE}[sys.argv[4]]
+
+
+# Caso 6. As cores seguem os bonecos de curtume_figures.gd; a marca colorida de
+# cada suspeito é posta pelo jogo, não pelo modelo.
+BARRO_PRETO = [
+    ("curtume_benta", 0.0, 0.86, 0.66, "caucasian", "old_caucasian_female", "ponytail01", (0.45, 0.43, 0.41), "female_elegantsuit01", (0.24, 0.18, 0.22), False, "shoes01"),
+    ("curtume_davi", 1.0, 0.30, 0.45, "caucasian", "young_caucasian_male", "short01", (0.10, 0.07, 0.05), "male_casualsuit04", (0.18, 0.22, 0.25), True, "shoes05"),
+    ("curtume_rosa", 0.0, 0.60, 0.68, "african", "middleage_african_female", "bob02", (0.05, 0.04, 0.03), "female_casualsuit01", (0.33, 0.25, 0.18), False, "shoes02"),
+    ("curtume_tiao", 1.0, 0.62, 0.80, "african", "middleage_african_male", "short03", (0.04, 0.03, 0.03), "male_casualsuit02", (0.30, 0.26, 0.22), False, "shoes03"),
+    ("curtume_celia", 0.0, 0.45, 0.46, "caucasian", "young_caucasian_female", "long01", (0.22, 0.10, 0.05), "female_elegantsuit01", (0.20, 0.25, 0.30), False, "shoes04"),
+    ("curtume_otto", 1.0, 0.72, 0.72, "caucasian", "middleage_caucasian_male", "short02", (0.42, 0.30, 0.16), "male_casualsuit06", (0.25, 0.22, 0.16), False, "shoes03"),
+    ("curtume_inacio", 1.0, 0.70, 0.55, "caucasian", "middleage_caucasian_male", "short04", (0.35, 0.33, 0.30), "male_elegantsuit01", (0.04, 0.04, 0.05), False, "shoes06"),
+    ("curtume_nena", 0.0, 0.66, 0.52, "asian", "middleage_asian_female", "ponytail01", (0.06, 0.04, 0.03), "female_casualsuit01", (0.24, 0.30, 0.24), False, "shoes01"),
+    ("curtume_zulmira", 0.0, 0.98, 0.50, "caucasian", "old_caucasian_female", "ponytail01", (0.70, 0.68, 0.65), "female_elegantsuit01", (0.20, 0.16, 0.24), False, "shoes01"),
+    ("curtume_pedrinho", 1.0, 0.14, 0.50, "african", "young_african_male", "short01", (0.08, 0.05, 0.03), "male_casualsuit04", (0.34, 0.24, 0.12), False, "shoes05"),
+    ("curtume_cecilia", 0.0, 0.11, 0.50, "caucasian", "young_caucasian_female", "braid01", (0.20, 0.11, 0.05), "female_casualsuit01", (0.40, 0.18, 0.20), False, "shoes02"),
+    ("curtume_nicanor", 1.0, 0.93, 0.42, "caucasian", "old_caucasian_male", "short04", (0.60, 0.58, 0.55), "male_casualsuit03", (0.13, 0.12, 0.11), False, "shoes03"),
+]
+CASTS = {"porto_amaro": PEOPLE, "barro_preto": BARRO_PRETO, "remanso": REMANSO, "vale": VALE}
 
 
 def asset(folder, name, ext="mhclo"):
@@ -61,7 +77,9 @@ def tint(image, color, keep_jeans=False):
     image.pixels = pixels
 
 
-for name, gender, age, weight, race, skin, hair, hair_color, suit, suit_color, jeans, shoes in PEOPLE:
+for name, gender, age, weight, race, skin, hair, hair_color, suit, suit_color, jeans, shoes in CASTS[sys.argv[4] if len(sys.argv) > 4 else "porto_amaro"]:
+    if os.path.exists(os.path.join(OUT, name + ".glb")):
+        continue
     for obj in list(bpy.data.objects):
         bpy.data.objects.remove(obj)
     bpy.ops.outliner.orphans_purge(do_recursive=True)
@@ -112,7 +130,7 @@ for name, gender, age, weight, race, skin, hair, hair_color, suit, suit_color, j
             for link in list(alpha.links):
                 tree.links.remove(link)
             alpha.default_value = 1.0
-            strand = any(w in material.name.lower() for w in ("short", "bob", "ponytail", "braid", "long", "brow"))
+            strand = any(w in material.name.lower() for w in ("short", "bob", "long", "ponytail", "braid", "brow"))
             if strand and source is not None:
                 cut = tree.nodes.new("ShaderNodeMath")
                 cut.operation = "GREATER_THAN"
@@ -123,3 +141,7 @@ for name, gender, age, weight, race, skin, hair, hair_color, suit, suit_color, j
         export_animations=False, export_morph=False, export_image_format="WEBP", export_image_quality=85, export_yup=True)
     print("OK", name, os.path.getsize(os.path.join(OUT, name + ".glb")),
           [(o.name, len(o.data.vertices)) for o in meshes])
+
+# O bpy como módulo às vezes não encerra sozinho depois de exportar.
+sys.stdout.flush()
+os._exit(0)

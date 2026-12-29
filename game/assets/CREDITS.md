@@ -206,6 +206,11 @@ original, sintetizado por `tools/gerar_cantarolo.py` (CC0-1.0).
 O acampamento do Vale do Corvo reaproveita modelos do Poly Haven (CC0) já
 listados nesta página.
 
+`models/characters/curtume_{benta,davi,rosa,tiao,celia,otto,inacio,nena,zulmira,pedrinho,cecilia,nicanor}.glb`
+(moradores de Barro Preto, Caso 6): mesmo pacote CC0, mesma extensão e mesmo script
+(`tools/gerar_moradores.py ... barro_preto`), gerados em 29/12/2026 com o Blender 4.5
+como módulo Python; licença conferida na mesma data.
+
 ## Hospital São Lázaro (Poly Haven, CC0)
 
 Modelos em 1K e texturas em 2K/1K, baixados de [Poly Haven](https://polyhaven.com) (CC0). Os glTF foram empacotados em GLB sem alterar geometria ou mapas.

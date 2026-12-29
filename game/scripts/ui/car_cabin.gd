@@ -60,7 +60,7 @@ func add_screen(id: String, texture: Texture2D, pixels: Vector2i, root: Control)
 	skin.emission = Color.WHITE
 	skin.emission_energy_multiplier = 0.12 if id == "map" else 0.3
 	if id == "map":
-		skin.albedo_color = Color(0.82, 0.8, 0.76)
+		skin.albedo_color = Color(0.64, 0.62, 0.58)
 	if id == "map":
 		skin.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	var face := MeshInstance3D.new()

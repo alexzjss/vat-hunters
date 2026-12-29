@@ -7,6 +7,10 @@ const Vegetation := preload("res://scripts/farm_vegetation.gd")
 const TuftShader := preload("res://shaders/meadow_tuft.gdshader")
 const GRASS_FIELD := Terrain.VALLEY
 const GRASS_SAMPLES := Vector2i(313, 361)
+const Forest := preload("res://scripts/farm_forest.gd")
+const PineNeedles := preload("res://shaders/pine_needles.gdshader")
+## Além disto a muda de ~130 mil triângulos vira um pinheiro da mata (~6 mil).
+const SAPLING_DETAIL_RANGE := 16.0
 const TABLETOP_THICKNESS := 0.068
 const SCENERY_BUDGET_USEC := 2500
 const CLEAR_AREAS := [
@@ -17,6 +21,7 @@ const CLEAR_AREAS := [
 ]
 
 var models: Dictionary = {}
+var _far_pine: ArrayMesh
 var rng := RandomNumberGenerator.new()
 const VALE_CLEAR_AREAS := [
 	Rect2(-13.1, -3.5, 10.2, 10.1),
@@ -343,6 +348,7 @@ func _place(asset_name: String, at: Vector3, size: float, height_axis: int, yaw 
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	match asset_name:
 		"pine_sapling_small":
+			_add_far_pines(pivot, instance)
 			var trunk := CylinderShape3D.new()
 			trunk.radius = size * 0.025
 			trunk.height = minf(size, 2.4)
@@ -356,6 +362,42 @@ func _place(asset_name: String, at: Vector3, size: float, height_axis: int, yaw 
 			top.size = Vector3(bounds.size.x, TABLETOP_THICKNESS, bounds.size.z) * model_scale
 			_add_collider(pivot, top, bounds.size.y * model_scale - top.size.y * 0.5)
 	return pivot
+
+
+## As mudas somavam 6,4 dos 7,9 milhões de triângulos da fazenda: de longe entra a versão leve.
+func _add_far_pines(pivot: Node3D, instance: Node3D) -> void:
+	for node in instance.find_children("*", "MeshInstance3D", true, false):
+		var sapling := node as MeshInstance3D
+		var pose := sapling.transform
+		var parent := sapling.get_parent() as Node3D
+		while parent != pivot:
+			pose = parent.transform * pose
+			parent = parent.get_parent() as Node3D
+		var bounds := pose * sapling.get_aabb()
+		sapling.visibility_range_end = SAPLING_DETAIL_RANGE
+		sapling.visibility_range_end_margin = 1.0
+		var proxy := MeshInstance3D.new()
+		proxy.mesh = _pine_proxy()
+		proxy.visibility_range_begin = SAPLING_DETAIL_RANGE
+		proxy.visibility_range_begin_margin = 1.0
+		# A árvore da mata tem 1 m de altura.
+		proxy.scale = Vector3.ONE * bounds.size.y
+		proxy.position = Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z)
+		pivot.add_child(proxy)
+
+
+func _pine_proxy() -> ArrayMesh:
+	if _far_pine == null:
+		var bark: StandardMaterial3D = null
+		if get_parent() != null and get_parent().has_method("_material"):
+			bark = get_parent()._material(Color("#675750"), "bark")
+		var needles := ShaderMaterial.new()
+		needles.shader = PineNeedles
+		var forest := Forest.new()
+		forest.rng.seed = 911
+		_far_pine = forest._tree(bark, needles, 0, true)
+		forest.free()
+	return _far_pine
 
 
 func seat_crate_stack(lower: Node3D, upper: Node3D, floor_offset: float) -> void:

@@ -94,6 +94,8 @@ func build(cases: Array, worker_url: String) -> void:
 
 	_show_backdrop()
 	visibility_changed.connect(_on_visibility_changed)
+	get_tree().root.size_changed.connect(_fit_screens)
+	_fit_screens()
 	_build_title()
 	_fade = ColorRect.new()
 	_fade.color = Color(0, 0, 0, 0)
@@ -108,9 +110,21 @@ func _screen(pixels: Vector2i) -> SubViewport:
 	view.size = pixels
 	view.transparent_bg = true
 	view.gui_embed_subwindows = true
+	view.size_2d_override = pixels
+	view.size_2d_override_stretch = true
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
+		view.msaa_2d = Viewport.MSAA_4X
 	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(view)
 	return view
+
+
+## Texto das telas do carro: desenhado com folga sobre os pixels da janela, para não
+## serrilhar no papel inclinado. O layout continua nas medidas de SCREENS.
+func _fit_screens() -> void:
+	var factor := clampf(get_tree().root.get_final_transform().get_scale().x * 1.25, 1.0, 2.0)
+	for id: String in _screens:
+		(_screens[id] as SubViewport).size = Vector2i((Vector2(SCREENS[id]) * factor).round())
 
 
 ## Botões invisíveis em cima das setas do poste: dão o mouse, o teclado e o controle.
@@ -287,7 +301,7 @@ func _screen_input(view: String, event: InputEvent) -> void:
 		return
 	var copy := event.duplicate() as InputEvent
 	if copy is InputEventMouse:
-		var at: Vector2 = _backdrop.surface_uv(view, event.position) * Vector2(screen.size)
+		var at: Vector2 = _backdrop.surface_uv(view, event.position) * Vector2(SCREENS[view])
 		(copy as InputEventMouse).position = at
 		(copy as InputEventMouse).global_position = at
 	screen.push_input(copy, true)
