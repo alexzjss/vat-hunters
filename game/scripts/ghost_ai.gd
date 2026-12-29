@@ -38,15 +38,15 @@ const COVER: Array[Dictionary] = [
 ]
 ## Por fase: pausas e distâncias em segundos e metros. "flank" = 1 investida pelas costas a cada N aparições.
 const PHASES: Array[Dictionary] = [
-	{"hide": Vector2(22, 38), "near": 12.0, "far": 26.0, "peek": 2.5, "tolerance": 1.4, "flee": 10.0,
+	{"hide": Vector2(22, 38), "near": 12.0, "far": 26.0, "peek": 3.0, "tolerance": 0.4, "flee": 10.0,
 		"ambush": 0.0, "flank": 0, "flank_at": 0.0, "charge": 1.5, "speed": 2.3, "rest": 20.0, "whisper": Vector2(9, 16)},
-	{"hide": Vector2(9, 15), "near": 7.0, "far": 18.0, "peek": 4.0, "tolerance": 2.0, "flee": 2.0,
+	{"hide": Vector2(9, 15), "near": 7.0, "far": 18.0, "peek": 5.0, "tolerance": 0.4, "flee": 2.0,
 		"ambush": 6.0, "flank": 3, "flank_at": 4.5, "charge": 1.8, "speed": 3.0, "rest": 12.0, "whisper": Vector2(7, 12)},
 	{"hide": Vector2(3, 6), "near": 5.0, "far": 16.0, "peek": 2.0, "tolerance": 1.2, "flee": 0.0,
 		"ambush": 8.0, "flank": 2, "flank_at": 3.2, "charge": 4.5, "speed": 3.6, "rest": 5.0, "whisper": Vector2(4, 8)},
-	{"hide": Vector2(22, 38), "near": 12.0, "far": 26.0, "peek": 2.5, "tolerance": 1.4, "flee": 10.0,
+	{"hide": Vector2(22, 38), "near": 12.0, "far": 26.0, "peek": 3.0, "tolerance": 0.4, "flee": 10.0,
 		"ambush": 0.0, "flank": 0, "flank_at": 0.0, "charge": 1.5, "speed": 2.3, "rest": 20.0, "whisper": Vector2(18, 30)},
-	{"hide": Vector2(16, 26), "near": 6.0, "far": 18.0, "peek": 3.0, "tolerance": 1.6, "flee": 2.0,
+	{"hide": Vector2(16, 26), "near": 6.0, "far": 18.0, "peek": 4.0, "tolerance": 0.4, "flee": 2.0,
 		"ambush": 6.0, "flank": 3, "flank_at": 4.5, "charge": 3.5, "speed": 2.8, "rest": 30.0, "whisper": Vector2(6, 11)},
 ]
 const LIGHT_LURE := 1.4
@@ -54,6 +54,8 @@ const CREEP_SPEED := 2.5
 const LAIR_DISTANCE := 5.0
 const SCARE_WINDUP := 0.7
 const RETRY := 1.0
+## Entre quantos esconderijos mais próximos ele escolhe onde espiar.
+const NEAR_CHOICES := 2
 
 var state := State.HIDDEN
 var phase := Phase.EARLY
@@ -214,7 +216,10 @@ func _appear(at: Vector3, target: Dictionary, preys: Array[Dictionary], sightlin
 	if choices.is_empty():
 		timer = RETRY
 		return at
-	var chosen := choices[rng.randi_range(0, choices.size() - 1)]
+	# Ele surge perto de onde o rastro parou: quem lê as pegadas antecipa o lugar.
+	choices.sort_custom(func(one: Dictionary, two: Dictionary) -> bool:
+		return _flat_distance(one.at, at) < _flat_distance(two.at, at))
+	var chosen := choices[rng.randi_range(0, mini(NEAR_CHOICES, choices.size()) - 1)]
 	state = State.PEEK
 	timer = rules.peek
 	spot_kind = chosen.kind
