@@ -28,8 +28,20 @@ const TrunkCase := preload("res://scripts/trunk_case.gd")
 const CASE_ID := "case_01_peao_sem_nome"
 const CASE_TITLE := "O Peão Sem Nome"
 const CASE_LOCATION := "Fazenda Vale Frio"
-const SIGHT_ANGLE := 30.0
+## Meio-ângulo do que conta como encarar; fora dele o vulto fica na periferia.
+const SIGHT_ANGLE := 16.0
+## Passada e salto máximo (acima disso é teleporte, sem pegada).
+const STRIDE := 0.7
+const STRIDE_BREAK := 2.5
+## Alcance dos sinais de fundo: sem a entidade por perto, nada acontece.
+const WHISPER_RANGE := 22.0
+const RADIO_RANGE := 14.0
 const LURKING_COLD := 3
+## Alcance do barulho (m) por velocidade do caçador (m/s) e do tiro.
+const NOISE_SPEEDS := [[5.0, 18.0], [2.5, 8.0], [0.3, 2.5]]
+const NOISE_SHOT := 45.0
+const NOISE_SAMPLE := 0.25
+const SpiritTracks := preload("res://scripts/spirit_tracks.gd")
 const LOADOUT_LIMIT := 3
 const ITEM_LABELS := ["leitor EMF", "espingarda", "barra de ferro", "sal ritual", "gasolina e isqueiro", "lanterna"]
 const ITEM_HINTS := [
@@ -58,7 +70,7 @@ const STAGE_OPENED := [
 ## Nove provas, três por etapa, na ordem de Farm.proof_points(). "key" provoca um susto.
 const PROOFS := [
 	{"name": "folha de pagamento", "hand": "ledger", "key": false,
-		"text": "Casarão — folha de pagamento: Safra de 1978. E. Moreira, tropeiro: pago. B. Salgado, ferrador: pago. T. Arruda, peão e guarda-livros: nome riscado com força, sem data de saída."},
+		"text": "Casarão — folha de pagamento: Safra de 1978. E. Moreira, tropeiro: pago. B. Salgado, ferrador: pago. T. Arruda, peão e guarda-livros: nome riscado com força, sem data de saída. Na margem: “Salgado pregou meia-ferradura no salto esquerdo do Arruda. Descontar.”"},
 	{"name": "retrato rasgado", "hand": "note", "key": false,
 		"text": "Alojamento — retrato dos peões: Três homens, um deles com o rosto recortado. No verso: “Elias, de lenço vermelho. Bento, com a pena de gaio. O terceiro é o Tomé.”"},
 	{"name": "carta sem envio", "hand": "note", "key": true,
@@ -145,6 +157,12 @@ var arrival: Arrival
 var _arrival_votes: Dictionary = {}
 var horror_clock := 0.0
 var car_flicker_left := 0.0
+var tracks: SpiritTracks
+var _stride_from := Vector3.ZERO
+var _stride_side := 1
+var _noise_clock := 0.0
+var _noise_from := {}
+var _noise := {}
 var horror_sound: AudioStreamPlayer3D
 var revive_time: Dictionary = {}
 var cooldown: Dictionary = {}
@@ -267,6 +285,9 @@ func _ready() -> void:
 	add_child(ghost)
 	ghost.hide()
 	_build_ghost_visual()
+	tracks = SpiritTracks.new()
+	add_child(tracks)
+	_stride_from = ghost_spawn
 	ghost_sound = Audio.spatial(ghost, Audio.clip("res://assets/audio/ghost.ogg"), -4.0, 22.0,
 		Vector3.ZERO, &"Ghost", 0.0, 5.5)
 	emf_sound = _audio_player("emf", &"SFX", SILENT_DB)
@@ -548,7 +569,9 @@ func _physics_process(delta: float) -> void:
 			else:
 				_receive_pose.rpc_id(1, local_hunter.position, local_hunter.rotation.y, local_hunter.head.rotation.x, local_hunter.lamp.visible)
 		if multiplayer.is_server():
+			_listen(delta)
 			_update_ghost(delta)
+			_leave_tracks()
 			_update_revives(delta)
 		else:
 			_interpolate_ghost(delta)
@@ -947,6 +970,8 @@ func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 				return
 			items[0] -= 1
 		cooldown[id] = 0.85 if slot == 2 else 0.6
+		if slot == 2:
+			ghost_ai.hear(ghost.position, hunter.position, NOISE_SHOT)
 		_play_attack.rpc(id, slot)
 		var distance := 11.0 if slot == 2 else 2.8
 		if _ghost_in_weapon_sight(origin, aim, distance, slot == 2 and not hunter.is_local):
@@ -1537,10 +1562,11 @@ func _update_ghost(delta: float) -> void:
 			continue
 		var hunter: Hunter = hunters[id]
 		preys.append({"at": hunter.position, "ahead": -hunter.global_basis.z, "lit": hunter.lamp.visible,
-			"sees": _sees_ghost(hunter)})
+			"sees": _sees_ghost(hunter), "noise": _noise.get(id, 0.0), "warded": _warded(id)})
 	if preys.is_empty():
 		return
 	ghost_ai.lunging = _ghost_pose != idle
+	_feed_needs()
 	var at := ghost_ai.advance(delta * _pace(), ghost.position, _ghost_phase(), preys, _sightline)
 	at.y = Farm.terrain_height(at.x, at.z) + GHOST_EYE_HEIGHT
 	ghost.position = at
@@ -1589,6 +1615,59 @@ func _update_ghost(delta: float) -> void:
 			ghost_ai.strike()
 			_sync_apparition()
 	_broadcast_ghost(delta)
+
+
+## O quanto cada caçador se faz ouvir, medido pelo deslocamento no anfitrião.
+func _listen(delta: float) -> void:
+	_noise_clock += delta
+	if _noise_clock < NOISE_SAMPLE:
+		return
+	for id in peer_ids:
+		var at: Vector3 = (hunters[id] as Hunter).position
+		var from: Vector3 = _noise_from.get(id, at)
+		var speed := Vector2(at.x - from.x, at.z - from.z).length() / _noise_clock
+		_noise_from[id] = at
+		_noise[id] = 0.0
+		for level: Array in NOISE_SPEEDS:
+			# Acima de 20 m/s é teleporte (chegada, teste), não passo.
+			if speed > level[0] and speed < 20.0:
+				_noise[id] = level[1]
+				break
+	_noise_clock = 0.0
+
+
+func _warded(id: int) -> bool:
+	var bag: Array = loadout.get(id, [])
+	return 3 in bag or (4 in bag and supplies[id][1] > 0)
+
+
+## A raiva cresce com as provas; o celeiro puxa o rastro de volta a partir da 2ª etapa.
+func _feed_needs() -> void:
+	if vale == null:
+		return
+	ghost_ai.anger = targets_checked.slice(0, PROOFS.size()).count(true) / float(PROOFS.size())
+	ghost_ai.guarded.assign([Farm.BARN_CENTER, Farm.CHAPEL_CENTER, vale.house_clue_at])
+	ghost_ai.home = Farm.BARN_CENTER if current_stage() >= 2 and grave_stage == 0 else Vector3.INF
+
+
+## Onde ele anda, mesmo sem ser visto, ficam pegadas (só depois da primeira prova).
+func _leave_tracks() -> void:
+	var offset := ghost.position - _stride_from
+	offset.y = 0.0
+	var gap := offset.length()
+	if gap < STRIDE:
+		return
+	_stride_from = ghost.position
+	if gap > STRIDE_BREAK or banished_for > 0.0 or _ghost_phase() == GhostAI.Phase.DORMANT:
+		return
+	_stride_side = -_stride_side
+	_stamp_track.rpc(ghost.position, atan2(-offset.x, -offset.z), _stride_side)
+
+
+@rpc("authority", "call_local", "reliable")
+func _stamp_track(at: Vector3, yaw: float, side: int) -> void:
+	if outcome == 0:
+		tracks.stamp(at, yaw, side, Farm.terrain_height(at.x, at.z))
 
 
 func _broadcast_ghost(delta: float) -> void:
@@ -1708,6 +1787,10 @@ func _set_ghost_attack_pose(pose: CharacterAnimator.GhostPose, target: int) -> v
 func _set_apparition(at: Vector3, yaw: float, seen: bool, dispersed: bool) -> void:
 	var repelled := dispersed and not ghost_dispersed
 	_ghost_shot_history.clear()
+	# Quem some deixa a marca dos dois pés, virada para quem ele observava.
+	if ghost.visible and not seen and outcome == 0:
+		for side: int in [-1, 1]:
+			tracks.stamp(ghost.position, ghost.rotation.y, side, Farm.terrain_height(ghost.position.x, ghost.position.z))
 	ghost.position = at
 	ghost.rotation.y = yaw
 	_ghost_snapshot = at
@@ -1778,18 +1861,20 @@ func _trigger_horror_event() -> void:
 			alive.append(id)
 	if alive.is_empty():
 		return
-	var target: int = alive[randi() % alive.size()]
-	var hunter: Hunter = hunters[target]
-	var angle := randf() * TAU
-	var offset := Vector3(sin(angle), 0, cos(angle)) * randf_range(4.5, 7.5)
-	var at := hunter.position + offset
-	at.y = Farm.terrain_height(at.x, at.z)
-	if randi() % 3 == 0:
+	if banished_for > 0.0:
+		return
+	if ghost.position.distance_to(Farm.grounded(Farm.TRUNK)) <= RADIO_RANGE and randi() % 3 == 0:
 		_horror_car.rpc()
-	elif target == multiplayer.get_unique_id():
-		_horror_whisper(at)
+		return
+	var near: Array = alive.filter(func(id: int) -> bool:
+		return (hunters[id] as Hunter).position.distance_to(ghost.position) <= WHISPER_RANGE)
+	if near.is_empty():
+		return
+	var target: int = near[randi() % near.size()]
+	if target == multiplayer.get_unique_id():
+		_horror_whisper(ghost.position)
 	else:
-		_horror_whisper.rpc_id(target, at)
+		_horror_whisper.rpc_id(target, ghost.position)
 
 
 @rpc("authority", "call_remote", "reliable")

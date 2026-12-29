@@ -20,16 +20,35 @@ final **A** (prata na frente do original vivo). As opções ficam abaixo como re
   solto, os dois trocam de lugar; é preciso fotografar de novo.
 - **Cidade contra vocês:** três pontos de suspeita (flash num inocente vale 1,
   ferir um vale 2) trancam os prédios por 25 s e os moradores atacam (10 de dano).
+- **Caça por etapa:** 1ª anda entre os moradores, troca de cara e observa sem
+  ferir; 2ª estuda, chama (voz) e isola; 3ª e original solto chegam por trás, só
+  andando quando ninguém olha, e capturam. Encurralado, arranha.
+- **Vulto:** quando observa, fica sem rosto; encarado no centro da visão, some e
+  deixa a marca dos pés.
+- **Reflexo:** se a geometria de espelho permite, a vidraça mostra a forma sem
+  rosto, mesmo que ele esteja vestido (modelo 3D espelhado, atrás de vidro escuro).
+- **Rastros:** pegadas de sapato que viram pé descalço quando ninguém olha, e pele
+  largada onde ele troca. As duas podem ser registradas no diário com **E**.
+- **Captura:** o caçador acorda amarrado na ala antiga e a criatura sai com o
+  rosto dele. Na dupla, o preso bate na parede (**E**) e o parceiro desamarra
+  (segurar **E**, 3 s). No solo, segurar **E** por 8 s, parando quando ele volta
+  para conferir. Derrota: os dois sem ação, ou a segunda captura no solo.
+- **O que o move:** não ser visto (foge de foto e de quem o encara) e ter uma
+  vida (ronda o posto copiado e persegue quem o fotografa ou acha provas).
 - **Golpe final:** com as nove provas, soltar o original, levá-lo até a cópia e
   usar a prata com ele a até 9 m e com visada. Sem ele, a cópia foge e troca de corpo.
 - **Danos:** garra 25, lâmina no parceiro 30. Ferir inocente muda o final.
 
-Os moradores são bonecos provisórios até os modelos 3D.
+Os moradores são modelos do MakeHuman (CC0), gerados por `tools/gerar_moradores.py`
+e animados por código (`creatures/townsfolk_rig.gd`). A forma verdadeira já usa
+`metamorfo_sem_rosto.glb`, animado por código (`creatures/metamorfo_body.gd`).
 
 ## Verificação
 
 `godot4 --headless --path game --script res://tests/town_smoke.gd` (solo; `-- --loss`
 para derrota; `-- --host` e `-- --join` para dupla por ENet).
+`res://tests/metamorfo_smoke.gd` cobre poses, vulto, rastros, reflexo, captura e
+fuga (um processo) e o resgate em dupla (`-- --host` e `-- --join`).
 
 ## Base comum
 

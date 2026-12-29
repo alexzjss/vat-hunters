@@ -5,6 +5,7 @@ extends "res://scripts/cases/hunt_case.gd"
 const WendigoMap := preload("res://scripts/cases/wendigo_map.gd")
 const WendigoAI := preload("res://scripts/creatures/wendigo_ai.gd")
 const WendigoBody := preload("res://scripts/creatures/wendigo_body.gd")
+const Capture := preload("res://scripts/cases/wendigo_capture.gd")
 const Flare := preload("res://scripts/flare.gd")
 const ItemFx := preload("res://scripts/item_fx.gd")
 const ItemAudio := preload("res://scripts/item_audio.gd")
@@ -93,12 +94,14 @@ const NORA_LOST := "Nora não saiu. O relatório vai dizer que ela se perdeu na 
 const NORA_LEFT := "Nora foi achada na despensa pela equipe de resgate, tarde demais para falar."
 const DEFEAT := "Os caçadores não voltaram. A neve cobriu o Maverick antes do amanhecer."
 const DEFEAT_SOLO := "O caçador não voltou. A neve cobriu o Maverick antes do amanhecer."
-const FIELD_GUIDE := "WASD mover · Shift correr · mouse olhar\nClique pega/devolve na maleta · E reabastece\nSegure Q: roda de equipamento (ou 1–3) · F lanterna\nClique usa o item · gasolina: encharca de perto ou derrama no chão\n[E] acende fogueira ou poça (com o isqueiro) e investiga\nO fogo o afasta. Para matar: encharcar e acender\nTab/J dossiê de campo · Esc abrir ou fechar este menu"
+const FIELD_GUIDE := "WASD mover · Shift correr · mouse olhar\nClique pega/devolve na maleta · E reabastece\nSegure Q: roda de equipamento (ou 1–3) · F lanterna\nClique usa o item · gasolina: encharca de perto ou derrama no chão\n[E] acende fogueira ou poça (com o isqueiro) e investiga\nO fogo o afasta\nAgarrado: mire e ataque para ele largar · [E] grita · Ctrl anda sem barulho\nTab/J dossiê de campo · Esc abrir ou fechar este menu"
 
 var map: WendigoMap
 var creature: Node3D
 var body: WendigoBody
 var ai := WendigoAI.new()
+var capture: Capture
+var _pose := &""
 var clues: Array = [false, false, false, false, false, false, false, false, false]
 var campfires: Array = [true, true, false, false]
 ## 0 presa · 1 seguindo · 2 a salvo · -1 morta.
@@ -119,7 +122,6 @@ var _sync_wait := 0.0
 var _snapshot := Vector3.ZERO
 var _last_at := Vector3.ZERO
 var _speed := 0.0
-var _strike_pose := 0.0
 var _perched := true
 var _voice_player: AudioStreamPlayer3D
 var _screech_player: AudioStreamPlayer3D
@@ -179,6 +181,10 @@ func _build_case() -> void:
 	_voice_player = Audio.spatial(self, Audio.clip("res://assets/audio/ghost.ogg"), -3.0, 30.0, Vector3.ZERO, &"Voice")
 	_screech_player = Audio.spatial(creature, Audio.clip("res://assets/audio/ghost.ogg"), 1.0, 34.0,
 		Vector3.UP * 2.0, &"Ghost", 3.0, 7.0)
+	capture = Capture.new()
+	capture.name = "Capture"
+	capture.case = self
+	add_child(capture)
 	nora = _build_nora()
 	nora.position = Vector3(5.2, 0, -101.8)
 	add_child(nora)
@@ -186,6 +192,8 @@ func _build_case() -> void:
 
 func _after_ready() -> void:
 	hud.set_field_guide(FIELD_GUIDE)
+	for hunter: Hunter in hunters.values():
+		hunter.can_sneak = true
 	for i in range(campfires.size()):
 		map.set_campfire(i, campfires[i])
 	_show_notice("Vale do Corvo. A estrada fechou atrás de vocês. Peguem até 3 itens na maleta.")
@@ -290,6 +298,11 @@ func _case_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
 	var hunter: Hunter = hunters[id]
 	var origin := hunter.head.global_position
 	var items: Array = supplies[id]
+	if _captive(id):
+		capture.captive_action(id, kind, slot, aim)
+		return
+	if kind == ACT_ATTACK and slot in [SHOTGUN, FLARE_GUN]:
+		capture.alert()
 	match kind:
 		ACT_ATTACK:
 			match slot:
@@ -453,7 +466,6 @@ func _ignite_puddle(id: int) -> void:
 func _update_case(delta: float) -> void:
 	map.follow(local_hunter.camera.global_position)
 	_burning_left = maxf(0.0, _burning_left - delta)
-	_strike_pose = maxf(0.0, _strike_pose - delta * 2.0)
 	for id: int in puddles.keys():
 		var puddle: Dictionary = puddles[id]
 		if puddle.burn > 0.0:
@@ -466,6 +478,7 @@ func _update_case(delta: float) -> void:
 		if patches[id].left <= 0.0:
 			_drop_visual(patches[id])
 			patches.erase(id)
+	capture.step(delta)
 	if multiplayer.is_server():
 		_update_server(delta)
 	else:
@@ -496,17 +509,21 @@ func _update_server(delta: float) -> void:
 	if outcome != 0:
 		return
 	for number in [1, 2]:
-		ai.set_barrier(WendigoMap.GATE_Z[number - 1], stage_count(number) == 3)
+		ai.set_barrier(WendigoMap.GATE_Z[number - 1], _gate_open(number))
 	ai.aggression = _aggression()
 	var preys: Array[Dictionary] = []
 	for id in peer_ids:
-		if health[id] > 0:
+		if capture.is_free(id):
 			preys.append({"at": (hunters[id] as Hunter).position, "id": id})
 	if nora_state == 1:
 		preys.append({"at": nora.position, "id": -1})
 	var fires := _fires()
 	ai.pace = creature_pace()
-	creature.position = ai.advance(delta, creature.position, preys, fires)
+	if not capture.driving():
+		creature.position = ai.advance(delta, creature.position, preys, fires)
+	else:
+		ai.timer -= delta
+		ai.cue = WendigoAI.Cue.NONE
 	if ai.cue == WendigoAI.Cue.DROP:
 		_screech.rpc(0.6)
 	elif ai.cue == WendigoAI.Cue.SNUFF:
@@ -514,7 +531,13 @@ func _update_server(delta: float) -> void:
 		_notify_all("Neve cai de cima. A fogueira apagou.")
 		_send_state()
 	_touch_fire()
-	_strike(delta, preys, fires)
+	capture.server_step(delta, fires)
+	if outcome != 0:
+		return
+	if capture.driving():
+		_strike_left = 0.0
+	else:
+		_strike(delta, preys, fires)
 	_update_nora(delta)
 	_voices(delta)
 	_sync_wait += delta
@@ -522,6 +545,9 @@ func _update_server(delta: float) -> void:
 		_sync_wait = 0.0
 		_update_creature.rpc(creature.position, ai.state == WendigoAI.State.CANOPY)
 		_perched = ai.state == WendigoAI.State.CANOPY
+		var pose := _server_pose()
+		if pose != _pose:
+			_set_pose.rpc(pose)
 
 
 ## Encharcado, qualquer chama em que encoste o acende; poças seguem o mesmo fogo.
@@ -600,9 +626,9 @@ func _hurt_nora() -> void:
 func _update_nora(delta: float) -> void:
 	if nora_state != 1:
 		return
-	if health.get(nora_guide, 0) == 0:
+	if not capture.is_free(nora_guide):
 		for id in peer_ids:
-			if health[id] > 0:
+			if capture.is_free(id):
 				nora_guide = id
 				break
 	var guide: Hunter = hunters[nora_guide]
@@ -657,8 +683,12 @@ func _animate(delta: float) -> void:
 	_speed = lerpf(_speed, minf(Vector2(motion.x, motion.z).length() / maxf(delta, 0.0001), 6.0), 1.0 - exp(-8.0 * delta))
 	if Vector2(motion.x, motion.z).length() > 0.005:
 		creature.rotation.y = rotate_toward(creature.rotation.y, atan2(-motion.x, -motion.z), 7.0 * delta)
-	var perched := creature.position.y > 2.0
-	body.animate(delta, _speed, perched, _strike_pose)
+	var mode := _pose
+	if _burning_left > 0.0 and outcome == 1:
+		mode = &"dead"
+	elif mode == &"" and creature.position.y > 2.0:
+		mode = &"perch"
+	body.animate(delta, _speed, mode)
 	body.visible = outcome == 0 or _burning_left > 0.0
 
 
@@ -692,8 +722,38 @@ func _refill(id: int, bag: Array) -> void:
 		items[S_MOLOTOV] = stock(MOLOTOV_STOCK)
 
 
+func _gate_open(number: int) -> bool:
+	return stage_count(number) == 3 or capture.gate_forced(number)
+
+
+## Na dupla, preso ou derrubado não age; sozinho, a gaiola ainda não é o fim.
+func _team_lost() -> bool:
+	return Array(peer_ids).all(func(id: int) -> bool:
+		return health[id] == 0 or (not _solo() and (hunters[id] as Hunter).captive == &"caged"))
+
+
+func _case_progress() -> float:
+	return capture.progress()
+
+
+func _server_pose() -> StringName:
+	var pose := capture.pose()
+	if pose != &"":
+		return pose
+	if ai.state == WendigoAI.State.STUNNED:
+		return &"stunned"
+	if ai.state == WendigoAI.State.FLEE:
+		return &"flee"
+	return &""
+
+
+@rpc("authority", "call_local", "reliable")
+func _set_pose(pose: StringName) -> void:
+	_pose = pose
+
+
 func _case_state() -> Dictionary:
-	return {"clues": clues, "fires": campfires, "nora": nora_state, "nora_at": nora.position, "soaked": soaked_left}
+	return {"capture": capture.state(), "clues": clues, "fires": campfires, "nora": nora_state, "nora_at": nora.position, "soaked": soaked_left}
 
 
 func _apply_case_state(state: Dictionary) -> void:
@@ -706,8 +766,9 @@ func _apply_case_state(state: Dictionary) -> void:
 	campfires = (state.fires as Array).duplicate()
 	for i in range(campfires.size()):
 		map.set_campfire(i, campfires[i])
+	capture.apply_state(state.capture)
 	for number in [1, 2]:
-		map.set_gate(number, stage_count(number) == 3)
+		map.set_gate(number, _gate_open(number))
 	nora_state = state.nora
 	if not multiplayer.is_server():
 		nora.position = state.nora_at
@@ -719,6 +780,9 @@ var _seen_clues := {}
 
 
 func _case_prompt() -> String:
+	var held := capture.prompt()
+	if not held.is_empty():
+		return held
 	var origin := local_hunter.head.global_position
 	var aim := -local_hunter.head.global_basis.z
 	var clue := _aimed_clue(origin, aim)
@@ -812,6 +876,8 @@ func _move_nora(at: Vector3, yaw: float) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _screech(pitch: float) -> void:
+	if pitch < 1.0:
+		body.play(&"scream")
 	if outcome == 0 and _screech_player.stream != null:
 		_screech_player.pitch_scale = pitch
 		_screech_player.play()
@@ -819,7 +885,7 @@ func _screech(pitch: float) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _telegraph() -> void:
-	_strike_pose = 1.0
+	body.play(&"strike")
 	_screech(0.75)
 
 

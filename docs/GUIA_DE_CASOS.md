@@ -51,6 +51,27 @@ Ao escrever um caso:
   12 s) são ponto de partida e **ainda não foram calibrados em partida**. O
   solo precisa ser conferido: uma pessoa defende sozinha.
 
+### Encontros por sinais (decisões do Alex)
+
+Direção aprovada para todos os casos, começando pela Fazenda:
+
+- IA própria por criatura, com sentidos e necessidades.
+- Ler sinais antecipa o ataque, vira prova da ficha e constrói atmosfera.
+- O vulto aparece na periferia, some quando encarado e deixa marca.
+- Pegadas e rastros surgem onde a criatura passa, mostram direção e somem.
+- Todo sinal tem causa real; só a especialidade da criatura engana.
+
+Peão Sem Nome (decisões do Alex):
+
+- Sentidos: visão, audição (corrida e tiro) e lanterna; sal e ferro o afastam de leve.
+- Necessidade: defende o casarão, o celeiro e a capela; a raiva cresce com as provas.
+- Sinal que vira prova: a meia-ferradura no salto esquerdo (folha de pagamento) e,
+  a partir da 2ª etapa, o rastro voltando ao celeiro.
+
+Feito na Fazenda: o que está acima, a regra do vulto e o fim dos sons sem causa.
+Falta: calibrar jogando, bafo no frio e portas e objetos mexidos. Os casos 2–4
+ainda não têm nada disso.
+
 ## 3. Legibilidade e acabamento
 
 - Texto em objeto do mundo **encaixa no objeto**: inscrição talhada que cabe na
@@ -74,6 +95,7 @@ Ao escrever um caso:
 | Grifo | `game/scripts/ui/marked_text.gd` |
 | Leitor, papéis e menu | `game/scripts/pilot_ui.gd` |
 | Fases da entidade | `game/scripts/ghost_ai.gd` |
+| Pegadas da entidade | `game/scripts/spirit_tracks.gd` |
 | Círculo de sal | `game/scripts/salt_circle.gd` |
 | Fontes (com e sem cache) | `game/scripts/fonts.gd` |
 
@@ -87,6 +109,7 @@ Além do que o `AGENTS.md` pede:
 
 - `tests/marks_smoke.gd` (dois processos): grifo e ficha compartilhados.
 - `tests/climax_smoke.gd` (um processo): segurar, cerco e círculo.
+- `tests/tracks_smoke.gd` (um processo): pegadas, marca ao sumir e encarar.
 - `tests/sheet_solver.gd` resolve a ficha pelos mesmos caminhos do jogador; não
   escreva atalhos que pulem a regra.
 - Capturas no Godot antes e depois de mudança visual. No OpenGL Compatibility o

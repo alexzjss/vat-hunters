@@ -38,15 +38,15 @@ const COVER: Array[Dictionary] = [
 ]
 ## Por fase: pausas e distâncias em segundos e metros. "flank" = 1 investida pelas costas a cada N aparições.
 const PHASES: Array[Dictionary] = [
-	{"hide": Vector2(22, 38), "near": 12.0, "far": 26.0, "peek": 2.5, "tolerance": 1.4, "flee": 10.0,
+	{"hide": Vector2(22, 38), "near": 12.0, "far": 26.0, "peek": 3.0, "tolerance": 0.4, "flee": 10.0,
 		"ambush": 0.0, "flank": 0, "flank_at": 0.0, "charge": 1.5, "speed": 2.3, "rest": 20.0, "whisper": Vector2(9, 16)},
-	{"hide": Vector2(9, 15), "near": 7.0, "far": 18.0, "peek": 4.0, "tolerance": 2.0, "flee": 2.0,
+	{"hide": Vector2(9, 15), "near": 7.0, "far": 18.0, "peek": 5.0, "tolerance": 0.4, "flee": 2.0,
 		"ambush": 6.0, "flank": 3, "flank_at": 4.5, "charge": 1.8, "speed": 3.0, "rest": 12.0, "whisper": Vector2(7, 12)},
 	{"hide": Vector2(3, 6), "near": 5.0, "far": 16.0, "peek": 2.0, "tolerance": 1.2, "flee": 0.0,
 		"ambush": 8.0, "flank": 2, "flank_at": 3.2, "charge": 4.5, "speed": 3.6, "rest": 5.0, "whisper": Vector2(4, 8)},
-	{"hide": Vector2(22, 38), "near": 12.0, "far": 26.0, "peek": 2.5, "tolerance": 1.4, "flee": 10.0,
+	{"hide": Vector2(22, 38), "near": 12.0, "far": 26.0, "peek": 3.0, "tolerance": 0.4, "flee": 10.0,
 		"ambush": 0.0, "flank": 0, "flank_at": 0.0, "charge": 1.5, "speed": 2.3, "rest": 20.0, "whisper": Vector2(18, 30)},
-	{"hide": Vector2(16, 26), "near": 6.0, "far": 18.0, "peek": 3.0, "tolerance": 1.6, "flee": 2.0,
+	{"hide": Vector2(16, 26), "near": 6.0, "far": 18.0, "peek": 4.0, "tolerance": 0.4, "flee": 2.0,
 		"ambush": 6.0, "flank": 3, "flank_at": 4.5, "charge": 3.5, "speed": 2.8, "rest": 30.0, "whisper": Vector2(6, 11)},
 ]
 const LIGHT_LURE := 1.4
@@ -54,6 +54,23 @@ const CREEP_SPEED := 2.5
 const LAIR_DISTANCE := 5.0
 const SCARE_WINDUP := 0.7
 const RETRY := 1.0
+## Sentidos. Até onde percebe um caçador sem ouvir nada: com e sem lanterna.
+const PERCEIVE_LIT := 28.0
+const PERCEIVE_DARK := 10.0
+## Barulho chama: peso na escolha da presa, memória do som e passo até ele.
+const HEARD_LURE := 0.6
+const HEARD_MEMORY := 8.0
+const HEARD_SPEED := 3.5
+## Sal e ferro, de leve: menos preferência e um pouco mais de distância.
+const WARD_AVERSION := 1.25
+const WARD_SPACE := 3.0
+## Necessidade: defender os lugares da própria história.
+const GUARD_RADIUS := 6.0
+const GUARD_LURE := 0.5
+## Raiva no máximo (todas as provas) encurta as pausas até esta fração.
+const ANGRY_PAUSE := 0.75
+## Entre quantos esconderijos mais próximos ele escolhe onde espiar.
+const NEAR_CHOICES := 2
 
 var state := State.HIDDEN
 var phase := Phase.EARLY
@@ -69,6 +86,13 @@ var spot_kind := &""
 var focus := Vector3.ZERO
 var rng := RandomNumberGenerator.new()
 var cover: Array[Dictionary] = COVER
+var guarded: Array[Vector3] = []
+## Lugar para onde o rastro volta entre uma aparição e outra; INF quando não há.
+var home := Vector3.INF
+var anger := 0.0
+var heard_at := Vector3.ZERO
+var heard_left := 0.0
+var return_left := 0.0
 
 
 func shown() -> bool:
@@ -79,8 +103,16 @@ func vanish(rest := 0.0) -> void:
 	var pause: Vector2 = PHASES[phase].hide
 	attack_enabled = false
 	state = State.HIDDEN
-	timer = rest if rest > 0.0 else rng.randf_range(pause.x, pause.y)
+	timer = rest if rest > 0.0 else rng.randf_range(pause.x, pause.y) * lerpf(1.0, ANGRY_PAUSE, anger)
+	return_left = timer * 0.5
 	seen_for = 0.0
+
+
+## Um barulho (tiro, corrida) ouvido de onde ele está.
+func hear(from: Vector3, at: Vector3, radius: float) -> void:
+	if _flat_distance(from, at) <= radius:
+		heard_at = at
+		heard_left = HEARD_MEMORY
 
 
 func strike() -> void:
@@ -111,7 +143,8 @@ func _escalate() -> void:
 		scare()
 
 
-## Cada presa é {"at": pés, "ahead": para onde o corpo aponta, "lit": lanterna acesa, "sees": vê o fantasma}.
+## Cada presa é {"at": pés, "ahead": para onde o corpo aponta, "lit": lanterna acesa, "sees": vê o fantasma}
+## e, opcionalmente, "noise": alcance do barulho que faz, e "warded": carrega sal ou ferro.
 ## "sightline" recebe os pés da presa e um ponto e diz se há linha livre entre eles.
 ## Devolve a nova posição do fantasma, ainda sem ajuste ao relevo.
 func advance(delta: float, at: Vector3, stage: Phase, preys: Array[Dictionary], sightline: Callable) -> Vector3:
@@ -130,11 +163,26 @@ func advance(delta: float, at: Vector3, stage: Phase, preys: Array[Dictionary], 
 	var best := INF
 	var gap := INF
 	var seen := false
+	var perceived := false
+	var trespass := false
+	heard_left = maxf(0.0, heard_left - delta)
+	return_left = maxf(0.0, return_left - delta)
 	for prey in preys:
 		var distance := _flat_distance(prey.at, at)
 		gap = minf(gap, distance)
 		seen = seen or prey.sees
 		var weighed := distance / (LIGHT_LURE if prey.lit else 1.0)
+		if float(prey.get("noise", 0.0)) >= distance and float(prey.get("noise", 0.0)) > 0.0:
+			hear(at, prey.at, prey.noise)
+			weighed *= HEARD_LURE
+			perceived = true
+		if distance <= (PERCEIVE_LIT if prey.lit else PERCEIVE_DARK):
+			perceived = true
+		if prey.get("warded", false):
+			weighed *= WARD_AVERSION
+		if guarded.any(func(place: Vector3) -> bool: return _flat_distance(place, prey.at) <= GUARD_RADIUS):
+			weighed *= GUARD_LURE
+			trespass = true
 		if weighed < best:
 			target = prey
 			best = weighed
@@ -144,12 +192,19 @@ func advance(delta: float, at: Vector3, stage: Phase, preys: Array[Dictionary], 
 		State.HIDDEN:
 			if phase == Phase.DORMANT:
 				timer = maxf(timer, RETRY)
+			elif trespass:
+				# Invadiram um lugar dele: a paciência acaba no dobro da velocidade.
+				timer -= delta
 			if timer <= 0.0:
 				return _appear(at, target, preys, sightline)
 			whisper_left -= delta
 			if whisper_left <= 0.0:
 				whisper_left = rng.randf_range(rules.whisper.x, rules.whisper.y)
 				cue = Cue.WHISPER
+			if heard_left > 0.0:
+				return at.move_toward(_lair(at, {"at": heard_at}, preys), HEARD_SPEED * delta)
+			if home.is_finite() and (return_left > 0.0 or not perceived):
+				return at.move_toward(Vector3(home.x, at.y, home.z), CREEP_SPEED * delta)
 			return at.move_toward(_lair(at, target, preys), CREEP_SPEED * delta)
 		State.PEEK:
 			var lies_in_wait: bool = phase == Phase.LATE or spot_kind != &"corner"
@@ -198,13 +253,14 @@ func _appear(at: Vector3, target: Dictionary, preys: Array[Dictionary], sightlin
 				windup = SCARE_WINDUP
 				cue = Cue.SCARE
 				return behind
+	var near: float = rules.near + (WARD_SPACE if target.get("warded", false) else 0.0)
 	var peripheral: Array[Dictionary] = []
 	var others: Array[Dictionary] = []
 	for spot in cover:
 		var offset: Vector3 = spot.at - target.at
 		offset.y = 0.0
 		var distance := offset.length()
-		if distance < rules.near or distance > rules.far or not sightline.call(target.at, spot.at):
+		if distance < near or distance > rules.far or not sightline.call(target.at, spot.at):
 			continue
 		if preys.any(func(prey: Dictionary) -> bool: return _flat_distance(prey.at, spot.at) <= maxf(rules.flee, rules.ambush)):
 			continue
@@ -214,7 +270,10 @@ func _appear(at: Vector3, target: Dictionary, preys: Array[Dictionary], sightlin
 	if choices.is_empty():
 		timer = RETRY
 		return at
-	var chosen := choices[rng.randi_range(0, choices.size() - 1)]
+	# Ele surge perto de onde o rastro parou: quem lê as pegadas antecipa o lugar.
+	choices.sort_custom(func(one: Dictionary, two: Dictionary) -> bool:
+		return _flat_distance(one.at, at) < _flat_distance(two.at, at))
+	var chosen := choices[rng.randi_range(0, mini(NEAR_CHOICES, choices.size()) - 1)]
 	state = State.PEEK
 	timer = rules.peek
 	spot_kind = chosen.kind
