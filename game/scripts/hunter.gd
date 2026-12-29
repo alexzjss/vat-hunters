@@ -36,6 +36,11 @@ var captive := &""
 var can_sneak := false
 ## Para onde o corpo arrastado aponta os pés; o olhar gira sem virar o corpo.
 var drag_yaw := 0.0
+## Ocupado com as mãos (forçando ou abrindo uma gaiola): usa o gesto de socorro, sem o som.
+var working := false
+## Queda no agarrão (e o levantar): 0 a 1.
+var _settle := 1.0
+var _head_from := Vector3.ZERO
 var _shake := Vector3.ZERO
 var _shake_time := 0.0
 var camera: Camera3D
@@ -220,7 +225,11 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	var settling := _settle < 1.0
+	_settle = minf(1.0, _settle + delta / 0.6)
 	_update_shake(delta)
+	if settling and captive != &"dragged":
+		_place_head()
 	if captive == &"dragged":
 		_place_head()
 		if is_local:
@@ -228,8 +237,8 @@ func _process(delta: float) -> void:
 	elif is_local:
 		avatar.rotation.y = 0.0
 	if is_local:
-		equipment_view.set_reviving(reviving and not downed)
-		animator.update_hunter(delta, Vector2(velocity.x, velocity.z).length() / SPEED, head.rotation.x, downed, reviving)
+		equipment_view.set_reviving((reviving or working) and not downed)
+		animator.update_hunter(delta, Vector2(velocity.x, velocity.z).length() / SPEED, head.rotation.x, downed, reviving or working)
 		_update_revive_sound()
 		return
 	_update_revive_sound()
@@ -254,7 +263,7 @@ func _process(delta: float) -> void:
 	uv_lamp.transform = head.transform.affine_inverse() * delta_pose * visual_head * _uv_lamp_rest
 	var motion := _visual_at - previous
 	var speed := Vector2(motion.x, motion.z).length() / maxf(delta, 0.0001)
-	animator.update_hunter(delta, clampf(speed / SPEED, 0.0, SPRINT_SPEED / SPEED), _visual_pitch, downed, reviving)
+	animator.update_hunter(delta, clampf(speed / SPEED, 0.0, SPRINT_SPEED / SPEED), _visual_pitch, downed, reviving or working)
 	_update_steps()
 	_update_attack_flash(delta)
 
@@ -509,6 +518,10 @@ func set_downed(value: bool) -> void:
 
 ## Prende ou solta o caçador. Arrastado, ele fica deitado de costas; preso, sentado.
 func set_captive(mode: StringName) -> void:
+	# A câmera cai e levanta em vez de pular.
+	_head_from = head.position
+	_settle = 0.0 if is_local else 1.0
+	working = false
 	captive = mode
 	animator.captive_pose = mode
 	velocity = Vector3.ZERO
@@ -526,9 +539,13 @@ func _place_head() -> void:
 	var height := 0.48 if downed else EYE_HEIGHT
 	if captive == &"dragged":
 		# A cabeça fica na ponta do corpo, não importa para onde se olhe.
-		head.position = Basis(Vector3.UP, angle_difference(rotation.y, drag_yaw)) * Vector3(0, 0.7, 0.28)
+		_move_head(Basis(Vector3.UP, angle_difference(rotation.y, drag_yaw)) * Vector3(0, 0.7, 0.28))
 		return
-	head.position = Vector3(0, 1.0 if captive == &"caged" else height, 0)
+	_move_head(Vector3(0, 1.0 if captive == &"caged" else height, 0))
+
+
+func _move_head(target: Vector3) -> void:
+	head.position = target if _settle >= 1.0 else _head_from.lerp(target, smoothstep(0.0, 1.0, _settle))
 
 
 ## Solavancos do arrasto: balançam a mira (a arma acompanha).
@@ -537,8 +554,10 @@ func _update_shake(delta: float) -> void:
 		return
 	_shake_time += delta
 	var t := _shake_time
-	_set_shake(Vector3(sin(t * 7.3) * 0.030 + sin(t * 13.1) * 0.012, sin(t * 4.9) * 0.045 + sin(t * 11.0) * 0.014,
-		sin(t * 3.7) * 0.07))
+	# O tranco do puxão: o mundo tomba enquanto o corpo cai.
+	var yank := sin(_settle * PI)
+	_set_shake(Vector3(sin(t * 7.3) * 0.030 + sin(t * 13.1) * 0.012 - yank * 0.35, sin(t * 4.9) * 0.045 + sin(t * 11.0) * 0.014,
+		sin(t * 3.7) * 0.07 + yank * 0.5))
 
 
 func _set_shake(value: Vector3) -> void:

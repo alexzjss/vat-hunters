@@ -342,7 +342,7 @@ func _update_hud() -> void:
 	trunk_case.highlight(cradle)
 	if revive_progress < 0.0:
 		revive_progress = _case_progress()
-	local_hunter.equipment_view.visible = kit != 0 and not local_hunter.downed and cradle == 0
+	local_hunter.equipment_view.visible = (kit != 0 or local_hunter.working) and not local_hunter.downed and cradle == 0
 	hud.update_field(local_hunter.downed, partner_distance, bearing, revive_progress, prompt, notice if notice_time > 0.0 else "")
 	var items: Array = supplies[id]
 	hud.update_ammo(kit == 2 and not local_hunter.downed, items[0], items[3])

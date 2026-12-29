@@ -99,8 +99,12 @@ func update_hunter(delta: float, speed_ratio: float, look_pitch: float, downed: 
 		if _attack_slot != 0:
 			_arm("Right", 1.0, 70, 80, 25, 50)
 	elif captive_pose == &"caged":
-		hips = Vector3(0, -0.62 + 0.008 * breath, 0.1)
-		_caged_pose(breath)
+		if reviving:
+			hips = Vector3(0, -0.5, 0.02 + 0.05 * sin(_time * 9.0))
+			_forcing_pose()
+		else:
+			hips = Vector3(0, -0.62 + 0.008 * breath, 0.1)
+			_caged_pose(breath)
 	elif downed:
 		hips = Vector3(0.10, -0.63, -0.18)
 		_downed_pose()
@@ -181,6 +185,21 @@ func _caged_pose(breath: float) -> void:
 		_rotate(limb + "Leg", Vector3(-118, 0, 0))
 		_rotate(limb + "Foot", Vector3(24, 0, 0))
 		_arm(limb, side, 70, 38, 60, 35)
+
+
+## De joelhos, mãos nas estacas, empurrando e puxando.
+func _forcing_pose() -> void:
+	var push := sin(_time * 9.0)
+	_rotate("Spine", Vector3(-14 - 8.0 * push, 0, 0))
+	_rotate("Spine1", Vector3(-8, 4.0 * push, 0))
+	_rotate("Head", Vector3(6, 0, 0))
+	_rotate("LeftUpLeg", Vector3(30, 0, 8))
+	_rotate("LeftLeg", Vector3(-122, 0, 0))
+	_rotate("RightUpLeg", Vector3(80, 0, -8))
+	_rotate("RightLeg", Vector3(-95, 0, 0))
+	for side: float in [-1.0, 1.0]:
+		var limb := "Left" if side < 0.0 else "Right"
+		_arm(limb, side, 70, 72 + 9.0 * push * side, 32 - 16.0 * push, 70)
 
 
 ## Zera a escala de ossos (usado no próprio avatar visto em 1ª pessoa).

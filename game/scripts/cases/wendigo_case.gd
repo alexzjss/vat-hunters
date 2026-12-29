@@ -94,7 +94,7 @@ const NORA_LOST := "Nora não saiu. O relatório vai dizer que ela se perdeu na 
 const NORA_LEFT := "Nora foi achada na despensa pela equipe de resgate, tarde demais para falar."
 const DEFEAT := "Os caçadores não voltaram. A neve cobriu o Maverick antes do amanhecer."
 const DEFEAT_SOLO := "O caçador não voltou. A neve cobriu o Maverick antes do amanhecer."
-const FIELD_GUIDE := "WASD mover · Shift correr · mouse olhar\nClique pega/devolve na maleta · E reabastece\nSegure Q: roda de equipamento (ou 1–3) · F lanterna\nClique usa o item · gasolina: encharca de perto ou derrama no chão\n[E] acende fogueira ou poça (com o isqueiro) e investiga\nO fogo o afasta. Para matar: encharcar e acender\nAgarrado: mire e ataque para ele largar · [E] grita · Ctrl anda sem barulho\nTab/J dossiê de campo · Esc abrir ou fechar este menu"
+const FIELD_GUIDE := "WASD mover · Shift correr · mouse olhar\nClique pega/devolve na maleta · E reabastece\nSegure Q: roda de equipamento (ou 1–3) · F lanterna\nClique usa o item · gasolina: encharca de perto ou derrama no chão\n[E] acende fogueira ou poça (com o isqueiro) e investiga\nO fogo o afasta\nAgarrado: mire e ataque para ele largar · [E] grita · Ctrl anda sem barulho\nTab/J dossiê de campo · Esc abrir ou fechar este menu"
 
 var map: WendigoMap
 var creature: Node3D
@@ -775,13 +775,8 @@ func _apply_case_state(state: Dictionary) -> void:
 		soaked_left = state.soaked
 	nora.visible = nora_state >= 0 and nora_state != 2
 	map.cage.visible = nora_state == 0
-	var caged := capture.captive_of(&"caged") != 0
-	_cage_used = _cage_used or caged
-	map.hunter_door.visible = caged or not _cage_used
 
 var _seen_clues := {}
-## A porta só some depois que alguém saiu.
-var _cage_used := false
 
 
 func _case_prompt() -> String:

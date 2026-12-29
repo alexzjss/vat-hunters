@@ -67,7 +67,7 @@ var campfire_lights: Array[OmniLight3D] = []
 var campfire_fx: Array[Node3D] = []
 var snow: CPUParticles3D
 var cage: Node3D
-## Porta da gaiola onde um caçador é preso; some quando aberta.
+## Porta da gaiola onde um caçador é preso; gira quando aberta.
 var hunter_door: Node3D
 var _noise_normal: NoiseTexture2D
 
@@ -526,6 +526,8 @@ func _hunter_cage(at: Vector3) -> void:
 	hunter_door = Node3D.new()
 	hunter_door.name = "HunterCageDoor"
 	add_child(hunter_door)
+	# Gira na estaca da esquerda.
+	hunter_door.position = at + Vector3(-1.05, 0, 1.0)
 	for i in range(8):
 		var x := -1.05 + i * 0.3
 		for z: float in [-1.0, 1.0]:
