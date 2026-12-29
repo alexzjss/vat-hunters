@@ -11,8 +11,10 @@ const ACTIONS := [
 ]
 const DEFAULTS := {
 	"sensitivity": 1.0, "invert_y": false, "fullscreen": false, "vsync": true,
-	"max_fps": 0, "render_scale": 1.0, "ui_scale": 1.0, "calm_menu": false,
+	"max_fps": 0, "render_height": 0, "ui_scale": 1.0, "calm_menu": false,
 }
+## Altura em pixels do mundo 3D; 0 é a nativa da janela. Texto e menus não mudam.
+const RESOLUTIONS := [["720p", 720], ["900p", 900], ["1080p", 1080], ["1440p", 1440], ["Nativa", 0]]
 
 static var path := PATH
 static var values: Dictionary = DEFAULTS.duplicate()
@@ -51,8 +53,23 @@ static func apply(root: Window) -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if get_value("fullscreen") else DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if get_value("vsync") else DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = int(get_value("max_fps"))
-	root.scaling_3d_scale = float(get_value("render_scale"))
+	var refit := _fit_render.bind(root)
+	if not root.size_changed.is_connected(refit):
+		root.size_changed.connect(refit)
+	_fit_render(root)
 	root.content_scale_factor = float(get_value("ui_scale"))
+
+
+## Fração da janela que o 3D precisa ter para sair na altura escolhida (nunca amplia).
+static func render_scale(window_height: int) -> float:
+	var target := int(get_value("render_height"))
+	if target <= 0 or window_height <= 0:
+		return 1.0
+	return minf(1.0, float(target) / window_height)
+
+
+static func _fit_render(root: Window) -> void:
+	root.scaling_3d_scale = render_scale(root.size.y)
 
 
 ## Suavização de bordas do 3D: MSAA nas silhuetas e, no Forward+, SMAA no que sobra.

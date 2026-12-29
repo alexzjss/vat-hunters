@@ -55,7 +55,7 @@ func _build() -> void:
 	_toggle(screen, "Tela cheia", "fullscreen")
 	_toggle(screen, "Sincronização vertical", "vsync")
 	_choice(screen, "Limite de quadros", "max_fps", [["Sem limite", 0], ["30", 30], ["60", 60], ["120", 120]])
-	_choice(screen, "Resolução 3D", "render_scale", [["100%", 1.0], ["85%", 0.85], ["70%", 0.7], ["55%", 0.55]])
+	_choice(screen, "Resolução 3D", "render_height", Settings.RESOLUTIONS)
 
 	var controls := _tab(tabs, "Controles")
 	_slider(controls, "Sensibilidade do mouse", 0.2, 3.0, Settings.get_value("sensitivity"), func(value: float) -> void:

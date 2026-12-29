@@ -46,6 +46,14 @@ static func set_fullscreen(on: bool) -> void:
 	Game.set_value("fullscreen", on, _window())
 
 
+static func resolution() -> int:
+	return int(Game.get_value("render_height"))
+
+
+static func set_resolution(height: int) -> void:
+	Game.set_value("render_height", height, _window())
+
+
 static func load_settings() -> void:
 	brightness = 1.0
 	var config := ConfigFile.new()

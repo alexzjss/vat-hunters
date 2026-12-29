@@ -501,6 +501,7 @@ func _build_pause() -> void:
 		PlayerSettings.set_fullscreen(on))
 	options.add_child(fullscreen_toggle)
 	focus_chain.append(fullscreen_toggle)
+	focus_chain.append(_resolution_slider(options))
 	UI.label(content, "↑ / ↓ Selecionar   ·   ← / → Ajustar   ·   Esc Retomar", 11, UI.FADED_INK)
 	var buttons := UI.row(content, 10)
 	_resume = UI.button(buttons, "Retomar investigação", func() -> void: resume_requested.emit(), &"PrimaryButton")
@@ -838,6 +839,31 @@ func _tag(parent: Control) -> PanelContainer:
 	panel.add_theme_stylebox_override("panel", surface)
 	parent.add_child(panel)
 	return panel
+
+
+## Mesmo ajuste de Opções > Tela, em degraus para as setas funcionarem como nas outras linhas.
+func _resolution_slider(parent: Control) -> HSlider:
+	var choices := PlayerSettings.Game.RESOLUTIONS
+	var row := UI.row(parent, 12)
+	UI.label(row, "Resolução 3D", 14).custom_minimum_size.x = 110
+	var slider := HSlider.new()
+	slider.focus_mode = Control.FOCUS_ALL
+	slider.max_value = choices.size() - 1
+	slider.tick_count = choices.size()
+	slider.ticks_on_borders = true
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.custom_minimum_size = Vector2(180, 18)
+	for i in range(choices.size()):
+		if choices[i][1] == PlayerSettings.resolution():
+			slider.value = i
+	row.add_child(slider)
+	var shown := UI.label(row, choices[int(slider.value)][0], 13)
+	shown.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	shown.custom_minimum_size.x = 44
+	slider.value_changed.connect(func(index: float) -> void:
+		shown.text = choices[int(index)][0]
+		PlayerSettings.set_resolution(choices[int(index)][1]))
+	return slider
 
 
 func _overlay_card(tint: Color) -> PanelContainer:
