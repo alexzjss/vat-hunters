@@ -5,6 +5,7 @@ const Wendigo := preload("res://scripts/cases/wendigo_case.gd")
 const Hospital := preload("res://scripts/cases/hospital_case.gd")
 const Shapeshifter := preload("res://scripts/cases/shapeshifter_case.gd")
 const Remanso := preload("res://scripts/cases/remanso_case.gd")
+const Lobo := preload("res://scripts/cases/lobo_case.gd")
 const Vila := preload("res://scripts/cases/vila_case.gd")
 
 ## Um caso novo é só mais uma ficha aqui: o menu e o carregamento leem desta lista.
@@ -80,12 +81,27 @@ const CASES := [
 		"open": true,
 	},
 	{
+		"id": Lobo.CASE_ID,
+		"title": Lobo.CASE_TITLE,
+		"location": Lobo.CASE_LOCATION,
+		"scene": "res://scenes/lobo_case.tscn",
+		"briefing": "Uma vila de curtidores que se tranca antes das nove. A lua enche hoje. A prata está lá; levem o que puder ler o escuro.",
+		"map": Vector2(0.56, 0.68),
+		"photo": "res://assets/ui/case_barro_preto.jpg",
+		"format": "bilhete",
+		"headline": "",
+		"text": "Não venham de noite. Se vierem, não saiam da rua. Ele não sabe o que é. O outro sabe.",
+		"clipping": "Curtume de Barro Preto volta a abrir",
+		# Escolhível sem resolver o anterior, enquanto o caso está em teste.
+		"open": true,
+	},
+	{
 		"id": Vila.CASE_ID,
 		"title": Vila.CASE_TITLE,
 		"location": Vila.CASE_LOCATION,
 		"scene": "res://scenes/vila_case.tscn",
 		"briefing": "Uma vila em festa, seis safras boas seguidas e um Espantalho de que todo mundo fala. Sejam bem-vindos, e leiam antes de comer.",
-		"map": Vector2(0.52, 0.66),
+		"map": Vector2(0.2, 0.34),
 		"photo": "res://assets/ui/case_restolho.jpg",
 		"format": "manchete",
 		"headline": "Vila Restolho convida para a Festa da Colheita",
