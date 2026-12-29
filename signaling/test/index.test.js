@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import worker from "../src/index.js";
+import worker, { Room } from "../src/index.js";
 
 const ice = [{ media: "0", index: 0, candidate: "candidate:sample" }];
 const packet = (setup) => ({
@@ -9,23 +9,29 @@ const packet = (setup) => ({
 });
 
 function setup() {
-  const values = new Map();
+  const rooms = new Map();
   const env = {
     ROOMS: {
-      async get(key, options) {
-        const value = values.get(key)?.value;
-        return options?.type === "json" ? JSON.parse(value ?? "null") : (value ?? null);
-      },
-      async put(key, value, options) {
-        values.set(key, { value, ...options });
-      },
-      async list({ prefix, limit }) {
-        return { keys: [...values.keys()].filter((key) => key.startsWith(prefix)).slice(0, limit).map((name) => ({ name })) };
+      idFromName: (name) => name,
+      get(id) {
+        if (!rooms.has(id)) {
+          const values = new Map();
+          const storage = {
+            values,
+            get: async (key) => structuredClone(values.get(key)),
+            put: async (key, value) => void values.set(key, structuredClone(value)),
+            delete: async (key) => values.delete(key),
+            deleteAll: async () => values.clear(),
+            setAlarm: async (time) => void (storage.alarmAt = time),
+          };
+          rooms.set(id, { storage, object: new Room({ storage }) });
+        }
+        return { fetch: (input, init) => rooms.get(id).object.fetch(new Request(input, init)) };
       },
     },
   };
   return {
-    values,
+    rooms,
     request(path, method = "GET", body, token) {
       const headers = token ? { Authorization: "Bearer " + token } : {};
       return worker.fetch(new Request("https://worker.test" + path, { method, body: JSON.stringify(body), headers }), env);
@@ -34,7 +40,7 @@ function setup() {
 }
 
 test("creates a short-lived room and exchanges SDP and ICE between two hunters", async () => {
-  const { request, values } = setup();
+  const { request, rooms } = setup();
   const created = await request("/rooms", "POST", packet("actpass"));
   assert.equal(created.status, 201);
   const { code, token } = await created.json();
@@ -45,8 +51,12 @@ test("creates a short-lived room and exchanges SDP and ICE between two hunters",
   assert.equal((await request(path + "/answer", "POST", packet("active"))).status, 201);
   assert.equal((await request(path + "/answer")).status, 401);
   assert.deepEqual(await (await request(path + "/answer", "GET", undefined, token)).json(), packet("active"));
-  const expires = Math.floor(Date.now() / 1000) + 3600;
-  for (const entry of values.values()) assert.ok(Math.abs(entry.expiration - expires) <= 1);
+  assert.equal((await request(path + "/answer", "POST", packet("passive"))).status, 409);
+
+  const { storage, object } = rooms.get(code);
+  assert.ok(Math.abs(storage.alarmAt / 1000 - Math.floor(Date.now() / 1000) - 3600) <= 1);
+  await object.alarm();
+  assert.equal((await request(path)).status, 404);
 });
 
 test("rejects unknown rooms, wrong methods, and invalid or oversized signals", async () => {

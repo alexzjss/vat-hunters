@@ -170,7 +170,7 @@ aparição por 8 s, e ela volta escondida. Não há possessão nem diálogo.
   objetivo individual. Os efeitos de disparo/golpe decorrem da ação aceita no
   host. Posição, mira e lanterna do parceiro se atualizam durante a partida.
 - **Transporte.** ENet local/LAN usa UDP 24680. WebRTC nativo oferece conexão P2P
-  pela internet; o Cloudflare Worker/KV troca apenas dados de negociação e
+  pela internet; o Cloudflare Worker/Durable Objects troca apenas dados de negociação e
   códigos de sala, não hospeda a simulação. Sem relay TURN, NATs/firewalls
   restritivos podem impedir conexão. Isso não é um estado narrativo.
 
