@@ -10,13 +10,13 @@ static func seat(car: Node3D, number: int, hips_at: Vector3, driving: bool) -> S
 	var hunter := HeroModel.load_model("characters/hunter_%d" % number)
 	if hunter == null:
 		return null
-	if not HeroModel.fit(hunter, 0.0, Vector3.AXIS_Y, 1.72, Vector3.ZERO):
+	# O modelo olha para o lado; o mesmo giro que o jogo usa o põe de frente (-Z).
+	if not HeroModel.fit(hunter, PI / 2.0, Vector3.AXIS_Y, 1.72, Vector3.ZERO):
 		hunter.free()
 		return null
 	var holder := Node3D.new()
 	car.add_child(holder)
 	holder.add_child(hunter)
-	hunter.rotate_y(PI)
 	var skeletons := hunter.find_children("*", "Skeleton3D", true, false)
 	if skeletons.is_empty():
 		return null
