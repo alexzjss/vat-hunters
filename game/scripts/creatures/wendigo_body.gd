@@ -4,9 +4,12 @@ extends Node3D
 
 const HeroModel := preload("res://scripts/hero_model.gd")
 const CreatureRig := preload("res://scripts/creatures/creature_rig.gd")
+const CreatureClips := preload("res://scripts/creatures/creature_clips.gd")
 
 var _model: Node3D
 var _rig := CreatureRig.new()
+var _clips := CreatureClips.new()
+var _striding := 0.0
 
 var _arms: Array[Node3D] = []
 var _legs: Array[Node3D] = []
@@ -34,6 +37,7 @@ func _ready() -> void:
 		_model.add_child(model)
 		add_child(_model)
 		_rig.bind(model)
+		_clips.bind(_model, _rig.skeleton)
 		return
 	var hide := StandardMaterial3D.new()
 	hide.albedo_color = Color("#4a443f")
@@ -232,6 +236,23 @@ func animate(delta: float, speed: float, mode: StringName = &"") -> void:
 	_lean = lerpf(_lean, lean, weight)
 	_model.position.y = _lift
 	_model.rotation.x = _lean
+	_play_clips(delta, mode, gait, run)
+
+
+## Passada e golpe capturados; o tronco curvado e os braços longos continuam seus.
+func _play_clips(delta: float, mode: StringName, gait: float, run: float) -> void:
+	var on_foot := mode in [&"", &"flee"] and _clip == &""
+	_striding = move_toward(_striding, gait if on_foot else 0.0, delta * 5.0)
+	var cycle := fposmod(_phase / TAU, 1.0)
+	var legs := ["Leg", "Foot", "Toe"]
+	_clips.overlay("walk", cycle * _clips.length("walk"), legs, _striding * (1.0 - run))
+	_clips.overlay("sprint", cycle * _clips.length("sprint"), legs, _striding * run)
+	if _clip == &"strike":
+		var t := _clip_time / float(CLIPS[_clip])
+		# Recua até o meio do golpe e rasga no mesmo instante de antes (0,62 a 0,78).
+		var at := 0.5 * smoothstep(0.0, 0.45, t) + 0.3 * smoothstep(0.62, 0.78, t)
+		var weight := smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.85, 1.0, t))
+		_clips.overlay("scratch", at, ["Shoulder", "Arm", "Hand"], weight)
 
 
 ## Mesmo valor nos dois lados; `spread` abre o membro para fora.

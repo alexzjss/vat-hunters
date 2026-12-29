@@ -35,7 +35,13 @@ func setup(skeleton: Skeleton3D, bones: Dictionary[String, int], character_to_sk
 	for bone in _order:
 		var bone_name: String = _names.get(bone, "")
 		var rest: Array = _data["rest"].get(bone_name, [])
-		if rest.is_empty() or not bones.has(str(rest[0])):
+		if rest.is_empty():
+			continue
+		if not bones.has(str(rest[0])):
+			# Mão sem dedos (criaturas): acompanha o alinhamento do antebraço.
+			var above := skeleton.get_bone_parent(bone)
+			if bone_name.ends_with("Hand") and _align.has(above):
+				_align[bone] = _align[above]
 			continue
 		var direction := _direction(bone, bones[str(rest[0])])
 		var wanted := Vector3(rest[1][0], rest[1][1], rest[1][2]).normalized()

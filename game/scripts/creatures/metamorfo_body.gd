@@ -6,6 +6,7 @@ extends Node3D
 const HeroModel := preload("res://scripts/hero_model.gd")
 const Townsfolk := preload("res://scripts/creatures/townsfolk.gd")
 const Eyes := preload("res://scripts/creatures/metamorfo_eyes.gd")
+const CreatureClips := preload("res://scripts/creatures/creature_clips.gd")
 
 enum Pose { IDLE, WATCH, WALK, STALK, GRAB, UNMASK }
 
@@ -22,6 +23,9 @@ var _clock := 0.0
 var _phase := 0.0
 var _twitch := 0.0
 var _twitch_wait := 1.0
+var _clips := CreatureClips.new()
+var _walking := 0.0
+var _stalking := 0.0
 
 
 func _ready() -> void:
@@ -40,6 +44,7 @@ func _ready() -> void:
 	if _skeleton != null:
 		for i in range(_skeleton.get_bone_count()):
 			_bones[_skeleton.get_bone_name(i).trim_prefix(PREFIX)] = i
+		_clips.bind(_model, _skeleton)
 	animate(1.0, 0.0)
 
 
@@ -62,6 +67,11 @@ func animate(delta: float, speed: float) -> void:
 	if not rigged():
 		return
 	_clock += delta
+	# Ossos que só os clipes mexem voltam ao repouso antes de cada pose.
+	if _clips.is_bound():
+		for bone: String in ["Hips", "LeftShoulder", "RightShoulder", "LeftHand", "RightHand", "LeftToeBase", "RightToeBase"]:
+			if _bones.has(bone):
+				_skeleton.set_bone_pose_rotation(_bones[bone], _skeleton.get_bone_rest(_bones[bone]).basis.get_rotation_quaternion())
 	_phase += delta * speed * 3.4
 	_twitch_wait -= delta
 	if _twitch_wait <= 0.0:
@@ -146,7 +156,29 @@ func animate(delta: float, speed: float) -> void:
 	_turn("Head", Quaternion(Vector3.UP, head_yaw) * Quaternion(Vector3.RIGHT, head_roll)
 		* Quaternion(Vector3.BACK, head_pitch * 0.6), weight)
 	var bob := absf(cos(_phase)) * 0.035 * gait
-	_model.position.y = lerpf(_model.position.y, bob - sink, weight)
+	_model.position.y = lerpf(_model.position.y, bob - sink, weight) if not _clips.is_bound() else bob - sink
+	_play_clips(delta, gait)
+
+
+## Parado e andando como gente; espreitando, arrastado como morto. Observar,
+## agarrar e trocar de cara seguem como poses próprias.
+func _play_clips(delta: float, gait: float) -> void:
+	if not _clips.is_bound():
+		return
+	_walking = move_toward(_walking, 1.0 if pose in [Pose.IDLE, Pose.WALK] else 0.0, delta * 4.0)
+	_stalking = move_toward(_stalking, 1.0 if pose == Pose.STALK else 0.0, delta * 4.0)
+	var cycle := _phase / TAU
+	var body := ["Hips", "Spine", "Neck", "Head", "Shoulder", "Arm", "Hand", "Leg", "Foot", "Toe"]
+	var lift := _clips.overlay("idle", _clock, body, _walking * (1.0 - gait))
+	lift += _clips.overlay("walk", cycle * _clips.length("walk"), body, _walking * gait)
+	lift += _clips.overlay("zombie_idle", _clock, body, _stalking * (1.0 - gait))
+	lift += _clips.overlay("zombie_walk", cycle * _clips.length("zombie_walk"), body, _stalking * gait)
+	_model.position.y += lift
+	# O tique de cabeça continua denunciando que não é gente.
+	if _bones.has("Head") and _twitch > 0.0:
+		var head := _bones["Head"]
+		_skeleton.set_bone_pose_rotation(head, _skeleton.get_bone_pose_rotation(head)
+			* Quaternion(Vector3.RIGHT, _twitch * 0.25 * (_walking + _stalking)))
 
 
 func _turn(bone: String, swing: Quaternion, weight: float) -> void:
