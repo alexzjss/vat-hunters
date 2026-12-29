@@ -63,6 +63,18 @@ Tudo é original: nada de arte, música, personagens ou interface de outras obra
 - Se alguém caiu na caçada, o passageiro reclama da pancada.
 - Caso já resolvido antes: versão curta. Segurar para pular (no co-op, os dois).
 
+## Etapa 6: objetos 3D dentro do carro (feita, aguardando aprovação)
+
+O título continua visto de fora, com as placas. Escolher uma opção leva a câmera para
+dentro do carro, até o objeto dela; Esc volta para fora. A estrada nunca para.
+
+- Jogar solo: o carona segura o mapa rodoviário (polegar na frente, dedos atrás; `map_hands.gd`); fotos com alfinete e a ficha presa.
+- Multijogador: rádio PX encaixado no painel, com microfone e cabo espiralado.
+- Opções: aparelho de madeira e metal com teclas, alavancas e chaves.
+- Sair do jogo: o botão das luzes é puxado, os faróis apagam e a tela escurece.
+- Código: `car_cabin.gd` (aparelhos e mapa), `relief.gd` (dá volume a teclas, fotos e
+  chaves a partir da interface), `car_mesh.gd`, `car_style.gd`.
+
 ## Depois
 
 - Garagem e Diário de caçador.
