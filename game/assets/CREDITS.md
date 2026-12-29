@@ -14,7 +14,7 @@ Gerados e exportados para o VAT Hunters pelo [Tripo Studio](https://studio.tripo
 | `vehicles/maverick_v8_gt.glb` | `01a2b92b-81c6-7a77-8dad-5fe89eb597af` | — |
 | `equipment/winchester_1200.glb` | `01a2b935-bbe5-797a-8b70-57de4170ad1e` | — |
 
-Criaturas e itens gerados pela mesma conta em 28/12/2026 (conector oficial do Tripo Studio), sob os mesmos termos. Sem rig. As texturas saíram em 2K (criaturas) e 1K (itens). Ajustes locais: removida a alça solta da lanterna e textura do isqueiro clareada para prata.
+Criaturas e itens gerados pela mesma conta em 28/12/2026 (conector oficial do Tripo Studio), sob os mesmos termos. As texturas saíram em 2K (criaturas) e 1K (itens). O rig das criaturas foi feito no Blender 4.5 (pesos automáticos), sem o auto-rig da Tripo. Ajustes locais: removida a alça solta da lanterna e textura do isqueiro clareada para prata.
 
 | Arquivo em `models/` | ID do modelo no Tripo |
 | --- | --- |

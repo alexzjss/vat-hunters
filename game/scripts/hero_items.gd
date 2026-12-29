@@ -7,7 +7,7 @@ extends RefCounted
 const DIR := "res://assets/models/hero_items/"
 ## scale: ajuste sobre o maior lado do modelo antigo. raise: sobe o modelo na mão, em metros.
 const ITEMS := {
-	"emf_reader": {"turn": Vector3(90, 0, 0), "scale": 0.72, "raise": 0.022},
+	"emf_reader": {"turn": Vector3(90, 0, 0), "spin": -90.0, "scale": 0.68, "raise": 0.04, "push": 0.025},
 	"flashlight": {"turn": Vector3(0, 90, 0), "scale": 0.85},
 	"iron_bar": {"along": Vector3(0, 0.87, -0.5), "scale": 1.0},
 	"ritual_salt": {"turn": Vector3(0, -90, 0), "scale": 0.65},
@@ -36,14 +36,16 @@ static func dress(old: Node3D, asset: String) -> Node3D:
 	var turn := Basis.from_euler(info.get("turn", Vector3.ZERO) * (PI / 180.0))
 	if info.has("along"):
 		turn = Basis(Quaternion(_tip_axis(model), (info.along as Vector3).normalized()))
+	var spin := Basis(Vector3.BACK, deg_to_rad(float(info.get("spin", 0.0))))
+	turn = spin * turn
 	var turned := _bounds(model, Transform3D(turn, Vector3.ZERO))
 	var ratio := float(info.get("scale", 1.0)) * target.get_longest_axis_size() / turned.get_longest_axis_size()
 	var center := target.get_center()
-	center.y += float(info.get("raise", 0.0))
+	center += Vector3(0, float(info.get("raise", 0.0)), float(info.get("push", 0.0)))
 	for node in old.find_children("*", "MeshInstance3D", true, false):
 		(node as MeshInstance3D).mesh = _hidden((node as MeshInstance3D).mesh)
 	# Leva unidades do modelo já virado para o espaço do item, para quem pinta por cima.
-	old.set_meta(&"face", Transform3D(Basis().scaled(Vector3.ONE * ratio), center - ratio * turned.get_center()))
+	old.set_meta(&"face", Transform3D(spin.scaled(Vector3.ONE * ratio), center - ratio * turned.get_center()))
 	model.name = "TripoModel"
 	model.transform = Transform3D(turn.scaled(Vector3.ONE * ratio), center - ratio * turned.get_center()) * model.transform
 	old.add_child(model)

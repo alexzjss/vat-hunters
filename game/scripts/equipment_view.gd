@@ -140,6 +140,8 @@ var leds: Array[StandardMaterial3D] = []
 var cold_leds: Array[StandardMaterial3D] = []
 var temperature_display: Label3D
 var emf_needle: Node3D
+## Ângulo do ponteiro em 0 e em 5.
+const EMF_SWING := Vector2(150, 30)
 var flashlight_lens: StandardMaterial3D
 var uv_flashlight_lens: StandardMaterial3D
 var selected := 1
@@ -426,7 +428,7 @@ func _process(delta: float) -> void:
 		var tremor := randf_range(0.35, 1.25) if em_level >= 3 and i == em_level - 1 else 1.0
 		leds[i].emission_energy_multiplier = pulse * (0.8 + em_level * 0.15) * tremor
 	if emf_needle != null:
-		var swing := lerpf(225.0, 135.0, em_level / 5.0) + randf_range(-1.5, 1.5) * em_level
+		var swing := lerpf(EMF_SWING.x, EMF_SWING.y, em_level / 5.0) + randf_range(-1.5, 1.5) * em_level
 		emf_needle.rotation.z = lerpf(emf_needle.rotation.z, deg_to_rad(swing), 1.0 - exp(-9.0 * delta))
 	_update_geiger(delta)
 	_update_lamp_faults(delta)
@@ -850,25 +852,28 @@ func _mount_readout(item: Node3D, model: Node3D) -> void:
 		_lens(face, "DeviceLed%d" % i, Vector3(0.108, rows[i], 0.385), leds[i], colors[i])
 		_lens(face, "DeviceCold%d" % i, Vector3(-0.014, rows[i] + 0.006, 0.385), cold_leds[i], Color("#1f8fff"))
 		cold_leds[i].emission_energy_multiplier = 0.7
-	# Mostrador novo por cima do desenhado, para haver um só ponteiro.
-	_plate(face, Vector3(-0.248, 0.135, 0.392), Vector2(0.294, 0.385), Color("#d9d3bd"))
-	var pivot := Vector3(-0.145, 0.175, 0.4)
+	# Mostrador novo por cima do desenhado, para haver um só ponteiro. O aparelho
+	# fica de pé (girado 90°), então o mostrador gira ao contrário.
+	var dial := _pivot(face, "Dial")
+	dial.position = Vector3(-0.248, 0.135, 0.392)
+	dial.rotation.z = PI / 2.0
+	_plate(dial, Vector3.ZERO, Vector2(0.385, 0.294), Color("#d9d3bd"))
+	var pivot := Vector3(0, -0.045, 0.008)
 	for i in range(6):
-		var angle := deg_to_rad(lerpf(225.0, 135.0, i / 5.0))
-		var tick := _plate(face, pivot + Vector3(cos(angle), sin(angle), -0.004) * 0.205,
-			Vector2(0.04, 0.011), Color("#a8211a") if i >= 4 else Color("#23211d"))
+		var angle := deg_to_rad(lerpf(EMF_SWING.x, EMF_SWING.y, i / 5.0))
+		var tick := _plate(dial, pivot + Vector3(cos(angle), sin(angle), -0.004) * 0.155,
+			Vector2(0.034, 0.011), Color("#a8211a") if i >= 4 else Color("#23211d"))
 		tick.rotation.z = angle
-	emf_needle = _pivot(face, "Needle")
+	emf_needle = _pivot(dial, "Needle")
 	emf_needle.position = pivot
-	emf_needle.rotation.z = deg_to_rad(225.0)
-	_plate(emf_needle, Vector3(0.095, 0, 0), Vector2(0.19, 0.012), Color("#8c140f"))
-	_plate(face, pivot + Vector3(0, 0, 0.004), Vector2(0.038, 0.038), Color("#23211d"))
-	_dial_text(face, "EMF", Vector3(-0.19, 0.29, 0.4), 34)
-	_dial_text(face, "FRIO", Vector3(-0.014, -0.083, 0.4), 36)
-	temperature_display.reparent(face, false)
-	temperature_display.position = Vector3(-0.248, -0.005, 0.402)
+	emf_needle.rotation.z = deg_to_rad(EMF_SWING.x)
+	_plate(emf_needle, Vector3(0.07, 0, 0), Vector2(0.14, 0.012), Color("#8c140f"))
+	_plate(dial, pivot + Vector3(0, 0, 0.004), Vector2(0.034, 0.034), Color("#23211d"))
+	_dial_text(dial, "EMF", Vector3(-0.13, -0.045, 0.006), 26)
+	temperature_display.reparent(dial, false)
+	temperature_display.position = Vector3(0, -0.103, 0.012)
 	temperature_display.pixel_size = 0.0015
-	temperature_display.font_size = 62
+	temperature_display.font_size = 56
 	temperature_display.modulate = Color("#14130f")
 
 

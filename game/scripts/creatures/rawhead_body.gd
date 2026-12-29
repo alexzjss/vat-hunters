@@ -3,8 +3,10 @@
 extends Node3D
 
 const HeroModel := preload("res://scripts/hero_model.gd")
+const CreatureRig := preload("res://scripts/creatures/creature_rig.gd")
 
 var _model: Node3D
+var _rig := CreatureRig.new()
 
 var _arms: Array[Node3D] = []
 var _legs: Array[Node3D] = []
@@ -15,10 +17,10 @@ var _phase := 0.0
 func _ready() -> void:
 	var model := HeroModel.load_model("creatures/rawhead")
 	if model != null and HeroModel.fit(model, PI / 2.0, Vector3.AXIS_Y, 1.55, Vector3.ZERO):
-		# Sem rig ainda: o corpo inteiro inclina e balança.
 		_model = Node3D.new()
 		_model.add_child(model)
 		add_child(_model)
+		_rig.bind(model)
 		return
 	var flesh := _skin(Color("#6e2a24"), 0.32)
 	var pale := _skin(Color("#8b6a5c"), 0.55)
@@ -61,8 +63,10 @@ func animate(delta: float, speed: float, strike: float, stunned: bool) -> void:
 	_phase += delta * (2.4 + speed * 2.6)
 	var swing := sin(_phase) * clampf(speed / 3.0, 0.06, 0.8)
 	if _model != null:
-		_model.rotation = Vector3(-strike * 0.35, 0.0, sin(_phase * 14.0) * 0.12 if stunned else swing * 0.08)
-		_model.position.y = absf(swing) * 0.06
+		_rig.walk(_phase, clampf(speed / 3.0, 0.0, 1.0), strike, 0.0)
+		var shake := sin(_phase * 14.0) * 0.3 if stunned else sin(_phase * 0.5) * 0.08
+		_rig.turn("Head", -strike * 0.3, shake)
+		_model.position.y = absf(swing) * 0.04
 		return
 	for i in range(2):
 		var side := 1.0 if i == 0 else -1.0

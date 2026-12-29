@@ -3,8 +3,10 @@
 extends Node3D
 
 const HeroModel := preload("res://scripts/hero_model.gd")
+const CreatureRig := preload("res://scripts/creatures/creature_rig.gd")
 
 var _model: Node3D
+var _rig := CreatureRig.new()
 
 var _arms: Array[Node3D] = []
 var _legs: Array[Node3D] = []
@@ -15,10 +17,10 @@ var _phase := 0.0
 func _ready() -> void:
 	var model := HeroModel.load_model("creatures/wendigo")
 	if model != null and HeroModel.fit(model, PI / 2.0, Vector3.AXIS_Y, 2.6, Vector3.ZERO):
-		# Sem rig ainda: o corpo inteiro inclina e balança.
 		_model = Node3D.new()
 		_model.add_child(model)
 		add_child(_model)
+		_rig.bind(model)
 		return
 	var hide := StandardMaterial3D.new()
 	hide.albedo_color = Color("#4a443f")
@@ -77,8 +79,8 @@ func animate(delta: float, speed: float, crouch: bool, strike: float) -> void:
 	_phase += delta * (2.0 + speed * 2.4)
 	var swing := sin(_phase) * clampf(speed / 3.0, 0.05, 0.8)
 	if _model != null:
-		_model.rotation = Vector3(-(0.45 if crouch else 0.0) - strike * 0.3, 0.0, swing * 0.06)
-		_model.position.y = (-0.35 if crouch else 0.0) + absf(swing) * 0.08
+		_rig.walk(_phase, clampf(speed / 3.0, 0.0, 1.0), strike, 1.0 if crouch else 0.0)
+		_model.position.y = (-0.45 if crouch else 0.0) + absf(swing) * 0.05
 		return
 	for i in range(2):
 		var side := 1.0 if i == 0 else -1.0
