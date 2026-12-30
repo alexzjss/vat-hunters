@@ -273,4 +273,4 @@ fazenda por estrada; a fazenda também é plana, por isso o morrinho do cemitér
 
 - Todos os tempos: só se calibram jogando.
 - Desempenho do casarão contínuo: não medido, e o container não tem placa de vídeo.
-- Falas completas dos moradores e os quatro papéis: escritos na construção, para o Alex revisar.
+- Falas, papéis, fitas e finais: escritos em [C1_FALAS.md](C1_FALAS.md), aguardando aprovação.
