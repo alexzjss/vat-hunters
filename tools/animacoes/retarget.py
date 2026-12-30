@@ -4,7 +4,9 @@ de uma criatura e aplica por cima as camadas que a deixam "errada".
 Espaço da criatura: x = frente, y = esquerda, z = cima; o modelo tem altura 1.
 Requer bpy (pip install bpy). Usado por fantasma.py.
 """
+import json
 import math
+import struct
 
 import bpy
 from mathutils import Matrix, Quaternion, Vector
@@ -284,3 +286,64 @@ def export(body, path):
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_animation_mode="NLA_TRACKS",
                               export_optimize_animation_size=False, export_skins=True, export_def_bones=False,
                               export_force_sampling=True, export_optimize_animation_keep_anim_armature=True)
+
+
+def compact(path, tolerance=1e-4):
+    """Tira do GLB o que não muda: escala e posição dos ossos (menos o quadril) e as
+    repetições de um valor parado. Todo osso mantém sua rotação em todo clipe."""
+    raw = open(path, "rb").read()
+    size = struct.unpack("<I", raw[12:16])[0]
+    doc = json.loads(raw[20:20 + size])
+    blob = raw[28 + size:]
+    hips = next(i for i, n in enumerate(doc["nodes"]) if n.get("name", "").endswith("Hips"))
+    joints = set(doc["skins"][0]["joints"])
+    out = bytearray()
+    views, accessors, remap = [], [], {}
+    parts = {"SCALAR": 1, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+
+    def values(index):
+        a = doc["accessors"][index]
+        v = doc["bufferViews"][a["bufferView"]]
+        n = parts[a["type"]]
+        start = v.get("byteOffset", 0) + a.get("byteOffset", 0)
+        flat = struct.unpack_from("<%df" % (a["count"] * n), blob, start)
+        return [flat[i:i + n] for i in range(0, len(flat), n)], a["type"]
+
+    def store(rows, kind):
+        key = (kind, tuple(rows))
+        if key not in remap:
+            views.append({"buffer": 0, "byteOffset": len(out), "byteLength": len(rows) * parts[kind] * 4})
+            accessor = {"bufferView": len(views) - 1, "componentType": 5126, "count": len(rows), "type": kind}
+            if kind == "SCALAR":
+                accessor["min"], accessor["max"] = [min(r[0] for r in rows)], [max(r[0] for r in rows)]
+            accessors.append(accessor)
+            for row in rows:
+                out.extend(struct.pack("<%df" % parts[kind], *row))
+            remap[key] = len(accessors) - 1
+        return remap[key]
+
+    for skin in doc["skins"]:
+        rows, kind = values(skin["inverseBindMatrices"])
+        skin["inverseBindMatrices"] = store(rows, kind)
+    for clip in doc["animations"]:
+        channels, samplers = [], []
+        for channel in clip["channels"]:
+            target = channel["target"]
+            if target["node"] not in joints or target["path"] == "scale" or target["path"] == "translation" and target["node"] != hips:
+                continue
+            sampler = clip["samplers"][channel["sampler"]]
+            times, _ = values(sampler["input"])
+            rows, kind = values(sampler["output"])
+            if all(abs(a - b) < tolerance for row in rows for a, b in zip(row, rows[0])):
+                times, rows = [times[0], times[-1]], [rows[0], rows[0]]
+            samplers.append({"input": store(times, "SCALAR"), "output": store(rows, kind), "interpolation": "LINEAR"})
+            channels.append({"sampler": len(samplers) - 1, "target": target})
+        clip["channels"], clip["samplers"] = channels, samplers
+    doc["bufferViews"], doc["accessors"] = views, accessors
+    doc["buffers"] = [{"byteLength": len(out)}]
+    text = json.dumps(doc, separators=(",", ":")).encode()
+    text += b" " * (-len(text) % 4)
+    with open(path, "wb") as file:
+        file.write(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(out)))
+        file.write(struct.pack("<I4s", len(text), b"JSON") + text)
+        file.write(struct.pack("<I4s", len(out), b"BIN\0") + out)
