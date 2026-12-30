@@ -12,10 +12,9 @@ const Brain := preload("res://scripts/ai/creature_brain.gd")
 const Captivity := preload("res://scripts/ai/captivity.gd")
 const Sync := preload("res://scripts/ai/hunt_sync.gd")
 const Bot := preload("res://scripts/ai/lab/lab_bot.gd")
-const Animator := preload("res://scripts/ai/creature_animator.gd")
-const FootGround := preload("res://scripts/ai/foot_ground.gd")
+const CreatureView := preload("res://scripts/ai/creature_view.gd")
+const GrabHands := preload("res://scripts/ai/grab_hands.gd")
 const MemoryWorld := preload("res://scripts/ai/memory_world.gd")
-const HeroModel := preload("res://scripts/hero_model.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const LabPanel := preload("res://scripts/ai/lab/lab_panel.gd")
 
@@ -27,23 +26,22 @@ const SNEAK := 1.8
 const REACH := 1.9
 const START := Vector3(-3, 0, 8)
 const SALT := 6
-## Recolher o braço dura isto nos clipes de golpe; o aviso estica ou encurta.
-const STRIKE_WINDUP := 1.0
-const LOOPED: Array[StringName] = [&"idle_guard", &"idle_slump", &"idle_still", &"walk", &"run", &"float", &"creep",
-	&"door_hold", &"push", &"recoil", &"banish_held"]
-## Sons provisórios: arquivo, volume (dB) e tom.
+## Sons dele, de tools/gerar_audio_fantasma.py: arquivo, volume (dB) e tom. Os que
+## começam com "/" são do jogo.
 const SOUNDS := {
-	&"slam": ["car_slam", 2.0, 0.7], &"creak": ["creak", 0.0, 1.0], &"steps": ["step_2", 6.0, 0.75], &"drag": ["creak", 2.0, 0.55],
-	&"wood": ["knock", -2.0, 1.2], &"flame": ["straw", -2.0, 1.3], &"voice": ["ghost", -6.0, 1.35], &"hand": ["knock", 5.0, 0.7],
-	&"touch": ["straw", 0.0, 0.6], &"breath": ["ghost", -8.0, 0.8], &"chair": ["creak", -4.0, 1.4], &"rattle": ["iron", -4.0, 0.7],
-	&"rage": ["ghost", 6.0, 0.62], &"warn": ["ghost", 8.0, 1.0], &"swing": ["straw", 6.0, 0.8], &"body": ["knock", 3.0, 0.5],
+	&"slam": ["slam", 4.0, 1.0], &"creak": ["/creak", 0.0, 1.0], &"drag": ["drag", 2.0, 1.0], &"wood": ["/knock", -4.0, 1.2],
+	&"flame": ["breath_curious", -2.0, 1.5], &"voice": ["breath_afraid", 0.0, 0.8], &"hand": ["hand", 4.0, 1.0], &"touch": ["hand", -3.0, 0.8],
+	&"chair": ["/creak", -4.0, 1.4], &"rattle": ["/iron", -4.0, 0.7], &"rage": ["scream", 5.0, 1.0], &"warn": ["warn", 4.0, 1.0],
+	&"swing": ["swing", 4.0, 1.0], &"body": ["body", 3.0, 1.0], &"knock": ["knock", 5.0, 1.0], &"gust": ["gust", 6.0, 1.0],
+	&"bulb": ["bulb", -8.0, 1.0], &"grab": ["grab", 6.0, 1.0], &"salt": ["hurt_salt", 5.0, 1.0], &"iron": ["hurt_iron", 5.0, 1.0],
+	&"release": ["release", 6.0, 1.0], &"breath": ["breath_curious", 2.0, 0.9],
 }
+const VOICES := ["breath_curious", "breath_irritated", "breath_furious", "breath_afraid"]
 
 var stage := Stage.new()
 var director := Director.new()
 var sync := Sync.new()
-var clips := Animator.new()
-var feet := FootGround.new()
+var hands := GrabHands.new()
 var memory := MemoryWorld.new()
 var me: Dictionary
 var partner: Bot
@@ -54,7 +52,7 @@ var panel: LabPanel
 var body: CharacterBody3D
 var camera: Camera3D
 var lamp: SpotLight3D
-var ghost: Node3D
+var ghost: CreatureView
 
 var _doors: Array[Node3D] = []
 var _lights: Array[OmniLight3D] = []
@@ -65,12 +63,12 @@ var _people: Dictionary = {}
 var _bodies: Dictionary = {}
 var _streams: Dictionary = {}
 var _materials: Dictionary = {}
-var _marks: Array[Node3D] = []
-var _stride_from := Vector3.ZERO
-var _side := 1.0
 var _flicker := 0.0
 var _last_state := -1
-var _last_clip := &""
+var _voice_wait := 3.0
+var _step := 0
+var _dark_left := 0.0
+var _hum: AudioStreamPlayer
 var _rescuing := false
 ## Só para o rosto não virar um borrão preto no agarrão.
 var _grab_light: OmniLight3D
@@ -128,11 +126,16 @@ func _open_network(args: PackedStringArray) -> int:
 		if multiplayer.is_server():
 			director.hunters.append(Sync.new_prey(other, START + Vector3(1.5, 0, 0)))
 			sync.salt[other] = SALT
-			begin())
+			if night_running():
+				director.party_changed()
+			else:
+				begin())
 	multiplayer.peer_disconnected.connect(func(other: int) -> void:
 		for prey in director.hunters.duplicate():
 			if prey.id == other:
 				director.hunters.erase(prey)
+		if multiplayer.is_server():
+			director.party_changed()
 		panel.say("O parceiro saiu."))
 	return peer.get_unique_id()
 
@@ -141,6 +144,10 @@ func begin() -> void:
 	director.begin(night, {}, [{"id": "gaveta", "side": "creature", "tool": "emf", "place": Vector3(4, 0, -3)}])
 	for i in range(stage.lights.size()):
 		stage.set_light(i, true)
+
+
+func night_running() -> bool:
+	return director.clock > 0.0 and not director.over
 
 
 func next_night() -> void:
@@ -233,6 +240,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		KEY_TAB:
 			panel.toggle()
+		KEY_V:
+			sync.ask(&"flash")
 		KEY_R:
 			sync.ask(&"rite")
 		KEY_G:
@@ -246,6 +255,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			next_night()
 		KEY_P:
 			toggle_partner()
+		KEY_B:
+			var door := _nearest(stage.doors)
+			panel.say("Ele vai bater nesta porta." if director.knock(door) else "Fique junto de uma porta fechada, com ele livre.")
+		KEY_L:
+			director.gust(range(stage.doors.size()))
 		KEY_C:
 			director._on_struck(me.id)
 		KEY_K:
@@ -261,7 +275,7 @@ func toggle_partner() -> void:
 	else:
 		partner.prey.at = me.at
 		director.hunters.append(partner.prey)
-	director.captivity.solo = director.hunters.size() < 2
+	director.party_changed()
 
 
 func _nearest(list: Array, test := func(_one: Dictionary) -> bool: return true) -> int:
@@ -324,11 +338,14 @@ func _on_event(kind: StringName, peer: int, value: int) -> void:
 		&"captured":
 			if mine:
 				lamp.visible = false
+				hands.start()
 				panel.fade(true, Captivity.GRAB_SECONDS - 0.9, 0.8)
 			else:
 				panel.say("Seu parceiro sumiu.")
 		&"entered":
 			if mine:
+				hands.stop()
+				_hum.play()
 				memory.enter()
 				panel.fade(false)
 				panel.say("Isto já aconteceu. Não deixe que ele veja você.")
@@ -337,6 +354,7 @@ func _on_event(kind: StringName, peer: int, value: int) -> void:
 				panel.flash(Color(0.75, 0.78, 0.8, 0.85))
 		&"freed":
 			if mine:
+				_hum.stop()
 				memory.leave()
 				lamp.visible = true
 				panel.flash(Color.BLACK)
@@ -345,6 +363,7 @@ func _on_event(kind: StringName, peer: int, value: int) -> void:
 				panel.say("Ele acordou.")
 		&"expired":
 			if mine:
+				_hum.stop()
 				memory.leave()
 				panel.fade(true)
 				panel.say("Você não volta esta noite. O parceiro segue sozinho.")
@@ -358,6 +377,13 @@ func _on_event(kind: StringName, peer: int, value: int) -> void:
 					var out: Vector3 = stage.hides[me.hidden].front - stage.hides[me.hidden].at
 					body.rotation.y = atan2(-out.x, -out.z)
 					lamp.visible = false
+		&"blackout":
+			if mine:
+				_dark_left = value / 1000.0
+		&"flash":
+			if mine:
+				panel.flash(Color(0.95, 0.97, 1.0, 0.7))
+				panel.say("O flash o pegou." if value == 1 else "O flash não pegou nada.")
 		&"salt":
 			if mine:
 				panel.say("O sal acertou." if value == 1 else "O sal caiu no chão.")
@@ -390,9 +416,9 @@ func _process(delta: float) -> void:
 		camera.position.z = lerpf(camera.position.z, 0.0, minf(1.0, delta * 6.0))
 		camera.rotation.z = lerpf(camera.rotation.z, 0.0, minf(1.0, delta * 6.0))
 	memory.tick(delta, sync.view.held.get(me.id, []))
-	for mark in _marks:
-		var paint := (mark as MeshInstance3D).material_override as StandardMaterial3D
-		paint.albedo_color.a = maxf(0.0, paint.albedo_color.a - delta / 45.0)
+	_dark_left = maxf(0.0, _dark_left - delta)
+	if _dark_left > 0.0:
+		lamp.light_energy = 0.0
 
 
 func chill() -> float:
@@ -410,13 +436,14 @@ func _be_grabbed(delta: float) -> void:
 	body.rotation.y = lerp_angle(body.rotation.y, atan2(-toward.x, -toward.z), minf(1.0, delta * 9.0))
 	var left: float = sync.view.held[me.id][1]
 	var pull := smoothstep(0.0, 0.8, Captivity.GRAB_SECONDS - left)
-	var face := clips.skeleton.global_transform * clips.skeleton.get_bone_global_pose(clips.skeleton.find_bone("mixamorig_Head")).origin
-	face.y += 0.07
+	var face := ghost.face_at()
+	hands.tick(delta, ghost, sync.view.held[me.id][1])
 	var from := body.to_global(Vector3(0, EYE, 0))
 	var away := Vector3(from.x - face.x, 0, from.z - face.z).normalized()
 	# Para a um palmo do rosto; o rosto é que termina de chegar.
 	camera.global_position = from.lerp(face + away * 0.52 + Vector3.UP * 0.02, pull) + Vector3.UP * sin(_flicker * 34.0) * 0.008
-	var look := face - camera.global_position
+	# Olha entre o rosto e o peito, para as mãos entrarem no quadro.
+	var look := face + Vector3.DOWN * 0.13 - camera.global_position
 	camera.rotation.x = lerp_angle(camera.rotation.x, atan2(look.y, Vector2(look.x, look.z).length()), minf(1.0, delta * 8.0))
 	camera.rotation.z = 0.1 * pull
 
@@ -457,82 +484,60 @@ func _floor(at: Vector3) -> float:
 
 func _draw_ghost(delta: float) -> void:
 	var view: Dictionary = sync.view
-	ghost.visible = view.shown and not memory.inside
-	var at := Vector3(view.at.x, _floor(view.at), view.at.z)
-	if ghost.position.distance_to(at) > 1.5:
-		ghost.position = at
-		ghost.rotation.y = view.yaw
-	ghost.position = ghost.position.lerp(at, minf(1.0, delta * 14.0))
-	ghost.rotation.y = lerp_angle(ghost.rotation.y, view.yaw, minf(1.0, delta * 7.0))
-	feet.weight = 0.0 if view.clip == &"float" else 1.0
-	var clip: StringName = director.profile.clips.get(view.clip, view.clip)
-	var speed := 1.0
-	var striking: bool = view.clip in Brain.STRIKES
-	if striking and view.state == Brain.State.WARN:
-		speed = STRIKE_WINDUP / maxf(director.profile.warning[view.act - 1], 0.1)
-	elif view.clip == &"walk":
-		speed = 1.0 if view.state == Brain.State.SHOW else 1.9
-	elif view.clip == &"creep":
-		speed = 2.3
-	elif view.clip == &"door":
-		speed = 2.2
-	var fresh: bool = view.clip != _last_clip or view.state != _last_state and view.state in [Brain.State.WARN, Brain.State.SHOW, Brain.State.HURT, Brain.State.GRAB]
-	clips.play(clip, 0.22, speed, fresh and not view.state in [Brain.State.STRIKE, Brain.State.RECOVER] and not clip in LOOPED)
+	ghost.muted = memory.inside
+	ghost.draw(view, delta)
+	if view.state != _last_state:
+		match int(view.state):
+			Brain.State.GRAB:
+				_play(&"grab", view.at)
+			Brain.State.HURT:
+				_play(&"iron" if view.clip == &"iron" else &"salt", view.at)
+			Brain.State.BANISH:
+				_play(&"release", view.at)
 	_last_state = view.state
-	_last_clip = view.clip
-	_leave_marks()
-
-
-## Pegadas por onde ele passa, visto ou não.
-func _leave_marks() -> void:
-	var at: Vector3 = sync.view.at
-	var way := at - _stride_from
-	if way.length() < 0.75:
-		return
-	_stride_from = at
-	if way.length() > 2.5 or at.distance_to(me.at) > 30.0 or sync.view.clip == &"float":
-		return
-	_side = -_side
-	var mark: MeshInstance3D
-	if _marks.size() < 90:
-		mark = MeshInstance3D.new()
-		mark.mesh = PlaneMesh.new()
-		(mark.mesh as PlaneMesh).size = Vector2(0.13, 0.32)
-		var paint := StandardMaterial3D.new()
-		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		paint.roughness = 0.2
-		mark.material_override = paint
-		add_child(mark)
-	else:
-		mark = _marks.pop_front()
-	_marks.append(mark)
-	(mark.material_override as StandardMaterial3D).albedo_color = Color(0.02, 0.015, 0.012, 0.75)
-	mark.rotation.y = atan2(-way.x, -way.z)
-	mark.position = Vector3(at.x, _floor(at) + 0.03, at.z) + way.normalized().cross(Vector3.UP) * 0.13 * _side
+	# A voz muda com o humor. Perto, ouve-se mesmo sem vê-lo.
+	_voice_wait -= delta
+	if _voice_wait <= 0.0 and not view.over:
+		_voice_wait = randf_range(5.0, 11.0)
+		var near: float = (view.at as Vector3).distance_to(me.at)
+		if view.state != Brain.State.AWAY and (view.shown and near < 14.0 or near < 5.0) and not view.state in [Brain.State.WARN, Brain.State.GRAB, Brain.State.HURT, Brain.State.ROAR]:
+			_sound(VOICES[view.mood], view.at, 0.0 if view.shown else -9.0, 1.0)
 
 
 func _play(kind: StringName, at: Vector3) -> void:
 	panel.heard(kind)
 	# Na lembrança o mundo real não se ouve.
-	if not SOUNDS.has(kind) or memory.inside:
+	if memory.inside:
 		return
-	var entry: Array = SOUNDS[kind]
-	if not _streams.has(entry[0]):
-		_streams[entry[0]] = Audio.clip("res://assets/audio/%s.ogg" % entry[0])
-	if _streams[entry[0]] == null:
+	if kind == &"steps":
+		# Três passos: param junto com quem anda.
+		for i in range(3):
+			get_tree().create_timer(i * 0.55).timeout.connect(_sound.bind("step_%d" % (i + 1), at, 4.0, 1.0))
 		return
-	# Três passos: param junto com quem anda.
-	for i in range(3 if kind == &"steps" else 1):
-		var voice := AudioStreamPlayer3D.new()
-		voice.stream = _streams[entry[0]]
-		voice.volume_db = entry[1]
-		voice.pitch_scale = float(entry[2]) * randf_range(0.95, 1.05)
-		voice.unit_size = 5.0
-		voice.max_distance = 45.0
-		voice.position = at + Vector3(0, 1.0, 0)
-		add_child(voice)
-		voice.finished.connect(voice.queue_free)
-		get_tree().create_timer(i * 0.55).timeout.connect(voice.play)
+	if not SOUNDS.has(kind):
+		return
+	var pitch: float = SOUNDS[kind][2]
+	if kind == &"warn":
+		# O ar puxado dura exatamente o aviso.
+		pitch = 2.0 / maxf(director.profile.warning[sync.view.act - 1], 0.5)
+	_sound(SOUNDS[kind][0], at, SOUNDS[kind][1], pitch)
+
+
+func _sound(file: String, at: Vector3, volume: float, pitch: float) -> void:
+	if not _streams.has(file):
+		_streams[file] = Audio.clip("res://assets/audio/%s.ogg" % (file.trim_prefix("/") if file.begins_with("/") else "ghost/" + file))
+	if _streams[file] == null or not is_inside_tree():
+		return
+	var voice := AudioStreamPlayer3D.new()
+	voice.stream = _streams[file]
+	voice.volume_db = volume
+	voice.pitch_scale = pitch * randf_range(0.96, 1.04)
+	voice.unit_size = 5.0
+	voice.max_distance = 45.0
+	voice.position = at + Vector3(0, 1.0, 0)
+	add_child(voice)
+	voice.finished.connect(voice.queue_free)
+	voice.play()
 
 
 func _on_stage_changed(kind: StringName, index: int) -> void:
@@ -778,11 +783,21 @@ func _build_body() -> Node3D:
 
 
 func _build_ghost() -> void:
-	ghost = Node3D.new()
+	ghost = CreatureView.new()
+	ghost.ground = _floor
 	add_child(ghost)
-	var model := HeroModel.load_model("characters/vengeful_ghost")
-	if model != null and HeroModel.fit(model, PI / 2.0, Vector3.AXIS_Y, 1.88, Vector3.ZERO):
-		ghost.add_child(model)
-		ghost.set_meta(&"feet_root", true)
-		if clips.bind(model, "ghost", LOOPED):
-			clips.skeleton.add_child(feet)
+	ghost.setup(Ghost.new(), "characters/vengeful_ghost", "ghost", 1.88)
+	ghost.stepped.connect(func(at: Vector3) -> void:
+		_step = (_step + 1) % 3
+		if not memory.inside and at.distance_to(me.at) < 16.0:
+			_sound("step_%d" % (_step + 1), at, 0.0 if sync.view.shown else -10.0, 1.0))
+	camera.add_child(hands)
+	hands.setup("characters/hunter_1")
+	_hum = AudioStreamPlayer.new()
+	var hum := Audio.clip("res://assets/audio/ghost/memory.ogg")
+	if hum != null:
+		hum = hum.duplicate()
+		hum.loop = true
+	_hum.stream = hum
+	_hum.volume_db = -6.0
+	add_child(_hum)

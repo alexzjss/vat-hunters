@@ -5,8 +5,8 @@ const Profile := preload("res://scripts/ai/creature_profile.gd")
 const Brain := preload("res://scripts/ai/creature_brain.gd")
 const MOODS := ["curioso", "irritado", "furioso", "com medo"]
 const STATES := ["ronda sem ser visto", "vai preparar algo", "aparece", "caça", "avisa o golpe", "golpeia",
-	"procura escondido", "sumido", "acertou", "sente o sal", "agarra", "é banido"]
-const KEYS := "WASD andar   Shift correr   Ctrl devagar   F lanterna   Clique sal\nE porta, armário, objetos, covil; segure para acordar o parceiro\n1 2 3 ato   R ritual   G banir   N próxima noite   P parceiro\nK sem silêncio   C golpe em você   Tab painel"
+	"procura escondido", "sumido", "acertou", "sente o sal", "agarra", "é banido", "grita", "bate na porta"]
+const KEYS := "WASD andar   Shift correr   Ctrl devagar   F lanterna   Clique sal   V flash\nE porta, armário, objetos, covil; segure para acordar o parceiro\n1 2 3 ato   R ritual   G banir   N próxima noite   P parceiro\nB ele bate na porta   L vento   K sem silêncio   C golpe em você   Tab painel"
 
 var lab: Node3D
 var _text: Label
