@@ -1,6 +1,6 @@
 # B1 — Mundo aberto e Maverick
 
-Situação: **plano aprovado em 30/12/2026; esboço do mapa aguardando aprovação.** Respostas dadas em
+Situação: **plano e esboço aprovados em 30/12/2026; versão em blocos aguardando aprovação.** Respostas dadas em
 cartões em 30/12/2026. O que está marcado *(proposta)* não foi decidido por ele;
 *(técnico)* é escolha de implementação.
 
@@ -59,7 +59,7 @@ estrada e cenas paradas ficaram de fora.
 
 O solo vazio substitui a regra antiga do irmão que fica no carro.
 
-## 2. Mapa *(esboço, a aprovar)*
+## 2. Mapa *(aprovado)*
 
 ![Esboço do mapa](B1_esboco_mapa.jpg)
 
@@ -67,16 +67,18 @@ Centro em (0, 0), x para leste, z para o sul, bordas em ±2000 m. As posições 
 `game/assets/world/alkor.json`; `python3 game/tools/build_world.py --sketch mapa.png`
 refaz relevo, estradas e desenho.
 
-- 20,3 km de estrada, 12 trechos entre vizinhos de 2:01 a 2:44, mais a ligação de 0:37
-  até Barro Preto. Tempos **calculados** por um motorista automático (freia nas
-  curvas, 60 km/h no asfalto, 39 na terra, 35 na neve), ainda não dirigidos.
+- 20,3 km de estrada, 12 trechos entre vizinhos de 2:01 a 2:44 no cálculo, mais a
+  ligação de 0:37 até Barro Preto. Um motorista automático dirigiu 9 dos 13 trechos
+  com a física real: 1:50 a 2:40 entre vizinhos.
+- Depois da aprovação, as estradas foram desviadas na chegada da Fazenda, do Hospital
+  e de Restolho: elas cruzavam a área do caso, que começaria só de passar.
 - Rampas de até 7% no vale e 10% na serra. Quatro pontes sobre o Rio Remanso.
-- A represa fica rio acima do Hospital São Lázaro e pode explicar a água do caso 3.
+- A represa fica rio acima do Hospital São Lázaro e é a origem da água do caso 3 (decisão do Alex).
 - O lugar do Wendigo passa a se chamar **Mina do Corvo** (decisão do Alex).
 - A vila da Fazenda (C1) fica reservada no caminho entre o posto e a Fazenda.
 - Um tanque roda uns 7 km. Ponta a ponta: 5 a 7 min (aceito pelo Alex).
 
-### Os 8 lugares *(nomes e histórias propostos)*
+### Os 8 lugares *(aprovados)*
 
 | Lugar | História curta |
 |---|---|
@@ -137,6 +139,17 @@ region}` e os sinais `location_entered(id, peer)` e `location_left(id, peer)`.
 | B4 | Atropelamento e desvio de moradores usam as animações dela |
 | C1 a C7 | Cada lugar entrega terreno, acesso, pátio e área livre. Rumores nos lugares de explorar são escritos pelos casos |
 
+### Pedidos recebidos das outras seções
+
+| De | Pedido | Situação |
+|---|---|---|
+| B2 | Reposicionar carro e pessoas (névoa que devolve, no lugar de estrada fechada) | `open_world.send_back(id)` pronto |
+| B2 | Região de qualquer ponto, para o clima | `region_at(x, z)` pronto |
+| B2 | Bilhete e X no mapa de papel | `paper_map.add_note(id, texto)` e `mark_lost(id)` prontos |
+| B2 | Guardar e abrir o estado | `save_state()` e `load_state(d)` prontos |
+| B3 | Porta-malas, motor ligado, lugares visitados | `car.trunk_point`, `car.engine_on` e `mark_visited(id)` prontos; a tampa que abre fica para a versão final |
+| B4 | Portas, luzes e móveis como nós próprios, nos grupos `ai_*` | na versão final |
+
 ## 5. Etapas
 
 1. **Este plano**, aprovado.
@@ -149,6 +162,20 @@ region}` e os sinais `location_entered(id, peer)` e `location_left(id, peer)`.
    encontros e capturas.
 
 Cada etapa só começa com a anterior aprovada, e nada vai para a `main` antes disso.
+
+### Versão em blocos: o que há e o que falta
+
+![Versão em blocos](B1_blocos.jpg)
+
+Abre com `godot4 --path game res://scenes/open_world.tscn` (solo ou rede local).
+Tem o mapa inteiro, física do carro, os dois bancos, gasolina, bombas e galões,
+atolamento, desvirar, resgate do rio, atropelamento, placas, marcos, mapa de papel com
+lápis, janela e lanterna do carona, faróis, buzina e gamepad.
+
+Falta para a versão final: arte, mata e estradas definitivas, danos na lataria, tampa do
+porta-malas, volante e mãos que giram, ponteiros no painel, retrovisor real, rádio,
+dossiê, encontros, outros veículos, moradores que desviam, conteúdo dos 8 lugares e as
+texturas da cabine sem o cache do editor.
 
 ## 6. Verificação
 
