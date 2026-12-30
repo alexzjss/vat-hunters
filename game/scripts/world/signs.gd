@@ -34,7 +34,10 @@ func build() -> void:
 func _board(node: String, arm: Dictionary, all: Array) -> void:
 	var line: PackedVector3Array = arm.out
 	var i := mini(9, line.size() - 2)
-	var travel := ((line[i - 1] - line[i + 1]) * Vector3(1, 0, 1)).normalized()
+	# Duas estradas que saem quase juntas: a placa anda até a beira ficar livre das outras.
+	while i < mini(40, line.size() - 2) and not _verge_free(line[i] + _travel(line, i).cross(Vector3.UP) * 5.6, arm, all):
+		i += 1
+	var travel := _travel(line, i)
 	var rows: Array[String] = [node_name(node).to_upper()]
 	for other: Dictionary in all:
 		if other == arm:
@@ -44,6 +47,21 @@ func _board(node: String, arm: Dictionary, all: Array) -> void:
 		var arrow := "↑" if absf(angle) < 0.6 else ("←" if angle > 0.0 else "→")
 		rows.append("%s %s  %s km" % [arrow, node_name(other.to), ("%.1f" % other.km).replace(".", ",")])
 	plate(line[i] + travel.cross(Vector3.UP) * 5.6, travel, rows)
+
+
+static func _travel(line: PackedVector3Array, i: int) -> Vector3:
+	return ((line[i - 1] - line[i + 1]) * Vector3(1, 0, 1)).normalized()
+
+
+static func _verge_free(at: Vector3, arm: Dictionary, all: Array) -> bool:
+	for other: Dictionary in all:
+		if other == arm:
+			continue
+		for k in range(mini(60, other.out.size())):
+			var point: Vector3 = other.out[k]
+			if Vector2(point.x - at.x, point.z - at.z).length() < 6.5:
+				return false
+	return true
 
 
 ## Uma placa de estrada gasta. A encomenda da "mesma placa duas vezes" usa esta também.

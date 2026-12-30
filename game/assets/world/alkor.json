@@ -8,7 +8,7 @@
  {"id":"case_05_mulher_de_branco","name":"Remanso Fundo","region":"baixada","node":[-1130,1330],"center":[-1250,1420],"radius":145},
  {"id":"case_06_lobisomem","name":"Barro Preto","region":"vale","node":[290,830],"center":[420,800],"radius":125},
  {"id":"case_07_espantalho","name":"Vila Restolho","region":"vale","node":[-1220,-780],"center":[-1360,-840],"radius":116},
- {"id":"posto","name":"Posto do Cruzamento","region":"vale","node":[0,0],"center":[45,45],"radius":60}
+ {"id":"posto","name":"Posto do Cruzamento","region":"vale","node":[0,0],"center":[22,62],"radius":60}
 ],
 "reserved": [{"id":"vila_fazenda","name":"São Brás do Vau","case":"case_01_peao_sem_nome","center":[-470,330],"radius":90}],
 "tag_at": {"case_01_peao_sem_nome>case_05_mulher_de_branco":0.3,"posto>case_07_espantalho":0.32,"case_07_espantalho>case_02_galeria_fechada":0.35},
