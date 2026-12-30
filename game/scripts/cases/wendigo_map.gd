@@ -725,7 +725,7 @@ func _forest() -> void:
 		if (BOUNDS.has_point(Vector2(at.x, at.z)) and _blocked(at, 2.6)) or absf(at.z - GATE_Z[0]) < 1.5 \
 				or (at.z > 26.0 and absf(at.x + 1.5) < 5.5):
 			continue
-		if _screens_perch(at):
+		if _screens_perch(at, 8.0):
 			continue
 		var height := rng.randf_range(7.0, 13.5)
 		_plant(groves, taken, planted % 6, at, height, 1.0, rng.randf() * TAU)
@@ -736,7 +736,7 @@ func _forest() -> void:
 	while planted < 320 and tries < 12000:
 		tries += 1
 		var at := Vector3(rng.randf_range(14, 31) * (1.0 if tries % 2 == 0 else -1.0), 0, rng.randf_range(-64, 27))
-		if _blocked(at, 1.8) or absf(at.z - GATE_Z[0]) < 1.5 or not _room(taken, at, 1.5) or _screens_perch(at):
+		if _blocked(at, 1.8) or absf(at.z - GATE_Z[0]) < 1.5 or not _room(taken, at, 1.5) or _screens_perch(at, 13.0):
 			continue
 		_plant(groves, taken, 6 + planted % 5, at, rng.randf_range(10.0, 14.5), 1.4, rng.randf() * TAU)
 		planted += 1
@@ -763,11 +763,11 @@ func _room(taken: Array[Vector2], at: Vector3, gap: float) -> bool:
 
 
 ## Fresta do lado de dentro de cada poleiro: o vulto aparece entre os galhos.
-func _screens_perch(at: Vector3) -> bool:
+func _screens_perch(at: Vector3, reach: float) -> bool:
 	var flat := Vector2(at.x, at.z)
 	return PERCHES.any(func(spot: Vector3) -> bool:
 		var from := Vector2(spot.x, spot.z)
-		var to := from - Vector2(signf(spot.x) * 13.0, 0)
+		var to := from - Vector2(signf(spot.x) * reach, 0)
 		return flat.distance_to(Geometry2D.get_closest_point_to_segment(flat, from, to)) < 2.8)
 
 
