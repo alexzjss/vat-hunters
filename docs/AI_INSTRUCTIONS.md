@@ -9,6 +9,10 @@ instrução atual vence.
 
 **Para criar ou mudar um caso, leia também o [Guia de casos](GUIA_DE_CASOS.md).**
 
+> **Reescrita em curso (30/12/2026):** o [plano mestre](PLANO_MUNDO_ABERTO.md) vence
+> este documento onde divergirem: campanha, itens, EMF, ficha, dificuldade, IA e
+> desempenho.
+
 ## 1. Regras do dono (Alex)
 
 - **Decisões de design são do Alex.** Sempre que houver uma escolha de design —
@@ -160,8 +164,8 @@ Antes de commitar, sempre:
 3. **Smoke test Solo:** `res://tests/solo_smoke.gd` roda em um processo só.
 4. **WebRTC:** verificar o handshake/código de sala quando mudar `signaling/`
    (`npm --prefix signaling run check`).
-5. **Performance Forward+:** alvo **60 FPS em GPU T4, p95 ≤ 16,7 ms**, medido
-   sem gravação de tela rodando. Mudanças de renderização: capturar
+5. **Performance Forward+:** alvo **30 FPS no máximo de detalhe**, com opções
+   para baixar, medido sem gravação de tela rodando. Mudanças de renderização: capturar
    antes/depois, comparar em OpenGL Compatibility **e** Forward+ quando houver
    GPU (screenshots precisam de `DISPLAY=:0`). Resultado headless não prova
    qualidade visual.

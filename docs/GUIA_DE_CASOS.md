@@ -5,6 +5,9 @@ Como construir ou converter um caso do VAT Hunters. O piloto (Fazenda Vale Frio)
 Os casos 2–4 ainda não seguem tudo isto: ao mexer em um deles, converta para
 este padrão. Decisões novas de design continuam sendo do Alex.
 
+> **Reescrita em curso (30/12/2026):** o [plano mestre](PLANO_MUNDO_ABERTO.md) vence
+> este guia. O grifo passa a ser opcional e o quadro substitui a ficha.
+
 ## 1. Investigação: o jogo não entrega nada
 
 Decisões do Alex:

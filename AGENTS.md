@@ -9,6 +9,8 @@
 
 ## Instruções consolidadas
 
+**O jogo está sendo reescrito como mundo aberto.** Leia primeiro **[docs/PLANO_MUNDO_ABERTO.md](docs/PLANO_MUNDO_ABERTO.md)**: decisões do Alex, seções, dono de cada arquivo e contratos. Ele vence este arquivo e os outros documentos quando divergirem.
+
 Antes de criar ou mudar um caso, leia **[docs/GUIA_DE_CASOS.md](docs/GUIA_DE_CASOS.md)**: o padrão de investigação, clímax e legibilidade aprovado no piloto.
 
 Leia **[docs/AI_INSTRUCTIONS.md](docs/AI_INSTRUCTIONS.md)** antes de qualquer trabalho: lá estão todas as regras do Alex, decisões de design, diretrizes dos bots especialistas e aprendados verificados. Pontos essenciais:
@@ -20,4 +22,4 @@ Leia **[docs/AI_INSTRUCTIONS.md](docs/AI_INSTRUCTIONS.md)** antes de qualquer tr
 - **Gameplay**: chegada de Maverick de mãos vazias, loadout de 3 itens/jogador no porta-malas (4 no solo), munição de sal limitada, lanterna que pisca com manifestação, micro-pistas que o jogador lê, grifa e liga na ficha do caso (o jogo não conclui por ninguém; os casos 2–4 ainda precisam ser convertidos). Campanha VF-17 de 4 casos: Fazenda, Wendigo (Vale do Corvo), Cabeça-Crua (Hospital São Lázaro) e Metamorfo (Porto Amaro). **Entidade stalking-first em todos os casos**: espreita e sustos antes de escalar para dano.
 - **1P/animação**: braços/mãos reais dos modelos Tripo dos caçadores, chirality esquerda/direita correta, 1 item ativo por vez, zero clipping de empunhadura, transições cinematográficas de estrada/Maverick entre casos.
 - **UI**: tema "Dossiê de Campo Federal", **sem hotbar de gameplay**, prompts contextuais mínimos, vinheta vermelha progressiva (sem barra de HP), diário em papel antigo, tutorial em português no menu ESC que não pausa.
-- **Verificação**: boot headless, smokes ENet/Solo/WebRTC, 60 FPS Forward+ em T4 (p95 ≤ 16,7 ms). **Nunca** publique nada publicamente sem aprovação explícita do Alex. Release Windows `.exe` automático via GitHub Actions em `main`.
+- **Verificação**: boot headless, smokes ENet/Solo/WebRTC, meta de 30 FPS no máximo de detalhe. **Nunca** publique nada publicamente sem aprovação explícita do Alex. Release Windows `.exe` automático via GitHub Actions em `main`.
