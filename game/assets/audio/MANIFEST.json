@@ -502,5 +502,122 @@
     "date": "2026-12-29",
     "sha256": "298397aa9fd258bb17aa8b744225184740c6437d06eff2acdc92c6c8d8bc8254",
     "notes": "Original hummed melody, synthesized by tools/gerar_cantarolo.py."
+  },
+  {
+    "file": "items/camera_shot.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-30",
+    "sha256": "1b29e22d2bbadb38d9a559e093e01d399dce4feb1346ff02bd5097cebb15242a",
+    "notes": "Síntese original de tools/build_field_sounds.py."
+  },
+  {
+    "file": "items/flash_charge.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-30",
+    "sha256": "ac3ddfeb39fee0afb8e589a2ed9d66e5f6725ae5b9e2ccb9f13ff6b8608bbafa",
+    "notes": "Síntese original de tools/build_field_sounds.py."
+  },
+  {
+    "file": "items/bag_open.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-30",
+    "sha256": "65fe2835bcf494ea7b6f0afe0045e699e50e3b8859061e38dff979bbeeac5de3",
+    "notes": "Síntese original de tools/build_field_sounds.py."
+  },
+  {
+    "file": "items/bag_close.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-30",
+    "sha256": "691c64c851648f5725c287cdaa3d91a21c9f03ee8f6bef34f9f9c700b717ae41",
+    "notes": "Síntese original de tools/build_field_sounds.py."
+  },
+  {
+    "file": "items/vigil_bell.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-30",
+    "sha256": "ceb25b4189af25880ddce751421443df65824ff042f541d896cbdec472195dd8",
+    "notes": "Síntese original de tools/build_field_sounds.py."
+  },
+  {
+    "file": "items/sample_boil.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-30",
+    "sha256": "c6c29171aaf30a0a25150a797f387873b1ae43c60799a328ebfbb407cf5343a3",
+    "notes": "Síntese original de tools/build_field_sounds.py."
+  },
+  {
+    "file": "items/board_pin.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-30",
+    "sha256": "940a5cdbc23e774b576906fc230acfea9c06d49b1b2748e0fedf44dec1a90f57",
+    "notes": "Síntese original de tools/build_field_sounds.py."
+  },
+  {
+    "file": "items/board_twine.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-30",
+    "sha256": "403cc0dee76b5e538b14a714ce7287b49b5ef634da2deaa3da4aa00f2fb73478",
+    "notes": "Síntese original de tools/build_field_sounds.py."
+  },
+  {
+    "file": "items/board_card.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-30",
+    "sha256": "a70a109823fbbda1f7795da70b1b31ac53cc441cb69b9eaf2e11a46aad4eb760",
+    "notes": "Síntese original de tools/build_field_sounds.py."
+  },
+  {
+    "file": "items/talk_1.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-30",
+    "sha256": "0866f2a8acf202f3d32ac693c4f6e24113b6fe3ec67f6efcdbc0224529629207",
+    "notes": "Síntese original de tools/build_field_sounds.py."
+  },
+  {
+    "file": "items/talk_2.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-30",
+    "sha256": "43d3a895d9abe655abe32fc0c0e5089b7a382e722f99e51140196d35e794cfe1",
+    "notes": "Síntese original de tools/build_field_sounds.py."
+  },
+  {
+    "file": "items/talk_3.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-30",
+    "sha256": "c5adeb5541be8d6fc3ba540fefa1c108679c436e9ea13d531072098f6d06efbd",
+    "notes": "Síntese original de tools/build_field_sounds.py."
+  },
+  {
+    "file": "items/tape_voice.ogg",
+    "author": "VAT Hunters contributors",
+    "url": "https://github.com/alexzjss/vat-hunters",
+    "license": "CC0-1.0",
+    "date": "2026-12-30",
+    "sha256": "bef478a4ec34a1679c82a88cea93765de0967ec205f1744372f8d46d5f4ca72f",
+    "notes": "Síntese original de tools/build_field_sounds.py."
   }
 ]
