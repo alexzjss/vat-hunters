@@ -346,6 +346,8 @@ func _update_prompt(delta: float) -> void:
 	_hint.text = HOLD_TEXT[action]
 	if not solo:
 		_hint.text += "\n" + ("O parceiro está esperando você" if _partner_holds and not pressing else "Os dois precisam segurar")
+	# A outra coisa que dá para fazer daqui (sair do carro) continua à vista.
+	_hint.text = (_hint.text + "\n" + world.hint()).strip_edges()
 
 
 func _on_holds(holds: Dictionary) -> void:

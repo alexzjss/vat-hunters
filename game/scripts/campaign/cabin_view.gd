@@ -144,6 +144,10 @@ func _build_glass() -> void:
 
 ## Quem olha está no segundo `at` de uma cena de `length` segundos.
 func step(at: float, length: float) -> void:
+	# O mundo pode trocar a câmera no meio (alguém saiu do banco): vale a da cena.
+	if not camera.is_current():
+		_previous = get_viewport().get_camera_3d()
+		camera.make_current()
 	match kind:
 		"dusk": _dusk(at, length)
 		"dawn": _dawn(at, length)

@@ -12,6 +12,7 @@ const CampaignRun := preload("res://scripts/campaign/campaign_run.gd")
 const CampaignRules := preload("res://scripts/campaign/campaign.gd")
 const CampaignSave := preload("res://scripts/campaign/campaign_save.gd")
 const CampaignState := preload("res://scripts/campaign/campaign_state.gd")
+const AlkorWorld := preload("res://scripts/campaign/alkor_world.gd")
 const CaseSheets := preload("res://scripts/campaign/case_sheets.gd")
 const TestGround := preload("res://scripts/campaign/test_ground.gd")
 const ContentWarning := preload("res://scripts/campaign/content_warning.gd")
@@ -34,6 +35,7 @@ var fixed_seed := -1
 var cinematics := true
 ## O mundo aberto fica atrás de `-- --campanha` até a Fazenda nova ser aprovada.
 var campaign_mode := false
+var alkor := false
 var run: CampaignRun
 ## Campanha escolhida, à espera do fim da partida: {state, slot}.
 var _pending := {}
@@ -50,6 +52,7 @@ var _case_recorded := false
 
 
 func _ready() -> void:
+	alkor = alkor or "--alkor" in OS.get_cmdline_user_args()
 	campaign_mode = campaign_mode or "--campanha" in OS.get_cmdline_user_args()
 	Audio.load_settings()
 	Settings.load_settings(get_tree().root)
@@ -436,7 +439,8 @@ func _build_run() -> void:
 	run = CampaignRun.new()
 	# No ar antes de montar: os nós perguntam quem é o anfitrião.
 	add_child(run)
-	run.build(TestGround.new())
+	# `-- --campanha --alkor`: o mundo da B1 no lugar do terreno de teste, quando ele existir.
+	run.build(AlkorWorld.new() if alkor and AlkorWorld.available() else TestGround.new())
 	run.leave_requested.connect(_leave_campaign, CONNECT_DEFERRED)
 	run.frequency_requested.connect(func(local: bool) -> void:
 		if local:
