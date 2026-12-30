@@ -276,6 +276,11 @@ perdas, item e piso em `case_sheets.gd`; `campaign.fallen(caso)` diz quem se per
 `campaign.win_night({...})` guarda o final; as falas de Cida para quem emperra vão no campo
 `stuck` da ficha, `[{place, line}]`, e soam a até 14 m do carro. Lenha em segundos de fogo.
 
+**Resposta da B3** (na `main`, 0bf7f13): corpo é peça de `inv.puzzle.pieces` com `heavy: true`
+e sem `home`; pé de cabra, lenha e chave em `Backpack.extra`; covil e corpo ao anoitecer por
+`inv.conclusion("lair")` e `inv.conclusion("extra")`; a pergunta vai em `extra_question`. À noite só
+o EMF reage à criatura. As fitas cabem na regra do gravador: tudo nelas é o que Ernesto ouviu.
+
 ## 14. Em aberto
 
 - Todos os tempos: só se calibram jogando.

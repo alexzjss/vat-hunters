@@ -502,6 +502,6 @@ Caio, na chegada: "Vocês voltaram. Ninguém volta aqui." Os assuntos dele conti
 - Ajustes pequenos de fala, quando der para jogar.
 - Não testado: tempo de leitura das legendas e quanto da fita se entende na primeira escuta. Só
   dá para medir na versão jogável.
-- A B3 aceita uma só prova por condição de assunto; "A chave da frente", de Caio, aparece com
-  qualquer uma de duas. Também peço humor inicial por morador e fala diferente por manhã.
+- O `talk.gd` da `main` não tem condição com duas provas, humor inicial nem saudação por manhã. A
+  C1 resolve do lado dela: preenche `talk.moods` e `talk.unlocked` e troca `greeting` nos dados.
 - A etiqueta de papel de cada ferramenta é da B3 e não está aqui.
