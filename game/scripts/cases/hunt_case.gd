@@ -295,7 +295,7 @@ func _process(delta: float) -> void:
 	music_chase.volume_db = -10.0 + linear_to_db(maxf(0.0001, _chase_mix * score))
 	for hunter: Hunter in hunters.values():
 		var power := Atmosphere.flicker(Time.get_ticks_msec() / 1000.0, hunter.head.global_position.distance_to(threat),
-			outcome == 0 and not hunter.downed) * (Hunter.CHEST_POWER if hunter.chest_lamp else 1.0)
+			outcome == 0 and not hunter.downed) * (Hunter.CHEST_POWER if hunter.chest_lamp else 1.0) * hunter.lamp_fault
 		hunter.lamp.light_energy = Hunter.FLASHLIGHT_ENERGY * power
 		hunter.lamp.light_volumetric_fog_energy = Hunter.FLASHLIGHT_FOG_ENERGY * power
 		hunter.lamp_beam.set_shader_parameter(&"strength", Hunter.FLASHLIGHT_BEAM_OPACITY * power)
@@ -559,7 +559,7 @@ func _receive_pose(at: Vector3, yaw: float, pitch: float, light: bool) -> void:
 	if not _pose_allowed(at):
 		return
 	# Capturado só olha em volta; quem o move é o host.
-	_apply_pose(id, (hunters[id] as Hunter).position if _captive(id) else at, yaw, pitch, light)
+	_apply_pose(id, (hunters[id] as Hunter).position if (hunters[id] as Hunter).frozen() else at, yaw, pitch, light)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
@@ -567,7 +567,7 @@ func _apply_pose(id: int, at: Vector3, yaw: float, pitch: float, light: bool) ->
 	var hunter := hunters.get(id) as Hunter
 	if hunter == null or hunter.is_local or hunter.downed:
 		return
-	if hunter.captive == &"":
+	if not hunter.frozen():
 		hunter.position = at
 	hunter.rotation.y = yaw
 	hunter.head.rotation.x = clampf(pitch, -1.42, 1.42)

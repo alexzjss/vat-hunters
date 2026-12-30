@@ -122,6 +122,8 @@ static func flat(item: String, size: Vector2) -> Node3D:
 	var model: Node3D = null
 	if int(info.slot) > 0:
 		model = HeroItems.dress(TrunkCase.load_item(int(info.slot) - 1), info.asset)
+	if model == null and info.has("model"):
+		model = (info.model as Callable).call()
 	if model == null:
 		var mesh := MeshInstance3D.new()
 		var box := BoxMesh.new()

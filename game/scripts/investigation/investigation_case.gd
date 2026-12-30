@@ -152,6 +152,7 @@ func _on_state() -> void:
 		if hunter.is_local and glowing != _was_uv:
 			_was_uv = glowing
 			hunter.equipment_view.set_uv_flashlight(glowing)
+		hunter.burden = inv.puzzle.burdened(id)
 		if hunter.is_local or not hunter.reviving:
 			hunter.working = inv.is_packing(id)
 	_settle_hand(loadout[multiplayer.get_unique_id()])
@@ -198,6 +199,12 @@ func _dossier() -> String:
 
 func evidence_text(id: String) -> String:
 	return inv.recorder.heard.get(id, inv.catalog[id].get("text", ""))
+
+
+## O dossiê, para o carona ou para o solo com o carro parado.
+func open_dossier(open := true) -> void:
+	hud.set_journal_open(open)
+	_sync_cursor()
 
 
 func read(id: String) -> void:
@@ -337,7 +344,8 @@ func _sync_hands() -> void:
 
 
 func _hands_visible() -> bool:
-	return (kit != 0 or local_hunter.lamp.visible) and (bench == null or bench.mode.is_empty()) and not aiming_camera()
+	return (kit != 0 or local_hunter.lamp.visible) and (bench == null or bench.mode.is_empty()) and not aiming_camera() \
+		and not local_hunter.burden and local_hunter.captive == &""
 
 
 func aiming_camera() -> bool:
@@ -377,6 +385,8 @@ func _update_reader() -> void:
 		emf_level = 1
 		return
 	_emf_now = inv.emf.reading(origin, direction)
+	if _emf_now.unrest > 0 and randf() < 0.12 * _emf_now.unrest:
+		_emf_now.level = clampi(_emf_now.level + randi_range(-_emf_now.unrest, _emf_now.unrest), 1, 5)
 	view.em_hum = _emf_now.noise
 	view.set_emf(_emf_now.level)
 	if _emf_now.level > emf_level and not local_hunter.downed and emf_sound.stream != null and not _emf_now.noise:
@@ -390,7 +400,7 @@ func _update_reader() -> void:
 
 ## {do, id}: o gesto de [E] neste instante, ou vazio.
 func target() -> Dictionary:
-	if local_hunter.downed or not bench.mode.is_empty() or not _talking.is_empty():
+	if local_hunter.downed or local_hunter.captive != &"" or not bench.mode.is_empty() or not _talking.is_empty():
 		return {}
 	var me := multiplayer.get_unique_id()
 	var origin := local_hunter.head.global_position

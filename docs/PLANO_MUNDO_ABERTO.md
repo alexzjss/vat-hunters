@@ -180,7 +180,9 @@ testa os outros lados com substitutos simples:
   `creature` ou `case`; sinais `evidence_found(id, peer)`, `board_changed()`,
   `place_visited(place)`, `flash_fired(peer, at)` e `vigil_triggered(kind, at)`;
   `conclusion(key)`, com `creature`, `weakness`, `lair`, `who`, `how`, `why` e
-  `extra` (vazio sem resposta); `is_packing(peer)`; `save_state()` e `load_state()`.
+  `extra` (vazio sem resposta); `is_packing(peer)`; `progress()`; `item_used(peer, item, at, dropped)`;
+  `save_state()` e `load_state()`. Itens, consumíveis, prova plantada e estados do
+  caçador (sentado, escondido, com peso, apagão): `docs/secoes/B3.md`, parte 4.
 - **B4, `ai/hunt_director.gd`:** `begin(night, conclusions, evidence)`, `act` (1 a
   3), sinal `act_changed(act)`, e os eventos `captured(peer)` e `banished()`.
 

@@ -8,6 +8,7 @@ const Backpack := preload("res://scripts/investigation/backpack.gd")
 
 class Dummy extends Node3D:
 	var downed := false
+	var captive := &""
 	var head := Node3D.new()
 
 	func _init() -> void:
@@ -58,6 +59,7 @@ func _run() -> void:
 	_scene()
 	_tools()
 	_vigil()
+	_requests()
 	_save()
 	print("INVESTIGATION PASS: ", checks)
 	quit()
@@ -301,6 +303,47 @@ func _vigil() -> void:
 	check(inv.found.has("flour") and inv.film[1] == 8, "de manhã vira prova e o filme volta")
 
 
+func _requests() -> void:
+	# Mochila pelas outras bases, com objeto próprio do caso.
+	Backpack.extra["crowbar"] = {"name": "Pé de cabra", "cells": Backpack.LINE_2}
+	check(inv.give_item(1, "crowbar") and Backpack.info("crowbar").cells.size() == 2 and not inv.give_item(1, "crowbar"), "dar item")
+	check(inv.take_item(1, "crowbar") and not inv.has_item(1, "crowbar"), "tirar item")
+	var used := []
+	inv.item_used.connect(func(_p: int, item: String, _at: Vector3, dropped: bool) -> void: used.append([item, dropped]))
+	inv.request(&"drop", {"item": "samples"})
+	check(["samples", true] in used and inv.steal_dropped("samples") and inv.dropped.is_empty(), "largar avisa e a criatura leva")
+	# Prova plantada: vale para quem joga e não conta no progresso.
+	var before := inv.progress()
+	inv.plant("lure", {"side": "case", "tool": "", "place": "house", "title": "Isca", "text": "x", "cards": ["ana"]},
+		{"kind": "mark", "at": me.position + Vector3(0, 1.2, -1.2), "evidence": "lure"}, true)
+	look(me, me.position + Vector3(0, 1.2, -1.2))
+	inv.request(&"examine")
+	check(inv.found.has("lure") and inv.is_fake("lure") and is_equal_approx(inv.progress(), before), "prova plantada")
+	# Peso: mãos ocupadas, larga e retoma.
+	var body := Node3D.new()
+	body.position = me.position
+	root.add_child(body)
+	inv.puzzle.pieces["remains"] = {"node": body, "heavy": true}
+	inv.puzzle.placed["remains"] = [body.position, 0.0]
+	inv.request(&"scene", {"do": "grab", "piece": "remains"})
+	inv.request(&"drop", {"item": "uv"})
+	check(inv.puzzle.burdened(1) and inv.has_item(1, "uv"), "com peso não se usa item")
+	me.captive = &"dragged"
+	inv._physics_process(0.01)
+	me.captive = &""
+	check(not inv.puzzle.burdened(1), "quem é pego larga o peso")
+	inv.puzzle.pieces.erase("remains")
+	inv.puzzle.placed.erase("remains")
+	me.captive = &"hidden"
+	inv.request(&"drop", {"item": "uv"})
+	check(inv.has_item(1, "uv"), "escondido não mexe em item")
+	me.captive = &""
+	var kept := inv.stock()
+	inv.film[1] = 0
+	inv.set_stock(kept)
+	check(inv.film[1] == kept.film[1], "guardar e repor filme")
+
+
 func _save() -> void:
 	var saved: Dictionary = bytes_to_var(var_to_bytes(inv.save_state()))
 	var answers: Dictionary = inv.board.answers.duplicate()
@@ -312,4 +355,5 @@ func _save() -> void:
 	check(inv.puzzle.is_solved("room"), "cena continua montada")
 	inv.request(&"drop", {"item": "uv"})
 	inv.gather_items()
+	check(inv.trunk.has("samples"), "o que ela levou volta")
 	check(inv.trunk.has("uv"), "fim do caso devolve ao carro")

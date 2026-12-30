@@ -57,6 +57,14 @@ var vials: Dictionary = {}
 var packing: Dictionary = {}
 ## Grifos pessoais nos papéis: prova -> palavras.
 var marks: Dictionary = {}
+## Provas plantadas durante o caso: id -> {entry, point}, iguais nos dois.
+var planted: Dictionary = {}
+## Quais delas são falsas. Fica só no anfitrião.
+var fakes: Dictionary = {}
+## Itens que a criatura levou; voltam no fim do caso.
+var stolen: Dictionary = {}
+## Humor da criatura, da B4: 0 curiosa, 1 irritada, 2 furiosa, 3 com medo.
+var creature_mood := 0
 var visited: Dictionary = {}
 var night := false
 ## Pontos cujo objeto já foi para uma mochila.
@@ -108,6 +116,10 @@ func _physics_process(delta: float) -> void:
 		return
 	for peer: int in _cooldown:
 		_cooldown[peer] = maxf(0.0, _cooldown[peer] - delta)
+	for peer: int in hunters:
+		# Quem cai ou é pego solta o que carregava.
+		if (hunters[peer] as Node3D).get(&"downed") or not String(captive(peer)).is_empty():
+			puzzle.let_fall(peer)
 	recorder.tick(delta)
 	vigil.tick()
 	_visit_places()
@@ -264,7 +276,10 @@ func _ask(action: StringName, data: Dictionary) -> void:
 
 
 func _handle(peer: int, action: StringName, data: Dictionary) -> void:
-	if not hunters.has(peer) or (hunters[peer] as Node3D).get(&"downed"):
+	if not hunters.has(peer) or (hunters[peer] as Node3D).get(&"downed") or not String(captive(peer)).is_empty():
+		return
+	# Com um peso nas mãos só dá para pô-lo no chão.
+	if puzzle.burdened(peer) and action != &"scene":
 		return
 	match action:
 		&"pack": _pack(peer, bool(data.get("open", false)))
@@ -290,6 +305,11 @@ func _handle(peer: int, action: StringName, data: Dictionary) -> void:
 
 static func _place(data: Dictionary) -> Dictionary:
 	return {"x": int(data.get("x", 0)), "y": int(data.get("y", 0)), "r": posmod(int(data.get("r", 0)), 4)}
+
+
+func captive(peer: int) -> StringName:
+	var state: Variant = (hunters[peer] as Node3D).get(&"captive")
+	return state if state is StringName else &""
 
 
 func near_trunk(peer: int) -> bool:
@@ -344,6 +364,7 @@ func _drop(peer: int, item: String) -> void:
 	bags[peer].erase(item)
 	var hunter: Node3D = hunters[peer]
 	dropped[item] = hunter.position - hunter.global_basis.z * 0.7 + Vector3.UP * 0.05
+	item_used.emit(peer, item, dropped[item], true)
 	if item == "recorder":
 		recorder.left_behind(peer, dropped[item])
 	push()
@@ -412,12 +433,93 @@ func take_object(peer: int, item: String) -> bool:
 	return _take(peer, item)
 
 
+# --- pedidos das outras bases (só no anfitrião) ---
+
+## Põe um item na mochila de alguém; false se não couber ou se já existir.
+func give_item(peer: int, item: String) -> bool:
+	if not hunters.has(peer) or not take_object(peer, item):
+		return false
+	push()
+	return true
+
+
+func take_item(peer: int, item: String) -> bool:
+	if not bags.has(peer) or not bags[peer].erase(item):
+		return false
+	push()
+	return true
+
+
+func has_item(peer: int, item: String) -> bool:
+	return bags.get(peer, {}).has(item)
+
+
+## A criatura leva um item largado; ele volta no fim do caso.
+func steal_dropped(item: String) -> bool:
+	if not dropped.has(item) or recorder.is_running(item):
+		return false
+	dropped.erase(item)
+	stolen[item] = true
+	push()
+	return true
+
+
+## Consumíveis da investigação, para a campanha guardar e repor.
+func stock() -> Dictionary:
+	return {"film": film.duplicate(), "film_spare": film_spare, "vials": vials.duplicate()}
+
+
+func set_stock(state: Dictionary) -> void:
+	for peer: int in film:
+		film[peer] = int(state.get("film", film).get(peer, film[peer]))
+		vials[peer] = int(state.get("vials", vials).get(peer, vials[peer]))
+	film_spare = int(state.get("film_spare", film_spare))
+	push()
+
+
+func add_film(amount: int) -> void:
+	film_spare += amount
+	push()
+
+
+## Prova que aparece no meio do caso. A falsa é igual às outras para quem joga.
+func plant(id: String, entry: Dictionary, point: Dictionary, fake := false) -> void:
+	planted[id] = {"entry": entry, "point": point}
+	if fake:
+		fakes[id] = true
+	_grow()
+	push()
+
+
+func is_fake(id: String) -> bool:
+	return fakes.has(id)
+
+
+func _grow() -> void:
+	for id: String in planted:
+		if not catalog.has(id):
+			catalog[id] = planted[id].entry
+			points[id] = planted[id].point
+
+
+func progress() -> float:
+	var total := 0
+	var known := 0
+	for id: String in catalog:
+		if planted.has(id) or catalog[id].get("optional", false):
+			continue
+		total += 1
+		known += int(found.has(id))
+	return float(known) / total if total > 0 else 0.0
+
+
 # --- ferramentas ---
 
 func _use(peer: int, item: String, mode: String) -> void:
 	if not bags[peer].has(item) or float(_cooldown.get(peer, 0.0)) > 0.0:
 		return
 	_cooldown[peer] = 0.25
+	item_used.emit(peer, item, hunters[peer].position, false)
 	match item:
 		"camera": camera.shoot(peer)
 		"recorder": recorder.use(peer, mode)
@@ -519,16 +621,17 @@ func set_night(on: bool) -> void:
 
 ## Fim do caso: o que ficou largado volta ao carro.
 func gather_items() -> void:
-	for item: String in dropped:
+	for item: String in dropped.keys() + stolen.keys():
 		trunk[item] = true
 	dropped.clear()
+	stolen.clear()
 	push()
 
 
 # --- estado ---
 
 const FIELDS: Array[StringName] = [&"found", &"bags", &"dropped", &"trunk", &"film", &"film_spare", &"vials",
-	&"packing", &"visited", &"night", &"lit", &"taken", &"marks"]
+	&"packing", &"visited", &"night", &"lit", &"taken", &"marks", &"planted", &"stolen"]
 
 
 func save_state() -> Dictionary:
@@ -536,6 +639,7 @@ func save_state() -> Dictionary:
 	for field in FIELDS:
 		var value: Variant = get(field)
 		state[field] = value.duplicate(true) if value is Dictionary else value
+	state["fakes"] = fakes.duplicate()
 	for part: RefCounted in _parts():
 		var own: Dictionary = part.call(&"save")
 		if not own.is_empty():
@@ -548,6 +652,8 @@ func load_state(state: Dictionary) -> void:
 		if state.has(field):
 			var value: Variant = state[field]
 			set(field, value.duplicate(true) if value is Dictionary else value)
+	fakes = state.get("fakes", fakes).duplicate()
+	_grow()
 	for part: RefCounted in _parts():
 		part.call(&"restore", state.get(String(part.get(&"key")), {}))
 	state_changed.emit()
@@ -558,7 +664,10 @@ func load_state(state: Dictionary) -> void:
 func push() -> void:
 	if not multiplayer.is_server():
 		return
-	_sync.rpc(save_state())
+	var state := save_state()
+	# O computador do parceiro não recebe quais provas são falsas.
+	state.erase("fakes")
+	_sync.rpc(state)
 	state_changed.emit()
 
 

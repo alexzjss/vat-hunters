@@ -2,7 +2,9 @@
 ## encaixe é físico e silencioso; o que muda é o mundo (pontos com
 ## `needs: {scene}` passam a existir).
 ##
-## pieces: id -> {node, scene, home: Vector3, yaw, reach?, turn? (graus de folga)}
+## pieces: id -> {node, scene?, home?: Vector3, yaw?, reach?, turn? (graus de folga),
+##   heavy?}. Peça pesada ocupa as duas mãos e anda devagar; sem `home`, só se leva
+## de um lugar a outro, podendo largar e retomar.
 extends RefCounted
 
 const GRAB_REACH := 2.4
@@ -38,14 +40,28 @@ func held(peer: int) -> String:
 	return ""
 
 
+func burdened(peer: int) -> bool:
+	var id := held(peer)
+	return not id.is_empty() and pieces[id].get("heavy", false)
+
+
+## Caiu, foi pego ou saiu: a peça fica onde está.
+func let_fall(peer: int) -> void:
+	var id := held(peer)
+	if not id.is_empty():
+		carried.erase(id)
+		placed[id] = [case.hunters[peer].position, case.hunters[peer].rotation.y]
+		case.push()
+
+
 func at_home(id: String) -> bool:
-	return not carried.has(id) and placed.has(id) and (placed[id][0] as Vector3).is_equal_approx(pieces[id].home)
+	return pieces[id].has("home") and not carried.has(id) and placed.has(id) and (placed[id][0] as Vector3).is_equal_approx(pieces[id].home)
 
 
 func is_solved(scene: String) -> bool:
 	var any := false
 	for id: String in pieces:
-		if pieces[id].scene == scene:
+		if pieces[id].get("scene", "") == scene:
 			any = true
 			if not at_home(id):
 				return false
@@ -69,8 +85,12 @@ func handle(peer: int, data: Dictionary) -> void:
 			if not is_finite(yaw):
 				return
 			carried.erase(id)
-			var home: Vector3 = pieces[id].home
 			var spot := hunter.position + hunter.basis * CARRY
+			var home: Vector3 = pieces[id].get("home", Vector3.INF)
+			if not home.is_finite():
+				placed[id] = [spot, wrapf(yaw, -PI, PI)]
+				case.push()
+				return
 			spot.y = home.y
 			placed[id] = [spot, wrapf(yaw, -PI, PI)]
 			var turn := absf(rad_to_deg(angle_difference(yaw, pieces[id].yaw)))

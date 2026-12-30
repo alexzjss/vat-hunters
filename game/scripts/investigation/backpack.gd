@@ -30,11 +30,15 @@ const ITEMS := {
 	"fuses": {"name": "Fusíveis", "slot": 15, "asset": "fuses", "cells": ONE},
 	"blade": {"name": "Lâmina de prata", "slot": 16, "asset": "silver_blade", "cells": LINE_2},
 }
+## Objetos que um caso acrescenta: item -> {name, cells, model?: Callable}.
+static var extra: Dictionary = {}
 const TOOLS := ["emf", "camera", "recorder", "thermometer", "uv", "samples", "vigil"]
 
 
 ## Objetos do caso não estão na tabela: ocupam uma casa, salvo aviso do caso.
 static func info(item: String) -> Dictionary:
+	if extra.has(item):
+		return CASE_OBJECT.merged(extra[item], true)
 	return ITEMS.get(item, CASE_OBJECT)
 
 

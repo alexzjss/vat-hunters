@@ -32,7 +32,9 @@ func reading(origin: Vector3, direction: Vector3) -> Dictionary:
 		if near > best:
 			best = near
 			noise = false
-	return {"level": clampi(ceili(best * 5.6), 0, 5) if best > 0.03 else 0, "noise": noise}
+	# O humor dela treme no ponteiro: quanto mais irritada, mais ele salta.
+	var unrest: int = [0, 1, 2, 1][clampi(case.creature_mood, 0, 3)] if case.night and best > 0.03 and not noise else 0
+	return {"level": clampi(ceili(best * 5.6), 0, 5) if best > 0.03 else 0, "noise": noise, "unrest": unrest}
 
 
 func save() -> Dictionary:

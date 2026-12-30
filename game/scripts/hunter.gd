@@ -11,6 +11,9 @@ const CHEST_POWER := 0.45
 const FLASHLIGHT_BEAM_OPACITY := 0.12
 const EYE_HEIGHT := 1.65
 const SNEAK_SPEED := 1.8
+## Levando um peso com as duas mãos.
+const HAUL_SPEED := 1.35
+const BLACKOUT_WARNING := 0.45
 var water_drag := 1.0
 const WEAPON_OFFSET := Vector3(0, 1.35, 0)
 const PlayerSettings := preload("res://scripts/player_settings.gd")
@@ -37,8 +40,20 @@ var chest_lamp := false:
 		if is_local and lamp != null:
 			lamp.position.y = -0.36 if value else -0.16
 var reviving := false
-## "" livre · "dragged" sendo arrastado · "caged" preso. A posição é ditada pelo host.
+## "" livre · "dragged" sendo arrastado · "caged" preso · "hidden" num esconderijo ·
+## "memory" preso na lembrança (anda). Fora de "memory", a posição é ditada pelo host.
 var captive := &""
+## Peso nas duas mãos: devagar, sem correr nem usar itens.
+var burden := false
+## Olhar preso em volta de `look_center` (radianos para cada lado); 0 é livre.
+var look_center := 0.0
+var look_limit := 0.0
+## Fração da luz da lanterna durante uma falha; quem ilumina multiplica por isto.
+var lamp_fault := 1.0
+var _blackout := 0.0
+var _warning := 0.0
+var _seat: Node3D
+var _seat_yaw := 0.0
 ## Casos em que Ctrl anda sem barulho.
 var can_sneak := false
 ## Para onde o corpo arrastado aponta os pés; o olhar gira sem virar o corpo.
@@ -209,7 +224,10 @@ func _spatial_weapon(stream: AudioStream, volume: float) -> AudioStreamPlayer3D:
 func _physics_process(delta: float) -> void:
 	if not is_local:
 		return
-	if captive != &"":
+	if _seat != null:
+		_ride()
+		return
+	if frozen():
 		velocity = Vector3.ZERO
 		return
 	var movement := Vector2.ZERO
@@ -222,6 +240,8 @@ func _physics_process(delta: float) -> void:
 		speed = SNEAK_SPEED if Input.is_key_pressed(KEY_CTRL) else speed * water_drag
 	elif can_sneak and Input.is_key_pressed(KEY_CTRL):
 		speed = SNEAK_SPEED
+	if burden:
+		speed = minf(speed, HAUL_SPEED)
 	velocity.x = direction.x * speed
 	velocity.z = direction.z * speed
 	if not is_on_floor():
@@ -235,6 +255,7 @@ func _process(delta: float) -> void:
 	var settling := _settle < 1.0
 	_settle = minf(1.0, _settle + delta / 0.6)
 	_update_shake(delta)
+	_update_blackout(delta)
 	if settling and captive != &"dragged":
 		_place_head()
 	if captive == &"dragged":
@@ -511,6 +532,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if Settings.get_value("invert_y"):
 			look.y = -look.y
 		rotation.y = wrapf(rotation.y - look.x, -PI, PI)
+		if look_limit > 0.0:
+			var side := clampf(angle_difference(look_center, rotation.y), -look_limit, look_limit)
+			rotation.y = wrapf(look_center + side, -PI, PI)
 		head.rotation.x = clampf(head.rotation.x - look.y, -1.42, 1.42)
 
 
@@ -521,6 +545,62 @@ func set_downed(value: bool) -> void:
 	_place_head()
 	avatar.position.y = _avatar_height()
 	avatar.rotation.z = PI / 2.0 if value and not animator.is_bound() else 0.0
+
+
+## Parado por alguém ou por algo: não anda por conta própria.
+func frozen() -> bool:
+	return not captive in [&"", &"memory"]
+
+
+func is_seated() -> bool:
+	return _seat != null
+
+
+## Senta no banco (origem no assento, frente em -Z) sem física e girando com ele;
+## null levanta onde estiver. Quem senta decide onde o caçador fica de pé.
+func set_seated(seat: Node3D) -> void:
+	_seat = seat
+	velocity = Vector3.ZERO
+	for shape: CollisionShape3D in find_children("*", "CollisionShape3D", false, false):
+		shape.set_deferred(&"disabled", seat != null)
+	if seat != null:
+		_seat_yaw = seat.global_rotation.y
+		rotation.y = _seat_yaw
+		_ride()
+	_place_head()
+
+
+func _ride() -> void:
+	if not is_instance_valid(_seat):
+		set_seated(null)
+		return
+	global_position = _seat.global_position
+	var yaw := _seat.global_rotation.y
+	rotation.y = wrapf(rotation.y + angle_difference(_seat_yaw, yaw), -PI, PI)
+	_seat_yaw = yaw
+	velocity = Vector3.ZERO
+
+
+## A lanterna zumbe, falha e volta. Chamado nos dois computadores.
+func blackout(seconds: float) -> void:
+	_blackout = clampf(seconds, 0.1, 2.0) + BLACKOUT_WARNING
+	_warning = BLACKOUT_WARNING
+	if is_inside_tree():
+		if is_local:
+			ItemAudio.play(self, "flash_buzz", -4.0, 0.8)
+		else:
+			ItemAudio.play_at(self, "flash_buzz", WEAPON_OFFSET, -4.0, 10.0, 0.8)
+
+
+func _update_blackout(delta: float) -> void:
+	if _blackout <= 0.0:
+		return
+	_blackout = maxf(0.0, _blackout - delta)
+	_warning = maxf(0.0, _warning - delta)
+	# Primeiro pisca, avisando; só depois apaga.
+	lamp_fault = 0.35 + 0.65 * absf(sin(_warning * 41.0)) if _warning > 0.0 else 0.0
+	if _blackout == 0.0:
+		lamp_fault = 1.0
 
 
 ## Prende ou solta o caçador. Arrastado, ele fica deitado de costas; preso, sentado.
@@ -548,7 +628,11 @@ func _place_head() -> void:
 		# A cabeça fica na ponta do corpo, não importa para onde se olhe.
 		_move_head(Basis(Vector3.UP, angle_difference(rotation.y, drag_yaw)) * Vector3(0, 0.7, 0.28))
 		return
-	_move_head(Vector3(0, 1.0 if captive == &"caged" else height, 0))
+	if _seat != null:
+		height = 0.78
+	elif captive in [&"caged", &"hidden"]:
+		height = 1.0
+	_move_head(Vector3(0, height, 0))
 
 
 func _move_head(target: Vector3) -> void:

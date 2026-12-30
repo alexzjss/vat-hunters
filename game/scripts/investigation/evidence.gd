@@ -13,6 +13,9 @@ signal flash_fired(peer: int, at: Vector3)
 ## Para a IA: uma armadilha de vigília ("flour", "bell" ou "thread") disparou.
 signal vigil_triggered(kind: String, at: Vector3)
 
+## Só no anfitrião, para a IA: alguém usou ou largou um item.
+signal item_used(peer: int, item: String, at: Vector3, dropped: bool)
+
 const CREATURE_KEYS: Array[String] = ["creature", "weakness", "lair"]
 const CASE_KEYS: Array[String] = ["who", "how", "why"]
 const EXTRA_KEY := "extra"
@@ -38,6 +41,11 @@ func found_list() -> Array:
 ## Cartão preso na pergunta `key`, ou "" quando não há. Não diz se está certo.
 func conclusion(_key: String) -> String:
 	return ""
+
+
+## Quanto da investigação já se achou, de 0 a 1. Prova plantada não conta.
+func progress() -> float:
+	return 0.0
 
 
 ## Mochila aberta no chão: vulnerável e sem ver em volta.
