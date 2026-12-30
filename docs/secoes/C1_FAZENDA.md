@@ -163,7 +163,8 @@ de dia sabe distinguir. Toda batida tem causa real.
 **Celeiro.** A geada escreve na parede os nomes de quem ele pôs para fora. Os três materiais
 da noite estão no local: chave, pé de cabra e lenha. Nada depende do arsenal.
 
-**Cemitério.** O caixão tem pedras e um pacto assinado pelos cinco, sem dizer quem trancou.
+**Cemitério.** O caixão tem pedras e um pacto assinado por quatro, sem dizer quem trancou: "a Teresa
+não assina, porque dormia".
 Corrige quem prendeu "estrada" ou "cemitério" no quadro.
 
 ### O que o dia muda
@@ -273,4 +274,4 @@ fazenda por estrada; a fazenda também é plana, por isso o morrinho do cemitér
 
 - Todos os tempos: só se calibram jogando.
 - Desempenho do casarão contínuo: não medido, e o container não tem placa de vídeo.
-- Falas, papéis, fitas e finais: escritos em [C1_FALAS.md](C1_FALAS.md), aguardando aprovação.
+- Falas, papéis, fitas e finais: escritos em [C1_FALAS.md](C1_FALAS.md), aprovados.

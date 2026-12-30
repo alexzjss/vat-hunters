@@ -1,8 +1,8 @@
 # C1 — Textos da Fazenda: falas, papéis, fitas e finais
 
-Situação: **escrito, aguardando aprovação do Alex.** O tom foi escolhido por ele em cartões:
+Situação: **aprovado pelo Alex em 30/12/2026.** O tom foi escolhido por ele em cartões:
 Cida seca e prática, Olívia educada e distante, uma ou duas frases por resposta, caçadores que
-falam pouco e seco. O resto segue esse tom e é *(proposta)*. Complementa
+falam pouco e seco. O resto segue esse tom. Complementa
 [C1_FAZENDA.md](C1_FAZENDA.md) e usa o formato de conversa da [B3](B3.md) (`talk.gd`).
 
 **Este arquivo entrega a história inteira.**
@@ -499,7 +499,7 @@ Caio, na chegada: "Vocês voltaram. Ninguém volta aqui." Os assuntos dele conti
 
 ## 12. Em aberto
 
-- Aprovação do Alex.
+- Ajustes pequenos de fala, quando der para jogar.
 - Não testado: tempo de leitura das legendas e quanto da fita se entende na primeira escuta. Só
   dá para medir na versão jogável.
 - A B3 aceita uma só prova por condição de assunto; "A chave da frente", de Caio, aparece com
