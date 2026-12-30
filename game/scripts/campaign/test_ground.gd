@@ -3,7 +3,8 @@ extends Node3D
 ## Terreno em blocos para jogar a campanha antes do mundo da B1: um posto, três lugares
 ## com o mesmo caso de mentira e um carro. Também mostra o que campaign_run.gd espera de
 ## um mundo: case_place, person, local_person, is_seated, region_at, set_phase,
-## set_controls, add_person, remove_person, save_state, load_state, loss_line e hint.
+## set_controls, add_person, remove_person, save_state, load_state, loss_line, hint,
+## car_transform e show_car.
 
 const Campaign := preload("res://scripts/campaign/campaign.gd")
 const State := preload("res://scripts/campaign/campaign_state.gd")
@@ -157,6 +158,17 @@ func is_seated(peer: int) -> bool:
 	return people.has(peer) and int(people[peer].get_meta(&"seat")) >= 0
 
 
+func car_transform() -> Transform3D:
+	return car.global_transform
+
+
+## Some com o carro (e as pessoas) enquanto a passagem usa a cabine dela.
+func show_car(on: bool) -> void:
+	car.visible = on
+	for body: Node3D in people.values():
+		body.visible = on
+
+
 func region_at(at: Vector3) -> String:
 	for place: Dictionary in PLACES.values():
 		if at.distance_to(place.center) < float(place.radius) * 1.6:
@@ -223,6 +235,10 @@ func set_phase(phase: int, state: State) -> void:
 			car.position = center + Vector3(4, 0, 16)
 		if phase == Campaign.Phase.DAWN:
 			_leave_car()
+			if state.dawn == "failed":
+				# Acorda-se no carro, onde quer que se tenha caído.
+				for peer: int in people:
+					people[peer].position = car.position + car.basis.x * (-2.2 if peer == 1 else 2.2)
 	for peer: int in people:
 		_set_down(peer, false)
 

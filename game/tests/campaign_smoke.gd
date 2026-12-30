@@ -40,11 +40,11 @@ func _check(good: bool, what: String) -> bool:
 
 
 func _run() -> void:
-	for step: Callable in [_rules, _supplies, _saves, _light, _mist, _cycle, _folders]:
+	for step: Callable in [_rules, _supplies, _saves, _light, _mist, _cycle, _departure, _folders]:
 		await step.call()
 		if _failed:
 			return
-	print("CAMPAIGN PASS: regras, salvamento, luz, névoa, ciclo completo e pastas")
+	print("CAMPAIGN PASS: regras, salvamento, luz, névoa, ciclo completo, partida e pastas")
 	quit(0)
 
 
@@ -233,6 +233,7 @@ func _until(condition: Callable, what: String, frames := 1500) -> bool:
 func _cycle() -> void:
 	game = MainScene.instantiate() as Main
 	game.campaign_mode = true
+	game.cinematics = false
 	root.add_child(game)
 	await _frames(3)
 	game._create_campaign(1, 1, false)
@@ -270,6 +271,9 @@ func _cycle() -> void:
 		return
 	run._on_skip()
 	_check(run.cycle.is_dark() and run.mist.active, "é noite e a névoa fechou")
+	await process_frame
+	await process_frame
+	_check(run.cycle.is_dark(), "pular o anoitecer não pode devolver o dia")
 	_check(Save.read(1).phase == Campaign.Phase.NIGHT, "gravou no anoitecer")
 	world.local_person().position = world._creature.position + Vector3(1, 0, 0)
 	world._creature_rest = 0.0
@@ -306,6 +310,36 @@ func _cycle() -> void:
 	_check(run.campaign.state.solved == [FARM] and "item_da_fazenda" in run.campaign.unlocked_items, "caso vencido e item liberado")
 	game._leave_campaign()
 	await _frames(2)
+
+
+## A partida: no solo só um entra, em dupla os dois; pular cai direto na campanha.
+func _departure() -> void:
+	for alone: bool in [true, false]:
+		game.lobby.depart_campaign(1 if alone else 0, alone, false)
+		var stage: Control = game.lobby._backdrop
+		var other: Node3D = stage._outdoors[1].holder if stage._outdoors.size() == 2 else null
+		var before := 0.0
+		for i in range(1200):
+			if game.lobby.departure == null or game.lobby.departure._ended:
+				break
+			before = game.lobby.departure.elapsed
+			await process_frame
+		_check(before > (9.0 if alone else 16.0), "a partida acabou cedo: %.1f s" % before)
+		if other != null:
+			_check(other.visible == alone, "quem fica no solo continua à vista; em dupla, entra")
+			if alone:
+				_check(other.global_position.distance_to(stage._car.global_position) > 20.0, "quem fica devia ficar para trás")
+		game.lobby.cancel_departure()
+		await process_frame
+	game.cinematics = true
+	game._create_campaign(2, 1, false)
+	_check(game.run == null and game.lobby.departure != null, "campanha nova começa pela partida")
+	game._on_departure_skip()
+	await _frames(2)
+	_check(game.run != null and game.run.campaign.state.hunter == 1, "pular a partida abre a campanha")
+	game._leave_campaign()
+	await _frames(2)
+	game.cinematics = false
 
 
 func _folders() -> void:
