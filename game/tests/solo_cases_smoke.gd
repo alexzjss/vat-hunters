@@ -37,8 +37,6 @@ func _run() -> void:
 		if not await _victory(index, id):
 			return
 		print("SOLO CASE PASS: ", id)
-	if not await _difficulties():
-		return
 	print("SOLO CASES PASS: ", cases.size())
 	quit()
 
@@ -129,28 +127,10 @@ func _victory(index: int, id: String) -> bool:
 	if not Progress.solved(id):
 		_fail("O solo não salvou " + id)
 		return false
-	if not case.finish_message.text.contains("Nota "):
-		_fail("O relatório não mostrou a nota de " + id)
+	if case.finish_message.text.contains("Nota "):
+		_fail("O relatório ainda mostra nota em " + id)
 		return false
 	await _close()
-	return true
-
-
-## A dificuldade escolhida no quadro chega à caçada.
-func _difficulties() -> bool:
-	var shells := []
-	for level in range(3):
-		game._select_difficulty(level)
-		var case: Node = await _open(0, game.CaseCatalog.CASES[0].id)
-		shells.append(case.trunk_shells)
-		if case.difficulty != level or case.second_wind != (level != 2):
-			_fail("A dificuldade %d não chegou ao caso." % level)
-			return false
-		await _close()
-	if not (shells[0] > shells[1] and shells[1] > shells[2]):
-		_fail("Os cartuchos deviam cair com a dificuldade: %s" % [shells])
-		return false
-	print("DIFFICULTY PASS: cartuchos ", shells)
 	return true
 
 

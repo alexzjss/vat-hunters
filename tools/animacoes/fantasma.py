@@ -750,6 +750,65 @@ def banish_dissolve(t):
     return p
 
 
+# --- pedidos da Fazenda (C1) --------------------------------------------------
+
+def knock(t):
+    """Bate na porta com a senha: três, pausa, uma. Encosta a testa e escuta."""
+    p = one.base_pose("Idle_Loop", 0.3)
+    feet = shift(p.feet(), 0.02, -0.03)
+    near_door = ease(t, 0.0, 0.7) * (1 - ease(t, 5.2, 6.0))
+    listen = ease(t, 3.6, 4.3) * (1 - ease(t, 5.0, 5.4))
+    hit = sum(math.exp(-((t - at) / 0.055) ** 2) for at in KNOCKS)
+    pull = sum(math.exp(-((t - at + 0.17) / 0.09) ** 2) for at in KNOCKS)
+    p.hips += Vector((0.015 * near_door + 0.03 * listen, 0, -0.02))
+    slouch(p)
+    p.turn("Spine", 5 * near_door + 5 * listen, 0, 2 * near_door)
+    p.turn("Neck", 4 * near_door + 8 * listen)
+    p.turn("Head", 4 * listen, 6 * listen, -12 * near_door + 26 * listen)
+    hang(p)
+    fist = near(p, 0.235 + 0.028 * hit - 0.035 * pull, -0.135, 0.035 + 0.012 * pull)
+    p.hand("Right", fist, Vector((-0.4, -1, -0.8)), Vector((0.55, 0.15, 0.8)), Vector((0.7, 0.3, -0.6)), near_door)
+    p.curl("Right", 0.85 * near_door)
+    p.hand("Left", near(p, 0.215, 0.13, 0.06), Vector((-0.4, 1, -0.7)), Vector((0.1, -0.1, 1)), Vector((1, 0, 0)), listen)
+    p.curl("Left", 0.1 * listen, 7 * listen)
+    p.plant(feet)
+    return p
+
+
+def sit_fire(t):
+    """Senta no chão diante do fogo, estende as mãos e, pela primeira vez, descansa."""
+    p = one.base_pose("Idle_Loop", 0.3)
+    down = ease(t, 0.0, 2.0)
+    warm = ease(t, 1.9, 3.2) * (1 - 0.55 * ease(t, 6.2, 8.0))
+    peace = ease(t, 5.8, 8.0)
+    breath = math.sin(TAU * t / 3.6)
+    base = p.feet()
+    p.hips += Vector((-0.09 * down, 0, -0.455 * down))
+    p.turn("Hips", -10 * down)
+    p.turn("Spine", 14 * down)
+    p.turn("Spine1", 14 * down + 1.4 * breath * down)
+    p.turn("Spine2", 6 * down + 5 * peace)
+    p.turn("Neck", -4 * down + 8 * peace)
+    p.turn("Head", -10 * down + 22 * peace, 0, -7 * peace)
+    feet = {}
+    for side, k in (("Left", 1), ("Right", -1)):
+        # Joelhos dobrados e abertos, solas no chão.
+        at, foot, toe = base[side]
+        goal = Vector((ghost.head["Hips"].x + 0.215 + 0.02 * k, 0.085 * k, at.z))
+        feet[side] = (at.lerp(goal, down), foot, toe)
+    p.plant(feet, Vector((0.6, 0, 1)))
+    hang(p, 1 - ease(t, 0.6, 1.8))
+    for side, k in (("Left", 1), ("Right", -1)):
+        rest = Vector((ghost.head["Hips"].x + 0.13, 0.115 * k, 0.225))
+        fire = near(p, 0.225, 0.075 * k, -0.075 + 0.006 * breath)
+        w = ease(t, 0.8, 2.0)
+        p.hand(side, rest.lerp(fire, warm), Vector((-0.5, k, -0.6)), Vector((0.95, 0, 0.25 * warm - 0.2)), Vector((0.35 * warm, 0, -1)), w)
+        p.curl(side, (0.35 - 0.2 * warm) * w, 5 * warm)
+    return p
+
+
+KNOCKS = (1.0, 1.42, 1.84, 2.95)
+
 for lib in (one, two):
     lib.base_pose = lambda clip, t, lib=lib: ghost.base(lib, clip, t)
 STEADY_WALK, WALK_PACE = grounded(walk, 1.9)
@@ -788,6 +847,8 @@ CLIPS = [
     ("banish_held", 2.0, banish_held, True),
     ("banish_resist", 2.4, banish_resist, False),
     ("banish_dissolve", 5.0, banish_dissolve, False),
+    ("knock", 6.0, knock, False),
+    ("sit_fire", 9.0, sit_fire, False),
 ]
 
 for name, seconds, make, loop in CLIPS:
