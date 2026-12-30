@@ -1,0 +1,174 @@
+extends SceneTree
+## Simula noites inteiras com jogadores de mentira e confere as regras de ritmo,
+## justiça e memória aprovadas (docs/secoes/B4.md). Não usa cena nem física.
+
+const Stage := preload("res://scripts/ai/lab/lab_stage.gd")
+const Ghost := preload("res://scripts/ai/profiles/ghost.gd")
+const Director := preload("res://scripts/ai/hunt_director.gd")
+const Bot := preload("res://scripts/ai/lab/lab_bot.gd")
+const STEP := 1.0 / 20.0
+
+var failed := false
+var totals := {}
+var stats := {"nights": 0, "events": 0, "wounds": 0, "captures": 0, "lost": 0}
+
+
+func _initialize() -> void:
+	for players: int in [1, 2]:
+		var seen: Array[int] = []
+		for seed_value in range(12):
+			seen.append(_night(players, seed_value, "-v" in OS.get_cmdline_user_args() and seed_value == 0))
+		print("jogadores=%d vistas por noite: %s" % [players, seen])
+	print(stats)
+	# Jogadores que quase não reagem: exercita ferimento, captura e noite perdida.
+	stats = {"nights": 0, "events": 0, "wounds": 0, "captures": 0, "lost": 0}
+	for players: int in [1, 2]:
+		for seed_value in range(8):
+			_night(players, 100 + seed_value, false, 0.05)
+	print("sem reação: ", stats)
+	_check(stats.captures > 0 and stats.lost > 0, "Ninguém foi capturado mesmo sem reagir")
+	_memory()
+	_timeout()
+	_partner_scare()
+	print("sustos usados: ", totals)
+	for scare in Ghost.new().scares:
+		if not totals.has(scare.id):
+			print("  nunca saiu: ", scare.id)
+	if not failed:
+		print("AI_NIGHT_OK")
+	quit(1 if failed else 0)
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		failed = true
+		push_error(message)
+		print("FALHOU: ", message)
+
+
+func _night(players: int, seed_value: int, loud: bool, skill := 0.75) -> int:
+	var stage := Stage.new()
+	var director := Director.new()
+	director.setup(Ghost.new(), stage, seed_value * 31 + players)
+	var bots: Array[Bot] = []
+	for i in range(players):
+		var bot := Bot.new(i + 1, Vector3(-3 + i * 2, 0, 8), director, seed_value * 7 + i)
+		bot.skill = skill
+		bots.append(bot)
+		director.hunters.append(bot.prey)
+	var state := {"warned": -1.0, "acts": [], "wounds": 0, "captures": [], "lost": false, "won": false}
+	director.act_changed.connect(func(act: int) -> void: state.acts.append([act, director.clock]))
+	director.cue.connect(func(kind: StringName, _at: Vector3) -> void:
+		if kind in [&"warn", &"hand"]:
+			state.warned = director.clock)
+	var fair := func(peer: int) -> void:
+		var wait: float = director.clock - state.warned
+		_check(director.act > 1, "Feriu no primeiro ato (semente %d)" % seed_value)
+		_check(wait >= director.profile.warning[director.act - 1] - 0.11, "Golpe sem aviso: %.2f s no ato %d" % [wait, director.act])
+		_check(director.brain.stage != null and peer > 0, "Golpe sem alvo")
+	director.wounded.connect(func(peer: int, _health: int) -> void:
+		state.wounds += 1
+		fair.call(peer))
+	director.captured.connect(func(peer: int) -> void:
+		state.captures.append(director.act)
+		fair.call(peer)
+		bots[peer - 1].held_left = 25.0 if players == 1 else 70.0)
+	director.night_lost.connect(func() -> void: state.lost = true)
+	director.banished.connect(func() -> void: state.won = true)
+	director.begin(1, {}, [{"id": "a", "side": "creature", "tool": "emf", "place": Vector3(4, 0, -3)}])
+	var clock := 0.0
+	while clock < 22.0 * 60.0 and not director.over:
+		clock += STEP
+		if clock > 6.5 * 60 and director.act == 1:
+			director.report(&"object_taken", 1)
+		if clock > 14.5 * 60 and director.act == 2:
+			director.report(&"rite_started", 1)
+		for bot in bots:
+			bot.tick(STEP)
+		director.tick(STEP)
+		_check(director.brain.at.is_finite(), "Posição inválida")
+	if clock >= 22.0 * 60.0:
+		director.report(&"rite_done")
+		_check(state.won, "O ritual não encerrou a noite")
+	var seen := 0
+	var used := {}
+	var before := {}
+	for line in director.scares.log_lines:
+		seen += int(line.seen)
+		totals[line.id] = int(totals.get(line.id, 0)) + 1
+		if not line.id in [&"hunt", &"bluff"]:
+			_check(not used.has(line.id), "Susto repetido na mesma noite: %s" % line.id)
+			used[line.id] = true
+		if not before.is_empty() and before.strong:
+			_check(line.at - before.at >= 59.0, "Silêncio quebrado: %s %.0f s depois de %s" % [line.id, line.at - before.at, before.id])
+		before = line
+	_check(seen <= 9, "Vista demais: %d" % seen)
+	# Com um preso na lembrança não há caçada, então a noite pode render menos.
+	if state.captures.is_empty():
+		_check(seen >= 6, "Vista de menos: %d (semente %d, %d jogadores), atos %s" % [seen, seed_value, players, director.scares.log_lines.filter(func(line: Dictionary) -> bool: return line.seen).map(func(line: Dictionary) -> String: return "%s %d" % [line.id, line.at / 60.0])])
+	_check(state.captures.count(2) <= 1, "Mais de uma captura no ato 2")
+	for id: StringName in director.scares.used:
+		if not used.has(id):
+			totals[id] = int(totals.get(id, 0)) + 1
+	stats.wounds += state.wounds
+	stats.captures += state.captures.size()
+	stats.lost += int(state.lost)
+	stats.events += director.scares.log_lines.size()
+	stats.nights += 1
+	if loud:
+		for line in director.scares.log_lines:
+			print("  %02d:%02d %s%s" % [int(line.at) / 60, int(line.at) % 60, line.id, " (vista)" if line.seen else ""])
+		print("  atos %s feridas %d capturas %s perdida %s" % [state.acts, state.wounds, state.captures, state.lost])
+	return seen
+
+
+## Tudo o que aprendeu passa para a noite seguinte; um susto só volta em outro lugar.
+func _memory() -> void:
+	var stage := Stage.new()
+	var one := Director.new()
+	one.setup(Ghost.new(), stage, 5)
+	one.begin(1)
+	for i in range(3):
+		one.habits.note(&"hide", 1)
+	one.scares.done({"id": &"light_out", "seen": false, "strong": false}, Vector3(3, 0, 2))
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(one.export_memory()))
+	var two := Director.new()
+	two.setup(Ghost.new(), stage, 6)
+	two.import_memory(saved)
+	two.begin(2)
+	_check(two.habits.times(&"hide", 1) == 3.0, "O hábito não passou para a noite seguinte")
+	_check(two.habits.answer(&"hide", 1), "Não reage a um esconderijo repetido")
+	_check(not two.scares.fresh_place(&"light_out", Vector3(3.5, 0, 2)), "O susto voltou ao mesmo lugar")
+	_check(two.scares.fresh_place(&"light_out", Vector3(-9, 0, 2)), "O susto não pode voltar em outro lugar")
+	for i in range(3):
+		two.habits.note(&"route", i)
+		two.habits.note(&"route", i)
+	var answers := 0
+	for i in range(3):
+		answers += int(two.habits.answer(&"route", i))
+	_check(answers == 1, "Respondeu a mais de dois hábitos na mesma noite")
+
+
+## Um vê o fantasma de pé atrás do outro.
+func _partner_scare() -> void:
+	var stage := Stage.new()
+	var director := Director.new()
+	director.setup(Ghost.new(), stage, 3)
+	var looker := Bot.new(1, Vector3(9, 0, 9), director, 1).prey
+	var victim := Bot.new(2, Vector3(9, 0, -3), director, 2).prey
+	director.hunters.assign([looker, victim])
+	director.acts.preys = director.hunters
+	var plan := director.acts.plan(&"behind_partner", looker)
+	_check(not plan.is_empty(), "Não consegue aparecer atrás do parceiro")
+	if not plan.is_empty():
+		_check((plan.go as Vector3).distance_to(victim.at) < 3.0, "Apareceu longe do parceiro")
+
+
+## Dupla parada: o ato avança sozinho.
+func _timeout() -> void:
+	var director := Director.new()
+	director.setup(Ghost.new(), Stage.new(), 9)
+	director.begin(1)
+	for i in range(int(490.0 / STEP)):
+		director.tick(STEP)
+	_check(director.act == 2, "O ato não avançou pelo tempo de reserva")

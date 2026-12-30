@@ -1,0 +1,430 @@
+## Corpo e cabeça de uma criatura: sentidos, humor, deslocamento e caça. Só o
+## anfitrião executa. Não desenha nada: quem desenha lê "at", "yaw", "shown" e "clip".
+extends RefCounted
+
+const Profile := preload("res://scripts/ai/creature_profile.gd")
+const Stage := preload("res://scripts/ai/stage_props.gd")
+const Habits := preload("res://scripts/ai/habits.gd")
+
+## LURK anda sem ser vista · GO vai preparar um susto · SHOW aparece · HUNT caça ·
+## WARN avisa o golpe · STRIKE golpeia · SEARCH procura quem se escondeu · AWAY sumida ·
+## RECOVER termina o golpe que acertou.
+enum State { LURK, GO, SHOW, HUNT, WARN, STRIKE, SEARCH, AWAY, RECOVER }
+
+signal sounded(kind: StringName, at: Vector3)
+signal struck(peer: int)
+signal hunt_over(caught: bool)
+signal arrived()
+signal show_over(witnessed: bool)
+## Alguém enfim o viu: só agora a aparição conta e o relógio dela corre.
+signal noticed()
+## Parou diante de um esconderijo sem saber que há alguém dentro.
+signal passed(spot: int, touched: bool)
+
+const LOST_SECONDS := 5.0
+const GO_LIMIT := 9.0
+## Quanto espera, parada, até alguém olhar.
+const PATIENCE := 22.0
+const STRIKE_SECONDS := 0.5
+const RECOVER_SECONDS := 1.3
+const SEARCH_SECONDS := 14.0
+## Encarar: ângulo em que conta, e quanto tempo ela aguenta em cada ato.
+const STARE_ANGLE := 12.0
+const STARE_LIMIT: Array[float] = [0.5, 2.6, 99.0]
+
+var profile: Profile
+var stage: Stage
+var habits: Habits
+var rng := RandomNumberGenerator.new()
+var state := State.LURK
+var at := Vector3.ZERO
+var yaw := 0.0
+var shown := false
+var clip := &"idle"
+var act := 1
+var anger := 0.0
+var fear := 0.0
+var timer := 0.0
+var goal := Vector3.ZERO
+var target := 0
+## Quem fica nela por mais tempo que o permitido não ganha o mesmo tempo de novo.
+var stares := 0
+var stared := 0.0
+var speed_now := 0.0
+## Último item que a feriu: ela passa a chegar por trás de quem o carrega.
+var wary_of := &""
+
+var _path := PackedVector3Array()
+var _show: Dictionary = {}
+var _paused := false
+var _witnessed := false
+var _patience := 0.0
+var _hunt_left := 0.0
+var _lost := 0.0
+var _last_seen := Vector3.ZERO
+var _checking := -1
+var _wander := 0.0
+var _wards: Dictionary = {}
+var _reviewed: Array[int] = []
+
+
+func mood() -> Profile.Mood:
+	if fear > 0.4:
+		return Profile.Mood.AFRAID
+	if anger > 0.7:
+		return Profile.Mood.FURIOUS
+	return Profile.Mood.IRRITATED if anger > 0.3 else Profile.Mood.CURIOUS
+
+
+func provoke(what: StringName, times := 1.0) -> void:
+	anger = clampf(anger + float(profile.anger.get(what, 0.0)) * times, 0.0, 1.0)
+
+
+func busy() -> bool:
+	return state != State.LURK
+
+
+## Anda até lá sem ser vista; "arrived" avisa, ou volta a LURK se demorar.
+func go(to: Vector3) -> void:
+	state = State.GO
+	goal = to
+	timer = GO_LIMIT
+	_path.clear()
+
+
+func show(of: Dictionary) -> void:
+	state = State.SHOW
+	_show = of
+	_paused = false
+	shown = true
+	stared = 0.0
+	timer = of.seconds
+	_witnessed = of.get("sure", false)
+	_patience = PATIENCE
+	# Enquanto ninguém olha ela só está ali; o gesto começa quando é notada.
+	clip = of.clip if _witnessed else &"idle"
+	_face(of.face)
+
+
+func hunt(peer: int) -> void:
+	state = State.HUNT
+	target = peer
+	shown = true
+	clip = &"run"
+	_hunt_left = profile.hunt_seconds[act - 1]
+	_lost = 0.0
+	_checking = -1
+	_reviewed.clear()
+	_path.clear()
+
+
+func hunting() -> bool:
+	return state in [State.HUNT, State.WARN, State.STRIKE, State.SEARCH]
+
+
+func vanish(seconds := 0.0) -> void:
+	shown = false
+	clip = &"idle"
+	_path.clear()
+	state = State.AWAY if seconds > 0.0 else State.LURK
+	timer = seconds
+
+
+## Sal ou ferro. Devolve quanto tempo ela fica longe.
+func repel(item: StringName) -> float:
+	var again: int = _wards.get(item, 0)
+	_wards[item] = again + 1
+	habits.note(&"item", item)
+	wary_of = item
+	fear = 1.0
+	provoke(&"hurt")
+	var seconds := rng.randf_range(profile.ward_seconds.x, profile.ward_seconds.y) * pow(profile.ward_fade, again)
+	var was_hunting := hunting()
+	vanish(seconds)
+	goal = stage.lair
+	if was_hunting:
+		hunt_over.emit(false)
+	return seconds
+
+
+func sees(prey: Dictionary) -> bool:
+	if prey.hidden >= 0:
+		return false
+	var gap := at.distance_to(prey.at)
+	return gap <= (profile.sight_lit if prey.lit else profile.sight_dark) and stage.clear(at, prey.at, false, true)
+
+
+func seen_by(prey: Dictionary) -> bool:
+	var offset: Vector3 = at - prey.at
+	return shown and prey.free and (prey.ahead as Vector3).angle_to(Vector3(offset.x, 0, offset.z)) < deg_to_rad(38.0) and stage.clear(prey.at, at, false, true)
+
+
+func _stared_at(preys: Array[Dictionary]) -> bool:
+	return preys.any(func(prey: Dictionary) -> bool:
+		var offset: Vector3 = at - prey.at
+		return prey.free and (prey.ahead as Vector3).angle_to(Vector3(offset.x, 0, offset.z)) < deg_to_rad(STARE_ANGLE) and stage.clear(prey.at, at, false, true))
+
+
+func tick(delta: float, preys: Array[Dictionary]) -> void:
+	speed_now = 0.0
+	anger = maxf(0.0, anger - profile.anger_decay * delta)
+	fear = maxf(0.0, fear - delta / 30.0)
+	timer -= delta
+	match state:
+		State.LURK:
+			_lurk(delta, preys)
+		State.AWAY:
+			_walk(stage.lair, profile.unseen_speed * delta)
+			if timer <= 0.0:
+				state = State.LURK
+		State.RECOVER:
+			if timer <= 0.0:
+				vanish()
+		State.GO:
+			if at.distance_to(goal) < 0.15:
+				state = State.LURK
+				arrived.emit()
+			elif timer <= 0.0:
+				state = State.LURK
+			else:
+				_walk(goal, profile.unseen_speed * delta)
+		State.SHOW:
+			_perform(delta, preys)
+		State.HUNT:
+			_chase(delta, preys)
+		State.WARN:
+			_warn(preys)
+		State.STRIKE:
+			if timer <= 0.0:
+				_land(preys)
+		State.SEARCH:
+			_search(delta, preys)
+
+
+## Sem ser vista: segue de longe se está curiosa, ronda o que é dela se irritada,
+## fica no covil se tem medo.
+func _lurk(delta: float, preys: Array[Dictionary]) -> void:
+	_wander -= delta
+	if _wander <= 0.0 or _path.is_empty() and at.distance_to(goal) < 0.3:
+		_wander = rng.randf_range(6.0, 12.0)
+		_path.clear()
+		var free := preys.filter(func(prey: Dictionary) -> bool: return prey.free)
+		match mood():
+			Profile.Mood.AFRAID:
+				goal = stage.lair
+			Profile.Mood.IRRITATED when not stage.guarded.is_empty():
+				var room: Rect2 = stage.rooms[stage.guarded[rng.randi_range(0, stage.guarded.size() - 1)]].rect
+				goal = Vector3(room.get_center().x, 0, room.get_center().y)
+			_:
+				if not free.is_empty():
+					goal = _shadow(free[rng.randi_range(0, free.size() - 1)])
+	if at.distance_to(goal) > 0.2:
+		_walk(goal, profile.walk_speed * 2.6 * delta)
+
+
+## Ponto da malha a uns 7 m de alguém, fora da vista dela.
+func _shadow(prey: Dictionary) -> Vector3:
+	var best := at
+	var score := INF
+	for id in stage.graph.get_point_ids():
+		var spot := stage.graph.get_point_position(id)
+		var off := absf(spot.distance_to(prey.at) - 7.0) + (4.0 if stage.clear(spot, prey.at) else 0.0)
+		if off < score:
+			best = spot
+			score = off
+	return best
+
+
+func _perform(delta: float, preys: Array[Dictionary]) -> void:
+	if not _witnessed:
+		timer += delta
+		_patience -= delta
+		if preys.any(seen_by):
+			_witnessed = true
+			clip = _show.clip
+			noticed.emit()
+		elif _patience <= 0.0:
+			vanish()
+			show_over.emit(false)
+		return
+	if _show.has("to"):
+		if _show.has("pause") and not _paused and at.distance_to(_show.pause) < 0.12:
+			_paused = true
+			_show.wait = 2.2
+			clip = &"idle"
+		if float(_show.get("wait", 0.0)) > 0.0:
+			_show.wait -= delta
+			if _show.wait <= 0.0:
+				clip = &"walk"
+		else:
+			_move(_show.to, float(_show.speed) * delta)
+	var over := timer <= 0.0 or _show.has("to") and at.distance_to(_show.to) < 0.1
+	if _stared_at(preys):
+		stared += delta
+		# Cada vez que é encarada aguenta um pouco mais.
+		if act < 3 and stared >= STARE_LIMIT[act - 1] * (1.0 + 0.35 * stares) + float(_show.get("hold", 0.0)):
+			stares += 1
+			over = true
+	if act == 1 and preys.any(func(prey: Dictionary) -> bool: return prey.free and at.distance_to(prey.at) < 3.0 and prey.hidden < 0):
+		over = true
+	if over:
+		vanish()
+		show_over.emit(true)
+
+
+func _prey(preys: Array[Dictionary]) -> Dictionary:
+	for prey in preys:
+		if prey.id == target and prey.free:
+			return prey
+	return {}
+
+
+func _chase(delta: float, preys: Array[Dictionary]) -> void:
+	var prey := _prey(preys)
+	_hunt_left -= delta
+	if prey.is_empty() or _hunt_left <= 0.0:
+		_give_up()
+		return
+	if sees(prey):
+		_lost = 0.0
+		_last_seen = prey.at
+	else:
+		_lost += delta
+		if prey.noise > 0.0 and at.distance_to(prey.at) < prey.noise and prey.hidden < 0:
+			_last_seen = prey.at
+			_lost = minf(_lost, 1.0)
+		if prey.hidden >= 0 or _lost > LOST_SECONDS:
+			_begin_search(prey)
+			return
+	var to := _last_seen
+	if wary_of != &"" and habits.answer(&"item", wary_of) and at.distance_to(prey.at) > 4.0:
+		# Aprendeu a temer o que ele carrega: tenta chegar por trás.
+		var flank: Vector3 = prey.at - prey.ahead * 3.0
+		if stage.clear(prey.at, flank):
+			to = flank
+	clip = &"run"
+	_walk(to, profile.hunt_speed * delta)
+	if at.distance_to(prey.at) <= profile.warn_range and stage.clear(at, prey.at):
+		state = State.WARN
+		timer = profile.warning[act - 1]
+		clip = &"strike"
+		_face(prey.at - at)
+		sounded.emit(&"warn", at)
+
+
+## Parada, com o braço recolhido. Quem sai do alcance escapa do golpe.
+func _warn(preys: Array[Dictionary]) -> void:
+	var prey := _prey(preys)
+	if prey.is_empty():
+		_give_up()
+		return
+	_face(prey.at - at)
+	if timer <= 0.0:
+		state = State.STRIKE
+		timer = STRIKE_SECONDS * 0.4
+		sounded.emit(&"swing", at)
+
+
+func _land(preys: Array[Dictionary]) -> void:
+	var prey := _prey(preys)
+	if not prey.is_empty() and prey.hidden < 0:
+		# O bote cobre um passo à frente.
+		at = at.move_toward(prey.at, 0.8) if stage.clear(at, prey.at) else at
+		if at.distance_to(prey.at) <= profile.strike_reach and stage.clear(at, prey.at):
+			state = State.RECOVER
+			timer = RECOVER_SECONDS
+			struck.emit(target)
+			hunt_over.emit(true)
+			return
+	state = State.HUNT
+	clip = &"run"
+
+
+func _begin_search(prey: Dictionary) -> void:
+	state = State.SEARCH
+	timer = SEARCH_SECONDS
+	_checking = prey.hidden
+	_paused = false
+
+
+## Vai até onde perdeu a presa. Num esconderijo já conhecido ela confere, e no
+## terceiro uso espera ali. Luz, movimento ou ter sido visto entrando denunciam.
+func _search(delta: float, preys: Array[Dictionary]) -> void:
+	var prey := _prey(preys)
+	if prey.is_empty() or timer <= 0.0:
+		_give_up()
+		return
+	if prey.hidden < 0 and sees(prey):
+		state = State.HUNT
+		_lost = 0.0
+		return
+	if prey.hidden < 0 or _checking < 0:
+		clip = &"walk"
+		_walk(_last_seen, profile.walk_speed * 2.0 * delta)
+		return
+	var front: Vector3 = stage.hides[prey.hidden].front
+	var given_away: bool = prey.lit or prey.moving or prey.get("watched", false)
+	var knows: bool = habits.answer(&"hide", prey.hidden)
+	if at.distance_to(front) > 0.25:
+		clip = &"walk"
+		_walk(front, profile.walk_speed * 1.9 * delta)
+		return
+	_face(stage.hides[prey.hidden].at - at)
+	clip = &"idle"
+	if knows and habits.times(&"hide", prey.hidden) > 2.5 and not _paused:
+		# Espera ali, em silêncio, por mais tempo.
+		_paused = true
+		timer += 12.0
+	if not (given_away or knows):
+		# Não sabe de nada: para na frente, encosta a mão e segue.
+		if not _paused:
+			_paused = true
+			timer = 4.2
+			_show = {"hand": rng.randf() < 0.5}
+			passed.emit(prey.hidden, _show.hand)
+		elif _show.get("hand", false) and timer < 2.4:
+			_show.hand = false
+			sounded.emit(&"touch", stage.hides[prey.hidden].at)
+	else:
+		if not prey.hidden in _reviewed:
+			_reviewed.append(prey.hidden)
+			timer = maxf(timer, profile.warning[act - 1] + 0.2)
+			_show = {"wait": profile.warning[act - 1]}
+			sounded.emit(&"hand", stage.hides[prey.hidden].at)
+		_show.wait -= delta
+		if _show.wait <= 0.0:
+			var caught := target
+			vanish()
+			struck.emit(caught)
+			hunt_over.emit(true)
+
+
+func _give_up() -> void:
+	vanish()
+	hunt_over.emit(false)
+
+
+func _face(way: Vector3) -> void:
+	if Vector2(way.x, way.z).length() > 0.01:
+		yaw = atan2(-way.x, -way.z)
+
+
+func _walk(to: Vector3, step: float) -> void:
+	if _path.is_empty() or _path[-1].distance_to(to) > 0.6:
+		_path = stage.path(at, to)
+	_path[-1] = Vector3(to.x, at.y, to.z)
+	while _path.size() > 1 and at.distance_to(_path[0]) < 0.2:
+		_path.remove_at(0)
+	_move(_path[0], step)
+
+
+func _move(to: Vector3, step: float) -> void:
+	var before := at
+	at = at.move_toward(Vector3(to.x, at.y, to.z), step)
+	var door := stage.door_between(before, at)
+	if door >= 0 and not stage.doors[door].open:
+		# Porta fechada ela abre: o rangido tem causa.
+		stage.set_door(door, true)
+		sounded.emit(&"creak", stage.doors[door].at)
+	speed_now = maxf(speed_now, step)
+	_face(at - before)
