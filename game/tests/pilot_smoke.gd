@@ -380,7 +380,7 @@ func _verify_ending(pilot: Pilot, expected: int) -> bool:
 	var hook := "O selo VF-17 aparece em registros de outros três vales."
 	if expected == 1:
 		var victory := "Fantasma banido. A geada cedeu."
-		if not pilot.finish_message.text.begins_with(victory + "\n" + hook) or not pilot.finish_message.text.contains("Nota ") or not pilot.journal.text.ends_with(victory + " " + hook) \
+		if not pilot.finish_message.text.begins_with(victory + "\n" + hook) or pilot.finish_message.text.contains("Nota ") or not pilot.journal.text.ends_with(victory + " " + hook) \
 			or not pilot.journal.text.contains("Casarão — folha de pagamento") or not pilot.journal.text.contains("Capela — diário de Margaret") \
 			or pilot.journal.text.contains("Queimem os ossos"):
 			_fail("O desfecho de vitória perdeu pistas, o banimento ou o gancho do selo.")

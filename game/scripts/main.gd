@@ -8,8 +8,12 @@ const MainMenu := preload("res://scripts/ui/main_menu.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const Progress := preload("res://scripts/progress.gd")
 const Settings := preload("res://scripts/game_settings.gd")
-const Difficulty := preload("res://scripts/cases/difficulty.gd")
-const Rating := preload("res://scripts/cases/rating.gd")
+const CampaignRun := preload("res://scripts/campaign/campaign_run.gd")
+const CampaignRules := preload("res://scripts/campaign/campaign.gd")
+const CampaignSave := preload("res://scripts/campaign/campaign_save.gd")
+const CampaignState := preload("res://scripts/campaign/campaign_state.gd")
+const TestGround := preload("res://scripts/campaign/test_ground.gd")
+const ContentWarning := preload("res://scripts/campaign/content_warning.gd")
 const DEFAULT_WORKER_URL := "https://vat-hunters-signaling.alexzjs.workers.dev"
 
 var network: Network
@@ -21,26 +25,29 @@ var code: LineEdit
 var status: Label
 var room: LineEdit
 var selected_case := Pilot.CASE_ID
-var difficulty := Difficulty.CACADA
 ## O parceiro ligado no rádio; 0 enquanto se joga sozinho.
 var partner := 0
 ## Semente fixa para testes; -1 sorteia a cada caçada.
 var fixed_seed := -1
 ## Partida e chegada animadas; os testes de jogo desligam a partida.
 var cinematics := true
+## O mundo aberto fica atrás de `-- --campanha` até a Fazenda nova ser aprovada.
+var campaign_mode := false
+var run: CampaignRun
+## Noite (caso e número) em que o parceiro caiu: quem volta nela joga já.
+var _left_in := ""
 var _departing := false
 var _short_trip := false
 var _skip_votes: Dictionary = {}
 var _case_id := ""
 var _case_seconds := 0.0
 var _case_falls := 0
-var _case_shots := 0
 var _case_health: Dictionary = {}
-var _case_chambers: Dictionary = {}
 var _case_recorded := false
 
 
 func _ready() -> void:
+	campaign_mode = campaign_mode or "--campanha" in OS.get_cmdline_user_args()
 	Audio.load_settings()
 	Settings.load_settings(get_tree().root)
 	network = Network.new()
@@ -51,10 +58,21 @@ func _ready() -> void:
 	network.room_ready.connect(func(value: String) -> void: lobby.radio.set_frequency(value))
 	network.pair_ready.connect(_on_pair_ready)
 	network.session_lost.connect(_return_to_lobby)
+	network.partner_left.connect(_on_partner_left)
+	if campaign_mode:
+		network.status_changed.connect(func(message: String) -> void:
+			if run != null:
+				run.notice(message))
+		network.room_ready.connect(func(value: String) -> void:
+			if run != null:
+				run.show_frequency(value))
+		if DisplayServer.get_name() != "headless":
+			add_child(ContentWarning.new())
 
 
 func _build_lobby() -> void:
 	lobby = MainMenu.new()
+	lobby.campaign = campaign_mode
 	add_child(lobby)
 	lobby.build(CaseCatalog.CASES, DEFAULT_WORKER_URL)
 	address = lobby.address
@@ -63,7 +81,13 @@ func _build_lobby() -> void:
 	room = lobby.room
 	status = lobby.status
 	lobby.case_chosen.connect(_select_case)
-	lobby.difficulty_chosen.connect(_select_difficulty)
+	lobby.continue_requested.connect(_continue_campaign)
+	lobby.campaigns_opened.connect(_open_folders)
+	lobby.folder_opened.connect(_open_campaign)
+	lobby.folder_created.connect(_create_campaign)
+	lobby.folder_erased.connect(func(slot: int) -> void:
+		CampaignSave.erase(slot)
+		_open_folders())
 	lobby.solo_opened.connect(func() -> void: lobby.open_board("solo", _progress()))
 	lobby.start_requested.connect(_start_hunt)
 	lobby.departure_finished.connect(_on_departure_finished)
@@ -94,14 +118,7 @@ func _select_case(index: int) -> void:
 	lobby.board.selected = index
 	lobby.board.refresh()
 	if partner != 0 and multiplayer.is_server():
-		_show_choice.rpc_id(partner, index, difficulty)
-
-
-func _select_difficulty(level: int) -> void:
-	difficulty = Difficulty.clamped(level)
-	lobby.board.set_difficulty(difficulty)
-	if partner != 0 and multiplayer.is_server():
-		_show_choice.rpc_id(partner, lobby.board.selected, difficulty)
+		_show_choice.rpc_id(partner, index)
 
 
 ## Os dois se acharam no rádio: o anfitrião escolhe o caso no mesmo quadro do solo.
@@ -109,24 +126,29 @@ func _on_pair_ready(other: int) -> void:
 	if pilot != null:
 		return
 	partner = other
+	if run != null:
+		_join_campaign.rpc_id(other)
+		return
+	if campaign_mode:
+		_open_folders()
+		return
 	var progress := _progress()
 	lobby.open_board("host", progress)
-	_open_guest_board.rpc_id(other, progress, lobby.board.selected, difficulty)
+	_open_guest_board.rpc_id(other, progress, lobby.board.selected)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _open_guest_board(progress: Dictionary, index: int, level: int) -> void:
+func _open_guest_board(progress: Dictionary, index: int) -> void:
 	if pilot != null:
 		return
 	partner = multiplayer.get_remote_sender_id()
 	lobby.open_board("guest", progress)
-	_show_choice(index, level)
+	_show_choice(index)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _show_choice(index: int, level: int) -> void:
+func _show_choice(index: int) -> void:
 	_select_case(index)
-	_select_difficulty(level)
 
 
 func _start_hunt() -> void:
@@ -169,8 +191,8 @@ func _launch() -> void:
 	else:
 		var pair := PackedInt32Array([1, partner])
 		var seed_value := _roll_seed()
-		_start_case.rpc_id(partner, pair, selected_case, seed_value, difficulty, _short_trip)
-		_start_case(pair, selected_case, seed_value, difficulty, _short_trip)
+		_start_case.rpc_id(partner, pair, selected_case, seed_value, _short_trip)
+		_start_case(pair, selected_case, seed_value, _short_trip)
 
 
 ## Pular a viagem: sozinho basta segurar; em dupla, os dois precisam.
@@ -207,10 +229,10 @@ func _roll_seed() -> int:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _start_case(pair: PackedInt32Array, case_id := Pilot.CASE_ID, seed_value := 0, level := Difficulty.CACADA, short := false) -> void:
+func _start_case(pair: PackedInt32Array, case_id := Pilot.CASE_ID, seed_value := 0, short := false) -> void:
 	if pilot != null or pair.size() != 2 or not multiplayer.get_unique_id() in pair:
 		return
-	_start_case_instance(pair, case_id, seed_value, level, short)
+	_start_case_instance(pair, case_id, seed_value, short)
 
 
 func _start_solo() -> void:
@@ -219,16 +241,15 @@ func _start_solo() -> void:
 	partner = 0
 	_departing = false
 	network.stop()
-	_start_case_instance(PackedInt32Array([multiplayer.get_unique_id()]), selected_case, _roll_seed(), difficulty, Progress.travelled(selected_case))
+	_start_case_instance(PackedInt32Array([multiplayer.get_unique_id()]), selected_case, _roll_seed(), Progress.travelled(selected_case))
 
 
-func _start_case_instance(pair: PackedInt32Array, case_id: String, seed_value: int, level: int, short := false) -> void:
+func _start_case_instance(pair: PackedInt32Array, case_id: String, seed_value: int, short := false) -> void:
 	var entry := CaseCatalog.definition(case_id)
 	pilot = (load(entry.scene) as PackedScene).instantiate()
 	pilot.peer_ids = pair
-	# Todos os casos sorteiam pela semente e respeitam a dificuldade.
+	# Todos os casos sorteiam pela semente.
 	pilot.case_seed = seed_value
-	pilot.difficulty = level
 	# A chegada e a volta filmadas existem, por enquanto, só na fazenda.
 	if pilot is Pilot:
 		pilot.short_arrival = short
@@ -242,9 +263,7 @@ func _start_case_instance(pair: PackedInt32Array, case_id: String, seed_value: i
 	_case_id = entry.id
 	_case_seconds = 0.0
 	_case_falls = 0
-	_case_shots = 0
 	_case_health = {}
-	_case_chambers = {}
 	_case_recorded = false
 	lobby.hide()
 
@@ -253,7 +272,7 @@ func _start_case_instance(pair: PackedInt32Array, case_id: String, seed_value: i
 func _process(delta: float) -> void:
 	if pilot == null or _case_recorded:
 		return
-	# A chegada não conta no tempo da nota.
+	# A chegada não conta no tempo.
 	if not (pilot is Pilot and pilot.arrival != null):
 		_case_seconds += delta
 	for id: int in pilot.health:
@@ -262,21 +281,15 @@ func _process(delta: float) -> void:
 			if pilot is Pilot:
 				pilot.falls = _case_falls
 		_case_health[id] = pilot.health[id]
-		var chamber: int = pilot.supplies[id][0]
-		_case_shots += maxi(0, int(_case_chambers.get(id, chamber)) - chamber)
-		_case_chambers[id] = chamber
 	if pilot.outcome == 1:
 		_case_recorded = true
-		var level: int = pilot.difficulty
 		# O segundo fôlego levanta no mesmo instante da queda, mas conta como queda.
 		var falls := _case_falls
-		if pilot.peer_ids.size() == 1 and level != Difficulty.PESADELO and not pilot.second_wind:
+		if pilot.peer_ids.size() == 1 and not pilot.second_wind:
 			falls += 1
 		if pilot is Pilot:
 			pilot.falls = falls
-		var grade := Rating.grade(_case_seconds, falls, _case_shots, level)
-		Progress.record(_case_id, _case_seconds, falls, grade, level)
-		pilot.finish_message.text += "\nNota %s • %s • %d queda(s) • %d tiro(s)" % [grade, Difficulty.NAMES[level], falls, _case_shots]
+		Progress.record(_case_id, _case_seconds, falls)
 
 
 func _leave_case() -> void:
@@ -288,6 +301,10 @@ func _leave_case() -> void:
 
 func _return_to_lobby(message: String) -> void:
 	_departing = false
+	if run != null:
+		remove_child(run)
+		run.queue_free()
+		run = null
 	if pilot != null:
 		remove_child(pilot)
 		pilot.queue_free()
@@ -298,3 +315,140 @@ func _return_to_lobby(message: String) -> void:
 	status.text = message
 	lobby.notify(message)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+# --- Campanha ---
+
+## O resumo de cada pasta, como a tela mostra.
+func _folders() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for slot in range(CampaignSave.SLOTS):
+		var state := CampaignSave.read(slot)
+		if state == null:
+			out.append({"broken": true} if CampaignSave.occupied(slot) else {})
+			continue
+		var where := "Na estrada"
+		if not state.active_case.is_empty():
+			where = "%s, %s" % [_place_name(state.active_case), ["", "dia %d" % state.night, "%dª noite" % state.night, "amanhecer"][state.phase]]
+		var when := Time.get_datetime_dict_from_unix_time(state.saved_at + Time.get_time_zone_from_system().bias * 60)
+		out.append({
+			"hunter": state.hunter, "where": where, "saved": "%02d/%02d, %02d:%02d" % [when.day, when.month, when.hour, when.minute],
+			"solved": state.solved.map(_place_name), "lost": state.lost.map(_place_name),
+		})
+	return out
+
+
+func _place_name(case_id: String) -> String:
+	return (TestGround.PLACES.get(case_id, {}) as Dictionary).get("name", CaseCatalog.definition(case_id).location)
+
+
+func _open_folders() -> void:
+	var list := _folders()
+	lobby.folders.online = partner != 0
+	lobby.open_folders(list, false, not CampaignSave.partner_record().solved.is_empty())
+	if partner != 0:
+		_show_folders.rpc_id(partner, list)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _show_folders(list: Array[Dictionary]) -> void:
+	if run != null or not campaign_mode:
+		return
+	partner = multiplayer.get_remote_sender_id()
+	lobby.folders.online = true
+	lobby.open_folders(list, true, false)
+
+
+func _continue_campaign() -> void:
+	var slot := CampaignSave.latest()
+	if slot < 0:
+		_open_folders()
+	else:
+		_open_campaign(slot)
+
+
+func _open_campaign(slot: int) -> void:
+	var state := CampaignSave.read(slot)
+	if state != null:
+		_run_campaign(state, slot)
+
+
+func _create_campaign(slot: int, hunter: int, carry: bool) -> void:
+	# Uma pasta ocupada, mesmo ilegível, só sai com o Apagar.
+	if CampaignSave.occupied(slot):
+		return
+	_run_campaign(CampaignRules.fresh(hunter, CampaignSave.partner_record() if carry else {}), slot)
+
+
+func _run_campaign(state: CampaignState, slot: int) -> void:
+	if run != null or pilot != null or (partner != 0 and not multiplayer.is_server()):
+		return
+	if partner == 0:
+		network.stop()
+	else:
+		network.persistent = true
+	_left_in = ""
+	_build_run()
+	run.campaign.playable.assign(TestGround.PLACES.keys())
+	run.campaign.rewards = TestGround.REWARDS
+	for case_id: String in TestGround.PLACES:
+		run.campaign.supply_floor[case_id] = {"cartuchos": TestGround.SHELL_FLOOR}
+	run.begin(state, slot)
+	if partner != 0:
+		_join_campaign.rpc_id(partner)
+
+
+func _build_run() -> void:
+	run = CampaignRun.new()
+	# No ar antes de montar: os nós perguntam quem é o anfitrião.
+	add_child(run)
+	run.build(TestGround.new())
+	run.leave_requested.connect(_leave_campaign, CONNECT_DEFERRED)
+	run.frequency_requested.connect(func(local: bool) -> void:
+		if local:
+			network.host_lan(true)
+		else:
+			network.start_online(worker.text, "", true, true))
+	lobby.hide()
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+@rpc("authority", "call_remote", "reliable")
+func _join_campaign() -> void:
+	if run != null or pilot != null or not campaign_mode:
+		return
+	partner = multiplayer.get_remote_sender_id()
+	_build_run()
+	run.world.add_person(partner)
+	_campaign_ready.rpc_id(partner)
+
+
+## O convidado montou o mundo: só agora ele começa a receber a campanha.
+@rpc("any_peer", "call_remote", "reliable")
+func _campaign_ready() -> void:
+	if run == null or not multiplayer.is_server() or multiplayer.get_remote_sender_id() != partner:
+		return
+	run.partner_joined(partner, _left_in == _night_key())
+
+
+func _night_key() -> String:
+	var rules := run.campaign
+	return "%s/%d" % [rules.active_case, rules.night] if rules.phase == CampaignRules.Phase.NIGHT else "-"
+
+
+func _on_partner_left(peer: int) -> void:
+	partner = 0
+	if run != null:
+		_left_in = _night_key()
+		run.partner_gone(peer)
+
+
+## De noite nada é gravado: a campanha volta ao anoitecer, sem gastar a noite.
+func _leave_campaign() -> void:
+	if run == null:
+		return
+	if run.campaign.phase in [CampaignRules.Phase.ROAD, CampaignRules.Phase.DAY]:
+		run.campaign.save()
+	network.stop()
+	_return_to_lobby("Campanha salva." if multiplayer.is_server() else "Você saiu da campanha.")

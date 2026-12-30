@@ -37,6 +37,7 @@ const CAR_AT := Vector3(3.6, 0.0, 0.0)
 const EYE := Vector3(0.0, 1.05, -5.0)
 const LOOK := Vector3(4.6, 1.12, -1.14)
 const OPTIONS := ["Jogar solo", "Multijogador", "Opções", "Sair do jogo"]
+const CAMPAIGN_OPTIONS := ["Continuar", "Campanha", "Multijogador", "Opções", "Sair do jogo"]
 const BELT := 64.0
 const OUT_FOV := 45.0
 const MOVE_SECONDS := 1.1
@@ -45,6 +46,7 @@ const SIGNS := ["FAZENDA VALE FRIO  12", "VALES DO SUL  80"]
 
 var still := false
 var signs: Signs3D
+var options: Array = OPTIONS
 var cabin: Cabin
 ## "title" é do lado de fora; "map", "radio", "options" e "quit", dentro do carro.
 var view := "title"
@@ -145,7 +147,7 @@ func _fit_resolution() -> void:
 func _build_billboard(world: Node3D) -> void:
 	signs = Signs3D.new()
 	world.add_child(signs)
-	signs.build(OPTIONS, Vector3(10.6, 0.0, -0.55), Vector3(5.4, 0.0, -3.6), EYE, Scenery.height)
+	signs.build(options, Vector3(10.6, 0.0, -0.55), Vector3(5.4, 0.0, -3.6), EYE, Scenery.height)
 
 
 ## O carro acelera estrada adiante e passa por uma placa com o nome do destino.

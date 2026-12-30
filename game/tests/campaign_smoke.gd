@@ -1,0 +1,322 @@
+## Regras da campanha, salvamento, luz, névoa e um ciclo inteiro no terreno de teste, em
+## um processo: godot4 --headless --path game --script res://tests/campaign_smoke.gd
+extends SceneTree
+
+const MainScene := preload("res://scenes/main.tscn")
+const Main := preload("res://scripts/main.gd")
+const Campaign := preload("res://scripts/campaign/campaign.gd")
+const State := preload("res://scripts/campaign/campaign_state.gd")
+const Save := preload("res://scripts/campaign/campaign_save.gd")
+const DayCycle := preload("res://scripts/campaign/day_cycle.gd")
+const NightMist := preload("res://scripts/campaign/night_mist.gd")
+const CallBook := preload("res://scripts/campaign/call_book.gd")
+
+const FARM := "case_01_peao_sem_nome"
+const WOLF := "case_06_lobisomem"
+const TOWN := "case_04_porto_amaro"
+
+var game: Main
+var _failed := false
+
+
+func _initialize() -> void:
+	Save.folder = "user://campaign_smoke_%d" % OS.get_process_id()
+	create_timer(100.0).timeout.connect(func() -> void: _check(false, "tempo esgotado"))
+	_run.call_deferred()
+
+
+func _finalize() -> void:
+	for file in DirAccess.get_files_at(Save.folder):
+		DirAccess.remove_absolute(Save.folder.path_join(file))
+	DirAccess.remove_absolute(Save.folder)
+
+
+func _check(good: bool, what: String) -> bool:
+	if not good and not _failed:
+		_failed = true
+		printerr("CAMPAIGN FAIL: ", what)
+		quit(1)
+	return good
+
+
+func _run() -> void:
+	for step: Callable in [_rules, _supplies, _saves, _light, _mist, _cycle, _folders]:
+		await step.call()
+		if _failed:
+			return
+	print("CAMPAIGN PASS: regras, salvamento, luz, névoa, ciclo completo e pastas")
+	quit(0)
+
+
+func _made() -> Campaign:
+	var campaign := Campaign.new()
+	root.add_child(campaign)
+	campaign.set_process(false)
+	campaign.playable.assign([FARM, WOLF, TOWN])
+	campaign.rewards = {FARM: "item_a"}
+	campaign.begin(Campaign.fresh(1))
+	return campaign
+
+
+func _to_night(campaign: Campaign) -> void:
+	campaign.advance_road(campaign.state.call_at + 1.0)
+	campaign.enter_case()
+	campaign.end_day()
+
+
+func _rules() -> void:
+	var campaign := _made()
+	var heard: Array[int] = []
+	campaign.call_heard.connect(func(_id: String, index: int) -> void: heard.append(index))
+	_check(campaign.state.call_at >= 60.0 and campaign.state.call_at <= 120.0, "o primeiro chamado vem em 1 a 2 min")
+	campaign.enter_case()
+	_check(campaign.phase == Campaign.Phase.ROAD, "sem chamado não se entra em caso")
+	campaign.advance_road(campaign.state.call_at + 1.0)
+	_check(campaign.state.call_case == FARM, "a Fazenda é a primeira")
+	campaign.advance_road(Campaign.REPEAT_SECONDS + 1.0)
+	campaign.advance_road(1.0)
+	_check(heard == [0, 1], "o rádio repete uma vez por intervalo: %s" % [heard])
+	_check(CallBook.note(FARM, 1).size() == 3 and CallBook.note(FARM, 2).size() == 4 and CallBook.note(FARM, 9).size() == 5, "o bilhete cresce com as referências")
+	_check(CallBook.broadcast(FARM, 7) == CallBook.broadcast(FARM, 2), "a última referência se repete")
+	campaign.enter_case()
+	_check(campaign.phase == Campaign.Phase.DAY and campaign.active_case == FARM, "entrou de dia na Fazenda")
+	campaign.set_found(0.6)
+	campaign.set_found(0.3)
+	_check(is_equal_approx(campaign.state.found, 0.6) and is_equal_approx(campaign.day_hour(), 14.1), "a luz do dia não volta")
+	campaign.state.memories[FARM] = {"rota": 2}
+	for expected in [1, 2, 3]:
+		_check(campaign.night == expected, "noite %d" % expected)
+		campaign.end_day()
+		campaign.lose_night()
+		if expected < 3:
+			_check(campaign.failures() == expected, "perda da noite %d" % expected)
+		campaign.leave_dawn()
+		if expected < 3:
+			_check(campaign.phase == Campaign.Phase.DAY and is_equal_approx(campaign.state.found, 0.6), "a investigação continua")
+			_check(is_equal_approx(campaign.day_hour(), 9.0), "cada dia nasce de manhã")
+			_check(campaign.state.memories.has(FARM), "o que ela aprendeu passa entre noites")
+	_check(campaign.phase == Campaign.Phase.ROAD and campaign.state.lost == [FARM], "na terceira falha o caso se perde")
+	_check(not campaign.state.memories.has(FARM), "caso encerrado limpa a memória da criatura")
+	_check(campaign.state.call_at >= 180.0 and campaign.state.call_at <= 360.0, "intervalo de 3 a 6 min")
+	for i in range(30):
+		_check(campaign.pick_case() in [WOLF, TOWN], "o caso perdido espera a vez de outro")
+	_to_night(campaign)
+	campaign.win_night()
+	var second := campaign.active_case
+	campaign.leave_dawn()
+	var seen := {}
+	for i in range(60):
+		seen[campaign.pick_case()] = true
+	_check(seen.has(FARM) and not seen.has(second) and seen.size() == 2, "depois de outro caso, o perdido volta ao sorteio")
+	campaign.state.solved.assign([WOLF, TOWN])
+	campaign.state.resting_case = FARM
+	_check(campaign.pick_case() == FARM, "se só resta o perdido, ele volta")
+	campaign.advance_road(400.0)
+	campaign.enter_case()
+	_check(campaign.night == 1, "o caso perdido recomeça com 3 noites")
+	campaign.end_day()
+	campaign.win_night()
+	_check(campaign.state.lost.is_empty() and "item_a" in campaign.unlocked_items, "vencer tira da lista e dá o item")
+	campaign.leave_dawn()
+	campaign.advance_road(5000.0)
+	_check(campaign.state.call_case.is_empty(), "sem casos, o rádio fica em silêncio")
+	campaign.free()
+
+
+func _supplies() -> void:
+	var campaign := _made()
+	campaign.supply_floor = {FARM: {"cartuchos": 2, "sal": 1}}
+	campaign.advance_road(200.0)
+	campaign.enter_case()
+	campaign.set_supply("cartuchos", 5)
+	campaign.end_day()
+	campaign.set_supply("cartuchos", 0)
+	campaign.lose_night()
+	campaign.leave_dawn()
+	campaign.end_day()
+	_check(campaign.state.supplies.cartuchos == 2 and campaign.state.supplies.sal == 1, "o gasto não volta, com piso")
+	campaign.free()
+
+
+func _saves() -> void:
+	var state := Campaign.fresh(1, {"solved": [WOLF], "items": ["x"]})
+	state.phase = Campaign.Phase.DAY
+	state.active_case = FARM
+	state.found = 0.4
+	state.blobs = {"world": {"car": Vector3(1, 2, 3)}}
+	_check(Save.write(0, state), "gravou")
+	var back := Save.read(0)
+	_check(back != null and back.to_dict() == state.to_dict(), "voltou igual")
+	state.found = 0.8
+	Save.write(0, state)
+	var file := FileAccess.open(Save.path(0), FileAccess.READ_WRITE)
+	file.seek(90)
+	file.store_8(file.get_position() % 7 + 200)
+	file.close()
+	back = Save.read(0)
+	_check(back != null and is_equal_approx(back.found, 0.4), "arquivo estragado cai na cópia anterior")
+	Save.write(0, state)
+	_check(is_equal_approx(Save.read(0).found, 0.8) and FileAccess.file_exists(Save.path(0) + ".bak"), "o estragado não apaga a cópia boa")
+	DirAccess.remove_absolute(Save.path(0) + ".bak")
+	var broken := FileAccess.open(Save.path(0), FileAccess.WRITE)
+	broken.store_string("lixo")
+	broken.close()
+	_check(Save.read(0) == null and Save.occupied(0), "pasta ilegível aparece como ocupada")
+	Save.erase(0)
+	_check(not Save.occupied(0) and Save.latest() == -1, "apagou")
+	var newer := state.to_dict()
+	newer.version = State.VERSION + 1
+	_check(State.from_dict(newer) == null, "versão futura é recusada")
+	for bad: Dictionary in [{"phase": 9}, {"night": 4}, {"solved": [3]}, {"found": "x"}, {"active_case": ""}]:
+		var data := state.to_dict()
+		data.merge(bad, true)
+		_check(State.from_dict(data) == null, "dado inválido aceito: %s" % [bad])
+	Save.record_win(FARM, ["item_a"] as Array[String])
+	Save.record_win(FARM, ["item_a", "item_b"] as Array[String])
+	_check(Save.partner_record() == {"solved": [FARM], "items": ["item_a", "item_b"]}, "registro do parceiro")
+
+
+func _light() -> void:
+	var cycle := DayCycle.new()
+	root.add_child(cycle)
+	var brightness := func(hour: float) -> float:
+		cycle.hour = hour
+		return cycle.environment.ambient_light_energy
+	_check(brightness.call(13.0) > brightness.call(17.5) and brightness.call(17.5) > brightness.call(18.5) and brightness.call(18.5) > brightness.call(22.0), "a luz cai do meio do dia à noite")
+	_check(brightness.call(28.5) < brightness.call(30.5) and is_equal_approx(cycle.hour, 6.5), "a madrugada clareia até o amanhecer")
+	cycle.lost_nights = 0
+	var clear := cycle.environment.fog_depth_end
+	cycle.lost_nights = 2
+	_check(cycle.environment.fog_depth_end < clear, "noite perdida fecha a névoa da manhã")
+	cycle.hour = 22.0
+	cycle.mist = 1.0
+	_check(is_equal_approx(cycle.environment.fog_depth_end, NightMist.SIGHT), "a névoa que devolve deixa ver 2 m")
+	cycle.free()
+
+
+## Anda reto para fora, a pé e de carro, em várias direções: sempre se volta ao local.
+func _mist() -> void:
+	for speed: float in [4.2, 17.0]:
+		for i in range(8):
+			var mist := NightMist.new()
+			mist.close(Vector3(-130, 0, 0), 32.0)
+			var at := mist.center
+			var heading := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0 + 0.1)
+			var deepest := 0.0
+			var returned := false
+			for step in range(3000):
+				heading = heading.rotated(Vector3.UP, mist.turn(1, at, heading))
+				at = mist.hold_in(at + heading * speed / 60.0)
+				deepest = maxf(deepest, mist.density(at))
+				if deepest >= 1.0 and mist.density(at) == 0.0:
+					returned = true
+					break
+			_check(returned, "a névoa não devolveu (direção %d, %.1f m/s)" % [i, speed])
+	var open := NightMist.new()
+	_check(open.density(Vector3(999, 0, 0)) == 0.0 and open.hold_in(Vector3(999, 0, 0)).x == 999.0, "fora da caçada não há névoa")
+
+
+func _frames(count: int) -> void:
+	for i in range(count):
+		await physics_frame
+
+
+func _until(condition: Callable, what: String, frames := 1500) -> bool:
+	for i in range(frames):
+		if condition.call():
+			return true
+		await physics_frame
+	return _check(false, what)
+
+
+## O jogo de verdade: cria, dirige, investiga, perde, sai, retoma e vence.
+func _cycle() -> void:
+	game = MainScene.instantiate() as Main
+	game.campaign_mode = true
+	root.add_child(game)
+	await _frames(3)
+	game._create_campaign(1, 1, false)
+	var run := game.run
+	_check(run != null and not game.lobby.visible and Save.occupied(1), "a campanha abriu e foi gravada")
+	run.campaign.advance_road(200.0 / run.campaign.road_pace)
+	_check(run.radio.speaking, "o rádio fala o chamado")
+	_check(run.offered() == "", "longe do lugar não se começa")
+	var world: Node = run.world
+	world._sit(true)
+	_check(world.is_seated(1), "sentou ao volante")
+	world.car.rotation.y = PI / 2.0
+	for i in range(900):
+		world.step(1.0 / 60.0, Vector2(0, -1))
+		if world.car.position.x < -115.0:
+			break
+	await _frames(1)
+	_check(run.offered() == "enter_case", "chegando, dá para começar")
+	run.campaign.request_hold("enter_case", true)
+	if not await _until(func() -> bool: return run.scene != null and run.scene.kind == "arrival", "a chegada não tocou"):
+		return
+	run._on_skip()
+	_check(run.scene == null and is_equal_approx(run.cycle.hour, 9.0), "pulou para a manhã")
+	world._sit(false)
+	for i in [0, 1]:
+		world.local_person().global_position = world._sites[FARM].clues[i].global_position
+		world.use()
+	_check(is_equal_approx(run.campaign.state.found, 0.4), "duas provas de cinco")
+	_check(is_equal_approx(Save.read(1).found, 0.4), "as provas do dia ficam salvas")
+	world.local_person().position = world.car.position + Vector3(2, 0, 0)
+	_check(run.offered() == "", "fora do carro não se encerra o dia")
+	world._sit(true)
+	run.campaign.request_hold("end_day", true)
+	if not await _until(func() -> bool: return run.scene != null and run.scene.kind == "dusk", "o anoitecer não tocou"):
+		return
+	run._on_skip()
+	_check(run.cycle.is_dark() and run.mist.active, "é noite e a névoa fechou")
+	_check(Save.read(1).phase == Campaign.Phase.NIGHT, "gravou no anoitecer")
+	world.local_person().position = world._creature.position + Vector3(1, 0, 0)
+	world._creature_rest = 0.0
+	if not await _until(func() -> bool: return run.campaign.phase == Campaign.Phase.DAWN, "cair não perdeu a noite"):
+		return
+	run._on_skip()
+	_check(run.campaign.phase == Campaign.Phase.DAY and run.campaign.night == 2, "segundo dia")
+	_check(not world._sites[FARM].folk[0].visible and world._sites[FARM].graves[0].visible, "alguém se perdeu")
+	_check(world._sites[FARM].clues[5].visible and not world._sites[FARM].clues[6].visible, "a perda deixou uma prova nova")
+	run.campaign.end_day()
+	run._on_skip()
+	game._leave_campaign()
+	await _frames(3)
+	_check(game.run == null and game.lobby.visible, "voltou ao menu")
+	game._continue_campaign()
+	await _frames(2)
+	run = game.run
+	_check(run.campaign.phase == Campaign.Phase.NIGHT and run.campaign.night == 2 and run.scene == null, "retoma ao anoitecer da mesma noite")
+	run.world._sit(true)
+	run.world.local_person().position = run.world.car.position
+	run.campaign.request_hold("retreat", true)
+	if not await _until(func() -> bool: return run.campaign.phase == Campaign.Phase.DAWN, "recuar não encerrou a noite"):
+		return
+	run._on_skip()
+	_check(run.campaign.night == 3, "recuar gasta a noite")
+	run.campaign.end_day()
+	run._on_skip()
+	run.campaign.win_night()
+	run._on_skip()
+	_check(run.cycle.victory and run.campaign.phase == Campaign.Phase.DAWN, "o sol âmbar fica enquanto a dupla está no local")
+	run.world.local_person().position = Vector3.ZERO
+	if not await _until(func() -> bool: return run.campaign.phase == Campaign.Phase.ROAD, "sair do local não voltou à estrada"):
+		return
+	_check(run.campaign.state.solved == [FARM] and "item_da_fazenda" in run.campaign.unlocked_items, "caso vencido e item liberado")
+	game._leave_campaign()
+	await _frames(2)
+
+
+func _folders() -> void:
+	var list := game._folders()
+	_check(list[0].is_empty() and list[1].solved == ["Fazenda Vale Frio"] and list[1].where == "Na estrada", "resumo da pasta: %s" % [list])
+	game._create_campaign(1, 0, false)
+	_check(game.run == null, "não se cria por cima de uma pasta ocupada")
+	game._open_folders()
+	_check(game.lobby.folders.visible and not game.lobby.board.visible, "as pastas aparecem no mapa")
+	game.lobby.folders.erased.emit(1)
+	_check(not Save.occupied(1), "apagar limpa a pasta")
+	game._create_campaign(0, 0, true)
+	_check(game.run.campaign.state.solved == [FARM] and game.run.campaign.unlocked_items == ["item_a", "item_b"], "os casos do parceiro entram")
+	game._leave_campaign()
