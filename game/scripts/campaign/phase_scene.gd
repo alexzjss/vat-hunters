@@ -4,6 +4,7 @@ extends CanvasLayer
 ## a hora correndo e poucas falas. Só mostra; quem encerra é o anfitrião.
 
 const Sign := preload("res://scripts/ui/road_sign.gd")
+const Audio := preload("res://scripts/case_audio.gd")
 const HoldSkip := preload("res://scripts/cinematics/hold_skip.gd")
 
 const SECONDS := {"arrival": 5.0, "dusk": 17.0, "dawn": 15.0, "lost": 17.0}
@@ -15,6 +16,9 @@ signal finished
 var kind := ""
 ## A cabine (cabin_view.gd), quando a passagem é vista de dentro do carro.
 var view: Node3D
+## Batidas numa porta, em segundos da cena.
+var knocks: Array = []
+var _heard := 0
 var elapsed := 0.0
 var _hours := Vector2.ZERO
 var _cycle: Node
@@ -77,6 +81,15 @@ func _process(delta: float) -> void:
 	if _over:
 		return
 	elapsed += delta
+	if _heard < knocks.size() and elapsed >= float(knocks[_heard]):
+		_heard += 1
+		var knock := AudioStreamPlayer.new()
+		knock.stream = Audio.clip("res://assets/audio/knock.ogg")
+		knock.bus = &"SFX"
+		knock.volume_db = -6.0
+		add_child(knock)
+		if knock.stream != null:
+			knock.play()
 	_draw_at(clampf(elapsed / duration(), 0.0, 1.0))
 	if elapsed >= duration():
 		_over = true
@@ -100,6 +113,6 @@ func _draw_at(t: float) -> void:
 		_cycle.hour = lerpf(_hours.x, _hours.y, smoothstep(0.0, 1.0, t))
 	var shown := ""
 	for line: Array in _lines:
-		if elapsed >= float(line[0]) and elapsed < float(line[0]) + 3.6:
+		if elapsed >= float(line[0]) and elapsed < float(line[0]) + maxf(3.6, String(line[1]).length() * 0.065):
 			shown = line[1]
 	_text.text = shown

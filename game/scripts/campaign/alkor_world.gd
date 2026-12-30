@@ -171,7 +171,11 @@ func _everyone_out() -> void:
 func _annotate(state: State) -> void:
 	for case_id in state.lost:
 		map.mark_lost(case_id)
-	var lines := CallBook.note(state.call_case, state.call_heard)
+	var again := state.call_case in state.lost
+	var lines := CallBook.note(state.call_case, state.call_heard, again)
+	# O caso perdido pode chamar de novo: o bilhete recomeça.
+	if state.call_case.is_empty():
+		_noted.clear()
 	if not lines.is_empty() and _noted.get(state.call_case, 0) != lines.size():
 		_noted[state.call_case] = lines.size()
 		map.add_note(state.call_case, "\n".join(lines))

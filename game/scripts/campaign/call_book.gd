@@ -18,21 +18,42 @@ const CALLS := {
 		],
 		"note": ["Faz. Vale Frio", "Morto na porteira", "Do posto: terra, passa em São Brás"],
 		"note_hints": ["Depois da ponte", "1ª porteira, carro parado"],
+		# Quando o caso foi perdido e o chamado volta (C1_FALAS.md, seção 11).
+		"again": {
+			"lines": [
+				"“É a Cida. Agora eu falo do posto.”",
+				"“A casa acendeu de novo, sem ninguém dentro. Só o Caio ficou em São Brás.”",
+				"“Vocês já sabem o caminho.”",
+			],
+			"hints": ["“É a Cida. Passem no Caio primeiro.”"],
+			"note": ["Faz. Vale Frio, de novo", "Falar com Caio"],
+			"note_hints": ["Oficina, São Brás"],
+		},
 	},
 }
 
 
-## O que está escrito no bilhete depois de `heard` transmissões.
-static func note(case_id: String, heard: int) -> PackedStringArray:
+static func caller(case_id: String) -> String:
+	return (CALLS.get(case_id, {}) as Dictionary).get("caller", "Rádio")
+
+
+## O texto da vez: `again` é o chamado de um caso que já foi perdido.
+static func _call(case_id: String, again: bool) -> Dictionary:
 	var call: Dictionary = CALLS.get(case_id, {})
+	return call.again if again and call.has("again") else call
+
+
+## O que está escrito no bilhete depois de `heard` transmissões.
+static func note(case_id: String, heard: int, again := false) -> PackedStringArray:
+	var call := _call(case_id, again)
 	if call.is_empty() or heard <= 0:
 		return PackedStringArray()
 	return PackedStringArray((call.note as Array) + (call.note_hints as Array).slice(0, heard - 1))
 
 
 ## As falas da transmissão de número `index`; depois da última referência, ela se repete.
-static func broadcast(case_id: String, index: int) -> Array:
-	var call: Dictionary = CALLS.get(case_id, {})
+static func broadcast(case_id: String, index: int, again := false) -> Array:
+	var call := _call(case_id, again)
 	if call.is_empty():
 		return []
 	if index <= 0:

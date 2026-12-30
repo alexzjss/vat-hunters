@@ -84,7 +84,7 @@ func build(made_world: Node3D) -> void:
 	campaign.collect = func() -> void: campaign.state.blobs.world = world.save_state()
 	campaign.phase_changed.connect(_on_phase)
 	campaign.synced.connect(func() -> void: _live = true)
-	campaign.call_heard.connect(radio.play_call)
+	campaign.call_heard.connect(func(case_id: String, index: int) -> void: radio.play_call(case_id, index, case_id in campaign.state.lost))
 	campaign.stuck.connect(_on_stuck)
 	campaign.state_changed.connect(_refresh_note)
 	campaign.holds_changed.connect(_on_holds)
@@ -120,6 +120,10 @@ func _on_phase(phase: int) -> void:
 				_play("arrival", Vector2(cycle.hour, _hour_goal), [[2.6, "Na manhã seguinte."]])
 			else:
 				cycle.hour = _hour_goal
+				# Manhã depois de uma noite perdida: o rádio conta o que houve.
+				var mornings: Array = Sheets.sheet(state.active_case).get("mornings", [])
+				if _live and state.night >= 2 and state.night - 2 < mornings.size() and state.found == state.found_at_dawn:
+					radio.say(CallBook.caller(state.active_case), mornings[state.night - 2], "", hash(CallBook.caller(state.active_case)))
 		Campaign.Phase.NIGHT:
 			var place: Dictionary = world.case_place(state.active_case)
 			mist.close(place.center, place.radius)
@@ -147,6 +151,9 @@ func _dawn_lines() -> Array:
 	match campaign.state.dawn:
 		"victory": return [[3.0, "“Acabou.”"], [8.5, "“Olha só. Sol.”"]]
 		"failed": return [[3.0, "“Amanheceu. Estou inteiro.”" if solo else "“Amanheceu. Estamos inteiros.”"], [8.5, world.loss_line(campaign.state)]]
+	var said: Array = Sheets.sheet(campaign.active_case).get("defeat", [])
+	if not said.is_empty():
+		return said
 	return [[3.0, "“Não tem mais o que fazer aqui.”"], [9.0, "“Um dia a gente volta.”" if not solo else "“Um dia eu volto.”"]]
 
 
@@ -168,6 +175,8 @@ func _play(kind: String, hours: Vector2, lines: Array) -> void:
 		add_child(scene.view)
 		world.show_car(false)
 		scene.view.build(kind, world.car_transform(), cycle, campaign.state.hunter, 0 if campaign.has_authority() else 1, not solo, campaign.failures())
+	if kind == "lost":
+		scene.knocks = Sheets.sheet(campaign.active_case).get("knocks", [])
 	scene.play(kind, cycle, hours, lines, not solo)
 
 
@@ -296,7 +305,7 @@ func _on_stuck() -> void:
 	var line := Sheets.nudge(world.stuck_lines(campaign.active_case), world.visited_places())
 	campaign.nudged()
 	if not line.is_empty():
-		var caller: String = (CallBook.CALLS.get(campaign.active_case, {}) as Dictionary).get("caller", "Rádio")
+		var caller := CallBook.caller(campaign.active_case)
 		campaign.tell_node(self, &"_say", [caller, line])
 		_say(caller, line)
 
@@ -428,7 +437,7 @@ func _refresh_note() -> void:
 		child.queue_free()
 	var state := campaign.state
 	var body := UI.stack(inset, 7)
-	var lines := CallBook.note(state.call_case, state.call_heard)
+	var lines := CallBook.note(state.call_case, state.call_heard, state.call_case in state.lost)
 	if lines.is_empty():
 		UI.label(body, "Nada anotado.", 19, UI.FADED_INK)
 	for line in lines:

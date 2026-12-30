@@ -6,6 +6,8 @@ extends RefCounted
 ## - `floor`: o mínimo de consumíveis para vencer uma noite.
 ## - `stuck`: [{place, line}] ditas pelo rádio do carro, de dia, a quem passou uns minutos
 ##   sem achar nada; só vale a de um lugar ainda não visitado.
+## - `mornings`: a fala do rádio na manhã depois da 1ª e da 2ª falha.
+## - `defeat`: [[segundo, fala]] da cena do caso perdido; `knocks` são batidas, em segundos.
 ## Áreas: o mundo devolve em `case_areas(id)`; a primeira é onde o dia se encerra.
 
 const SHEETS := {
@@ -14,6 +16,13 @@ const SHEETS := {
 		"reward": "sal_de_norberto",
 		# Lenha em segundos de fogo.
 		"floor": {"sal": 2, "cartuchos": 2, "lenha": 90, "isqueiro": 1},
+		# C1_FALAS.md, seções 9 e 11.
+		"mornings": [
+			"“É a Cida. O Norberto saiu de madrugada com o saco nas costas e não voltou.”",
+			"“É a Cida. A casa da Olívia está aberta. Não como sempre. Está branca por dentro.”",
+		],
+		"defeat": [[2.0, "CIDA, DA VENDA: “É a Cida. A Teresa foi aí. Vocês viram a Teresa?”"], [7.4, "CIDA, DA VENDA: “Alguém?”"]],
+		"knocks": [11.4, 12.0, 12.6, 14.2],
 		# As falas da Cida de dia são da seção C1.
 		"stuck": [],
 	},

@@ -77,6 +77,7 @@ func _rules() -> void:
 	campaign.advance_road(1.0)
 	_check(heard == [0, 1], "o rádio repete uma vez por intervalo: %s" % [heard])
 	_check(CallBook.note(FARM, 1).size() == 3 and CallBook.note(FARM, 2).size() == 4 and CallBook.note(FARM, 9).size() == 5, "o bilhete cresce com as referências")
+	_check(CallBook.note(FARM, 1, true)[0] == "Faz. Vale Frio, de novo" and CallBook.broadcast(FARM, 5, true).size() == 1 and CallBook.broadcast(WOLF, 0, true).is_empty(), "o caso perdido tem outro chamado")
 	_check(CallBook.broadcast(FARM, 7) == CallBook.broadcast(FARM, 2), "a última referência se repete")
 	campaign.enter_case()
 	_check(campaign.phase == Campaign.Phase.DAY and campaign.active_case == FARM, "entrou de dia na Fazenda")
@@ -305,6 +306,7 @@ func _cycle() -> void:
 		return
 	run._on_skip()
 	_check(run.campaign.phase == Campaign.Phase.DAY and run.campaign.night == 2, "segundo dia")
+	_check(run.radio.speaking and String(run.radio._queue[0].line).contains("Norberto"), "de manhã a Cida conta quem se foi")
 	_check(not world._sites[FARM].folk[0].visible and world._sites[FARM].graves[0].visible, "alguém se perdeu")
 	_check(world._sites[FARM].clues[5].visible and not world._sites[FARM].clues[6].visible, "a perda deixou uma prova nova")
 	run.campaign.end_day()
