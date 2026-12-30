@@ -1,6 +1,6 @@
 # B1 — Mundo aberto e Maverick
 
-Situação: **plano escrito, aguardando aprovação do Alex.** Respostas dadas em
+Situação: **plano aprovado em 30/12/2026; esboço do mapa aguardando aprovação.** Respostas dadas em
 cartões em 30/12/2026. O que está marcado *(proposta)* não foi decidido por ele;
 *(técnico)* é escolha de implementação.
 
@@ -59,31 +59,35 @@ estrada e cenas paradas ficaram de fora.
 
 O solo vazio substitui a regra antiga do irmão que fica no carro.
 
-## 2. Mapa *(proposta; o desenho vem no esboço)*
+## 2. Mapa *(esboço, a aprovar)*
 
-Centro do mapa em (0, 0), x para leste, z para o sul, bordas em ±2000 m.
+![Esboço do mapa](B1_esboco_mapa.jpg)
 
-| Lugar | `id` | Posição | Região |
-|---|---|---|---|
-| Fazenda Vale Frio | `case_01_peao_sem_nome` | (-1000, 250) | vale |
-| Mina do Corvo | `case_02_galeria_fechada` | (-300, -1450) | serra |
-| Hospital São Lázaro | `case_03_hospital_alagado` | (850, -600) | baixada |
-| Porto Amaro | `case_04_porto_amaro` | (1500, 1000) | litoral |
-| Remanso Fundo | `case_05_mulher_de_branco` | (-1100, 1400) | baixada |
-| Barro Preto | `case_06_lobisomem` | (250, 850) | vale |
-| Vila Restolho | `case_07_espantalho` | (-1300, -800) | vale |
-| Posto do cruzamento | `posto` | (0, 0) | vale |
+Centro em (0, 0), x para leste, z para o sul, bordas em ±2000 m. As posições vivem em
+`game/assets/world/alkor.json`; `python3 game/tools/build_world.py --sketch mapa.png`
+refaz relevo, estradas e desenho.
 
-- Vizinhos ficam a 0,9 a 1,8 km em linha reta. Com curvas dão trechos de 1,3 a
-  2,5 km, isto é, 2 a 3 min numa média real de 40 a 50 km/h. São uns 20 km de estrada.
-- De ponta a ponta fica entre 5 e 7 min, um pouco acima do plano mestre.
-- Um tanque roda uns 7 km: dois ou três trechos. Nenhum lugar fica a mais de um
-  tanque de uma bomba.
-- Asfalto no anel leste e no cruzamento; terra no oeste e no sul; neve acima do
-  hospital. A vila pequena da Fazenda (seção C1) fica reservada na beira da estrada,
-  entre o posto e a Fazenda.
-- O lugar do Wendigo aparecia como “Vale do Corvo”. Com a região chamada Vale de
-  Alkor, a proposta é **Mina do Corvo**, para não haver dois vales.
+- 20,3 km de estrada, 12 trechos entre vizinhos de 2:01 a 2:44, mais a ligação de 0:37
+  até Barro Preto. Tempos **calculados** por um motorista automático (freia nas
+  curvas, 60 km/h no asfalto, 39 na terra, 35 na neve), ainda não dirigidos.
+- Rampas de até 7% no vale e 10% na serra. Quatro pontes sobre o Rio Remanso.
+- A represa fica rio acima do Hospital São Lázaro e pode explicar a água do caso 3.
+- O lugar do Wendigo passa a se chamar **Mina do Corvo** (decisão do Alex).
+- A vila da Fazenda (C1) fica reservada no caminho entre o posto e a Fazenda.
+- Um tanque roda uns 7 km. Ponta a ponta: 5 a 7 min (aceito pelo Alex).
+
+### Os 8 lugares *(nomes e histórias propostos)*
+
+| Lugar | História curta |
+|---|---|
+| Motel Estrela-d'Alva | A última hóspede pagou 9 noites e nunca saiu do quarto 6 |
+| Ônibus da Linha 14 | Tombou vazio. As malas dos passageiros estão arrumadas na mata |
+| Torre de Vigia 3 | O vigia anotava uma luz que chegava 1 km mais perto por noite |
+| Furna do Sal (caverna) | Alguém dormiu ali um inverno e contou os dias só até 40 |
+| Farol do Amaro | O faroleiro apagou a luz de propósito, e escreveu por quê |
+| Represa Alkor | Há uma rua inteira sob a água, e um poste que ainda acende |
+| Capela da Curva | Um ex-voto para cada batida na curva. O último tem data de amanhã |
+| Colônia Santa Rita | Doze casas, doze mesas postas. A escola tem treze carteiras |
 
 ## 3. Como será feito *(técnico)*
 
@@ -157,6 +161,4 @@ Cada etapa só começa com a anterior aprovada, e nada vai para a `main` antes d
 
 ## 7. Em aberto
 
-- Nomes dos 8 lugares e a história curta de cada um: propostos no esboço.
 - Lista exata dos encontros: proposta com a versão em blocos.
-- Onde fica cada bomba e ponto de gasolina a pé: no esboço.

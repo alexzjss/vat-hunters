@@ -1,0 +1,231 @@
+"""Gera o Vale de Alkor a partir de assets/world/alkor.json: relevo, estradas e esboço.
+
+Uso: python3 game/tools/build_world.py [--sketch saida.png]
+Escreve assets/world/alkor_baked.json (estradas e rio com altura). Só usa numpy e Pillow.
+"""
+import json, math, sys
+from pathlib import Path
+import numpy as np
+
+HERE = Path(__file__).resolve().parent.parent / "assets/world"
+D = json.loads((HERE / "alkor.json").read_text())
+HALF, STEP = D["half"], 4
+N = 2 * HALF // STEP + 1
+AX = np.linspace(-HALF, HALF, N)
+X, Z = np.meshgrid(AX, AX)
+SNOW_LINE = 105.0
+# Velocidade de cruzeiro (m/s) e aderência lateral (m/s²) por piso.
+PACE = {"asphalt": (16.7, 4.2), "dirt": (10.8, 3.2), "snow": (9.7, 2.6)}
+
+
+def smooth(a, b, v):
+    t = np.clip((v - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def noise(cells, seed):
+    g = np.random.default_rng(seed).uniform(-1, 1, (cells + 2, cells + 2))
+    p = (AX + HALF) / (2 * HALF) * cells
+    i = np.minimum(p.astype(int), cells - 1)
+    f = p - i
+    f = f * f * (3 - 2 * f)
+    fx, fz = f[None, :], f[:, None]
+    rows = lambda k: g[np.ix_(i + k, i)] * (1 - fx) + g[np.ix_(i + k, i + 1)] * fx
+    return rows(0) * (1 - fz) + rows(1) * fz
+
+
+def fbm(cells, octaves, seed):
+    return sum(noise(cells * 2 ** o, seed + o) * 0.5 ** o for o in range(octaves))
+
+
+def curve(points, gap=4.0):
+    """Catmull-Rom centrípeta simples, reamostrada a cada `gap` metros."""
+    p = np.array(points, float)
+    p = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]])
+    out = []
+    for i in range(1, len(p) - 2):
+        t = np.linspace(0, 1, 60, endpoint=False)[:, None]
+        a, b, c, d = p[i - 1:i + 3]
+        out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3))
+    return resample(np.vstack(out + [p[-2][None]]), gap)
+
+
+def resample(q, gap):
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]
+    k = max(2, round(s[-1] / gap) + 1)
+    at = np.linspace(0, s[-1], k)
+    return np.c_[np.interp(at, s, q[:, 0]), np.interp(at, s, q[:, 1])]
+
+
+def bend(base, amount, seed):
+    """Ondula o traçado para os lados, zerando nas pontas."""
+    s = np.linspace(0, 1, len(base))
+    length = len(base) * 4.0
+    r = np.random.default_rng(seed)
+    waves = max(2, round(length / 330))
+    w = np.sin(s * math.pi * 2 * waves / 2 + r.uniform(-.4, .4)) + 0.35 * np.sin(s * math.pi * 2 * waves * .83 + r.uniform(0, 6))
+    w *= smooth(0, .12, s) * smooth(0, .12, 1 - s) * amount
+    t = np.gradient(base, axis=0)
+    t /= np.linalg.norm(t, axis=1)[:, None]
+    return resample(base + np.c_[-t[:, 1], t[:, 0]] * w[:, None], 4.0)
+
+
+def travel(path, kinds):
+    """Tempo de um motorista calmo: freia para as curvas e acelera a 2,2 m/s²."""
+    d = np.gradient(path, axis=0) / 4.0
+    dd = np.gradient(d, axis=0) / 4.0
+    k = np.abs(d[:, 0] * dd[:, 1] - d[:, 1] * dd[:, 0])
+    k = np.convolve(np.pad(k, 4, "edge"), np.ones(9) / 9, "valid")
+    top = np.array([PACE[q][0] for q in kinds])
+    grip = np.array([PACE[q][1] for q in kinds])
+    v = np.minimum(top, np.sqrt(grip / np.maximum(k, 1e-5)))
+    v[0] = v[-1] = 3.0
+    for i in range(1, len(v)):
+        v[i] = min(v[i], math.sqrt(v[i - 1] ** 2 + 2 * 2.2 * 4))
+    for i in range(len(v) - 2, -1, -1):
+        v[i] = min(v[i], math.sqrt(v[i + 1] ** 2 + 2 * 3.0 * 4))
+    return float(np.sum(4.0 / v)), 1 / max(k.max(), 1e-5)
+
+
+def at(grid, p):
+    c = np.clip((np.asarray(p, float) + HALF) / STEP, 0, N - 1.001)
+    i = c.astype(int)
+    f = c - i
+    x, z, u, v = i[..., 0], i[..., 1], f[..., 0], f[..., 1]
+    return (grid[z, x] * (1 - u) + grid[z, x + 1] * u) * (1 - v) + (grid[z + 1, x] * (1 - u) + grid[z + 1, x + 1] * u) * v
+
+
+def near(path, levels, reach):
+    """Distância até o traçado e a altura do ponto mais próximo, até `reach` metros."""
+    dist = np.full((N, N), 1e6)
+    level = np.zeros((N, N))
+    r = int(reach / STEP) + 1
+    for (px, pz), h in zip(path, levels):
+        cx, cz = round((px + HALF) / STEP), round((pz + HALF) / STEP)
+        a, b, c, d = max(0, cx - r), min(N, cx + r + 1), max(0, cz - r), min(N, cz + r + 1)
+        if a >= b or c >= d:
+            continue
+        q = np.hypot(X[c:d, a:b] - px, Z[c:d, a:b] - pz)
+        m = q < dist[c:d, a:b]
+        dist[c:d, a:b][m] = q[m]
+        level[c:d, a:b][m] = h
+    return dist, level
+
+
+def soften(v, metres):
+    k = max(3, int(metres / 4) | 1)
+    w = np.hanning(k + 2)[1:-1]
+    return np.convolve(np.pad(v, k // 2, "edge"), w / w.sum(), "valid")
+
+
+def gentle(v, first, last, slope):
+    """Limita a rampa sem mexer nas pontas: média dos envelopes de cima e de baixo."""
+    s = np.arange(len(v)) * 4.0
+    v = np.clip(v, np.maximum(first - slope * s, last - slope * (s[-1] - s)), np.minimum(first + slope * s, last + slope * (s[-1] - s)))
+    gap = slope * np.abs(s[:, None] - s[None, :])
+    return ((v[None, :] + gap).min(1) + (v[None, :] - gap).max(1)) / 2
+
+
+def base_height():
+    edge = 170 * noise(7, 90) + 60 * noise(18, 91)
+    north = smooth(-350, -1850, Z + edge)
+    h = 26 + 215 * north ** 1.25 - 14 * smooth(200, 1500, Z)
+    h += np.maximum(fbm(6, 5, 11), -.35) * (27 + 40 * north) + fbm(24, 3, 40) * 2.2
+    # Muros do vale: serra a oeste e ao sul, para o mundo não acabar numa borda.
+    wall = np.maximum(smooth(-1560, -1990, X + edge * .6), np.maximum(smooth(1720, 2000, Z + edge * .5) * smooth(1300, 700, X), smooth(-1700, -1990, Z)))
+    h += wall * (62 + 30 * fbm(9, 3, 70))
+    h += smooth(1550, 1950, X) * smooth(-500, -900, Z) * 90
+    # Mar a leste e a sudeste, com costa recortada.
+    coast = 1700 + 90 * noise(9, 5) + 40 * noise(24, 6) - 260 * smooth(1050, 1500, Z)
+    coast += 210 * np.exp(-((Z - 520) / 130) ** 2)
+    land = smooth(-60, 190, coast - X + 700 * smooth(-350, -900, Z))
+    return h * land - 14 * (1 - land), coast
+
+
+def build():
+    h, coast = base_height()
+    river = curve(D["river"])
+    r = bend(river, 26, 3)
+    bed = np.minimum.accumulate(soften(at(h, r), 240)) - 5
+    bed = np.maximum(bed, -6)
+    # Represa: a montante o leito vira lago, no nível da crista.
+    dam = np.argmin(np.hypot(*(r - np.array(D["dam"]["at"])).T))
+    lake = np.argmin(np.hypot(*(r - np.array(D["dam"]["lake_to"])).T))
+    lake_level = bed[lake] + 1.5
+    dist, level = near(r, bed, 170)
+    h = np.where(dist < 170, np.minimum(h, level + 3 + (np.maximum(dist - 12, 0) / 9) ** 1.5), h)
+    h = np.where(dist < 14, level - 1.5 * (1 - (dist / 14) ** 2), h)
+    nodes = {p["id"]: p["node"] for p in D["places"]} | D["nodes"]
+    for p in D["places"] + D["reserved"]:
+        q = np.hypot(X - p["center"][0], Z - p["center"][1])
+        flat = max(float(np.median(h[q < p["radius"]])), 3.0)
+        p["level"] = flat
+        h = h + (flat - h) * (1 - smooth(p["radius"] * .72, p["radius"] * 1.35, q)) * (.9 if dist.min() < 0 else 1) * smooth(16, 45, dist)
+    node_level = {k: max(float(at(h, v)), 3.0) for k, v in nodes.items()}
+    roads = []
+    for i, road in enumerate(D["roads"]):
+        base = curve([nodes[road["from"]]] + road["via"] + [nodes[road["to"]]])
+        kinds = lambda p: np.where((at(h, p) > SNOW_LINE), "snow", road["surface"])
+        # A menor ondulação que chega ao tempo pedido, sem curva fechada demais, ponte
+        # repetida ou trecho colado em outra estrada.
+        amount = 0.0
+        if road["target"]:
+            best = 1e9
+            for a in range(-130, 131, 4):
+                p = bend(base, a, 100 + i)
+                time, tight = travel(p, kinds(p))
+                wet = at(dist, p) < 22
+                crossings = int(np.sum(np.diff(wet.astype(int)) == 1))
+                inner = p[40:-40]
+                crowd = sum(int((np.hypot(*(inner[:, None] - o["path"][None]).transpose(2, 0, 1)).min(1) < 45).sum()) for o in roads)
+                cost = abs(a) + 9 * max(0, road["target"] - time) + 200 * max(0, crossings - 1) + 8 * max(0, 42 - tight) + 6 * crowd
+                if cost < best:
+                    best, amount = cost, a
+        p = bend(base, amount, 100 + i)
+        kind = kinds(p)
+        time, tight = travel(p, kind)
+        ground = soften(at(h, p), 200)
+        s = np.linspace(0, 1, len(p))
+        ends = [node_level[road["from"]] - ground[0], node_level[road["to"]] - ground[-1]]
+        reach = 200 / (len(p) * 4)
+        ground += ends[0] * (1 - smooth(0, reach, s)) + ends[1] * (1 - smooth(0, reach, 1 - s))
+        # Pontes: a pista passa pelo menos 4 m acima da água.
+        rd = at(np.where(dist > 1e5, 200, dist), p)
+        rl = at(level, p)
+        over = rd < 22
+        lift = np.where(over, np.maximum(rl + 4.5 - ground, 0), 0)
+        ground += soften(np.maximum.reduce([np.roll(lift, k) for k in range(-12, 13)]), 80)
+        ground = gentle(ground, node_level[road["from"]], node_level[road["to"]], 0.10 if (kind == "snow").any() else 0.07)
+        roads.append({"path": p, "y": ground, "kind": kind, "time": time, "tight": tight, "bridge": over,
+                      "grade": float(np.abs(np.diff(soften(ground, 24))).max() / 4), "from": road["from"], "to": road["to"]})
+    for road in roads:
+        d, l = near(road["path"], road["y"], 100)
+        w = (1 - smooth(6, 90, d)) * smooth(10, 24, dist)
+        h = h * (1 - w) + (l - 0.1) * w
+    return h, coast, r, bed, (dam, lake, lake_level), roads, nodes
+
+
+def report(roads, names):
+    total = 0
+    for i, r in enumerate(roads):
+        m = len(r["path"]) * 4
+        total += m
+        print(f"{i:2} {names[r['from']]:>20} - {names[r['to']]:<20} {m/1000:.2f} km  {int(r['time']//60)}:{int(r['time']%60):02d}"
+              f"  curva min {r['tight']:.0f} m  rampa {r['grade']*100:.0f}%  neve {np.mean(r['kind']=='snow')*100:.0f}%  pontes {int(np.sum(np.diff(r['bridge'].astype(int))==1))}")
+    print(f"total {total/1000:.1f} km")
+
+
+if __name__ == "__main__":
+    world = build()
+    h, coast, river, bed, dam, roads, nodes = world
+    names = {p["id"]: p["name"] for p in D["places"]} | {"J": "Encruzilhada Sul"}
+    report(roads, names)
+    print("relevo", h.min().round(), h.max().round())
+    (HERE / "alkor_baked.json").write_text(json.dumps({
+        "roads": [{"from": r["from"], "to": r["to"], "seconds": round(r["time"]),
+                   "points": [[round(float(a), 1), round(float(y), 2), round(float(b), 1)] for (a, b), y in zip(r["path"], r["y"])],
+                   "surface": "".join(k[0] for k in r["kind"]), "bridge": "".join("1" if b else "0" for b in r["bridge"])} for r in roads],
+        "river": [[round(float(a), 1), round(float(y), 2), round(float(b), 1)] for (a, b), y in zip(river, bed)]}, separators=(",", ":")))
+    if "--sketch" in sys.argv:
+        from world_sketch import draw
+        draw(world, D, names, sys.argv[sys.argv.index("--sketch") + 1])
