@@ -6,7 +6,6 @@ extends Control
 const UI := preload("res://scripts/ui_theme.gd")
 const Dossier := preload("res://scripts/ui/dossier.gd")
 const Sign := preload("res://scripts/ui/road_sign.gd")
-const Difficulty := preload("res://scripts/cases/difficulty.gd")
 
 const PAPER := Color("#D9C9A3")
 const PAPER_EDGE := Color("#B39E74")
@@ -19,13 +18,11 @@ const STRING_SECONDS := 1.4
 const MODES := ["solo", "host", "guest"]
 
 signal case_chosen(index: int)
-signal difficulty_chosen(level: int)
 signal start_requested
 signal back_requested
 
 var mode := "solo"
 var selected := 0
-var difficulty := Difficulty.CACADA
 
 var _cases: Array = []
 ## Resumo por caso (Progress.summary) do anfitrião.
@@ -34,8 +31,6 @@ var _map: Control
 var _pins: Array[Control] = []
 var _sheet: VBoxContainer
 var _title: Label
-var _levels: Array[Button] = []
-var _blurb: Label
 var _start: Button
 var _waiting: Label
 var _string := 1.0
@@ -68,16 +63,6 @@ func build(cases: Array) -> void:
 	_title = UI.label(side, "", 14, UI.FADED_INK)
 	_sheet = UI.stack(side, 8)
 	_sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	UI.label(side, "DIFICULDADE", 14, UI.FADED_INK)
-	var row := UI.row(side, 6)
-	for level in range(Difficulty.NAMES.size()):
-		var button := UI.button(row, Difficulty.NAMES[level], func() -> void: difficulty_chosen.emit(level))
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.add_theme_font_size_override("font_size", 14)
-		_levels.append(button)
-	_blurb = UI.label(side, "", 14, UI.FADED_INK)
-	_blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_blurb.custom_minimum_size.y = 36
 	_start = UI.button(side, "Começar caçada", func() -> void: start_requested.emit(), &"PrimaryButton")
 	_waiting = UI.label(side, "O anfitrião está escolhendo o caso…", 13, UI.STAMP_RED, true)
 	UI.button(side, "‹ Voltar", func() -> void: back_requested.emit())
@@ -132,21 +117,12 @@ func select(index: int) -> void:
 		refresh()
 
 
-func set_difficulty(level: int) -> void:
-	difficulty = Difficulty.clamped(level)
-	refresh()
-
-
 func refresh() -> void:
 	if _sheet == null:
 		return
 	var guest := mode == "guest"
 	_title.text = {"solo": "CAÇADA SOLO  /  1 CAÇADOR", "host": "COOPERATIVO  /  VOCÊ DIRIGE",
 		"guest": "COOPERATIVO  /  NO PASSAGEIRO"}[mode]
-	for level in range(_levels.size()):
-		_levels[level].disabled = guest
-		_levels[level].theme_type_variation = &"PrimaryButton" if level == difficulty else &""
-	_blurb.text = Difficulty.BLURBS[difficulty]
 	_start.visible = not guest
 	_waiting.visible = guest
 	_write_sheet()
@@ -181,8 +157,7 @@ func _write_sheet() -> void:
 	if not result.is_empty():
 		var seconds := int(result.best_seconds)
 		_sheet.add_child(HSeparator.new())
-		_wrap(UI.label(_sheet, "Melhor nota %s (%s) • %d:%02d • %d queda(s)" % [result.grade,
-			Difficulty.NAMES[int(result.difficulty)], seconds / 60, seconds % 60, int(result.fewest_falls)], 15, UI.STAMP_RED, true))
+		_wrap(UI.label(_sheet, "Resolvido em %d:%02d • %d queda(s)" % [seconds / 60, seconds % 60, int(result.fewest_falls)], 15, UI.STAMP_RED, true))
 
 
 func _wrap(label: Label) -> Label:
@@ -363,7 +338,7 @@ class Pin extends Button:
 		draw_set_transform(middle, -0.22)
 		draw_rect(Rect2(-78, -19, 156, 38), Color("#EDE6D6E6"))
 		draw_rect(Rect2(-78, -19, 156, 38), Color(UI.STAMP_RED, 0.95), false, 3.0)
-		draw_string(font, Vector2(-70, 8), "RESOLVIDO %s" % result.grade, HORIZONTAL_ALIGNMENT_CENTER, 140, 21, UI.STAMP_RED)
+		draw_string(font, Vector2(-70, 8), "RESOLVIDO", HORIZONTAL_ALIGNMENT_CENTER, 140, 21, UI.STAMP_RED)
 		draw_set_transform(Vector2(size.x - 8, size.y + 4), 0.05)
 		var seconds := int(result.best_seconds)
 		draw_string(font, Vector2(-150, 14), "%d:%02d, sem choro ✓" % [seconds / 60, seconds % 60] if int(result.fewest_falls) == 0

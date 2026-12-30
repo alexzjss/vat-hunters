@@ -113,6 +113,10 @@ func _build_post(options: Array, at: Vector3, eye: Vector3, ground: Callable) ->
 	var low: float = ground.call(at.x, at.z)
 	holder.position = Vector3(at.x, 0, at.z)
 	holder.rotation.y = atan2(eye.x - at.x, eye.z - at.z)
+	if options.size() > 4:
+		# Uma seta a mais: o poste encolhe, sem cobrir o outdoor nem sumir no capim.
+		holder.scale = Vector3.ONE * 0.8
+		holder.position.y = 0.2
 	var wood := _material(Color("#2e2014"), 0.95)
 	_box(holder, Vector3(0.12, 1.7 - low, 0.12), Vector3(0, (1.6 + low) * 0.5, -0.17), wood)
 	_box(holder, Vector3(0.17, 0.05, 0.17), Vector3(0, 1.67, -0.17), wood)
