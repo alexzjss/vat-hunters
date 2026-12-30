@@ -1,6 +1,6 @@
 # B1 — Mundo aberto e Maverick
 
-Situação: **plano e esboço aprovados em 30/12/2026; versão em blocos aguardando aprovação.** Respostas dadas em
+Situação: **plano e esboço aprovados em 30/12/2026; blocos aprovados em seguida; versão final em produção, numa entrega só.** Respostas dadas em
 cartões em 30/12/2026. O que está marcado *(proposta)* não foi decidido por ele;
 *(técnico)* é escolha de implementação.
 
@@ -25,9 +25,17 @@ cartões em 30/12/2026. O que está marcado *(proposta)* não foi decidido por e
 
 ### Encontros na estrada
 
-Um a cada 3 viagens, mais ou menos, sem repetir até acabar a lista. Tipos: **vultos e
-sinais** e **falhas do carro e do rádio**. Sem consequência no jogo. Gente na
-estrada e cenas paradas ficaram de fora.
+Um a cada 3 viagens, mais ou menos, sem repetir até acabar a lista. Curtos, sem
+combate e sem consequência. A lista aprovada:
+
+- **Vultos na pista:** homem no acostamento que só aparece no retrovisor depois que o
+  carro passa; alguém que atravessa no limite do farol e não deixa marca.
+- **Mata que observa:** olhos que acompanham o carro; um animal grande parado que se
+  levanta em duas pernas ao longe.
+- **Carro que falha:** o motor morre e volta; os faróis apagam por um instante e, quando
+  acendem, há algo mais perto.
+- **Rádio e estrada estranhos:** o rádio diz o nome da dupla entre chiados (som da B2);
+  a mesma placa aparece duas vezes seguidas.
 
 ### Maverick
 
@@ -46,6 +54,8 @@ estrada e cenas paradas ficaram de fora.
 | Controle | Teclado e gamepad para dirigir e andar. Espaço freio de mão, F faróis, H buzina |
 | Câmbio | Automático, com som, ponteiro e mão na alavanca; ré com S parado |
 | Câmera | Livre, voltando devagar para a estrada; balanço com opção de reduzir |
+| Painel | Velocidade e gasolina só nos ponteiros do carro, com luz de reserva. Atolamento se percebe pelo balanço, pelo som e pela roda. Na tela, só a tecla da ação |
+| Física | A da versão em blocos, sem mudança |
 | Retrovisor | O central reflete de verdade, em resolução baixa, com opção de desligar |
 
 ### Carona e solo

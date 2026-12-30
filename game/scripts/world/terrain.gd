@@ -3,6 +3,7 @@
 extends Node3D
 
 const World := preload("res://scripts/world/world_data.gd")
+const Art := preload("res://scripts/world/art.gd")
 const TILE := 200.0
 const TILES := 20
 const CELLS := 100
@@ -23,6 +24,10 @@ func build() -> void:
 	skin.shader = preload("res://shaders/world_ground.gdshader")
 	skin.set_shader_parameter("height_map", ImageTexture.create_from_image(image))
 	skin.set_shader_parameter("ground_map", ImageTexture.create_from_image(soil))
+	for entry: Array in [["grass", "world_grass"], ["woods", "world_woods"], ["cliff", "world_cliff"], ["dirt", "ground"]]:
+		skin.set_shader_parameter(entry[0] + "_tex", Art.map(entry[1]))
+		skin.set_shader_parameter(entry[0] + "_nor", Art.map(entry[1], "normal"))
+	skin.set_shader_parameter("snow_nor", Art.map("world_snow", "normal"))
 	var marks := PackedVector4Array()
 	for trap: Dictionary in World.traps:
 		marks.append(Vector4(trap.at.x, trap.at.z, 1.0 if trap.kind == World.Surface.MUD else 2.0, 0))

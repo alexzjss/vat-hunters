@@ -38,6 +38,7 @@ static func ready() -> bool:
 	for entry: Dictionary in baked.roads:
 		roads.append({"from": entry.from, "to": entry.to, "seconds": entry.seconds,
 			"points": _points(entry.points), "surface": entry.surface, "bridge": entry.bridge})
+	_floors.clear()
 	ground = _unpack("alkor_ground.bin", SIDE * SIDE * 4)
 	heights = _unpack("alkor_height.bin", SIDE * SIDE * 4).to_float32_array()
 	traps.clear()
@@ -93,6 +94,10 @@ static func forest_at(x: float, z: float) -> float:
 	return ground[_index(x, z) * 4 + 3] / 255.0
 
 
+static func snow_at(x: float, z: float) -> float:
+	return ground[_index(x, z) * 4 + 2] / 255.0
+
+
 static func surface_at(x: float, z: float) -> Surface:
 	for trap: Dictionary in traps:
 		if Vector2(x - trap.at.x, z - trap.at.z).length_squared() < TRAP_RADIUS * TRAP_RADIUS and road_distance(x, z) < ROAD_HALF + 1.0:
@@ -107,6 +112,40 @@ static func surface_at(x: float, z: float) -> Surface:
 	if ground[i + 2] > 128:
 		return Surface.SNOW
 	return Surface.FOREST if ground[i + 3] > 110 else Surface.GRASS
+
+
+## Pisos construídos, por célula de 16 m: [inversa da pose, meia medida em x e z].
+static var _floors: Dictionary = {}
+
+
+static func add_floor(pose: Transform3D, half: Vector2) -> void:
+	var reach := half.length()
+	var at := pose.origin
+	for z in range(floori((at.z - reach) / 16.0), floori((at.z + reach) / 16.0) + 1):
+		for x in range(floori((at.x - reach) / 16.0), floori((at.x + reach) / 16.0) + 1):
+			var cell := Vector2i(x, z)
+			if not _floors.has(cell):
+				_floors[cell] = []
+			_floors[cell].append([pose.affine_inverse(), half])
+
+
+static func on_floor(x: float, z: float) -> bool:
+	for entry: Array in _floors.get(Vector2i(floori(x / 16.0), floori(z / 16.0)), []):
+		var local: Vector3 = entry[0] * Vector3(x, 0, z)
+		if absf(local.x) < entry[1].x and absf(local.z) < entry[1].y:
+			return true
+	return false
+
+
+## Área dos lugares, onde nada nasce sozinho.
+static func cleared(x: float, z: float) -> bool:
+	for place: Dictionary in layout.places + layout.reserved:
+		if Vector2(x - place.center[0], z - place.center[1]).length() < float(place.radius) * 0.8:
+			return true
+	for spot: Dictionary in layout.poi:
+		if Vector2(x - spot.at[0], z - spot.at[1]).length() < 26.0:
+			return true
+	return false
 
 
 ## Nível da água naquele ponto, ou -INF longe de rio, lago e mar.

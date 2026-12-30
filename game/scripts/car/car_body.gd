@@ -4,13 +4,17 @@
 ## ficam com o mundo.
 extends RigidBody3D
 
+## `at` é onde bateu, no espaço do carro.
 signal crashed(force: float, at: Vector3)
+signal shifted()
 
 const World := preload("res://scripts/world/world_data.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const CarInterior := preload("res://scripts/car/car_interior.gd")
 const Doors := preload("res://scripts/car/car_doors.gd")
 const Wheels := preload("res://scripts/car/car_wheels.gd")
+const Parts := preload("res://scripts/car/car_parts.gd")
+const Dash := preload("res://scripts/car/car_dash.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 
 const MASS := 1350.0
@@ -52,8 +56,20 @@ var lights_on := false:
 	set(value):
 		lights_on = value
 		for beam in beams:
-			beam.visible = value
+			beam.visible = value and not _lights_ghost and not (dead_beam and beam == beams[0])
+## Estrago de 0 a 1 e os amassados (x, y, z, fundura). Só aparência.
 var wear := 0.0
+var dents: Array[Vector4] = []
+var grime := 0.0
+var dead_beam := false
+## Encontros: o motor morre ou os faróis se apagam por um instante.
+var _engine_ghost := false
+var _lights_ghost := false
+var dash: Dash
+var steering: Node3D
+var trunk_lid: Node3D
+## 0 fechado, 1 aberto. A B3 chama `open_trunk`.
+var trunk_open := 0.0
 var beams: Array[SpotLight3D] = []
 var shell: Node3D
 var doors: Array[Node3D] = []
@@ -71,6 +87,9 @@ var _engine: AudioStreamPlayer3D
 var _roll: AudioStreamPlayer3D
 var _knock: AudioStreamPlayer3D
 var _revs := 0.0
+var _gear := 1
+var _skin: ShaderMaterial
+var _trunk_goal := 0.0
 var _horn_player: AudioStreamPlayer3D
 
 
@@ -104,9 +123,14 @@ func _ready() -> void:
 		CarInterior.apply(shell, model)
 		doors = Doors.split(shell, model)
 		wheels = Wheels.split(shell, model)
+		steering = Parts.steering_wheel(shell, model)
+		trunk_lid = Parts.trunk(shell, model)
+		_skin = (model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).material_override as ShaderMaterial
+	dash = Dash.new()
+	shell.add_child(dash)
 	trunk_point = Marker3D.new()
 	trunk_point.name = "TrunkPoint"
-	trunk_point.position = Vector3(0, 0.95, 1.95)
+	trunk_point.position = Vector3(0, 0.64, 1.71)
 	shell.add_child(trunk_point)
 	for side: float in [-1.0, 1.0]:
 		var beam := SpotLight3D.new()
@@ -160,7 +184,8 @@ func _physics_process(delta: float) -> void:
 		return
 	var change := (linear_velocity - _last_velocity).length()
 	if change > 3.2 and get_contact_count() > 0:
-		crashed.emit(change, global_position)
+		var toward := (global_basis.inverse() * (_last_velocity - linear_velocity)).normalized()
+		crashed.emit(change, Vector3(clampf(toward.x * 1.6, -0.85, 0.85), 0.72, clampf(toward.z * 2.6, -2.2, 2.2)))
 	_last_velocity = linear_velocity
 	speed = -global_basis.z.dot(linear_velocity)
 	var lock := lerpf(0.56, 0.13, clampf(absf(speed) / 17.0, 0.0, 1.0))
@@ -210,7 +235,7 @@ func _wheel(i: int, space: PhysicsDirectSpaceState3D, delta: float) -> bool:
 	var share := MASS * 0.25 / delta
 	var wanted := 0.0
 	var reverse := brake > 0.05 and speed < 0.6 and throttle < 0.05
-	if engine_on and not held:
+	if engine_on and not held and not _engine_ghost:
 		# Tração traseira, com um pouco na frente para subir a serra sem drama.
 		var pull := 0.36 if not front else 0.14
 		if reverse:
@@ -244,6 +269,15 @@ func _process(delta: float) -> void:
 		wheels[i].position.y = lerpf(wheels[i].position.y, rest - (_drop[i] if driving else 0.0), 1.0 - exp(-20.0 * delta))
 		if i < 2:
 			wheels[i].rotation.y = steer_angle
+	if steering != null:
+		steering.basis = Basis(Parts.axis(), wheel_turn())
+	if trunk_lid != null:
+		trunk_open = move_toward(trunk_open, _trunk_goal, delta * 1.6)
+		trunk_lid.rotation.x = -Parts.TRUNK_OPEN * smoothstep(0.0, 1.0, trunk_open)
+	if absf(speed) > 3.0 and surface in [World.Surface.DIRT, World.Surface.MUD]:
+		grime = minf(1.0, grime + delta * (0.05 if surface == World.Surface.MUD else 0.0022))
+		if _skin != null:
+			_skin.set_shader_parameter("grime", grime)
 	shell.position.z = lerpf(shell.position.z, rock * 0.11, 1.0 - exp(-9.0 * delta))
 	shell.rotation.x = lerpf(shell.rotation.x, rock * 0.012, 1.0 - exp(-9.0 * delta))
 	_sounds(delta)
@@ -252,15 +286,23 @@ func _process(delta: float) -> void:
 func _sounds(delta: float) -> void:
 	# Três marchas de mentira: o giro cai a cada troca.
 	var pace := absf(speed)
-	var gear := 1 if pace < 5.5 else (2 if pace < 11.5 else 3)
+	# Sobe e desce em velocidades diferentes, para não ficar trocando no limite.
+	var gear := _gear
+	if (gear == 1 and pace > 5.8) or (gear == 2 and pace > 11.8):
+		gear += 1
+	elif (gear == 2 and pace < 4.6) or (gear == 3 and pace < 10.2):
+		gear -= 1
+	if gear != _gear:
+		_gear = gear
+		shifted.emit()
 	var band: Array = [[0.0, 5.5], [3.0, 11.5], [7.0, 20.0]][gear - 1]
 	var wanted := 0.25 + 0.75 * clampf((pace - band[0]) / (band[1] - band[0]), 0.0, 1.0)
 	wanted = maxf(wanted * (0.7 + 0.3 * throttle), throttle * 0.95 if held else 0.0)
-	_revs = lerpf(_revs, wanted if engine_on else 0.0, 1.0 - exp(-7.0 * delta))
+	_revs = lerpf(_revs, wanted if engine_on and not _engine_ghost else 0.0, 1.0 - exp(-7.0 * delta))
 	if _engine.stream != null:
-		_set_playing(_engine, engine_on or _revs > 0.05)
+		_set_playing(_engine, (engine_on and not _engine_ghost) or _revs > 0.05)
 		_engine.pitch_scale = 0.55 + _revs * 0.95
-		_engine.volume_db = lerpf(-17.0, -5.0, _revs) if engine_on else linear_to_db(maxf(0.0001, _revs))
+		_engine.volume_db = lerpf(-17.0, -5.0, _revs) if engine_on and not _engine_ghost else linear_to_db(maxf(0.0001, _revs))
 	if _roll.stream != null:
 		_set_playing(_roll, pace > 0.6)
 		_roll.pitch_scale = 0.7 + pace * 0.03
@@ -270,6 +312,49 @@ func _sounds(delta: float) -> void:
 func _set_playing(player: AudioStreamPlayer3D, on: bool) -> void:
 	if player.playing != on:
 		player.playing = on
+
+
+## Giro do volante em radianos, anti-horário visto por quem dirige.
+func wheel_turn() -> float:
+	return steer_angle * 2.2
+
+
+func haunt_engine(on: bool) -> void:
+	if _engine_ghost and not on and engine_on:
+		var start := Audio.spatial(self, Audio.clip("res://assets/audio/car_starter.ogg"), -6.0, 40.0, Vector3(0, 0.8, -1.4))
+		start.finished.connect(start.queue_free)
+		if start.stream != null:
+			start.play()
+	_engine_ghost = on
+
+
+func haunt_lights(on: bool) -> void:
+	_lights_ghost = on
+	lights_on = lights_on
+
+
+func open_trunk(open: bool) -> void:
+	_trunk_goal = 1.0 if open else 0.0
+
+
+## Aplica o estrago decidido pelo anfitrião.
+func show_damage(amount: float, marks: Array[Vector4]) -> void:
+	wear = amount
+	dents = marks
+	dead_beam = wear > 0.55
+	lights_on = lights_on
+	if dash != null:
+		dash.set_cracks(wear)
+	if wear <= 0.0:
+		grime = 0.0
+	if _skin == null:
+		return
+	var padded := PackedVector4Array()
+	for mark in marks:
+		padded.append(mark)
+	padded.resize(8)
+	_skin.set_shader_parameter("dents", padded)
+	_skin.set_shader_parameter("grime", grime)
 
 
 ## Giro do motor de 0 a 1, para o ponteiro.

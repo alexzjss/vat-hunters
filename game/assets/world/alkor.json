@@ -31,14 +31,14 @@
 "river": [[180,-1900],[230,-1600],[300,-1300],[350,-1000],[330,-640],[120,-420],[-180,-330],[-420,-60],[-660,230],[-690,620],[-720,1000],[-960,1330],[-1050,1560],[-640,1660],[-100,1560],[500,1600],[1000,1480],[1420,1540],[1800,1620]],
 "dam": {"at":[345,-880],"height":24},
 "poi": [
- {"id":"motel","name":"Motel Estrela-d'Alva","at":[900,560],"story":"A última hóspede pagou 9 noites e nunca saiu do quarto 6."},
- {"id":"onibus","name":"Ônibus da Linha 14","at":[-560,-470],"story":"Tombou vazio. As malas dos passageiros estão arrumadas na mata."},
- {"id":"torre","name":"Torre de Vigia 3","at":[-790,-1330],"story":"O vigia anotava uma luz que chegava 1 km mais perto por noite."},
- {"id":"caverna","name":"Furna do Sal","at":[560,-1360],"story":"Alguém dormiu ali um inverno e contou os dias só até 40."},
- {"id":"farol","name":"Farol do Amaro","at":[1650,520],"story":"O faroleiro apagou a luz de propósito, e escreveu por quê."},
+ {"id":"motel","flat":30,"name":"Motel Estrela-d'Alva","at":[900,560],"story":"A última hóspede pagou 9 noites e nunca saiu do quarto 6."},
+ {"id":"onibus","flat":16,"name":"Ônibus da Linha 14","at":[-560,-470],"story":"Tombou vazio. As malas dos passageiros estão arrumadas na mata."},
+ {"id":"torre","flat":12,"name":"Torre de Vigia 3","at":[-790,-1330],"story":"O vigia anotava uma luz que chegava 1 km mais perto por noite."},
+ {"id":"caverna","flat":16,"name":"Furna do Sal","at":[560,-1360],"story":"Alguém dormiu ali um inverno e contou os dias só até 40."},
+ {"id":"farol","flat":20,"name":"Farol do Amaro","at":[1650,520],"story":"O faroleiro apagou a luz de propósito, e escreveu por quê."},
  {"id":"represa","name":"Represa Alkor","at":[345,-880],"story":"Há uma rua inteira sob a água, e um poste que ainda acende."},
- {"id":"capela","name":"Capela da Curva","at":[-1330,700],"story":"Um ex-voto para cada batida na curva. O último tem data de amanhã."},
- {"id":"colonia","name":"Colônia Santa Rita","at":[-330,1040],"story":"Doze casas, doze mesas postas. A escola tem treze carteiras."}
+ {"id":"capela","flat":15,"name":"Capela da Curva","at":[-1330,700],"story":"Um ex-voto para cada batida na curva. O último tem data de amanhã."},
+ {"id":"colonia","flat":66,"name":"Colônia Santa Rita","at":[-330,1040],"story":"Doze casas, doze mesas postas. A escola tem treze carteiras."}
 ],
 "pumps": [{"at":[1360,900],"name":"Porto Amaro"},{"at":[900,-520],"name":"São Lázaro"},{"at":[-1110,1250],"name":"Remanso"}],
 "fuel_on_foot": [[900,560],[-560,-470],[-790,-1330],[420,-930],[-1330,700],[-330,1040],[1480,40],[700,1310],[150,480],[-1390,-300]],

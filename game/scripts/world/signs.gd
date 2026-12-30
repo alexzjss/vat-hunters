@@ -3,8 +3,7 @@
 extends Node3D
 
 const World := preload("res://scripts/world/world_data.gd")
-const Blocks := preload("res://scripts/world/blocks.gd")
-const GREEN := Color("#1c4a35")
+const Builder := preload("res://scripts/world/builder.gd")
 const NAMES := {"J": "Encruzilhada Sul"}
 
 
@@ -36,13 +35,6 @@ func _board(node: String, arm: Dictionary, all: Array) -> void:
 	var line: PackedVector3Array = arm.out
 	var i := mini(9, line.size() - 2)
 	var travel := ((line[i - 1] - line[i + 1]) * Vector3(1, 0, 1)).normalized()
-	var right := travel.cross(Vector3.UP)
-	var post := Node3D.new()
-	post.position = line[i] + right * 5.6
-	post.position.y = World.height_at(post.position.x, post.position.z)
-	# O texto do Label3D olha para +Z: de frente para quem chega.
-	post.basis = Basis.looking_at(travel)
-	add_child(post)
 	var rows: Array[String] = [node_name(node).to_upper()]
 	for other: Dictionary in all:
 		if other == arm:
@@ -51,23 +43,41 @@ func _board(node: String, arm: Dictionary, all: Array) -> void:
 		var angle := travel.signed_angle_to(way, Vector3.UP)
 		var arrow := "↑" if absf(angle) < 0.6 else ("←" if angle > 0.0 else "→")
 		rows.append("%s %s  %s km" % [arrow, node_name(other.to), ("%.1f" % other.km).replace(".", ",")])
-	var tall := 0.42 * rows.size() + 0.2
-	for x: float in [-1.3, 1.3]:
-		Blocks.box(post, Vector3(0.1, 1.5 + tall, 0.1), Vector3(x, (1.5 + tall) * 0.5, 0), Color("#6a665e"))
-	Blocks.box(post, Vector3(3.9, tall, 0.06), Vector3(0, 1.45 + tall * 0.5, 0.08), GREEN, false)
+	plate(line[i] + travel.cross(Vector3.UP) * 5.6, travel, rows)
+
+
+## Uma placa de estrada gasta. A encomenda da "mesma placa duas vezes" usa esta também.
+func plate(at: Vector3, travel: Vector3, rows: Array[String]) -> Node3D:
+	at.y = World.height_at(at.x, at.z)
+	var wear := absf(sin(at.x * 0.7 + at.z))
+	# O texto olha para +Z: de frente para quem chega.
+	var lean := Basis(Vector3.BACK, (wear - 0.5) * 0.07) * Basis(Vector3.RIGHT, (wear - 0.3) * 0.05)
+	var post := Builder.new(self, Transform3D(Basis.looking_at(travel) * lean, at))
+	post.reach = 260.0
+	var tall := 0.42 * rows.size() + 0.24
+	for x: float in [-1.35, 1.35]:
+		post.box(Vector3(0.11, 1.9 + tall, 0.11), Vector3(x, (1.5 + tall) * 0.5, 0), "rust")
+	post.box(Vector3(4.0, tall, 0.05), Vector3(0, 1.45 + tall * 0.5, 0.09), "rust", false)
+	post.box(Vector3(3.94, tall - 0.06, 0.052), Vector3(0, 1.45 + tall * 0.5, 0.093), "chrome" if wear > 2.0 else "paint_cream", false)
+	post.box(Vector3(3.86, tall - 0.14, 0.054), Vector3(0, 1.45 + tall * 0.5, 0.096), "paint_green", false)
+	# Ferrugem que escorre dos parafusos.
+	for k in range(4):
+		var x := -1.35 if k % 2 == 0 else 1.35
+		post.box(Vector3(0.05 + 0.04 * k * wear, 0.16 + 0.1 * k * wear, 0.056), Vector3(x + 0.08 * wear, 1.52 + tall * (0.25 + 0.5 * float(k / 2)), 0.0975), "rust", false)
 	for r in range(rows.size()):
-		var label := Blocks.text(post, rows[r], Vector3(-1.8, 1.45 + tall - 0.32 - r * 0.42, 0.13), 44 if r > 0 else 50, Color("#ece7d6") if r > 0 else Color("#e8c987"))
+		var label := post.text(rows[r], Vector3(-1.78, 1.45 + tall - 0.33 - r * 0.42, 0.13), 0.0, 44 if r > 0 else 50, Color("#cfcbb9") if r > 0 else Color("#d8b878"))
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	return post.finish()
 
 
 func _markers(points: PackedVector3Array) -> void:
 	var every := 125
 	for i in range(every, points.size() - 60, every):
 		var along := ((points[i + 1] - points[i - 1]) * Vector3(1, 0, 1)).normalized()
-		var post := Node3D.new()
-		post.position = points[i] + along.cross(Vector3.UP) * 4.7
-		post.position.y = World.height_at(post.position.x, post.position.z)
-		post.basis = Basis.looking_at(along)
-		add_child(post)
-		Blocks.box(post, Vector3(0.34, 0.9, 0.12), Vector3(0, 0.45, 0), Color("#8d8a80"), false)
-		Blocks.text(post, "km\n%s" % ("%.1f" % (i * 4.0 / 1000.0)).replace(".", ","), Vector3(0, 0.62, 0.07), 34, Color("#1d1b18"))
+		var at := points[i] + along.cross(Vector3.UP) * 4.7
+		at.y = World.height_at(at.x, at.z)
+		var post := Builder.new(self, Transform3D(Basis.looking_at(along), at))
+		post.reach = 120.0
+		post.box(Vector3(0.36, 1.0, 0.14), Vector3(0, 0.45, 0), "concrete", false)
+		post.text("km\n%s" % ("%.1f" % (i * 4.0 / 1000.0)).replace(".", ","), Vector3(0, 0.68, 0.075), 0.0, 34, Color("#24221d"))
+		post.finish()

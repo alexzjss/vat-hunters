@@ -204,16 +204,170 @@ func _solo() -> void:
 	world.terrain.collide_around([world.car.global_position] as Array[Vector3], true)
 	check("resgata do rio", await until(func() -> bool: return World.road_distance(world.car.global_position.x, world.car.global_position.z) < 3.0, 6))
 
+	# Danos: batida marca a lataria sem mudar a direção, e o posto limpa.
+	world.bring_back("posto")
+	await steps(20)
+	for i in range(12):
+		world._request_wear(9.0, Vector3(0.85, 0.7, -2.0 + i * 0.3))
+	await steps(3)
+	check("amassados no limite", world.car.dents.size() <= 8 and world.car.wear > 0.9 and world.car.dead_beam)
+	beside(1, Vector3(0, 0, 2.8))
+	world.ask("pump")
+	await steps(3)
+	check("posto conserta", world.car.dents.is_empty() and world.car.wear == 0.0 and not world.car.dead_beam)
+
+	# Os 8 lugares: tudo o que há para ler e pegar está ao alcance de quem está em pé.
+	var kinds := {}
+	for i in range(world.places.finds.size()):
+		var find: Dictionary = world.places.finds[i]
+		kinds[find.place] = kinds.get(find.place, 0) + 1
+	check("8 lugares com achados", kinds.size() == 8 and kinds.values().min() >= 4)
+	var opened: Array[String] = []
+	world.paper_opened.connect(func(title: String, _text: String) -> void: opened.append(title))
+	var unreachable: Array[String] = []
+	for i in range(world.places.finds.size()):
+		var find: Dictionary = world.places.finds[i]
+		if not await _reach(i):
+			unreachable.append("%s %s %d" % [find.place, find.kind, find.index])
+		elif find.kind == "paper":
+			world.read(i)
+		else:
+			world.ask("take", i)
+			await steps(2)
+	check("achados ao alcance: fora %s" % [unreachable], unreachable.is_empty())
+	check("papéis abrem", opened.size() == world.places.finds.filter(func(f: Dictionary) -> bool: return f.kind == "paper").size())
+	check("8 lembranças no carro", world.keepsakes.size() == 8 and world.car.dash._hung.size() == 8)
+
+	check("sobe a torre a pé", await _climb("torre", _tower_steps()))
+	check("sobe o farol a pé", await _climb("farol", _spiral_steps()))
+
+	# Encontros e trânsito: cada um começa, acaba sozinho e não deixa nada.
+	put_on_road(4, 200)
+	beside(1, Vector3(-1.5, 0, 0.1))
+	await steps(3)
+	world.ask("sit", 0)
+	await steps(3)
+	for kind: String in OpenWorld.Encounters.KINDS:
+		put_on_road(4, 200)
+		world.encounters.begin(kind, world.car)
+		var ride := Pilot.new()
+		ride.path = World.roads[4].points.slice(200)
+		var over := await until(func() -> bool:
+			ride.drive(world.car)
+			world.test_input = {"throttle": world.car.throttle, "brake": world.car.brake, "steer": world.car.steer}
+			return world.encounters.active == "", 41)
+		await steps(2)
+		check("encontro %s acaba" % kind, over and world.encounters.get_child_count() == 0 and not world.car._engine_ghost and not world.car._lights_ghost)
+	put_on_road(4, 200)
+	world.test_input = {"handbrake": true}
+	world.traffic.pass_by({"road": 4, "forward": false, "truck": true, "from": 260})
+	await steps(5)
+	check("caminhão passa", world.traffic.active())
+	check("e vai embora", await until(func() -> bool: return not world.traffic.active(), 90))
+	check("sem bater no Maverick", world.car.wear < 0.02)
+	world.ask("leave")
+	await steps(3)
+
 	# Guardar e abrir de novo.
 	world.fuel.left = 123.0
 	world.mark_visited("farol")
 	var saved := bytes_to_var(var_to_bytes(world.save_state())) as Dictionary
 	var where := world.car.global_position
+	world.keepsakes.clear()
 	world.bring_back("case_04_porto_amaro")
 	world.fuel.left = 500.0
 	world.load_state(saved)
-	check("salva e carrega", world.fuel.left == 123.0 and world.visited.has("farol") and world.car.global_position.distance_to(where) < 0.5)
+	check("salva e carrega", world.fuel.left == 123.0 and world.visited.has("farol") and world.keepsakes.size() == 8 and world.car.global_position.distance_to(where) < 0.5)
 	finish()
+
+
+## Há um ponto em pé, com chão e sem parede no meio, de onde a mão alcança o achado.
+func _reach(index: int) -> bool:
+	var at: Vector3 = world.places.finds[index].at
+	# O chão só fica montado em volta de quem está ali.
+	world.hunters[1].global_position = at + Vector3(0, 0.3, 0)
+	world.terrain.collide_around([at] as Array[Vector3], true)
+	await steps(1)
+	var space := world.get_world_3d().direct_space_state
+	var body := CapsuleShape3D.new()
+	body.radius = 0.3
+	body.height = 1.6
+	for ring: float in [0.7, 1.1, 1.5]:
+		for k in range(12):
+			var spot := at + Vector3(cos(TAU * k / 12.0), 0, sin(TAU * k / 12.0)) * ring
+			var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(spot.x, at.y + 0.9, spot.z), Vector3(spot.x, at.y - 1.9, spot.z), 1))
+			if down.is_empty() or down.normal.y < 0.7:
+				continue
+			var stand := PhysicsShapeQueryParameters3D.new()
+			stand.shape = body
+			stand.transform.origin = down.position + Vector3(0, 0.95, 0)
+			stand.collision_mask = 1
+			if not space.intersect_shape(stand, 1).is_empty():
+				continue
+			var eye: Vector3 = down.position + Vector3(0, 1.65, 0)
+			if eye.distance_to(at) > 2.25:
+				continue
+			var sight := space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, at + (eye - at).normalized() * 0.12, 1))
+			if sight.is_empty():
+				world.hunters[1].global_position = down.position + Vector3(0, 0.05, 0)
+				return true
+	return false
+
+
+func _tower_steps() -> PackedVector3Array:
+	var out := PackedVector3Array([Vector3(-1.75, 0, 1.85)])
+	var corners: Array[Vector2] = [Vector2(-1.75, 1.85), Vector2(1.75, 1.85), Vector2(1.75, -1.85), Vector2(-1.75, -1.85)]
+	for i in range(1, 9):
+		out.append(Vector3(corners[i % 4].x, i * 17.0 / 8.0, corners[i % 4].y))
+	out.append(Vector3(-1.75, 17.0, 2.9))
+	return out
+
+
+func _spiral_steps() -> PackedVector3Array:
+	var out := PackedVector3Array([Vector3(0, 0, 2.9)])
+	for i in range(1, 96):
+		var t := i / 96.0
+		var angle := PI * 0.5 + 0.9 + TAU * 4.0 * t
+		out.append(Vector3(cos(angle) * 1.75, 21.0 * t, sin(angle) * 1.75))
+	return out
+
+
+## Anda como o caçador anda (mesma cápsula e gravidade) por uma lista de pontos.
+func _climb(place: String, path: PackedVector3Array) -> bool:
+	var base := world.places.get_node("poi_" + place) as Node3D
+	world.hunters[1].global_position = base.to_global(Vector3(9, 0.5, 9))
+	world.terrain.collide_around([base.global_position] as Array[Vector3], true)
+	await steps(2)
+	var walker := CharacterBody3D.new()
+	var holder := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.34
+	capsule.height = 1.75
+	holder.shape = capsule
+	holder.position.y = 0.88
+	walker.add_child(holder)
+	walker.collision_layer = 0
+	world.add_child(walker)
+	walker.global_position = base.to_global(path[0]) + Vector3(0, 0.6, 0)
+	var last := 0
+	for i in range(1, path.size()):
+		var goal := base.to_global(path[i])
+		for k in range(240):
+			var way := (goal - walker.global_position) * Vector3(1, 0, 1)
+			if way.length() < 0.25:
+				last = i
+				break
+			walker.velocity = Vector3(way.normalized().x * 3.4, walker.velocity.y - 17.0 / 60.0, way.normalized().z * 3.4)
+			await physics_frame
+			walker.move_and_slide()
+			if walker.is_on_floor():
+				walker.velocity.y = 0.0
+		if last != i:
+			break
+	var high := walker.global_position.y - base.global_position.y
+	print("     %s: chegou a %.1f m, ponto %d de %d" % [place, high, last, path.size() - 1])
+	walker.free()
+	return last == path.size() - 1 and high > path[path.size() - 1].y - 1.0
 
 
 func _duo(host: bool) -> void:

@@ -3,12 +3,13 @@
 extends Node3D
 
 const Seated := preload("res://scripts/cinematics/seated_hunter.gd")
+const Hands := preload("res://scripts/car/car_hands.gd")
 const PlayerSettings := preload("res://scripts/player_settings.gd")
 
 enum Seat { DRIVER, PASSENGER }
 
 const HIPS := [Seated.DRIVER_HIPS, Seated.PASSENGER_HIPS]
-const EYES := [Vector3(-0.38, 1.27, 0.2), Vector3(0.38, 1.27, 0.2)]
+const EYES := [Vector3(-0.38, 1.3, 0.09), Vector3(0.38, 1.3, 0.09)]
 ## Onde se fica de pé para entrar (e ao sair), por banco.
 const DOORS := [Vector3(-1.55, 0, 0.1), Vector3(1.55, 0, 0.1)]
 const LOOK_LIMIT := Vector2(2.3, 1.0)
@@ -39,14 +40,14 @@ func build(riders: Dictionary) -> void:
 				continue
 			var body := get_child(before) as Node3D
 			body.hide()
-			_bodies[Vector2i(peer, seat)] = {"body": body, "skeleton": skeleton}
+			_bodies[Vector2i(peer, seat)] = {"body": body, "skeleton": skeleton, "hands": Hands.new(self, skeleton) if seat == Seat.DRIVER else null}
 	camera = Camera3D.new()
 	camera.fov = 76.0
 	camera.near = 0.04
 	camera.far = 2600.0
 	add_child(camera)
 	# Painel aceso e um resto de luz do céu, para o interior se ler.
-	for glow: Array in [["#ffb060", 0.5, Vector3(-0.4, 1.0, -0.42)], ["#a9b8c8", 0.7, Vector3(0.0, 1.45, 0.1)]]:
+	for glow: Array in [["#ffb060", 0.3, Vector3(-0.4, 1.0, -0.42)], ["#a9b8c8", 0.4, Vector3(0.0, 1.45, 0.1)]]:
 		var light := OmniLight3D.new()
 		light.light_color = Color(glow[0])
 		light.light_energy = glow[1]
@@ -110,6 +111,12 @@ func advance(delta: float, speed: float, steer_angle: float, jolt: float) -> voi
 	camera.position = EYES[_seat] + Vector3(0.5, 0.06, -0.12) * smoothstep(0.0, 1.0, lean)
 	camera.position.y += (sin(beat * 23.0) + sin(beat * 37.0)) * 0.0035 * shake
 	camera.rotation = Vector3(_look.y, _look.x, _tilt.z)
+
+
+## As mãos de quem dirige, seja quem for.
+func hands() -> Hands:
+	var key := Vector2i(peers[0], Seat.DRIVER)
+	return _bodies[key].hands if peers[0] != 0 and _bodies.has(key) else null
 
 
 func wants_lamp() -> bool:

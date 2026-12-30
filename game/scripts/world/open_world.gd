@@ -12,14 +12,26 @@ signal location_left(id: String, peer: int)
 signal person_hit(peer: int, speed: float)
 signal state_changed()
 signal notice(text: String)
+## Um papel dos lugares foi aberto por quem joga aqui.
+signal paper_opened(title: String, text: String)
+## Suprimento achado; a B3 põe na mochila de `peer`. Tipos: sal, cartuchos, filme, pilhas.
+signal supply_found(kind: String, peer: int)
+signal keepsake_found(place: String, peer: int)
 
 const World := preload("res://scripts/world/world_data.gd")
 const Locations := preload("res://scripts/world/locations.gd")
 const Terrain := preload("res://scripts/world/terrain.gd")
 const Forest := preload("res://scripts/world/forest.gd")
+const Undergrowth := preload("res://scripts/world/undergrowth.gd")
+const Roads := preload("res://scripts/world/roads.gd")
+const Roadside := preload("res://scripts/world/roadside.gd")
+const Art := preload("res://scripts/world/art.gd")
+const Stories := preload("res://scripts/world/place_stories.gd")
 const Water := preload("res://scripts/world/water.gd")
 const Signs := preload("res://scripts/world/signs.gd")
 const Places := preload("res://scripts/world/places.gd")
+const Traffic := preload("res://scripts/world/traffic.gd")
+const Encounters := preload("res://scripts/world/encounters.gd")
 const Car := preload("res://scripts/car/car_body.gd")
 const Seats := preload("res://scripts/car/car_seats.gd")
 const Fuel := preload("res://scripts/car/car_fuel.gd")
@@ -45,18 +57,26 @@ var fuel := Fuel.new()
 var stuck := Stuck.new()
 var terrain: Terrain
 var forest: Forest
+var undergrowth: Undergrowth
 var places: Places
+var traffic: Traffic
+var encounters: Encounters
+var signs: Signs
 ## Quem leva um galão achado a pé.
 var carrying: Dictionary = {}
 var fallen: Dictionary = {}
 var visited: Dictionary = {}
 var strokes: Array = []
+## Lembranças já penduradas no carro, pelo id do lugar.
+var keepsakes: Array[String] = []
 ## Para testes: {"throttle", "brake", "steer", "handbrake"} no lugar dos comandos.
 var test_input: Variant = null
 ## O que o jogador daqui pode fazer agora: {kind, key, text} ou {}.
 var offer: Dictionary = {}
 var hold_progress := 0.0
 var busy := false
+## A B2 desliga trânsito e encontros durante a caçada.
+var roads_alive := true
 
 var _me := 1
 var _pushing := 0
@@ -69,6 +89,7 @@ var _last_pose_ms := 0
 var _last_safe := Transform3D.IDENTITY
 var _struggle := 0.0
 var _hit_wait := 0.0
+var _last_place := ""
 
 
 func setup(peers: PackedInt32Array, start := Locations.STATION) -> bool:
@@ -83,13 +104,23 @@ func setup(peers: PackedInt32Array, start := Locations.STATION) -> bool:
 	forest = Forest.new()
 	add_child(forest)
 	forest.build()
-	for script: GDScript in [Water, Signs]:
+	undergrowth = Undergrowth.new()
+	add_child(undergrowth)
+	undergrowth.build()
+	for script: GDScript in [Roads, Water, Signs, Roadside]:
 		var part: Node3D = script.new()
 		add_child(part)
 		part.build()
+		if part is Signs:
+			signs = part
 	places = Places.new()
 	add_child(places)
 	places.build()
+	traffic = Traffic.new()
+	add_child(traffic)
+	encounters = Encounters.new()
+	add_child(encounters)
+	encounters.signs = signs
 	car = Car.new()
 	car.name = "Maverick"
 	add_child(car)
@@ -111,10 +142,14 @@ func setup(peers: PackedInt32Array, start := Locations.STATION) -> bool:
 			hunter.equipment_view.hide()
 		fallen[peers[i]] = false
 	bring_back(start)
-	car.crashed.connect(func(force: float, _at: Vector3) -> void:
+	car.crashed.connect(func(force: float, at: Vector3) -> void:
 		if force > 4.5:
 			car.knock()
-		_request_wear.rpc_id(1, force))
+		_request_wear.rpc_id(1, force, at))
+	car.shifted.connect(func() -> void:
+		var hands := seats.hands()
+		if hands != null and absf(car.speed) > 1.0:
+			hands.shift())
 	_apply_drive()
 	return true
 
@@ -145,7 +180,9 @@ func bring_back(id: String) -> void:
 		return
 	var at: Transform3D = place.parking
 	terrain.collide_around([at.origin] as Array[Vector3], true)
-	forest.look_from(at.origin, true)
+	if DisplayServer.get_name() != "headless":
+		forest.look_from(at.origin, true)
+		undergrowth.look_from(at.origin, true)
 	car.place(at.translated(Vector3(0, 0.12, 0)))
 	_last_safe = car.global_transform
 	for i in range(peer_ids.size()):
@@ -165,8 +202,8 @@ func _send_back(id: String) -> void:
 func save_state() -> Dictionary:
 	var pose := car.global_transform
 	return {"version": 1, "car": [pose.origin, pose.basis.get_rotation_quaternion()], "fuel": fuel.left, "spare": fuel.spare,
-		"wear": car.wear, "visited": visited.keys(), "strokes": strokes,
-		"cans": places.cans.map(func(can: Dictionary) -> bool: return can.taken)}
+		"wear": car.wear, "dents": car.dents.duplicate(), "visited": visited.keys(), "strokes": strokes,
+		"cans": _taken(places.cans), "finds": _taken(places.finds), "keepsakes": keepsakes.duplicate(), "strange": encounters.seen.duplicate()}
 
 
 func load_state(data: Dictionary) -> void:
@@ -180,12 +217,18 @@ func load_state(data: Dictionary) -> void:
 		_stand(peer_ids[i], i)
 	fuel.left = clampf(data.fuel, 0.0, Fuel.TANK)
 	fuel.spare = data.spare
-	car.wear = data.wear
+	_show_damage(data.wear, data.get("dents", []))
 	strokes = data.strokes
 	for id: String in data.visited:
 		visited[id] = true
 	for i in range(mini(places.cans.size(), data.cans.size())):
 		_set_can(i, data.cans[i])
+	keepsakes.assign(data.get("keepsakes", []))
+	car.dash.hang(keepsakes)
+	encounters.seen.assign(data.get("strange", []))
+	var found: Array = data.get("finds", [])
+	for i in range(mini(places.finds.size(), found.size())):
+		_set_find(i, found[i])
 	state_changed.emit()
 
 
@@ -220,7 +263,17 @@ func _physics_process(delta: float) -> void:
 		if stuck.stuck:
 			stuck.clock += delta
 	car.rock = stuck.rock()
+	var threats: Array[Vector3] = [car.global_position]
+	for id: int in hunters:
+		if seats.seat_of(id) < 0:
+			threats.append((hunters[id] as Hunter).global_position)
+	traffic.advance(delta, threats)
+	encounters.advance(delta)
 	seats.advance(delta, car.speed, car.steer_angle, 1.0 if car.surface != World.Surface.ASPHALT else 0.25)
+	var hands := seats.hands()
+	if hands != null:
+		hands.advance(delta, -car.wheel_turn())
+	car.dash.advance(delta, car, fuel.share(), seats.seat_of(_me) >= 0)
 	seats.lamp.visible = seats.wants_lamp()
 	if seats.lamp.visible:
 		seats.lamp.global_transform = seats.camera.global_transform
@@ -235,6 +288,7 @@ func _process(_delta: float) -> void:
 	if eye != null:
 		terrain.look_from(eye.global_position)
 		forest.look_from(eye.global_position)
+		undergrowth.look_from(eye.global_position)
 
 
 func _drive() -> void:
@@ -320,6 +374,13 @@ func _host_step(delta: float) -> void:
 	if _sync > 0.25 and peer_ids.size() > 1:
 		_sync = 0.0
 		_tick.rpc(fuel.left, stuck.clock, stuck.progress)
+	var manned := driver != 0 and roads_alive
+	var plan := traffic.roll(delta, car.global_position, manned and absf(car.speed) > 4.0)
+	if not plan.is_empty():
+		_pass_by.rpc(plan)
+	var strange := encounters.roll(delta, car, manned)
+	if strange != "":
+		_strange.rpc(strange)
 	_hit_wait = maxf(0.0, _hit_wait - delta)
 	_watch_people()
 	_check += delta
@@ -327,6 +388,16 @@ func _host_step(delta: float) -> void:
 		_check = 0.0
 		_watch_places()
 		_watch_car()
+
+
+@rpc("authority", "call_local", "reliable")
+func _pass_by(plan: Dictionary) -> void:
+	traffic.pass_by(plan)
+
+
+@rpc("authority", "call_local", "reliable")
+func _strange(kind: String) -> void:
+	encounters.begin(kind, car)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
@@ -370,6 +441,9 @@ func _watch_places() -> void:
 		if now != before:
 			_inside[id] = now
 			_crossed.rpc(before, now, id)
+			if now != "" and now != _last_place and seats.seat_of(id) >= 0:
+				_last_place = now
+				encounters.trip_done()
 		for spot: Dictionary in World.layout.poi:
 			if not visited.has(spot.id) and Vector2(at.x - spot.at[0], at.z - spot.at[1]).length() < 30.0:
 				_found.rpc(spot.id)
@@ -427,16 +501,36 @@ func _kick_out() -> void:
 
 
 @rpc("any_peer", "call_local", "reliable")
-func _request_wear(force: float) -> void:
-	if multiplayer.is_server() and is_finite(force):
-		car.wear = clampf(car.wear + clampf(force, 0.0, 20.0) * 0.012, 0.0, 1.0)
-		_broadcast()
+func _request_wear(force: float, at: Vector3) -> void:
+	if not multiplayer.is_server() or not is_finite(force) or not at.is_finite():
+		return
+	car.wear = clampf(car.wear + clampf(force, 0.0, 20.0) * 0.012, 0.0, 1.0)
+	var mark := Vector4(clampf(at.x, -0.9, 0.9), clampf(at.y, 0.3, 1.2), clampf(at.z, -2.3, 2.3), clampf(force * 0.013, 0.02, 0.15))
+	# Batida perto de outra afunda a mesma marca.
+	for i in range(car.dents.size()):
+		var old := car.dents[i]
+		if Vector3(old.x, old.y, old.z).distance_to(Vector3(mark.x, mark.y, mark.z)) < 0.45:
+			car.dents[i].w = minf(0.17, old.w + mark.w * 0.5)
+			_broadcast()
+			return
+	if car.dents.size() >= 8:
+		car.dents.pop_front()
+	car.dents.append(mark)
+	_broadcast()
 
 
 func _broadcast() -> void:
-	_apply_state.rpc({"seats": seats.peers.duplicate(), "fuel": fuel.left, "spare": fuel.spare, "stuck": stuck.stuck, "plank": stuck.plank,
-		"wear": car.wear, "lights": car.lights_on, "fallen": fallen.duplicate(), "carrying": carrying.duplicate(),
-		"cans": places.cans.map(func(can: Dictionary) -> bool: return can.taken)})
+	_apply_state.rpc(_state(seats.peers))
+
+
+func _taken(list: Array[Dictionary]) -> Array:
+	return list.map(func(entry: Dictionary) -> bool: return entry.taken)
+
+
+func _state(sitting: Array[int]) -> Dictionary:
+	return {"seats": sitting.duplicate(), "fuel": fuel.left, "spare": fuel.spare, "stuck": stuck.stuck, "plank": stuck.plank,
+		"wear": car.wear, "dents": car.dents.duplicate(), "radio": car.dash.radio_on, "lights": car.lights_on, "fallen": fallen.duplicate(), "carrying": carrying.duplicate(),
+		"cans": _taken(places.cans), "finds": _taken(places.finds), "keepsakes": keepsakes.duplicate()}
 
 
 @rpc("authority", "call_local", "reliable")
@@ -445,11 +539,17 @@ func _apply_state(state: Dictionary) -> void:
 	fuel.spare = state.spare
 	stuck.stuck = state.stuck
 	stuck.plank = state.plank
-	car.wear = state.wear
 	car.lights_on = state.lights
+	_show_damage(state.wear, state.dents)
+	if car.dash.radio_on != state.radio:
+		car.dash.set_radio(state.radio)
 	carrying = state.carrying
 	for i in range(places.cans.size()):
 		_set_can(i, state.cans[i])
+	for i in range(places.finds.size()):
+		_set_find(i, state.finds[i])
+	keepsakes.assign(state.keepsakes)
+	car.dash.hang(keepsakes)
 	fallen = state.fallen
 	for id: int in hunters:
 		hunters[id].downed = fallen.get(id, false)
@@ -483,6 +583,17 @@ func _apply_drive() -> void:
 func _set_can(i: int, taken: bool) -> void:
 	places.cans[i].taken = taken
 	places.cans[i].node.visible = not taken
+
+
+func _show_damage(amount: float, marks: Array) -> void:
+	var typed: Array[Vector4] = []
+	typed.assign(marks)
+	car.show_damage(amount, typed)
+
+
+func _set_find(i: int, taken: bool) -> void:
+	places.finds[i].taken = taken
+	places.finds[i].node.visible = not taken
 
 
 ## Senta: o corpo do caçador sai de cena e a cabine mostra o dele.
@@ -546,6 +657,10 @@ func _request(kind: String, value: int) -> void:
 			if seat != 0:
 				return
 			car.lights_on = not car.lights_on
+		"radio":
+			if seat < 0:
+				return
+			car.dash.set_radio(not car.dash.radio_on)
 		"push":
 			_pushing = id if value == 1 and near.rear and stuck.stuck and not fallen[id] else (0 if _pushing == id else _pushing)
 			return
@@ -560,6 +675,7 @@ func _request(kind: String, value: int) -> void:
 			fuel.pump(pump.full)
 			if pump.full:
 				car.wear = 0.0
+				car.dents.clear()
 		"spare":
 			if not near.rear or not fuel.use_spare():
 				return
@@ -568,6 +684,14 @@ func _request(kind: String, value: int) -> void:
 				return
 			places.cans[value].taken = true
 			carrying[id] = value
+		"take":
+			if value < 0 or value >= places.finds.size() or places.finds[value].taken or places.finds[value].kind == "paper" or position_of(id).distance_to(places.finds[value].at) > 3.2:
+				return
+			var find: Dictionary = places.finds[value]
+			find.taken = true
+			if find.kind == "keepsake":
+				keepsakes.append(find.place)
+			_announce.rpc(value, id)
 		"pour":
 			if not near.rear or not carrying.has(id):
 				return
@@ -588,7 +712,6 @@ func _request(kind: String, value: int) -> void:
 			fallen[value] = false
 		_:
 			return
-	seats.peers = seats.peers.duplicate()
 	var typed: Array[int] = []
 	typed.assign(peers)
 	_next_seats(typed)
@@ -596,13 +719,7 @@ func _request(kind: String, value: int) -> void:
 
 ## Reenvia o estado com a nova ocupação, sem mexer antes na cópia local.
 func _next_seats(peers: Array[int]) -> void:
-	var before := seats.peers
-	seats.peers = peers
-	var state := {"seats": peers, "fuel": fuel.left, "spare": fuel.spare, "stuck": stuck.stuck, "plank": stuck.plank,
-		"wear": car.wear, "lights": car.lights_on, "fallen": fallen.duplicate(), "carrying": carrying.duplicate(),
-		"cans": places.cans.map(func(can: Dictionary) -> bool: return can.taken)}
-	seats.peers = before
-	_apply_state.rpc(state)
+	_apply_state.rpc(_state(peers))
 
 
 func _recover_upright() -> void:
@@ -675,6 +792,37 @@ func _offer() -> void:
 			if not places.cans[i].taken and position_of(_me).distance_to(places.cans[i].at) < 2.2:
 				offer = {"kind": "can", "value": i, "text": "[E] Pegar o galão"}
 				return
+	# O que está mais perto da mira, ao alcance da mão.
+	var eye: Vector3 = me_eye()
+	var ahead: Vector3 = -(hunters[_me] as Hunter).head.global_basis.z
+	var best := 0.86
+	for i in range(places.finds.size()):
+		var find: Dictionary = places.finds[i]
+		var way: Vector3 = find.at - eye
+		if find.taken or way.length() > 2.3 or ahead.dot(way.normalized()) < best:
+			continue
+		best = ahead.dot(way.normalized())
+		offer = {"kind": "read" if find.kind == "paper" else "take", "value": i, "text": "[E] Ler" if find.kind == "paper" else "[E] Pegar"}
+
+
+func me_eye() -> Vector3:
+	return (hunters[_me] as Hunter).head.global_position
+
+
+@rpc("authority", "call_local", "reliable")
+func _announce(index: int, peer: int) -> void:
+	var find: Dictionary = places.finds[index]
+	if find.kind == "supply":
+		supply_found.emit(Stories.SUPPLIES[find.place][find.index], peer)
+	else:
+		keepsake_found.emit(find.place, peer)
+
+
+func read(index: int) -> void:
+	var find: Dictionary = places.finds[index]
+	var papers := Stories.papers(find.place)
+	if find.kind == "paper" and find.index < papers.size():
+		paper_opened.emit(papers[find.index].title, papers[find.index].text)
 
 
 var _stall_since := 0
@@ -716,6 +864,8 @@ func _interact(delta: float) -> void:
 			hold_progress = 0.0
 			_held_kind = "done"
 			ask(kind, offer.get("value", 0))
+	elif Input.is_action_just_pressed("interact") and kind == "read":
+		read(offer.value)
 	elif Input.is_action_just_pressed("interact"):
 		ask(kind, offer.get("value", 0))
 
@@ -730,6 +880,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		ask("swap")
 	elif event.is_action_pressed("car_lights") and seat == 0:
 		ask("lights")
+	elif event.is_action_pressed("car_radio") and seat >= 0:
+		ask("radio")
 	elif event.is_action_pressed("car_window") and seat == 1:
 		seats.leaning = not seats.leaning
 	elif event.is_action_pressed("car_horn") and seat == 0:
@@ -753,11 +905,31 @@ func _horn() -> void:
 	car.horn()
 
 
+func _exit_tree() -> void:
+	Art.forget()
+
+
 # --- Mapa de papel ---------------------------------------------------------------
 
 ## O mapa abre no banco do carona, no solo com o carro parado, ou a pé.
 func can_open_map() -> bool:
 	return seats.seat_of(_me) != 0 or absf(car.speed) < 0.8
+
+
+func share_rub(point: Vector2) -> void:
+	_rub.rpc(point)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _rub(point: Vector2) -> void:
+	if not point.is_finite():
+		return
+	strokes = strokes.filter(func(line: PackedVector2Array) -> bool:
+		for p in line:
+			if p.distance_to(point) < 0.02:
+				return false
+		return true)
+	state_changed.emit()
 
 
 func share_stroke(points: PackedVector2Array) -> void:

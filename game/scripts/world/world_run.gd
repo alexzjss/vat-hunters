@@ -1,9 +1,9 @@
-## Abre o mundo sozinho, sem o menu, para testar a versão em blocos:
+## Abre o mundo sozinho, sem o menu, para testar:
 ##   godot4 --path game res://scenes/open_world.tscn                    solo
 ##   ... -- --host            anfitrião na rede local
 ##   ... -- --join=192.168.0.10
 ##   ... -- --at=case_04_porto_amaro   começa em outro lugar
-## A luz e a tela daqui são provisórias: o dia é da B2 e a arte vem na versão final.
+## A luz e a tela daqui são provisórias: o dia é da B2 e a campanha entra depois.
 extends Node
 
 const OpenWorld := preload("res://scripts/world/open_world.gd")
@@ -12,20 +12,18 @@ const Locations := preload("res://scripts/world/locations.gd")
 const Network := preload("res://scripts/network/network_manager.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const Settings := preload("res://scripts/game_settings.gd")
-const KeyPrompt := preload("res://scripts/ui/key_prompt.gd")
-const PaperMap := preload("res://scripts/car/paper_map.gd")
-const HELP := "WASD dirigir e andar · Espaço freio de mão · F faróis ou lanterna · H buzina · C trocar de banco · V janela do carona · M mapa · Esc solta o mouse"
+const WorldUi := preload("res://scripts/world/world_ui.gd")
+const HELP := "WASD dirigir e andar · Espaço freio de mão · F faróis ou lanterna · H buzina · C trocar de banco · V janela do carona · R rádio · M mapa · E ler, pegar e agir · Esc solta o mouse"
 
 var world: OpenWorld
 var network: Network
-var map: PaperMap
+var ui: WorldUi
 var _start := Locations.STATION
 var _layer: CanvasLayer
-var _prompt: KeyPrompt
-var _caption: Label
 var _gauges: Label
 var _message: Label
 var _message_left := 0.0
+var _debug := false
 
 
 func _ready() -> void:
@@ -57,7 +55,7 @@ func _choose() -> void:
 	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	box.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_label(box, 26).text = "Vale de Alkor — versão em blocos"
+	_label(box, 26).text = "Vale de Alkor"
 	var address := LineEdit.new()
 	address.text = "127.0.0.1"
 	address.placeholder_text = "IP do anfitrião"
@@ -108,22 +106,22 @@ func begin(peers: PackedInt32Array) -> void:
 		say("O mapa não abriu. Rode tools/build_world.py.", 60.0)
 		return
 	world.notice.connect(func(text: String) -> void: say(text, 4.0))
-	world.location_entered.connect(func(id: String, peer: int) -> void:
-		if peer == multiplayer.get_unique_id():
-			say(Locations.find(id).name, 4.0))
-	world.state_changed.connect(_refresh_map)
-	map.stroke_drawn.connect(world.share_stroke)
-	_refresh_map()
+	ui = WorldUi.new()
+	add_child(ui)
+	ui.build(world)
+	world.encounters.radio_ghost.connect(_ghost_radio)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	say(HELP, 14.0)
 
 
-func _refresh_map() -> void:
-	for id: String in world.visited:
-		map.visited[id] = true
-	map.strokes.assign(world.strokes)
-	map.queue_redraw()
+## No lugar da B2: o rádio liga sozinho, chia e diz o nome de quem dirige.
+func _ghost_radio(seconds: float) -> void:
+	var was := world.car.dash.radio_on
+	world.car.dash.set_radio(true)
+	say("“…Renato… Renato, encosta… já chegamos…”", seconds - 1.5)
+	await get_tree().create_timer(seconds).timeout
+	world.car.dash.set_radio(was)
 
 
 func _light() -> void:
@@ -132,7 +130,7 @@ func _light() -> void:
 	sky.background_color = Color("#8d979f")
 	sky.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	sky.ambient_light_color = Color("#98a4ae")
-	sky.ambient_light_energy = 1.15
+	sky.ambient_light_energy = 0.8
 	sky.tonemap_mode = Environment.TONE_MAPPER_ACES
 	sky.fog_enabled = true
 	sky.fog_light_color = Color("#8d979f")
@@ -153,9 +151,6 @@ func _light() -> void:
 func _hud() -> void:
 	_layer = CanvasLayer.new()
 	add_child(_layer)
-	map = PaperMap.new()
-	map.hide()
-	_layer.add_child(map)
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.alignment = BoxContainer.ALIGNMENT_END
@@ -164,11 +159,6 @@ func _hud() -> void:
 	column.offset_top = -170
 	column.offset_bottom = -18
 	_message = _label(column, 18)
-	_prompt = KeyPrompt.new()
-	_prompt.hide()
-	_prompt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(_prompt)
-	_caption = _label(column, 15)
 	_gauges = _label(_layer, 15)
 	_gauges.position = Vector2(18, 14)
 	_gauges.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -196,40 +186,14 @@ func _process(delta: float) -> void:
 		_message.text = ""
 	if world == null or world.car == null:
 		return
-	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
-	if stick.length() > 0.02 and not map.visible:
-		world.look(stick * delta * 2.2)
-	var text: String = world.offer.get("text", "")
-	if text == "" or not _prompt.read(text, world.hold_progress):
-		_prompt.hide()
-	_caption.text = text
-	if world.stuck.stuck and world.seats.seat_of(multiplayer.get_unique_id()) == 0:
-		_caption.text = "Atolado: acelere quando o carro balançar para a frente" if not world.stuck.plank else "Pneu calçado: acelere"
-	var car := world.car
-	_gauges.text = "%d km/h   gasolina %d%%%s   %d fps" % [roundi(absf(car.speed) * 3.6), roundi(world.fuel.share() * 100.0),
-		" + galão" if world.fuel.spare else "", Engine.get_frames_per_second()]
-	if map.visible and not world.can_open_map():
-		_toggle_map()
-
-
-func _toggle_map() -> void:
-	map.visible = not map.visible
-	world.busy = map.visible
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if map.visible else Input.MOUSE_MODE_CAPTURED
+	if _debug:
+		var car := world.car
+		_gauges.text = "%d km/h   gasolina %d%%   %d fps   desenhos %d" % [roundi(absf(car.speed) * 3.6), roundi(world.fuel.share() * 100.0),
+			Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)]
+	else:
+		_gauges.text = "%d fps" % Engine.get_frames_per_second()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if world == null or world.car == null:
-		return
-	if event.is_action_pressed("paper_map"):
-		if map.visible or world.can_open_map():
-			_toggle_map()
-		else:
-			say("Pare o carro para abrir o mapa.", 2.5)
-	elif event.is_action_pressed("ui_cancel"):
-		if map.visible:
-			_toggle_map()
-		else:
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	elif event is InputEventMouseButton and event.pressed and not map.visible:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if event is InputEventKey and event.pressed and event.keycode == KEY_F3:
+		_debug = not _debug

@@ -191,6 +191,13 @@ def build():
         flat = max(float(np.median(h[q < p["radius"]])), 3.0)
         p["level"] = flat
         h = h + (flat - h) * (1 - smooth(p["radius"] * .72, p["radius"] * 1.35, q)) * smooth(16, 45, dist)
+    # Os lugares de explorar pedem chão quase plano, sem apagar o relevo em volta.
+    for p in D["poi"]:
+        if "flat" not in p:
+            continue
+        q = np.hypot(X - p["at"][0], Z - p["at"][1])
+        level_here = max(float(np.median(h[q < p["flat"]])), 2.5)
+        h = h + (level_here - h) * (1 - smooth(p["flat"] * .85, p["flat"] * 1.9, q)) * 0.96 * smooth(16, 45, dist)
     node_level = {k: max(float(at(h, v)), 3.0) for k, v in nodes.items()}
     roads = []
     for i, road in enumerate(D["roads"]):
@@ -247,7 +254,8 @@ def build():
     for p in D["places"] + D["reserved"]:
         forest *= smooth(p["radius"] * .85, p["radius"] * 1.2, np.hypot(X - p["center"][0], Z - p["center"][1]))
     for p in D["poi"]:
-        forest *= smooth(16, 34, np.hypot(X - p["at"][0], Z - p["at"][1]))
+        clear = p.get("flat", 14)
+        forest *= smooth(clear * .8, clear * 1.25 + 8, np.hypot(X - p["at"][0], Z - p["at"][1]))
     ground[..., 0] = np.clip(road_d * 10, 0, 255)
     ground[..., 2] = snow * 255
     ground[..., 3] = forest * 255
