@@ -1,8 +1,8 @@
 # C1 — A Noite em que Ninguém Abriu (Fazenda Vale Frio)
 
-Situação: **decisões tomadas pelo Alex em cartões em 30/12/2026; roteiro escrito e
-planta aguardam a aprovação dele.** Nada foi construído. *(proposta)* marca o que esta
-sessão escreveu para ligar as decisões e ainda não foi escolhido por ele. Complementa o
+Situação: **roteiro e planta aprovados pelo Alex em 30/12/2026.** Nada foi construído: a
+construção espera as bases B1 a B4 na `main`. *(proposta)* marca o que esta sessão escreveu
+para ligar as decisões; ele aprovou junto, e os tempos se calibram jogando. Complementa o
 [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
 [CASO_1_FAZENDA.md](../casos/CASO_1_FAZENDA.md).
 
@@ -51,6 +51,8 @@ noites; a porta da frente bateu sozinha atrás dele, e de dia se entra pela cozi
 | Defesa | O fogo e as entradas da casa |
 | Falhas | 1ª: Norberto. 2ª: Olívia. 3ª (derrota): Teresa |
 | Finais | Três, pela resposta de "quem" no quadro |
+| Início do caso | Na vila ou na fazenda, a primeira a que chegarem; encerra-se o dia só na fazenda |
+| Movimentos | Dois além dos 28 da B4: bater na porta e sentar diante do fogo |
 | Item liberado | O sal de Norberto |
 | Casarão | **Contínuo, sem carregamento.** Muda o plano mestre só para este prédio |
 
@@ -244,7 +246,7 @@ Aprovada a primeira fala; as repetições são *(proposta)*.
 | 2ª | "É a Cida de novo. Depois da vila tem uma ponte. A fazenda é do lado de lá." | Depois da ponte |
 | 3ª em diante | "Cida, da venda. Passou a ponte, primeira porteira. O carro dele ainda está lá." | 1ª porteira, carro parado |
 
-## 12. Planta *(a aprovar)*
+## 12. Planta *(aprovada)*
 
 ![Planta da fazenda, do casarão e da vila](C1_planta.jpg)
 
@@ -262,14 +264,13 @@ fazenda por estrada; a fazenda também é plana, por isso o morrinho do cemitér
 | Base | Pedido |
 |---|---|
 | Plano mestre | Casarão contínuo, sem carregamento ao entrar |
-| B1 | Vila como parte do local do caso, além do círculo de 130 m; morrinho de 2 m a oeste; entrada pela porteira |
-| B2 | Investigar em duas áreas com um só dia; texto novo do chamado; Cida falando pelo rádio do carro também de dia; estado de Norberto, Olívia e Teresa |
+| B1 | Vila como segunda área do mesmo caso, além do círculo de 130 m; morrinho de 2 m a oeste; entrada pela porteira |
+| B2 | Começar o caso em qualquer das duas áreas e encerrar o dia só na fazenda; texto novo do chamado; Cida falando pelo rádio do carro também de dia; estado de Norberto, Olívia e Teresa |
 | B3 | Estado "carregando" no `hunter.gd`: devagar, sem mãos, larga com a mesma tecla; pé de cabra e lenha como objetos do caso; resposta do quadro que muda o mundo (sal e giz) |
 | B4 | Ação de bater em porta com senha; portas e janelas que abrem para o vento; captura que põe o corpo do lado de fora; dois movimentos novos: bater na porta e sentar diante do fogo |
 
 ## 14. Em aberto
 
-- Aprovação do roteiro e da planta, e os cartões da última rodada.
 - Todos os tempos: só se calibram jogando.
 - Desempenho do casarão contínuo: não medido, e o container não tem placa de vídeo.
-- Falas completas dos moradores e os quatro papéis: escritos depois da aprovação.
+- Falas completas dos moradores e os quatro papéis: escritos na construção, para o Alex revisar.
