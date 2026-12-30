@@ -9,8 +9,9 @@ const Habits := preload("res://scripts/ai/habits.gd")
 ## LURK anda sem ser vista · GO vai preparar um susto · SHOW aparece · HUNT caça ·
 ## WARN avisa o golpe · STRIKE golpeia · SEARCH procura quem se escondeu · AWAY sumida ·
 ## RECOVER termina o golpe que acertou · HURT sente o sal ou o ferro · GRAB leva alguém ·
-## BANISH é o fim, em três partes.
-enum State { LURK, GO, SHOW, HUNT, WARN, STRIKE, SEARCH, AWAY, RECOVER, HURT, GRAB, BANISH }
+## BANISH é o fim, em três partes · ROAR grita antes da primeira investida do ato ·
+## KNOCK bate numa porta e espera.
+enum State { LURK, GO, SHOW, HUNT, WARN, STRIKE, SEARCH, AWAY, RECOVER, HURT, GRAB, BANISH, ROAR, KNOCK }
 
 signal sounded(kind: StringName, at: Vector3)
 signal struck(peer: int)
@@ -31,15 +32,24 @@ const PATIENCE := 22.0
 const STRIKE_SECONDS := 0.5
 const RECOVER_SECONDS := 1.3
 const HURT_SECONDS := 1.7
+## Depois da dor, recua de costas à vista, só no confronto.
+const BACK_SECONDS := 1.3
+const ROAR_SECONDS := 1.6
+## A senha: três, pausa, uma. Bate com o clipe "knock".
+const KNOCKS: Array[float] = [1.0, 1.42, 1.84, 2.95]
+const ANSWER_SECONDS := 9.0
 const GRAB_SECONDS := 2.6
 ## Contido, resiste, se desfaz.
-const BANISH: Array = [[&"banish_held", 4.0], [&"banish_resist", 2.4], [&"banish_dissolve", 5.0]]
+var ending: Array = [[&"banish_held", 4.0], [&"banish_resist", 2.4], [&"banish_dissolve", 5.0]]
 const DOOR_SECONDS := 0.7
 const STRIKES: Array[StringName] = [&"strike", &"lunge", &"over"]
 const SEARCH_SECONDS := 14.0
 ## Encarar: ângulo em que conta, e quanto tempo ela aguenta em cada ato.
 const STARE_ANGLE := 12.0
 const STARE_LIMIT: Array[float] = [0.5, 2.6, 99.0]
+
+## Bateu e ninguém abriu, ou abriram (peer 0 se não se sabe quem).
+signal answered(door: int, opened: bool)
 
 var profile: Profile
 var stage: Stage
@@ -75,7 +85,11 @@ var _checking := -1
 var _wander := 0.0
 var _wards: Dictionary = {}
 var _reviewed: Array[int] = []
+var frozen := 0.0
 var _away := 0.0
+var _door := -1
+var _knocking := false
+var _beat := 0
 var _part := 0
 var _door_wait := 0.0
 
@@ -118,11 +132,13 @@ func show(of: Dictionary) -> void:
 	_face(of.face)
 
 
-func hunt(peer: int) -> void:
-	state = State.HUNT
+func hunt(peer: int, roar := false) -> void:
+	state = State.ROAR if roar else State.HUNT
+	if roar:
+		timer = ROAR_SECONDS
 	target = peer
 	shown = true
-	clip = chase_clip()
+	clip = &"scream" if roar else chase_clip()
 	_hunt_left = profile.hunt_seconds[act - 1]
 	_lost = 0.0
 	_checking = -1
@@ -131,7 +147,7 @@ func hunt(peer: int) -> void:
 
 
 func hunting() -> bool:
-	return state in [State.HUNT, State.WARN, State.STRIKE, State.SEARCH]
+	return state in [State.ROAR, State.HUNT, State.WARN, State.STRIKE, State.SEARCH]
 
 
 func vanish(seconds := 0.0) -> void:
@@ -178,8 +194,8 @@ func banish() -> void:
 	state = State.BANISH
 	shown = true
 	_part = 0
-	clip = BANISH[0][0]
-	timer = BANISH[0][1]
+	clip = ending[0][0]
+	timer = ending[0][1]
 
 
 ## Parada, conforme o humor.
@@ -214,8 +230,23 @@ func _stared_at(preys: Array[Dictionary]) -> bool:
 		return prey.free and (prey.ahead as Vector3).angle_to(Vector3(offset.x, 0, offset.z)) < deg_to_rad(STARE_ANGLE) and stage.clear(prey.at, at, false, true))
 
 
+## O flash o prende no gesto em que está.
+func freeze(seconds: float) -> void:
+	frozen = seconds
+
+
+## Vai para o lado de fora de uma porta e bate. Só se ouve.
+func knock(door: int, side: Vector3) -> void:
+	_door = door
+	go(side)
+	_knocking = true
+
+
 func tick(delta: float, preys: Array[Dictionary]) -> void:
 	speed_now = 0.0
+	if frozen > 0.0:
+		frozen -= delta
+		return
 	anger = maxf(0.0, anger - profile.anger_decay * delta)
 	fear = maxf(0.0, fear - delta / 30.0)
 	timer -= delta
@@ -230,23 +261,45 @@ func tick(delta: float, preys: Array[Dictionary]) -> void:
 			if timer <= 0.0:
 				vanish()
 		State.HURT:
-			if timer <= 0.0:
+			if timer <= -BACK_SECONDS or timer <= 0.0 and act < 3:
 				vanish(_away)
+			elif timer <= 0.0:
+				clip = &"back"
+				var ahead := Vector3(-sin(yaw), 0, -cos(yaw))
+				var behind := at - ahead * 0.9 * delta
+				if stage.clear(at, at - ahead * 0.5):
+					at = behind
+		State.ROAR:
+			for prey in preys:
+				if prey.id == target:
+					_face(prey.at - at)
+			if timer <= 0.0:
+				state = State.HUNT
+				clip = chase_clip()
+		State.KNOCK:
+			_wait_at_door()
 		State.BANISH:
 			if timer <= 0.0:
 				_part += 1
-				if _part >= BANISH.size():
+				if _part >= ending.size():
 					vanish()
 					gone.emit()
 				else:
-					clip = BANISH[_part][0]
-					timer = BANISH[_part][1]
+					clip = ending[_part][0]
+					timer = ending[_part][1]
 		State.GO:
 			if at.distance_to(goal) < 0.15:
-				state = State.LURK
-				arrived.emit()
+				if _knocking:
+					_knocking = false
+					state = State.KNOCK
+					_beat = 0
+					timer = 0.0
+				else:
+					state = State.LURK
+					arrived.emit()
 			elif timer <= 0.0:
 				state = State.LURK
+				_knocking = false
 			else:
 				_walk(goal, profile.unseen_speed * delta)
 		State.SHOW:
@@ -459,6 +512,18 @@ func _search(delta: float, preys: Array[Dictionary]) -> void:
 			clip = &"strike"
 			struck.emit(target)
 			hunt_over.emit(true)
+
+
+func _wait_at_door() -> void:
+	# "timer" desce de zero: o tempo desde que chegou à porta é -timer.
+	var spent := -timer
+	if _beat < KNOCKS.size() and spent >= KNOCKS[_beat]:
+		_beat += 1
+		sounded.emit(&"knock", stage.doors[_door].at)
+	var open: bool = stage.doors[_door].open
+	if open or spent > KNOCKS[-1] + ANSWER_SECONDS:
+		state = State.LURK
+		answered.emit(_door, open)
 
 
 func _give_up() -> void:

@@ -271,4 +271,4 @@ func ahead_on_route(prey: Dictionary) -> Dictionary:
 	var spot := _door_side(habit_door, prey.at)
 	if spot.distance_to(prey.at) < 5.0 or spot.distance_to(prey.at) > 16.0 or _ahead(prey, spot) < 0.3:
 		return {}
-	return {"go": spot, "show": {"clip": &"peek", "seconds": 5.6, "face": _look(spot, prey.at)}}
+	return {"go": spot, "show": {"clip": &"peek" if rng.randf() < 0.5 else &"gap", "seconds": 5.6, "face": _look(spot, prey.at)}}

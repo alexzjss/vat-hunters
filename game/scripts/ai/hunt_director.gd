@@ -18,15 +18,30 @@ signal banished()
 signal wounded(peer: int, health: int)
 signal night_lost()
 signal cue(kind: StringName, at: Vector3)
+## A lanterna deste jogador deve apagar por alguns segundos (o aviso já soou).
+signal blackout(peer: int, seconds: float)
+## Bateu numa porta. "opened": alguém abriu.
+signal answered(door: int, opened: bool)
 
 const ALONE_DISTANCE := 13.0
 const CALM_SECONDS := 9.0
 ## Tempo mínimo entre o começo de um ato que fere e a primeira investida.
 const FIRST_HUNT := Vector2(50, 100)
 const NEXT_HUNT := Vector2(5, 40)
-## O que faz o ato avançar.
-const STEPS := {&"lair_found": 2, &"object_taken": 2, &"rite_started": 3}
+## Flash: até onde pega, em que ângulo, por quanto tempo prende e quanto irrita.
+const FLASH_REACH := 11.0
+const FLASH_ANGLE := 32.0
+const FLASH_SECONDS := 2.0
+const FLASH_ANGER := 0.25
+## Apagão raro da lanterna, sempre avisado pelo som.
+const BLACKOUTS := 2
+const BLACKOUT_NOTICE := 1.2
+const BLACKOUT_SECONDS := Vector2(1.0, 2.0)
 
+## O que faz o ato avançar; o caso troca pelos acontecimentos dele.
+var steps := {&"lair_found": 2, &"object_taken": 2, &"rite_started": 3}
+## A dupla se trancou no carro: ele ronda, sem ferir.
+var truce := false
 var act := 1
 var night := 1
 var profile: Profile
@@ -51,9 +66,14 @@ var _pending: Dictionary = {}
 ## Aparição montada, à espera de alguém olhar.
 var _waiting: Dictionary = {}
 ## Gestos que ele faz à vista no terceiro ato.
-const OPENLY := {&"light_out": &"snuff", &"furniture_moved": &"push", &"object_returns": &"take"}
+const OPENLY := {&"light_out": &"snuff", &"furniture_moved": &"push", &"object_returns": &"take",
+	&"door_between": &"hold_door"}
 
 var _late: Dictionary = {}
+var _dark: Dictionary = {}
+var _blackouts := 0
+var _blackout_wait := 0.0
+var _roared := 0
 var _stolen := false
 ## Ato que as ações da dupla já pediram.
 var _wanted := 1
@@ -80,6 +100,15 @@ func setup(of: Profile, place: Stage, seed_value: int) -> void:
 	captivity.lost.connect(func() -> void:
 		over = true
 		night_lost.emit())
+	brain.answered.connect(func(door: int, opened: bool) -> void:
+		answered.emit(door, opened)
+		if not opened:
+			brain.provoke(&"touched")
+		elif act > 1 and not truce:
+			# Abriram para ele: passagem, e quem está na porta fica exposto.
+			var host := _closest(stage.doors[door].at)
+			if not host.is_empty() and not captivity.someone_inside():
+				brain.hunt(host.id))
 	brain.gone.connect(func() -> void: banished.emit())
 	brain.arrived.connect(_on_arrived)
 	brain.struck.connect(_on_struck)
@@ -110,6 +139,11 @@ func begin(which: int, _conclusions: Dictionary = {}, evidence: Array = []) -> v
 	act_clock = 0.0
 	clock = 0.0
 	captivity.begin(hunters.size() < 2)
+	truce = false
+	_blackouts = 0
+	_blackout_wait = rng.randf_range(120, 300)
+	_dark = {}
+	_roared = 0
 	_stolen = false
 	captures_in_act = 0
 	bluffs = 0
@@ -163,8 +197,8 @@ func report(what: StringName, _peer := 0, _at := Vector3.ZERO) -> void:
 			over = true
 			brain.banish()
 			return
-	if STEPS.has(what):
-		_wanted = maxi(_wanted, STEPS[what])
+	if steps.has(what):
+		_wanted = maxi(_wanted, steps[what])
 
 
 ## Sal ou ferro acertou. Devolve false se ela não estava ao alcance.
@@ -174,6 +208,43 @@ func ward(item: StringName, from: Vector3, reach: float) -> bool:
 	brain.repel(item)
 	scares.hush()
 	return true
+
+
+## O flash da câmera. Congela por 2 s e depois irrita.
+func flash(from: Vector3, ahead: Vector3) -> bool:
+	var toward := brain.at - from
+	if not brain.shown or toward.length() > FLASH_REACH or brain.state in [Brain.State.BANISH, Brain.State.GRAB] \
+			or ahead.angle_to(Vector3(toward.x, 0, toward.z)) > deg_to_rad(FLASH_ANGLE) or not stage.clear(from, brain.at, false, true):
+		return false
+	brain.freeze(FLASH_SECONDS)
+	brain.anger = minf(1.0, brain.anger + FLASH_ANGER)
+	return true
+
+
+## Alguém saiu ou voltou no meio da noite. O caso já atualizou "hunters".
+func party_changed() -> void:
+	captivity.set_party(hunters.size())
+
+
+## Bate numa porta com a senha e espera. Devolve false se está ocupado.
+func knock(door: int) -> bool:
+	if brain.busy() or over or door < 0 or door >= stage.doors.size() or stage.doors[door].open:
+		return false
+	var host := _closest(stage.doors[door].at)
+	if host.is_empty():
+		return false
+	acts.stage = stage
+	brain.knock(door, acts._door_side(door, host.at))
+	return true
+
+
+## O vento escancara portas e janelas de uma vez.
+func gust(doors: Array) -> void:
+	for door: int in doors:
+		if not stage.doors[door].open:
+			stage.set_door(door, true)
+	if not doors.is_empty():
+		cue.emit(&"gust", stage.doors[doors[0]].at)
 
 
 ## Um jogador entrou num esconderijo.
@@ -208,6 +279,7 @@ func tick(delta: float) -> void:
 	if over:
 		return
 	_run_late(delta)
+	_tick_blackout(delta)
 	_watch(delta)
 	# Durante a caçada o relógio dos sustos para: nada se sobrepõe.
 	if not brain.hunting() and brain.state != Brain.State.SHOW:
@@ -274,6 +346,35 @@ func _free() -> Array[Dictionary]:
 	return hunters.filter(func(prey: Dictionary) -> bool: return prey.free)
 
 
+func _closest(at: Vector3) -> Dictionary:
+	var best := {}
+	var gap := INF
+	for prey in _free():
+		if (prey.at as Vector3).distance_to(at) < gap:
+			gap = (prey.at as Vector3).distance_to(at)
+			best = prey
+	return best
+
+
+func _tick_blackout(delta: float) -> void:
+	if not _dark.is_empty():
+		_dark.wait -= delta
+		if _dark.wait <= 0.0:
+			blackout.emit(_dark.peer, rng.randf_range(BLACKOUT_SECONDS.x, BLACKOUT_SECONDS.y))
+			_dark = {}
+		return
+	_blackout_wait -= delta
+	if _blackout_wait > 0.0 or _blackouts >= BLACKOUTS or brain.hunting() or scares.quiet():
+		return
+	for prey in _free():
+		if prey.lit and prey.hidden < 0 and brain.at.distance_to(prey.at) < 6.0:
+			_blackouts += 1
+			_blackout_wait = rng.randf_range(240, 420)
+			_dark = {"wait": BLACKOUT_NOTICE, "peer": prey.id}
+			cue.emit(&"bulb", prey.at)
+			return
+
+
 ## Prefere quem carrega algo dela, quem anda sozinho e quem ela já conhece assim.
 func _favorite() -> Dictionary:
 	var best := {}
@@ -322,7 +423,7 @@ func _run_late(delta: float) -> void:
 
 
 func _try_hunt() -> bool:
-	if act == 1 or hunt_wait > 0.0 or captivity.someone_inside() or not scares.may_be_seen(act):
+	if act == 1 or truce or hunt_wait > 0.0 or captivity.someone_inside() or not scares.may_be_seen(act):
 		return false
 	var prey := _favorite()
 	if prey.is_empty() or prey.hidden >= 0:
@@ -402,7 +503,9 @@ func _on_arrived() -> void:
 		scares.done(job.scare, brain.at)
 		cue.emit(&"rage", brain.at)
 		if last == &"hunt":
-			brain.hunt(prey.id)
+			# O grito abre a caçada só na primeira vez de cada ato.
+			brain.hunt(prey.id, _roared < act)
+			_roared = act
 			return
 		bluffs += 1
 		_bluff_wait = 150.0

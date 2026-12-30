@@ -8,7 +8,7 @@ func _init() -> void:
 	clips = {&"idle": &"idle_guard", &"walk": &"walk", &"run": &"run", &"peek": &"peek_corner", &"stare": &"stare_back",
 		&"bluff": &"bluff", &"strike": &"strike_arm", &"lunge": &"strike_lunge", &"over": &"strike_over",
 		&"still": &"idle_still", &"slump": &"idle_slump", &"gap": &"peek_gap", &"door": &"door_open", &"hold_door": &"door_hold",
-		&"salt": &"react_salt", &"iron": &"react_iron"}
+		&"back": &"recoil", &"salt": &"react_salt", &"iron": &"react_iron"}
 	var all := [1, 2, 3]
 	var early := [1, 2]
 	scares = [

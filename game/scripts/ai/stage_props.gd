@@ -31,6 +31,10 @@ var loose: Array[Dictionary] = []
 ## Trechos do crime que só se veem na lembrança: {at, clip, face}
 var echoes: Array[Dictionary] = []
 var guarded: Array[int] = []
+## Onde o corpo de quem foi capturado pode ficar; vazio, qualquer canto longe serve.
+var body_spots: Array[Vector3] = []
+## Onde o preso começa a lembrança; INF, onde foi pego.
+var memory_start := Vector3.INF
 var lair := Vector3.ZERO
 var graph := AStar3D.new()
 

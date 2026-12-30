@@ -35,6 +35,8 @@ const ECHO_REACH := 3.2
 var stage: Stage
 var rng := RandomNumberGenerator.new()
 var solo := true
+## Capturas que perdem a noite: 2 no solo, 3 na dupla.
+var limit := 2
 ## Capturas somadas na noite.
 var count := 0
 ## peer -> {phase, left, body, rescue, rescuer, shade, shade_yaw, seen, knock, echoes}
@@ -43,12 +45,30 @@ var held: Dictionary = {}
 
 func begin(alone: bool) -> void:
 	solo = alone
+	limit = 2 if alone else 3
 	count = 0
 	held.clear()
 
 
 func phase_of(peer: int) -> int:
 	return held[peer].phase if held.has(peer) else -1
+
+
+## O parceiro caiu ou voltou no meio da noite. As capturas ficam, mas quem segue só
+## sempre aguenta mais uma antes de perder.
+func set_party(size: int) -> void:
+	var alone := size < 2
+	if alone == solo:
+		return
+	solo = alone
+	limit = maxi(2, count + 2) if alone else maxi(3, count + 1)
+	if alone:
+		for one: Dictionary in held.values():
+			if one.phase == Phase.MEMORY:
+				one.left = minf(one.left, SOLO_SECONDS.y)
+			elif one.phase == Phase.GONE:
+				one.phase = Phase.MEMORY
+				one.left = SOLO_SECONDS.x
 
 
 ## Alguém agora na lembrança? Enquanto houver, o parceiro só é assombrado.
@@ -64,7 +84,7 @@ func take(prey: Dictionary, hunters: Array[Dictionary]) -> void:
 	held[prey.id] = {"phase": Phase.GRAB, "left": GRAB_SECONDS, "body": _hide_body(prey, hunters), "rescue": 0.0, "rescuer": 0,
 		"shade": stage.lair, "shade_yaw": 0.0, "seen": 0.0, "knock": 4.0, "echoes": [], "goal": stage.lair}
 	var all_held := hunters.all(func(other: Dictionary) -> bool: return not other.free)
-	if count >= (2 if solo else 3) or not solo and all_held:
+	if count >= limit or not solo and all_held:
 		lost.emit()
 
 
@@ -72,8 +92,11 @@ func take(prey: Dictionary, hunters: Array[Dictionary]) -> void:
 func _hide_body(prey: Dictionary, hunters: Array[Dictionary]) -> Vector3:
 	var best := stage.lair
 	var most := -INF
-	for room in stage.rooms:
-		for corner: Vector3 in room.corners:
+	var places: Array = [stage.body_spots]
+	if stage.body_spots.is_empty():
+		places = stage.rooms.map(func(room: Dictionary) -> Array: return room.corners)
+	for corners: Array in places:
+		for corner: Vector3 in corners:
 			var score := rng.randf() * 4.0
 			for other in hunters:
 				var gap := corner.distance_to(other.at)
@@ -126,6 +149,8 @@ func tick(delta: float, hunters: Array[Dictionary]) -> void:
 			if one.left <= 0.0:
 				one.phase = Phase.MEMORY
 				one.left = rng.randf_range(SOLO_SECONDS.x, SOLO_SECONDS.y) if solo else LIMIT
+				if stage.memory_start.is_finite():
+					prey.at = stage.memory_start
 				one.shade = _far_from(prey.at)
 				one.goal = one.shade
 				entered.emit(peer)

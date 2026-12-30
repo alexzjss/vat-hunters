@@ -23,7 +23,7 @@ var hunters: Array[Dictionary] = []
 var salt: Dictionary = {}
 ## O que se vê da criatura e da noite.
 var view := {"at": Vector3.ZERO, "yaw": 0.0, "shown": false, "clip": &"idle", "state": 0, "act": 1, "mood": 0,
-	"slow": false, "held": {}, "over": false}
+	"frozen": false, "held": {}, "over": false}
 var _clock := 0.0
 var _host := true
 
@@ -39,6 +39,7 @@ func setup(of: Director, place: Stage) -> void:
 	director.cue.connect(func(kind: StringName, at: Vector3) -> void: _all(_hear.bind(kind, at), &"_hear", [kind, at]))
 	director.act_changed.connect(func(act: int) -> void: _tell(&"act", 0, act))
 	director.wounded.connect(func(peer: int, health: int) -> void: _tell(&"wounded", peer, health))
+	director.blackout.connect(func(peer: int, seconds: float) -> void: _tell(&"blackout", peer, roundi(seconds * 1000)))
 	director.captured.connect(func(peer: int) -> void: _tell(&"captured", peer, 0))
 	director.night_lost.connect(func() -> void: _tell(&"lost", 0, 0))
 	director.banished.connect(func() -> void: _tell(&"banished", 0, 0))
@@ -103,6 +104,7 @@ func tick(delta: float) -> void:
 	view.act = director.act
 	view.mood = brain.mood()
 	view.over = director.over
+	view.frozen = brain.frozen > 0.0
 	view.held = {}
 	for peer: int in director.captivity.held:
 		var one: Dictionary = director.captivity.held[peer]
@@ -113,7 +115,7 @@ func tick(delta: float) -> void:
 		var people := []
 		for prey in hunters:
 			people.append([prey.id, prey.at, prey.ahead, prey.lit, prey.hidden, prey.health, prey.free, prey.held, salt.get(prey.id, 0)])
-		_state.rpc([brain.at, brain.yaw, brain.shown, brain.clip, brain.state, director.act, view.mood, director.over], view.held, people)
+		_state.rpc([brain.at, brain.yaw, brain.shown, brain.clip, brain.state, director.act, view.mood, director.over, view.frozen], view.held, people)
 
 
 func _on_changed(kind: StringName, index: int) -> void:
@@ -147,6 +149,7 @@ func _state(creature: Array, held: Dictionary, people: Array) -> void:
 	view.act = creature[5]
 	view.mood = creature[6]
 	view.over = creature[7]
+	view.frozen = creature[8]
 	view.held = held
 	for one: Array in people:
 		var prey := _prey(one[0])
@@ -273,6 +276,8 @@ func _apply(peer: int, kind: StringName, index: int) -> void:
 				stage.changed.emit(&"loose", index)
 		&"salt":
 			_throw(prey)
+		&"flash":
+			_tell(&"flash", peer, int(director.flash(prey.at, prey.ahead)))
 		&"rescue":
 			director.captivity.hold(prey, index == 1)
 		&"lair":

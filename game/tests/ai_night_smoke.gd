@@ -5,6 +5,7 @@ extends SceneTree
 const Stage := preload("res://scripts/ai/lab/lab_stage.gd")
 const Ghost := preload("res://scripts/ai/profiles/ghost.gd")
 const Director := preload("res://scripts/ai/hunt_director.gd")
+const DayScare := preload("res://scripts/ai/day_scare.gd")
 const Bot := preload("res://scripts/ai/lab/lab_bot.gd")
 const STEP := 1.0 / 20.0
 
@@ -30,6 +31,9 @@ func _initialize() -> void:
 	_memory()
 	_timeout()
 	_partner_scare()
+	_flash_and_knock()
+	_party()
+	_day()
 	_captivity(true)
 	_captivity(false)
 	print("sustos usados: ", totals)
@@ -171,6 +175,103 @@ func _partner_scare() -> void:
 	_check(not plan.is_empty(), "Não consegue aparecer atrás do parceiro")
 	if not plan.is_empty():
 		_check((plan.go as Vector3).distance_to(victim.at) < 3.0, "Apareceu longe do parceiro")
+
+
+func _scene(size: int) -> Director:
+	var director := Director.new()
+	director.setup(Ghost.new(), Stage.new(), 33)
+	for i in range(size):
+		director.hunters.append(Bot.new(i + 1, Vector3(9, 0, 7 - i * 12), director, i).prey)
+	director.begin(1)
+	return director
+
+
+## O flash prende por 2 s e irrita; a senha na porta expõe quem abre.
+func _flash_and_knock() -> void:
+	var director := _scene(1)
+	var brain := director.brain
+	director._advance(2)
+	brain.at = Vector3(9, 0, 2)
+	brain.hunt(1)
+	var before := brain.anger
+	_check(not director.flash(Vector3(9, 0, 7), Vector3.BACK), "Flash pegou de costas")
+	_check(director.flash(Vector3(9, 0, 7), Vector3.FORWARD), "Flash não pegou")
+	var spot := brain.at
+	for i in range(int(1.8 / STEP)):
+		director.tick(STEP)
+	_check(brain.at == spot and brain.anger > before, "O flash não prendeu ou não irritou")
+	for i in range(int(1.5 / STEP)):
+		director.tick(STEP)
+	_check(brain.at != spot, "O flash prendeu demais")
+	for opens: bool in [true, false]:
+		director = _scene(1)
+		brain = director.brain
+		director._advance(2)
+		director.stage.set_door(0, false)
+		director.hunters[0].at = Vector3(-3, 0, 2)
+		director.hunters[0].lit = false
+		brain.at = Vector3(-3, 0, 8.5)
+		var beats: Array[float] = []
+		var result := []
+		director.cue.connect(func(kind: StringName, _at: Vector3) -> void:
+			if kind == &"knock":
+				beats.append(director.clock))
+		director.answered.connect(func(door: int, opened: bool) -> void: result.assign([door, opened]))
+		_check(director.knock(0), "Não foi bater na porta")
+		for i in range(int(20.0 / STEP)):
+			director.tick(STEP)
+			if opens and beats.size() == 4 and not director.stage.doors[0].open and result.is_empty():
+				director.stage.set_door(0, true)
+			if not result.is_empty():
+				break
+		_check(beats.size() == 4 and beats[3] - beats[2] > 0.9 and beats[1] - beats[0] < 0.6, "A senha saiu errada: %s" % [beats])
+		_check(result == [0, opens], "Resposta errada à batida: %s" % [result])
+		_check(brain.hunting() == opens, "Abrir devia expor quem está na porta")
+
+
+## Parceiro que cai: segue como solo e ainda aguenta mais uma captura.
+func _party() -> void:
+	var director := _scene(2)
+	var seen := {"lost": 0}
+	director.night_lost.connect(func() -> void: seen.lost += 1)
+	var jail := director.captivity
+	jail.count = 2
+	director.hunters.remove_at(1)
+	director.party_changed()
+	jail.take(director.hunters[0], director.hunters)
+	_check(seen.lost == 0, "Quem ficou só perdeu na primeira captura")
+	for i in range(int(40.0 / STEP)):
+		jail.tick(STEP, director.hunters)
+	_check(director.hunters[0].free, "Quem ficou só não se soltou")
+	jail.take(director.hunters[0], director.hunters)
+	_check(seen.lost == 1, "A segunda captura de quem ficou só devia perder a noite")
+	# No carro, ele ronda mas não investe.
+	director = _scene(1)
+	director._advance(3)
+	director.truce = true
+	for i in range(int(400.0 / STEP)):
+		director.tick(STEP)
+		_check(not director.brain.hunting(), "Investiu contra a dupla trancada no carro")
+
+
+## De dia: no máximo um susto, em cerca de metade dos dias, só pelo que importa.
+func _day() -> void:
+	var days := 0
+	for seed_value in range(200):
+		var stage := Stage.new()
+		var day := DayScare.new()
+		day.begin(stage, seed_value)
+		var seen := {"count": 0}
+		day.cue.connect(func(_kind: StringName, _at: Vector3) -> void: seen.count += 1)
+		day.figure.connect(func(_at: Vector3, _face: Vector3, _seconds: float) -> void: seen.count += 1)
+		var finder := {"at": Vector3(-3, 0, -2), "ahead": Vector3(0, 0, -1)}
+		_check(not day.found(finder, Vector3(9, 0, 8)), "Susto de dia por algo sem importância")
+		for i in range(8):
+			finder.ahead = (finder.ahead as Vector3).rotated(Vector3.UP, 0.8)
+			day.found(finder, Vector3(-3, 0, -3))
+		_check(seen.count <= 1, "Mais de um susto no mesmo dia")
+		days += seen.count
+	_check(days > 60 and days < 130, "Sustos de dia fora da metade: %d em 200" % days)
 
 
 ## Captura do começo ao fim, com os prazos aprovados.
