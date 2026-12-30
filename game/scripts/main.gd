@@ -12,6 +12,8 @@ const CampaignRun := preload("res://scripts/campaign/campaign_run.gd")
 const CampaignRules := preload("res://scripts/campaign/campaign.gd")
 const CampaignSave := preload("res://scripts/campaign/campaign_save.gd")
 const CampaignState := preload("res://scripts/campaign/campaign_state.gd")
+const AlkorWorld := preload("res://scripts/campaign/alkor_world.gd")
+const CaseSheets := preload("res://scripts/campaign/case_sheets.gd")
 const TestGround := preload("res://scripts/campaign/test_ground.gd")
 const ContentWarning := preload("res://scripts/campaign/content_warning.gd")
 const DEFAULT_WORKER_URL := "https://vat-hunters-signaling.alexzjs.workers.dev"
@@ -33,6 +35,7 @@ var fixed_seed := -1
 var cinematics := true
 ## O mundo aberto fica atrás de `-- --campanha` até a Fazenda nova ser aprovada.
 var campaign_mode := false
+var alkor := false
 var run: CampaignRun
 ## Campanha escolhida, à espera do fim da partida: {state, slot}.
 var _pending := {}
@@ -49,6 +52,7 @@ var _case_recorded := false
 
 
 func _ready() -> void:
+	alkor = alkor or "--alkor" in OS.get_cmdline_user_args()
 	campaign_mode = campaign_mode or "--campanha" in OS.get_cmdline_user_args()
 	Audio.load_settings()
 	Settings.load_settings(get_tree().root)
@@ -422,9 +426,10 @@ func _launch_campaign() -> void:
 	_left_in = ""
 	_build_run()
 	run.campaign.playable.assign(TestGround.PLACES.keys())
-	run.campaign.rewards = TestGround.REWARDS
 	for case_id: String in TestGround.PLACES:
-		run.campaign.supply_floor[case_id] = {"cartuchos": TestGround.SHELL_FLOOR}
+		var sheet := CaseSheets.sheet(case_id)
+		run.campaign.rewards[case_id] = sheet.get("reward", TestGround.REWARDS.get(case_id, []))
+		run.campaign.supply_floor[case_id] = sheet.get("floor", {"cartuchos": TestGround.SHELL_FLOOR})
 	run.begin(state, slot)
 	if partner != 0:
 		_join_campaign.rpc_id(partner)
@@ -434,7 +439,8 @@ func _build_run() -> void:
 	run = CampaignRun.new()
 	# No ar antes de montar: os nós perguntam quem é o anfitrião.
 	add_child(run)
-	run.build(TestGround.new())
+	# `-- --campanha --alkor`: o mundo da B1 no lugar do terreno de teste, quando ele existir.
+	run.build(AlkorWorld.new() if alkor and AlkorWorld.available() else TestGround.new())
 	run.leave_requested.connect(_leave_campaign, CONNECT_DEFERRED)
 	run.frequency_requested.connect(func(local: bool) -> void:
 		if local:

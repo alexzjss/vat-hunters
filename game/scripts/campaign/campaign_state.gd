@@ -35,6 +35,13 @@ var found_at_dawn := 0.0
 var supplies := {}
 ## Semente do caso: muda a cada tentativa nova, não a cada noite.
 var case_seed := 0
+## Quem se perdeu em cada caso ({caso: [nomes]}). Continua valendo na segunda vez.
+var fallen := {}
+## Como cada caso vencido terminou, nas palavras da seção dele ({caso: dicionário}).
+var endings := {}
+## Segundos de dia sem achar nada, e quantas vezes o rádio já ajudou neste caso.
+var quiet := 0.0
+var nudges := 0
 ## O que as outras seções guardam, por dono ("world", "investigation") e por criatura.
 var blobs := {}
 var memories := {}
@@ -47,7 +54,8 @@ func to_dict(with_blobs := true) -> Dictionary:
 		"solved": solved.duplicate(), "lost": lost.duplicate(), "unlocked_items": unlocked_items.duplicate(),
 		"resting_case": resting_case, "call_case": call_case, "call_heard": call_heard, "road_seconds": road_seconds,
 		"call_at": call_at, "next_repeat": next_repeat, "found": found, "found_at_dawn": found_at_dawn, "supplies": supplies.duplicate(),
-		"case_seed": case_seed, "saved_at": saved_at,
+		"case_seed": case_seed, "fallen": fallen.duplicate(true), "endings": endings.duplicate(true), "quiet": quiet, "nudges": nudges,
+		"saved_at": saved_at,
 	}
 	if with_blobs:
 		data.blobs = blobs.duplicate(true)

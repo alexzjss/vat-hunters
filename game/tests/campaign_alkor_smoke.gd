@@ -1,0 +1,103 @@
+## A campanha dentro do Vale de Alkor (mundo da B1), em um processo. Sem o mundo na
+## árvore o teste avisa e passa.
+##   godot4 --headless --path game --fixed-fps 60 --script res://tests/campaign_alkor_smoke.gd
+extends SceneTree
+
+const MainScene := preload("res://scenes/main.tscn")
+const Save := preload("res://scripts/campaign/campaign_save.gd")
+const Campaign := preload("res://scripts/campaign/campaign.gd")
+const Alkor := preload("res://scripts/campaign/alkor_world.gd")
+const FARM := "case_01_peao_sem_nome"
+
+var _failed := false
+
+
+func _initialize() -> void:
+	Save.folder = "user://campaign_alkor_%d" % OS.get_process_id()
+	create_timer(100.0).timeout.connect(func() -> void: _check(false, "tempo esgotado"))
+	_run.call_deferred()
+
+
+func _finalize() -> void:
+	if DirAccess.dir_exists_absolute(Save.folder):
+		for file in DirAccess.get_files_at(Save.folder):
+			DirAccess.remove_absolute(Save.folder.path_join(file))
+		DirAccess.remove_absolute(Save.folder)
+
+
+func _check(good: bool, what: String) -> bool:
+	if not good and not _failed:
+		_failed = true
+		printerr("ALKOR FAIL: ", what)
+		quit(1)
+	return good
+
+
+func _frames(count: int) -> void:
+	for i in range(count):
+		await physics_frame
+
+
+func _run() -> void:
+	if not Alkor.available():
+		print("ALKOR SKIP: o mundo da B1 ainda não está aqui")
+		return quit(0)
+	var game: Node = MainScene.instantiate()
+	game.campaign_mode = true
+	game.alkor = true
+	game.cinematics = false
+	root.add_child(game)
+	await _frames(2)
+	game._create_campaign(0, 0, false)
+	var run: Node = game.run
+	var world: Node3D = run.world
+	if not _check(world is Alkor and not world._failed, "o Vale de Alkor não abriu"):
+		return
+	await _frames(10)
+	_check(world.case_place("posto").center.distance_to(world.car_transform().origin) < 80.0, "começa no posto")
+	run.campaign.advance_road(200.0)
+	_check(run.campaign.state.call_case == FARM, "chamado da Fazenda")
+	_check(run.offered() == "", "do posto não se começa")
+	var areas: Array = world.case_areas(FARM)
+	_check(areas.size() == 2, "a Fazenda tem duas áreas")
+	world.local_person().global_position = areas[1].center + Vector3.UP
+	_check(run.offered() == "enter_case", "começa pela vila")
+	world.open.bring_back(FARM)
+	await _frames(5)
+	_check(run.offered() == "enter_case", "ou pela fazenda")
+	run.campaign.enter_case()
+	run._on_skip()
+	world.open.ask("sit", 0)
+	await _frames(3)
+	_check(world.is_seated(1) and run.offered() == "end_day", "no carro, na fazenda, encerra-se o dia")
+	run.campaign.end_day()
+	await _frames(3)
+	_check(run.scene != null and run.scene.view.camera.is_current(), "a cena do anoitecer manda na câmera")
+	run._on_skip()
+	await _frames(3)
+	_check(not world.is_seated(1) and run.cycle.is_dark() and run.mist.active, "a noite começa fora do carro")
+	_check(world.open.hunters[1].camera.is_current(), "a câmera volta para a pessoa")
+	# A pé, para fora, no fundo da névoa.
+	var me: Node3D = world.open.hunters[1]
+	var out: Vector3 = run.mist.center + Vector3(run.mist.radius + 45.0, 0, 0)
+	me.global_position = Vector3(out.x, world.open.height_at(out.x, out.z) + 1.0, out.z)
+	me.velocity = Vector3(4, 0, 0)
+	var yaw := me.rotation.y
+	world._physics_process(0.016)
+	_check(absf(angle_difference(yaw, me.rotation.y)) > 3.0, "a névoa vira quem sai")
+	await _frames(2)
+	_check(run.cycle.mist >= 0.99, "e fecha a vista")
+	run.campaign.lose_night()
+	run._on_skip()
+	await _frames(5)
+	_check(run.campaign.phase == Campaign.Phase.DAY and run.campaign.night == 2, "segundo dia")
+	_check(me.global_position.distance_to(world.car_transform().origin) < 6.0, "acorda-se junto do carro")
+	var where: Vector3 = world.car_transform().origin
+	game._leave_campaign()
+	await _frames(3)
+	game._continue_campaign()
+	await _frames(5)
+	_check(game.run != null and game.run.world.car_transform().origin.distance_to(where) < 3.0, "o carro volta onde estava")
+	if not _failed:
+		print("ALKOR PASS: posto, duas áreas, dia, noite, névoa, perda e retomada")
+		quit(0)
