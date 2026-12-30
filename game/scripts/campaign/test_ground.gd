@@ -15,7 +15,7 @@ const PLACES := {
 	"case_06_lobisomem": {"name": "Barro Preto", "center": Vector3(90, 0, 100), "radius": 32.0, "region": "serra"},
 	"case_04_porto_amaro": {"name": "Porto Amaro", "center": Vector3(100, 0, -110), "radius": 32.0, "region": "litoral"},
 }
-const REWARDS := {"case_06_lobisomem": "item_de_barro_preto", "case_04_porto_amaro": "item_de_porto_amaro"}
+const REWARDS := {"case_04_porto_amaro": ["item_de_porto_amaro"]}
 ## A Fazenda tem duas áreas: começa na vila ou nela, e o dia só acaba nela.
 const VILLAGE := {"name": "São Brás do Vau", "center": Vector3(-58, 0, -24), "radius": 20.0}
 const CLUES := 5

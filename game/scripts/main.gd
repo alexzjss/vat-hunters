@@ -428,7 +428,7 @@ func _launch_campaign() -> void:
 	run.campaign.playable.assign(TestGround.PLACES.keys())
 	for case_id: String in TestGround.PLACES:
 		var sheet := CaseSheets.sheet(case_id)
-		run.campaign.rewards[case_id] = sheet.get("reward", TestGround.REWARDS.get(case_id, ""))
+		run.campaign.rewards[case_id] = sheet.get("reward", TestGround.REWARDS.get(case_id, []))
 		run.campaign.supply_floor[case_id] = sheet.get("floor", {"cartuchos": TestGround.SHELL_FLOOR})
 	run.begin(state, slot)
 	if partner != 0:

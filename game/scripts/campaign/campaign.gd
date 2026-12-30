@@ -40,7 +40,7 @@ const LEAST_DAY := 0.4
 var state := State.new()
 ## Casos que já existem no mundo novo; só eles recebem chamado.
 var playable: Array[String] = [State.FIRST_CASE]
-## O que cada caso deixa e o mínimo de consumíveis para vencer a noite dele.
+## O que cada caso deixa (lista de itens) e o mínimo de consumíveis para vencer a noite dele.
 var rewards := {}
 var supply_floor := {}
 ## Onde grava; -1 (testes e convidado) não grava.
@@ -235,9 +235,9 @@ func win_night(ending := {}) -> void:
 	state.endings[state.active_case] = ending
 	state.solved.append(state.active_case)
 	state.lost.erase(state.active_case)
-	var item: String = rewards.get(state.active_case, "")
-	if not item.is_empty() and not item in state.unlocked_items:
-		state.unlocked_items.append(item)
+	for item: String in rewards.get(state.active_case, []):
+		if not item in state.unlocked_items:
+			state.unlocked_items.append(item)
 	_go(Phase.DAWN)
 	_tell(&"_solved", [state.active_case])
 

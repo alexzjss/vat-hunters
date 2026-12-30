@@ -9,6 +9,9 @@ const State := preload("res://scripts/campaign/campaign_state.gd")
 const Save := preload("res://scripts/campaign/campaign_save.gd")
 const DayCycle := preload("res://scripts/campaign/day_cycle.gd")
 const NightMist := preload("res://scripts/campaign/night_mist.gd")
+const Investigation := preload("res://scripts/investigation/investigation.gd")
+const Hunter := preload("res://scripts/hunter.gd")
+const Link := preload("res://scripts/campaign/investigation_link.gd")
 const CallBook := preload("res://scripts/campaign/call_book.gd")
 
 const FARM := "case_01_peao_sem_nome"
@@ -40,7 +43,7 @@ func _check(good: bool, what: String) -> bool:
 
 
 func _run() -> void:
-	for step: Callable in [_rules, _supplies, _saves, _light, _mist, _cycle, _departure, _folders]:
+	for step: Callable in [_rules, _supplies, _board, _saves, _light, _mist, _cycle, _departure, _folders]:
 		await step.call()
 		if _failed:
 			return
@@ -53,7 +56,7 @@ func _made() -> Campaign:
 	root.add_child(campaign)
 	campaign.set_process(false)
 	campaign.playable.assign([FARM, WOLF, TOWN])
-	campaign.rewards = {FARM: "item_a"}
+	campaign.rewards = {FARM: ["item_a", "item_b"]}
 	campaign.begin(Campaign.fresh(1))
 	return campaign
 
@@ -142,6 +145,65 @@ func _supplies() -> void:
 	campaign.leave_dawn()
 	campaign.end_day()
 	_check(campaign.state.supplies.cartuchos == 2 and campaign.state.supplies.sal == 1, "o gasto não volta, com piso")
+	campaign.free()
+
+
+## A investigação de verdade da B3, sem mapa: provas, virada do dia, estoque e salvamento.
+func _board() -> void:
+	var campaign := _made()
+	var built: Array[Node] = []
+	var make := func() -> Node:
+		var inv: Node = Investigation.new()
+		for id: String in ["a", "b", "c", "d"]:
+			inv.catalog[id] = {"side": "creature", "tool": "", "place": "", "title": id, "text": id}
+		root.add_child(inv)
+		inv.set_physics_process(false)
+		var body := Hunter.new()
+		root.add_child(body)
+		inv.setup({1: body}, ["camera"])
+		built.append_array([inv, body])
+		return inv
+	campaign.advance_road(200.0)
+	campaign.enter_case()
+	var inv: Node = make.call()
+	var link := Link.new()
+	root.add_child(link)
+	link.attach(inv, campaign)
+	campaign.collect = link.store
+	inv.discover("a", 1)
+	inv.discover("b", 1)
+	_check(is_equal_approx(campaign.state.found, 0.5), "as provas do quadro movem a luz: %.2f" % campaign.state.found)
+	inv.film[1] = 3
+	inv.film_spare = 2
+	campaign.end_day()
+	_check(inv.night and inv.film[1] == 3, "a noite usa o que sobrou")
+	campaign.lose_night()
+	campaign.leave_dawn()
+	_check(not inv.night and inv.film[1] == inv.FILM_PER_DAY and inv.film_spare == 2, "o dia repõe o filme do dia; a reserva gasta não volta")
+	inv.plant("perda", {"side": "case", "tool": "", "place": "", "title": "p", "text": "p"}, {"kind": "mark", "at": Vector3.ZERO, "evidence": "perda"})
+	inv.discover("perda", 1)
+	_check(campaign.state.found > 0.5 and campaign.day_hour() > 9.0, "a prova da perda também move a luz")
+	campaign.slot = 2
+	campaign.save()
+	campaign.slot = -1
+	link.free()
+	var back: Node = make.call()
+	campaign.state = Save.read(2)
+	link = Link.new()
+	root.add_child(link)
+	link.attach(back, campaign)
+	_check(back.found.has("a") and back.found.has("perda") and back.film_spare == 2, "o quadro volta do arquivo")
+	_check(link.conclusions().has("creature"), "as respostas do quadro saem para a caçada")
+	var pair: Dictionary = back.save_state()
+	pair.bags[777] = {"camera": {"x": 0, "y": 0, "r": 0}}
+	pair.trunk.erase("camera")
+	pair.film[777] = 1
+	var settled: Dictionary = Link.settle(pair, [1, 888], back)
+	_check(settled.trunk.has("camera") and not settled.bags.has(777) and settled.film[888] == back.FILM_PER_DAY, "o que era do parceiro ausente volta ao porta-malas")
+	Save.erase(2)
+	link.free()
+	for node in built:
+		node.free()
 	campaign.free()
 
 

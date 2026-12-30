@@ -2,7 +2,7 @@ extends RefCounted
 
 ## O que cada caso diz à campanha. Quem escreve é a seção do caso; aqui só há dados.
 ## - `losses`: quem ou o que se perde na 1ª, na 2ª e na 3ª noite falha.
-## - `reward`: o item que fica depois de vencer.
+## - `reward`: o que fica depois de vencer: as ferramentas achadas ali (nomes da B3) e o item.
 ## - `floor`: o mínimo de consumíveis para vencer uma noite.
 ## - `stuck`: [{place, line}] ditas pelo rádio do carro, de dia, a quem passou uns minutos
 ##   sem achar nada; só vale a de um lugar ainda não visitado.
@@ -13,7 +13,7 @@ extends RefCounted
 const SHEETS := {
 	"case_01_peao_sem_nome": {
 		"losses": ["norberto", "olivia", "teresa"],
-		"reward": "sal_de_norberto",
+		"reward": ["emf", "camera", "recorder", "thermometer", "sal_de_norberto"],
 		# Lenha em segundos de fogo.
 		"floor": {"sal": 2, "cartuchos": 2, "lenha": 90, "isqueiro": 1},
 		# C1_FALAS.md, seções 9 e 11.
@@ -26,6 +26,9 @@ const SHEETS := {
 		# As falas da Cida de dia são da seção C1.
 		"stuck": [],
 	},
+	"case_03_hospital_alagado": {"reward": ["samples"]},
+	"case_06_lobisomem": {"reward": ["uv"]},
+	"case_07_espantalho": {"reward": ["vigil"]},
 }
 
 

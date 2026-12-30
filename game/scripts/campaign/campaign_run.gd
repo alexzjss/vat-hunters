@@ -13,6 +13,7 @@ const MistVeil := preload("res://scripts/campaign/mist_veil.gd")
 const PhaseScene := preload("res://scripts/campaign/phase_scene.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const CabinView := preload("res://scripts/campaign/cabin_view.gd")
+const Link := preload("res://scripts/campaign/investigation_link.gd")
 const Sheets := preload("res://scripts/campaign/case_sheets.gd")
 const CallBook := preload("res://scripts/campaign/call_book.gd")
 const KeyPrompt := preload("res://scripts/ui/key_prompt.gd")
@@ -36,6 +37,8 @@ var cycle: DayCycle
 var radio: Radio
 var mist := NightMist.new()
 var veil: MistVeil
+## A investigação do caso aberto (investigation_link.gd), quando houver.
+var link: Node
 var _wind: AudioStreamPlayer
 var world: Node3D
 var scene: PhaseScene
@@ -81,7 +84,10 @@ func build(made_world: Node3D) -> void:
 	world.set("run", self)
 	add_child(world)
 	campaign.in_place = _in_place
-	campaign.collect = func() -> void: campaign.state.blobs.world = world.save_state()
+	campaign.collect = func() -> void:
+		campaign.state.blobs.world = world.save_state()
+		if link != null:
+			link.store()
 	campaign.phase_changed.connect(_on_phase)
 	campaign.synced.connect(func() -> void: _live = true)
 	campaign.call_heard.connect(func(case_id: String, index: int) -> void: radio.play_call(case_id, index, case_id in campaign.state.lost))
@@ -293,6 +299,21 @@ func _area_of(case_id: String, peer: int) -> int:
 	return -1
 
 
+## O caso avisa, nos dois computadores, que a investigação dele está pronta.
+func use_investigation(inv: Node) -> void:
+	drop_investigation()
+	link = Link.new()
+	add_child(link)
+	link.attach(inv, campaign)
+
+
+func drop_investigation() -> void:
+	if link != null:
+		remove_child(link)
+		link.queue_free()
+		link = null
+
+
 ## Ninguém acha nada há minutos: quem chamou cita um lugar que falta, pelo rádio do carro.
 func _on_stuck() -> void:
 	if radio.speaking or scene != null:
@@ -302,7 +323,7 @@ func _on_stuck() -> void:
 		return world.person(peer) != null and world.person(peer).global_position.distance_to(at) < RADIO_REACH)
 	if not near:
 		return
-	var line := Sheets.nudge(world.stuck_lines(campaign.active_case), world.visited_places())
+	var line := Sheets.nudge(world.stuck_lines(campaign.active_case), link.visited() if link != null else world.visited_places())
 	campaign.nudged()
 	if not line.is_empty():
 		var caller := CallBook.caller(campaign.active_case)
