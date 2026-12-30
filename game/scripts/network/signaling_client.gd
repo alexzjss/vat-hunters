@@ -15,11 +15,12 @@ func send(path: String, method: HTTPClient.Method = HTTPClient.METHOD_GET, body:
 	request.body_size_limit = 49152
 	add_child(request)
 	var headers := PackedStringArray(["Accept: application/json"])
-	if method == HTTPClient.METHOD_POST:
+	var sends_body := method in [HTTPClient.METHOD_POST, HTTPClient.METHOD_PUT]
+	if sends_body:
 		headers.append("Content-Type: application/json")
 	if not token.is_empty():
 		headers.append("Authorization: Bearer " + token)
-	var err := request.request(endpoint + path, headers, method, JSON.stringify(body) if method == HTTPClient.METHOD_POST else "")
+	var err := request.request(endpoint + path, headers, method, JSON.stringify(body) if sends_body else "")
 	if err != OK:
 		request.queue_free()
 		return {"status": 0, "data": {}}

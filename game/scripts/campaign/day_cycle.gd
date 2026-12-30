@@ -8,6 +8,8 @@ signal hour_changed(hour: float)
 const SkyShader := preload("res://shaders/campaign_sky.gdshader")
 const Settings := preload("res://scripts/game_settings.gd")
 
+const NightMist := preload("res://scripts/campaign/night_mist.gd")
+
 const DAWN := 6.5
 const MORNING := 9.0
 const NOON := 13.0
@@ -64,6 +66,12 @@ var lost_nights := 0:
 	set(value):
 		lost_nights = maxi(0, value)
 		_apply()
+## A névoa que devolve, onde esta pessoa está (0 a 1): fecha a vista até uns 2 m.
+var mist := 0.0:
+	set(value):
+		if not is_equal_approx(mist, value):
+			mist = clampf(value, 0.0, 1.0)
+			_apply()
 var region := "vale":
 	set(value):
 		region = value if REGIONS.has(value) else "vale"
@@ -152,23 +160,31 @@ func _apply() -> void:
 		return
 	var now := look(hour, victory)
 	var place: Dictionary = REGIONS[region]
-	_sky.set_shader_parameter(&"zenith", now.zenith)
-	_sky.set_shader_parameter(&"horizon", now.horizon)
-	_sky.set_shader_parameter(&"cloud_dark", now.cloud)
+	# Dentro da névoa que devolve o céu some: vira a mesma parede em volta. Ela é um pouco
+	# mais clara que a noite, para se ler como névoa e não como falta de luz.
+	var shut := 1.0 - pow(1.0 - mist, 3.0)
+	var wall := (now.fog as Color) * (place.tint as Color)
+	var sky_energy: float = maxf(float(now.sky), 0.01)
+	var fog_energy: float = float(now.fog_energy) * lerpf(1.0, 1.7 if is_dark() else 1.0, shut)
+	for entry: Array in [[&"zenith", now.zenith], [&"horizon", now.horizon], [&"cloud_dark", now.cloud]]:
+		_sky.set_shader_parameter(entry[0], (entry[1] as Color).lerp(wall, shut))
+	sky_energy = lerpf(sky_energy, fog_energy, shut)
 	_sky.set_shader_parameter(&"contrast", now.contrast)
 	_sky.set_shader_parameter(&"sun_glow", now.glow)
 	_sky.set_shader_parameter(&"sun_tint", now.sun)
-	environment.background_energy_multiplier = now.sky
+	environment.background_energy_multiplier = sky_energy
 	environment.ambient_light_color = now.ambient
 	environment.ambient_light_energy = float(now.ambient_energy) * float(place.light)
 	environment.adjustment_saturation = now.saturation
-	environment.fog_light_color = (now.fog as Color) * (place.tint as Color)
-	environment.fog_light_energy = now.fog_energy
+	environment.fog_light_color = wall
+	environment.fog_light_energy = fog_energy
 	var reach: float = place.reach
 	if not victory and hour < MORNING and not is_dark():
 		reach *= pow(LOSS_REACH, lost_nights)
-	environment.fog_depth_begin = float(now.fog_begin) * reach
-	environment.fog_depth_end = float(now.fog_end) * reach
+	environment.fog_depth_begin = lerpf(float(now.fog_begin) * reach, 0.0, shut)
+	environment.fog_depth_end = lerpf(float(now.fog_end) * reach, NightMist.SIGHT, shut)
+	environment.fog_density = lerpf(0.94, 1.0, mist)
+	environment.fog_sky_affect = lerpf(0.35, 1.0, mist)
 	if environment.volumetric_fog_enabled:
 		environment.volumetric_fog_albedo = now.fog
 		environment.volumetric_fog_density = clampf(0.9 / environment.fog_depth_end, 0.004, 0.03)

@@ -12,6 +12,7 @@ const Options := preload("res://scripts/ui/options_panel.gd")
 const Settings := preload("res://scripts/game_settings.gd")
 const Board := preload("res://scripts/ui/case_board.gd")
 const Radio := preload("res://scripts/ui/radio_px.gd")
+const Folders := preload("res://scripts/campaign/campaign_folders.gd")
 const Departure := preload("res://scripts/cinematics/departure.gd")
 ## Tamanho, em pixels, das telas desenhadas nos objetos do carro.
 const SCREENS := {"map": Vector2i(1280, 720), "radio": Radio.PIXELS, "options": Options.PIXELS}
@@ -19,7 +20,11 @@ const SCREENS := {"map": Vector2i(1280, 720), "radio": Radio.PIXELS, "options": 
 const DEFAULT_STATUS := "Quando o parceiro entrar, o anfitrião escolhe o caso."
 
 signal case_chosen(index: int)
-signal difficulty_chosen(level: int)
+signal continue_requested
+signal campaigns_opened
+signal folder_opened(slot: int)
+signal folder_created(slot: int, hunter: int, carry: bool)
+signal folder_erased(slot: int)
 signal solo_opened
 signal start_requested
 signal host_online_requested
@@ -37,6 +42,9 @@ var code: LineEdit
 var room: LineEdit
 var status: Label
 var board: Board
+## Com a campanha ligada, o mapa mostra as pastas e o poste ganha uma seta.
+var campaign := false
+var folders: Folders
 var radio: Radio
 var _root: Control
 var _backdrop: Control
@@ -63,9 +71,18 @@ func build(cases: Array, worker_url: String) -> void:
 	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	board.build(cases)
 	board.case_chosen.connect(func(index: int) -> void: case_chosen.emit(index))
-	board.difficulty_chosen.connect(func(level: int) -> void: difficulty_chosen.emit(level))
 	board.start_requested.connect(func() -> void: start_requested.emit())
 	board.back_requested.connect(_leave_screen)
+
+	folders = Folders.new()
+	folders.hide()
+	_screens.map.add_child(folders)
+	folders.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	folders.build()
+	folders.opened.connect(func(slot: int) -> void: folder_opened.emit(slot))
+	folders.created.connect(func(slot: int, hunter: int, carry: bool) -> void: folder_created.emit(slot, hunter, carry))
+	folders.erased.connect(func(slot: int) -> void: folder_erased.emit(slot))
+	folders.back_requested.connect(_leave_screen)
 
 	radio = Radio.new()
 	radio.theme = UI.shared()
@@ -134,9 +151,13 @@ func _build_title() -> void:
 	_root.add_child(_title)
 	_title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var actions := [func() -> void: solo_opened.emit(), open_radio, _open_options, _quit_game]
-	for i in range(Backdrop.OPTIONS.size()):
+	var options := Backdrop.OPTIONS
+	if campaign:
+		actions = [func() -> void: continue_requested.emit(), func() -> void: campaigns_opened.emit(), open_radio, _open_options, _quit_game]
+		options = Backdrop.CAMPAIGN_OPTIONS
+	for i in range(options.size()):
 		var button := Button.new()
-		button.text = Backdrop.OPTIONS[i]
+		button.text = options[i]
 		for style: String in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
 			button.add_theme_stylebox_override(style, StyleBoxEmpty.new())
 		for role: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
@@ -182,6 +203,7 @@ func cancel_departure() -> void:
 func show_title() -> void:
 	cancel_departure()
 	board.hide()
+	folders.hide()
 	radio.hide()
 	_options.hide()
 	_title.show()
@@ -203,9 +225,20 @@ func open_board(mode: String, progress: Dictionary) -> void:
 	_go("map")
 
 
+## As pastas de campanha, no mapa do carro; o convidado só olha.
+func open_folders(list: Array[Dictionary], guest: bool, can_carry: bool) -> void:
+	_leave_title()
+	radio.hide()
+	_options.hide()
+	board.hide()
+	folders.open(list, guest, can_carry)
+	_go("map")
+
+
 func open_radio() -> void:
 	_leave_title()
 	board.hide()
+	folders.hide()
 	_options.hide()
 	status.text = DEFAULT_STATUS
 	_go("radio")
@@ -221,7 +254,7 @@ func _leave_title() -> void:
 
 ## Voltar do mapa ou do rádio; quem está na sala desliga a conexão.
 func _leave_screen() -> void:
-	var online := radio.visible or board.mode != "solo"
+	var online := radio.visible or board.mode != "solo" or (folders.visible and folders.online)
 	show_title()
 	if online:
 		cancel_requested.emit()
@@ -309,10 +342,12 @@ func _screen_input(view: String, event: InputEvent) -> void:
 
 func _show_backdrop() -> void:
 	_backdrop = Backdrop.new()
+	if campaign:
+		_backdrop.options = Backdrop.CAMPAIGN_OPTIONS
 	_root.add_child(_backdrop)
 	_root.move_child(_backdrop, 0)
 	for id: String in _screens:
-		var content: Control = {"map": board, "radio": radio, "options": _options}[id]
+		var content: Control = {"map": folders if campaign else board, "radio": radio, "options": _options}[id]
 		_backdrop.cabin.add_screen(id, (_screens[id] as SubViewport).get_texture(), SCREENS[id], content)
 
 

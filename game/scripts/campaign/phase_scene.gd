@@ -1,0 +1,93 @@
+extends CanvasLayer
+
+## As passagens da campanha (chegada, anoitecer, amanhecer, derrota): faixas de cinema,
+## a hora correndo e poucas falas. Só mostra; quem encerra é o anfitrião.
+
+const Sign := preload("res://scripts/ui/road_sign.gd")
+const HoldSkip := preload("res://scripts/cinematics/hold_skip.gd")
+
+const SECONDS := {"arrival": 5.0, "dusk": 17.0, "dawn": 15.0, "lost": 17.0}
+const BAR := 78.0
+
+signal skip_held
+signal finished
+
+var kind := ""
+var elapsed := 0.0
+var _hours := Vector2.ZERO
+var _cycle: Node
+var _lines: Array = []
+var _bars: Array[ColorRect] = []
+var _fade: ColorRect
+var _text: Label
+var _over := false
+
+
+## `lines`: [[segundo, fala]]. `hours`: de que hora a que hora a luz corre.
+func play(scene_kind: String, cycle: Node, hours: Vector2, lines: Array, coop: bool) -> void:
+	kind = scene_kind
+	_cycle = cycle
+	_hours = hours
+	_lines = lines
+	layer = 8
+	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(holder)
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fade = ColorRect.new()
+	_fade.color = Color(0, 0, 0, 0)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(_fade)
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for preset: int in [Control.PRESET_TOP_WIDE, Control.PRESET_BOTTOM_WIDE]:
+		var bar := ColorRect.new()
+		bar.color = Color.BLACK
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(bar)
+		bar.set_anchors_and_offsets_preset(preset)
+		_bars.append(bar)
+	_text = Sign.text(holder, "", 23)
+	_text.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_text.offset_top = -150
+	_text.offset_bottom = -96
+	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_text.add_theme_color_override("font_outline_color", Color.BLACK)
+	_text.add_theme_constant_override("outline_size", 8)
+	var skip := HoldSkip.new()
+	holder.add_child(skip)
+	if coop:
+		skip.set_note("os dois")
+	skip.held.connect(func() -> void: skip_held.emit())
+	_draw_at(0.0)
+
+
+func duration() -> float:
+	return SECONDS[kind]
+
+
+func _process(delta: float) -> void:
+	if _over:
+		return
+	elapsed += delta
+	_draw_at(clampf(elapsed / duration(), 0.0, 1.0))
+	if elapsed >= duration():
+		_over = true
+		finished.emit()
+
+
+func _draw_at(t: float) -> void:
+	var bars := BAR * smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.94, 1.0, t))
+	_bars[0].offset_bottom = bars
+	_bars[1].offset_top = -bars
+	if kind == "arrival":
+		# Uma noite no carro: escurece, e já é de manhã.
+		_fade.color.a = smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(0.7, 1.0, t))
+		_cycle.hour = _hours.x if t < 0.5 else _hours.y
+	else:
+		_fade.color.a = smoothstep(0.8, 1.0, t) if kind == "lost" else 0.0
+		_cycle.hour = lerpf(_hours.x, _hours.y, smoothstep(0.0, 1.0, t))
+	var shown := ""
+	for line: Array in _lines:
+		if elapsed >= float(line[0]) and elapsed < float(line[0]) + 3.6:
+			shown = line[1]
+	_text.text = shown
