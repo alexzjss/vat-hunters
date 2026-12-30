@@ -11,6 +11,7 @@
  {"id":"posto","name":"Posto do Cruzamento","region":"vale","node":[0,0],"center":[22,62],"radius":60}
 ],
 "reserved": [{"id":"vila_fazenda","name":"São Brás do Vau","case":"case_01_peao_sem_nome","center":[-470,330],"radius":90}],
+"lanes": [{"id":"entrada_fazenda","path":[[-900,230],[-928,218],[-975,196],[-1022,178]]},{"id":"rua_sao_bras","path":[[-456,256],[-459,300],[-466,350],[-472,412]]}],
 "tag_at": {"case_01_peao_sem_nome>case_05_mulher_de_branco":0.3,"posto>case_07_espantalho":0.32,"case_07_espantalho>case_02_galeria_fechada":0.35},
 "nodes": {"J":[190,1180]},
 "roads": [

@@ -135,12 +135,13 @@ func _ready() -> void:
 	for side: float in [-1.0, 1.0]:
 		var beam := SpotLight3D.new()
 		beam.position = Vector3(side * 0.66, 0.78, -2.45)
-		beam.rotation_degrees = Vector3(-4.5, -side * 2.0, 0)
+		beam.rotation_degrees = Vector3(-2.6, -side * 2.4, 0)
 		beam.light_color = Color("#ffe2bc")
-		beam.light_energy = 16.0
-		beam.light_volumetric_fog_energy = 1.4
-		beam.spot_range = 62.0
-		beam.spot_angle = 30.0
+		beam.light_energy = 95.0
+		beam.light_volumetric_fog_energy = 0.5
+		beam.spot_range = 85.0
+		beam.spot_angle = 41.0
+		beam.spot_angle_attenuation = 1.6
 		beam.spot_attenuation = 0.7
 		beam.visible = lights_on
 		shell.add_child(beam)

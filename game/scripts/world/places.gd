@@ -29,6 +29,7 @@ func build() -> void:
 		_explore(entry)
 	for entry: Dictionary in World.layout.pumps:
 		_old_pump(entry)
+	_farm_gate()
 	for entry: Array in World.layout.fuel_on_foot:
 		var at := Locations.ground(entry[0] + 9.0, entry[1] + 7.0)
 		var can := Art.prop("world/metal_jerrycan", 0.47)
@@ -36,6 +37,39 @@ func build() -> void:
 		can.rotation = Vector3(0, entry[0], 0.04)
 		add_child(can)
 		cans.append({"at": at, "node": can, "taken": false})
+
+
+## A porteira aberta da Fazenda, na entrada leste. Fica quando a C1 monta a fazenda.
+func _farm_gate() -> void:
+	var lane: Array = World.layout.lanes[0].path
+	var at := Locations.ground(lane[1][0], lane[1][1])
+	var b := Builder.new(self, _facing(at, Locations.ground(lane[0][0], lane[0][1])))
+	b.reach = 260.0
+	for side: float in [-1.0, 1.0]:
+		var foot := b.ground(side * 2.7, 0)
+		b.box(Vector3(0.24, 2.5, 0.24), Vector3(side * 2.7, foot + 0.95, 0), "wood_dark", true, Vector3(0, 0, side * 0.02))
+		# A cerca segue para os dois lados e acompanha o chão.
+		var last := Vector3(side * 2.7, foot, 0)
+		for i in range(1, 8):
+			var x := side * (2.7 + i * 2.6)
+			var post := Vector3(x, b.ground(x, 0), 0.12 * sin(i * 2.3))
+			b.tube(0.075, 1.6, post + Vector3(0, 0.5, 0), "wood_dark", true, Vector3(0.05 * sin(i * 3.1), 0, 0.06 * sin(i * 1.7)), 0.06, 6)
+			for h: float in [0.42, 0.8, 1.16]:
+				var from := last + Vector3(0, h, 0)
+				var to := post + Vector3(0, h, 0)
+				var mid := (from + to) * 0.5
+				b.box(Vector3(from.distance_to(to), 0.09, 0.035), mid, "planks", h == 0.8, Vector3(0, 0, atan2(to.y - from.y, to.x - from.x) if to.x > from.x else atan2(from.y - to.y, from.x - to.x)))
+			last = post
+	# A folha, arriada e encostada para dentro.
+	var hinge := Vector3(-2.55, b.ground(-2.7, -1.6), -0.1)
+	var swing := 1.28
+	var along := Vector3(cos(swing), 0, -sin(swing))
+	for h: float in [0.3, 0.58, 0.86, 1.14]:
+		b.box(Vector3(4.6, 0.11, 0.04), hinge + along * 2.35 + Vector3(0, h, 0), "planks", h == 0.58, Vector3(0, swing, -0.025))
+	for t: float in [0.1, 2.35, 4.6]:
+		b.box(Vector3(0.12, 1.15, 0.06), hinge + along * t + Vector3(0, 0.7, 0), "wood_dark", false, Vector3(0, swing, 0))
+	b.box(Vector3(5.1, 0.07, 0.04), hinge + along * 2.35 + Vector3(0, 0.72, 0), "planks", false, Vector3(0, swing, 0.17))
+	b.finish()
 
 
 ## Tira o volume provisório de um caso, para a seção dele montar o definitivo.
@@ -206,7 +240,7 @@ func _station(place: Dictionary) -> void:
 		_pump_body(b, Vector3(x, b.ground(0, 0) + 0.22, 0), "paint_red")
 	for x: float in [-3.2, 3.2]:
 		b.box(Vector3(1.4, 0.06, 0.3), Vector3(x, top - 0.34, 0), "glow:#ffcf96", false)
-		b.lamp(Vector3(x, top - 0.7, 0), Color("#ffc07a"), 2.4, 11.0)
+		b.lamp(Vector3(x, top - 0.7, 0), Color("#ffc07a"), 6.0, 15.0)
 	# Totem de beira de estrada, telefone, cartazes.
 	b.tube(0.14, 7.0, Vector3(15, 3.2, 6), "rust", true)
 	b.box(Vector3(3.4, 1.7, 0.3), Vector3(15, 6.4, 6), "paint_red", false)
@@ -401,8 +435,8 @@ func _poi_motel(b: Builder) -> void:
 func _poi_onibus(b: Builder) -> void:
 	# Tombado de lado; dá para entrar pela traseira aberta.
 	var y := b.ground(0, 0)
-	var pose := Vector3(0, 0.35, 0)
-	var body := Transform3D(Basis.from_euler(pose), Vector3(0, y + 1.15, 0))
+	var pose := Vector3(0.3, 0.4, 0)
+	var body := Transform3D(Basis.from_euler(pose), Vector3(0, y + 1.22, 0))
 	var part := func(size: Vector3, at: Vector3, skin: String, solid := true) -> void:
 		b.add(b._board(size), body * Transform3D(Basis.IDENTITY, at), skin)
 		if solid:
@@ -414,7 +448,6 @@ func _poi_onibus(b: Builder) -> void:
 	part.call(Vector3(10.4, 2.35, 0.14), Vector3(0, 0, -1.25), "rust")
 	part.call(Vector3(0.1, 2.35, 2.5), Vector3(-5.2, 0, 0), "paint_yellow")
 	part.call(Vector3(10.42, 0.06, 0.34), Vector3(0, 1.23, -0.55), "paint_red", false)
-	part.call(Vector3(0.14, 1.6, 0.9), Vector3(-5.22, 0, 0.5), "glass", false)
 	for i in range(7):
 		part.call(Vector3(1.05, 0.14, 0.8), Vector3(-4.2 + i * 1.32, 1.2, 0.45), "glass" if i % 3 != 1 else "black", false)
 		if i < 6:
@@ -426,15 +459,36 @@ func _poi_onibus(b: Builder) -> void:
 	for x: float in [-2.6, 2.6]:
 		part.call(Vector3(0.9, 0.8, 0.1), Vector3(x, 0, 1.35), "paint_yellow", false)
 	for side: float in [-1.0, 1.0]:
-		b.tube(0.2, 10.36, body * Vector3(0, side * 1.0 + 0.02, 1.09), "paint_yellow", false, Vector3(0, 0.35, PI * 0.5), -1.0, 12)
-		part.call(Vector3(0.09, 0.26, 0.26), Vector3(-5.27, side * 0.85, -0.75), "chrome", false)
+		b.tube(0.2, 10.36, body * Vector3(0, side * 1.0 + 0.02, 1.09), "paint_yellow", false, pose + Vector3(0, 0, PI * 0.5), -1.0, 12)
 	part.call(Vector3(0.2, 2.5, 0.24), Vector3(-5.3, 0, -1.15), "rust", false)
 	for i in range(5):
 		part.call(Vector3(0.6 + 0.3 * (i % 3), 0.35, 0.012), Vector3(-4.1 + i * 2.0, -0.8 + 0.5 * (i % 2), 1.306), "rust", false)
 	for x: float in [-3.4, 3.2]:
 		for h: float in [-0.75, 0.85]:
-			b.tube(0.48, 0.3, body * Vector3(x, h, -1.42), "black", false, Vector3(0, 0.35, 0) + Vector3(0, 0, 0), -1.0, 18)
-	b.text("LINHA 14", body * Vector3(-3.6, 0.2, 1.32), 0.35, 80, Color("#2a1d10")).rotation.z = PI * 0.5
+			b.tube(0.48, 0.3, body * Vector3(x, h, -1.42), "black", false, pose, -1.0, 18)
+	# O lado que ficou para cima: caixilhos, frisos, porta, ferrugem e o nome da linha.
+	for i in range(8):
+		part.call(Vector3(0.1, 0.05, 0.92), Vector3(-4.86 + i * 1.32, 1.27, 0.45), "chrome", false)
+	for z: float in [0.0, 0.9]:
+		part.call(Vector3(9.4, 0.05, 0.06), Vector3(-0.24, 1.27, z), "chrome", false)
+	part.call(Vector3(10.44, 0.06, 0.1), Vector3(0, 1.24, -0.12), "paint_cream", false)
+	for x: float in [-3.4, 3.2]:
+		part.call(Vector3(1.25, 0.05, 0.5), Vector3(x, 1.232, -1.02), "black", false)
+	for i in range(9):
+		part.call(Vector3(0.24 + 0.22 * (i % 3), 0.012, 0.16 + 0.13 * (i % 2)), Vector3(-4.5 + i * 1.12, 1.256, -0.95 + 0.16 * (i % 4)), "rust", false)
+	var name_board := b.text("VIAÇÃO ALKOR   14", body * Vector3(-0.1, 1.275, -0.55), 0.0, 72, Color("#e6dcc2"))
+	name_board.basis = body.basis * Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP)
+	# A frente: para-brisa partido em dois, grade, letreiro e faróis quebrados.
+	for side: float in [-1.0, 1.0]:
+		part.call(Vector3(0.05, 1.0, 0.78), Vector3(-5.275, side * 0.53, 0.42), "glass", false)
+		b.tube(0.15, 0.08, body * Vector3(-5.27, side * 0.88, -0.62), "chrome", false, pose + Vector3(0, 0, PI * 0.5), -1.0, 16)
+	part.call(Vector3(0.05, 2.2, 0.05), Vector3(-5.3, 0, 0.86), "chrome", false)
+	part.call(Vector3(0.06, 0.07, 0.84), Vector3(-5.3, 0, 0.42), "chrome", false)
+	part.call(Vector3(0.06, 1.3, 0.26), Vector3(-5.27, 0, 1.05), "black", false)
+	for i in range(5):
+		part.call(Vector3(0.05, 1.1, 0.035), Vector3(-5.27, 0, -0.35 - i * 0.09), "chrome", false)
+	var line_board := b.text("14  REMANSO", body * Vector3(-5.315, 0, 1.05), 0.0, 46, Color("#d9b45c"))
+	line_board.basis = body.basis * Basis(Vector3.DOWN, Vector3.BACK, Vector3.LEFT)
 	_paper("onibus", 0, b, body * Vector3(3.4, -1.07, 0.3), 1.2)
 	_supplies("onibus", b, [body * Vector3(-3.9, -1.09, 0.5), body * Vector3(1.0, -1.09, 0.6)])
 	# As dezessete malas em fila, da menor para a maior, mata adentro.

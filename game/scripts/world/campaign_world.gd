@@ -116,6 +116,9 @@ func set_phase(phase: int, state: State) -> void:
 			send_back(place.id)
 		if phase in [Campaign.Phase.NIGHT, Campaign.Phase.DAWN]:
 			_next_seats([0, 0] as Array[int])
+			if phase == Campaign.Phase.DAWN and state.dawn == "failed":
+				# Acorda-se no carro, onde quer que se tenha caído.
+				gather()
 			return
 	_broadcast()
 

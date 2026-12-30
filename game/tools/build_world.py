@@ -260,6 +260,12 @@ def build():
     for p in D["poi"]:
         clear = p.get("flat", 14)
         forest *= smooth(clear * .8, clear * 1.25 + 8, np.hypot(X - p["at"][0], Z - p["at"][1]))
+    # Entradas e ruas de terra: só o piso batido, sem pista nem placas. O valor nunca chega
+    # ao da pista, para o chão não descer sob uma fita que não existe.
+    lanes = [{"path": curve(l["path"])} for l in D["lanes"]]
+    lane_d = fine_distance(lanes, np.full((N, N), 1e6))
+    forest *= smooth(5, 11, lane_d)
+    road_d = np.minimum(road_d, 3.95 + np.maximum(lane_d - 2.4, 0))
     ground[..., 0] = np.clip(road_d * 10, 0, 255)
     ground[..., 2] = snow * 255
     ground[..., 3] = forest * 255

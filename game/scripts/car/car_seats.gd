@@ -40,7 +40,7 @@ func build() -> void:
 	for glow: Array in [["#ffb060", 0.3, Vector3(-0.4, 1.0, -0.42)], ["#a9b8c8", 0.4, Vector3(0.0, 1.45, 0.1)]]:
 		var light := OmniLight3D.new()
 		light.light_color = Color(glow[0])
-		light.light_energy = glow[1]
+		light.light_energy = glow[1] * 0.45
 		light.omni_range = 1.4
 		light.position = glow[2]
 		add_child(light)

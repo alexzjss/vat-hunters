@@ -18,6 +18,8 @@ const THINGS := [
 	["world/namaqualand_boulder_02", 0.1, 0.1, 0.12, 0.7, 1.7, true, true, 0.3],
 ]
 
+const BLADES := 22
+
 var _parts: Array = []
 var _tuft: ArrayMesh
 var _grass: ShaderMaterial
@@ -33,19 +35,29 @@ func build() -> void:
 	_tuft = _blade_tuft()
 
 
-## Três lâminas largas cruzadas; o shader recorta os fios.
+## Uma touceira: lâminas de verdade, abertas para fora e curvadas. UV.x: sorte da lâmina;
+## UV.y: 0 na raiz, 1 na ponta.
 func _blade_tuft() -> ArrayMesh:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 41
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in range(3):
-		var turn := Basis(Vector3.UP, k * PI / 3.0 + 0.2 * k * k)
-		var shift := turn * Vector3(0, 0, 0.1 * (k - 1))
-		var wide: float = [0.36, 0.28, 0.32][k]
-		var tall: float = [0.46, 0.34, 0.28][k]
-		for corner: Vector2 in [Vector2(-1, 0), Vector2(-1, 1), Vector2(1, 1), Vector2(-1, 0), Vector2(1, 1), Vector2(1, 0)]:
-			tool.set_uv(Vector2(corner.x * 0.25 + 0.25 + k * 0.31, 1.0 - corner.y))
+	for k in range(BLADES):
+		var out := Vector3.RIGHT.rotated(Vector3.UP, k * 2.399)
+		var spread := sqrt((k + 0.5) / BLADES)
+		var root := out * 0.2 * spread
+		var tall := dice.randf_range(0.2, 0.46) * (1.15 - 0.35 * spread)
+		var reach := tall * (0.12 + 0.55 * spread * dice.randf_range(0.5, 1.2))
+		var side := out.rotated(Vector3.UP, dice.randf_range(0.6, 2.5)) * 0.011
+		var luck := dice.randf()
+		var middle := root + out * reach * 0.32 + Vector3.UP * tall * 0.58
+		var tip := root + out * reach + Vector3.UP * tall
+		for corner: Array in [[root - side, 0.0], [middle - side * 0.75, 0.58], [middle + side * 0.75, 0.58],
+			[root - side, 0.0], [middle + side * 0.75, 0.58], [root + side, 0.0],
+			[middle - side * 0.75, 0.58], [tip, 1.0], [middle + side * 0.75, 0.58]]:
+			tool.set_uv(Vector2(luck, corner[1]))
 			tool.set_normal(Vector3.UP)
-			tool.add_vertex(turn * Vector3(corner.x * wide, corner.y * tall, 0) + shift)
+			tool.add_vertex(corner[0])
 	return tool.commit()
 
 
@@ -82,7 +94,7 @@ func _grow(cell: Vector2i) -> void:
 	var origin := Vector2(cell) * CELL
 	var holder: Node3D = null
 	var blades := PackedFloat32Array()
-	for i in range(72):
+	for i in range(104):
 		var at := origin + Vector2(dice.randf(), dice.randf()) * CELL
 		var size := dice.randf_range(0.75, 1.6)
 		var turn := dice.randf() * TAU

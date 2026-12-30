@@ -238,6 +238,18 @@ func _send_back(id: String) -> void:
 	bring_back(id)
 
 
+## Todos ao lado do carro, onde ele estiver.
+func gather() -> void:
+	if multiplayer.is_server():
+		_tell(&"_gather", [])
+
+
+@rpc("authority", "call_local", "reliable")
+func _gather() -> void:
+	for i in range(peer_ids.size()):
+		_stand(peer_ids[i], i)
+
+
 func save_state() -> Dictionary:
 	var pose := car.global_transform
 	return {"version": 1, "car": [pose.origin, pose.basis.get_rotation_quaternion()], "fuel": fuel.left, "spare": fuel.spare,
