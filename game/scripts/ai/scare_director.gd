@@ -5,7 +5,7 @@ extends RefCounted
 const Profile := preload("res://scripts/ai/creature_profile.gd")
 
 ## Passado este tempo sem aparecer, mostrar-se vira prioridade.
-const SEEN_EVERY := 80.0
+const SEEN_EVERY := 60.0
 
 var profile: Profile
 var rng := RandomNumberGenerator.new()
@@ -18,6 +18,7 @@ var gap_left := 20.0
 var used: Array[StringName] = []
 var past: Dictionary = {}
 var _places: Dictionary = {}
+var _behind := false
 ## Registro para depuração e testes: {at, id, seen, strong}.
 var log_lines: Array[Dictionary] = []
 var clock := 0.0
@@ -77,16 +78,20 @@ func choices(situation: StringName, act: int, mood: Profile.Mood) -> Array[Dicti
 	var list: Array[Dictionary] = []
 	# Atrasada nas aparições, aceita qualquer uma que a cena permita.
 	var late := seen < _ceiling(act) and act_clock > SEEN_EVERY * (seen_in_act + 1) and situation != &"hiding"
+	_behind = late
 	for scare in profile.scares:
 		if scare.id in used or not act in scare.acts:
 			continue
 		if not situation in scare.when and not (late and scare.seen and not &"hiding" in scare.when):
 			continue
+		# E não gasta o silêncio longo com algo em que ninguém a vê.
+		if late and scare.strong and not scare.seen:
+			continue
 		if scare.seen and (not may_be_seen(act) or taste.seen <= 0.0):
 			continue
 		var weight: float = taste.seen if scare.seen else (taste.props if scare.props else taste.sign)
 		if scare.seen and late:
-			weight *= 5.0
+			weight *= 50.0
 		# Um susto de outra noite pode voltar mudado, mas perde a vez para um novo.
 		if past.has(String(scare.id)):
 			weight *= 0.3
@@ -112,7 +117,7 @@ func done(scare: Dictionary, place: Vector3) -> void:
 	if scare.seen:
 		seen += 1
 		seen_in_act += 1
-	gap_left = rng.randf_range(profile.sign_gap.x, profile.sign_gap.y)
+	gap_left = rng.randf_range(profile.sign_gap.x, profile.sign_gap.y) * (0.5 if _behind and not scare.seen else 1.0)
 	if scare.strong:
 		hush()
 

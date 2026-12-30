@@ -26,6 +26,10 @@ var windows: Array[Dictionary] = []
 var hides: Array[Dictionary] = []
 ## Objetos dela: {at, home, holder}. "holder" é o id de quem carrega, ou 0.
 var own: Array[Dictionary] = []
+## Coisas da dupla largadas por aí: {at, item, essential, stolen}
+var loose: Array[Dictionary] = []
+## Trechos do crime que só se veem na lembrança: {at, clip, face}
+var echoes: Array[Dictionary] = []
 var guarded: Array[int] = []
 var lair := Vector3.ZERO
 var graph := AStar3D.new()

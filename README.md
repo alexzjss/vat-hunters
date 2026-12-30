@@ -69,6 +69,7 @@ Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL altern
   ```
   Passe `--loss` para os dois processos depois do `--` para verificar a derrota.
 - Lugares sorteados das pistas: `godot --headless --path game --script res://tests/clue_spots_smoke.gd`.
+- IA das criaturas: 40 noites simuladas com `res://tests/ai_night_smoke.gd` (um processo) e captura e resgate em rede com `res://tests/ai_duo_smoke.gd` (`-- --host` e `-- --join`).
 - Menu (placas, objetos 3D no carro, teclado): `godot --headless --path game --script res://tests/menu_smoke.gd`.
 - Partida, chegada e volta animadas (solo; em dupla, `-- --host` e depois `-- --guest`): `godot --headless --path game --script res://tests/cinematics_smoke.gd`.
 - Cada caso no solo (derrota, segundo fôlego e vitória): `godot --headless --path game --script res://tests/solo_cases_smoke.gd`.

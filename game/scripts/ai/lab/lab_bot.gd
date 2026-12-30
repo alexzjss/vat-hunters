@@ -9,6 +9,8 @@ const RUN := 6.15
 
 var prey: Dictionary
 var director: Director
+## Preenchido na área de teste em rede.
+var sync: Node
 var stage: Stage
 var rng := RandomNumberGenerator.new()
 var salt := 6
@@ -18,7 +20,9 @@ var skill := 0.75
 var watches := false
 var goal := Vector3.ZERO
 var wait := 0.0
-var held_left := 0.0
+## Quanto demora para achar o corpo do parceiro.
+var rescue_wait := 60.0
+var _looking := 0.0
 var _path := PackedVector3Array()
 var _dodge := false
 var _glance := 0.0
@@ -37,11 +41,13 @@ func _init(id: int, at: Vector3, of: Director, seed_value: int) -> void:
 
 func tick(delta: float) -> void:
 	if not prey.free:
-		held_left -= delta
-		if held_left <= 0.0:
-			prey.free = true
-			prey.held = false
-			prey.health = 60
+		if director.captivity.phase_of(prey.id) == Director.Captivity.Phase.MEMORY:
+			# Na lembrança também se anda, longe da forma dele.
+			prey.lit = false
+			_search(delta)
+			prey.touching = -1
+		return
+	if _rescue(delta):
 		return
 	var before: Vector3 = prey.at
 	var brain := director.brain
@@ -89,6 +95,35 @@ func tick(delta: float) -> void:
 		if inward.length() > 0.6:
 			var look := inward.normalized().rotated(Vector3.UP, sin(director.clock * 0.6 + prey.id) * 1.1)
 			prey.ahead = (prey.ahead as Vector3).lerp(look, minf(1.0, 1.8 * delta)).normalized()
+
+
+## Procura o corpo do parceiro pelo som e pelo frio.
+func _rescue(delta: float) -> bool:
+	for peer: int in director.captivity.held:
+		var one: Dictionary = director.captivity.held[peer]
+		if one.phase != Director.Captivity.Phase.MEMORY:
+			continue
+		_looking += delta
+		if _looking < rescue_wait or prey.hidden >= 0:
+			return false
+		if (prey.at as Vector3).distance_to(one.body) < 1.2:
+			director.captivity.hold(prey, true)
+			if watches:
+				var down: Vector3 = (one.body as Vector3) - prey.at
+				prey.ahead = (prey.ahead as Vector3).lerp(down.normalized(), minf(1.0, 4.0 * delta)).normalized()
+			prey.moving = false
+			prey.noise = 0.0
+		else:
+			var before: Vector3 = prey.at
+			_step(one.body, WALK * 0.8 * delta)
+			prey.moving = true
+			prey.noise = 6.0
+			var way: Vector3 = prey.at - before
+			if way.length() > 0.001:
+				prey.ahead = way.normalized()
+		return true
+	_looking = 0.0
+	return false
 
 
 ## Com medo, às vezes se esconde sem estar sendo caçado.

@@ -5,12 +5,13 @@ const Profile := preload("res://scripts/ai/creature_profile.gd")
 const Brain := preload("res://scripts/ai/creature_brain.gd")
 const MOODS := ["curioso", "irritado", "furioso", "com medo"]
 const STATES := ["ronda sem ser visto", "vai preparar algo", "aparece", "caça", "avisa o golpe", "golpeia",
-	"procura escondido", "sumido", "acertou"]
-const KEYS := "WASD andar   Shift correr   Ctrl devagar   F lanterna   Clique sal\nE porta, armário, objeto dele, covil   P parceiro   N próxima noite\n1 2 3 ato   R ritual   G banir   K sem silêncio   Tab painel"
+	"procura escondido", "sumido", "acertou", "sente o sal", "agarra", "é banido"]
+const KEYS := "WASD andar   Shift correr   Ctrl devagar   F lanterna   Clique sal\nE porta, armário, objetos, covil; segure para acordar o parceiro\n1 2 3 ato   R ritual   G banir   N próxima noite   P parceiro\nK sem silêncio   C golpe em você   Tab painel"
 
 var lab: Node3D
 var _text: Label
 var _notice: Label
+var _hint: Label
 var _map: Control
 var _shade: ColorRect
 var _sheet: Control
@@ -48,6 +49,10 @@ func _ready() -> void:
 	_notice.add_theme_font_size_override("font_size", 20)
 	_notice.add_theme_color_override("font_shadow_color", Color.BLACK)
 	add_child(_notice)
+	_hint = Label.new()
+	_hint.position = Vector2(560, 420)
+	_hint.add_theme_font_size_override("font_size", 18)
+	add_child(_hint)
 	var keys := Label.new()
 	keys.text = KEYS
 	keys.position = Vector2(800, 16)
@@ -75,14 +80,22 @@ func flash(color: Color) -> void:
 	create_tween().tween_property(_shade, "color", Color(color, 0.0), 1.4)
 
 
-func fade(dark: bool) -> void:
-	create_tween().tween_property(_shade, "color", Color(0, 0, 0, 0.94 if dark else 0.0), 0.8)
+func fade(dark: bool, wait := 0.0, time := 0.8) -> void:
+	var tween := create_tween()
+	tween.tween_interval(maxf(wait, 0.01))
+	tween.tween_property(_shade, "color", Color(0, 0, 0, 0.97 if dark else 0.0), time)
 
 
 func _process(delta: float) -> void:
 	_notice_left -= delta
 	_notice.visible = _notice_left > 0.0
+	_hint.text = "[E] segurar: acordar" if lab.me.free and lab.body_near() else ""
 	if not _sheet.visible:
+		return
+	if not lab.sync.is_host():
+		_text.text = "CONVIDADO   ATO %d\nVocê: saúde %d   sal %d   frio %d%%\nSons: %s" % [lab.sync.view.act, lab.me.health,
+			lab.sync.salt.get(lab.me.id, 0), roundi(lab.chill() * 100), ", ".join(_sounds)]
+		_map.queue_redraw()
 		return
 	var director: Object = lab.director
 	var brain: Brain = director.brain
@@ -94,8 +107,8 @@ func _process(delta: float) -> void:
 	lines.append("Visto: %d de %d nesta noite" % [scares.seen, scares.seen_goal])
 	lines.append("Silêncio: %s   Próximo sinal: %s" % [_time(maxf(0, scares.silence_left)), _time(maxf(0, scares.gap_left))])
 	lines.append("Próxima investida: %s" % (_time(maxf(0, director.hunt_wait)) if director.act > 1 else "só a partir do ato 2"))
-	lines.append("Blefes: %d de %d   Capturas: %d" % [director.bluffs, brain.profile.bluffs, director.captures])
-	lines.append("Você: saúde %d   sal %d   frio %d%%" % [lab.me.health, lab.salt, roundi(director.chill_at(lab.me.at) * 100)])
+	lines.append("Blefes: %d de %d   Capturas: %d" % [director.bluffs, brain.profile.bluffs, director.captivity.count])
+	lines.append("Você: saúde %d   sal %d   frio %d%%" % [lab.me.health, lab.sync.salt.get(lab.me.id, 0), roundi(lab.chill() * 100)])
 	lines.append("Sons: %s" % ", ".join(_sounds))
 	lines.append("")
 	lines.append("Já aprendeu:")
@@ -136,15 +149,21 @@ func _draw_map() -> void:
 	for thing: Dictionary in stage.own:
 		_map.draw_circle(_spot(thing.at), 2.5, Color("#d89a4a"))
 	_map.draw_circle(_spot(stage.lair), 6.0, Color(0.7, 0.15, 0.1, 0.5))
+	for thing: Dictionary in stage.loose:
+		if not thing.get("taken", false):
+			_map.draw_circle(_spot(thing.at), 2.0, Color("#e8e2d2"))
 	for prey: Dictionary in lab.director.hunters:
 		var at := _spot(prey.at)
 		var ahead := Vector2(prey.ahead.x, prey.ahead.z)
 		var color := Color("#7fc0ff") if prey.id == 1 else Color("#9fe08f")
 		_map.draw_colored_polygon(PackedVector2Array([at, at + ahead.rotated(0.45) * 34.0, at + ahead.rotated(-0.45) * 34.0]), Color(color, 0.16))
 		_map.draw_circle(at, 4.0, color if prey.free else Color(color, 0.3))
-	var brain: Brain = lab.director.brain
-	var where := _spot(brain.at)
-	if brain.shown:
+	for peer: int in lab.sync.view.held:
+		var one: Array = lab.sync.view.held[peer]
+		_map.draw_rect(Rect2(_spot(one[2]) - Vector2(4, 3), Vector2(8, 6)), Color("#a9c4d8"))
+		_map.draw_arc(_spot(one[3]), 4.5, 0, TAU, 12, Color("#b9a0ff"), 1.5)
+	var where := _spot(lab.sync.view.at)
+	if lab.sync.view.shown:
 		_map.draw_circle(where, 5.5, Color("#ff5a48"))
 	else:
 		_map.draw_arc(where, 5.5, 0, TAU, 16, Color("#ff5a48"), 1.5)

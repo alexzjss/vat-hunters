@@ -55,6 +55,16 @@ func _init() -> void:
 	]
 	for at: Vector3 in [Vector3(-4.4, 0, -4.4), Vector3(4.6, 0, -4.5), Vector3(20, 0, 0.5)]:
 		own.append({"at": at, "home": at, "holder": 0})
+	loose = [
+		{"at": Vector3(7.4, 0, 7.2), "item": "sal", "essential": false, "stolen": false},
+		{"at": Vector3(1.0, 0, 6.6), "item": "sal", "essential": false, "stolen": false},
+		{"at": Vector3(-8, 0, 8.6), "item": "gasolina", "essential": true, "stolen": false},
+	]
+	echoes = [
+		{"at": Vector3(-3, 0, -3.4), "clip": &"take", "face": Vector3(0, 0, -1)},
+		{"at": Vector3(9, 0, -1), "clip": &"creep", "face": Vector3(1, 0, 0)},
+		{"at": Vector3(18.5, 0, -2.5), "clip": &"strike_over", "face": Vector3(0.6, 0, -0.8)},
+	]
 	guarded = [Room.QUARTO]
 	lair = Vector3(19.5, 0, -4.2)
 	var points: Array[Vector3] = []

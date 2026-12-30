@@ -116,11 +116,13 @@ func echo_steps(prey: Dictionary) -> Dictionary:
 func beam_cross(prey: Dictionary) -> Dictionary:
 	var ahead: Vector3 = prey.ahead
 	var side := ahead.cross(Vector3.UP)
-	for reach: float in [13.0, 10.0, 8.0]:
+	for reach: float in [13.0, 10.0, 8.0, 6.5]:
 		for turn: float in [1.0, -1.0]:
 			var middle: Vector3 = prey.at + ahead * reach
-			var from := middle + side * 2.6 * turn
-			var to := middle - side * 2.6 * turn
+			# Num corredor ou cômodo pequeno a travessia é mais curta.
+			var half := 2.6 if reach > 7.0 else 1.7
+			var from := middle + side * half * turn
+			var to := middle - side * half * turn
 			if stage.clear(prey.at, middle) and stage.clear(from, to):
 				return {"go": from, "place": middle, "show": {"clip": &"walk", "seconds": 3.4, "hold": 1.5, "face": _look(from, to), "to": to, "speed": 1.7}}
 	return {}

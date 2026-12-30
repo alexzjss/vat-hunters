@@ -1,44 +1,54 @@
-## Área de teste do fantasma, em blocos. Fora do menu: abra a cena direto
-## (godot --path game res://scenes/ai_lab.tscn). Um jogador, com parceiro de
-## mentira opcional. Rede, lembrança e modelos finais vêm na etapa 3.
+## Área de teste do fantasma, em blocos. Fora do menu: abra a cena direto.
+##   godot --path game res://scenes/ai_lab.tscn                      sozinho
+##   godot --path game res://scenes/ai_lab.tscn -- --host            dupla, anfitrião
+##   godot --path game res://scenes/ai_lab.tscn -- --join 127.0.0.1  dupla, convidado
+## Com --auto o jogador também é de mentira.
 extends Node3D
 
 const Stage := preload("res://scripts/ai/lab/lab_stage.gd")
 const Ghost := preload("res://scripts/ai/profiles/ghost.gd")
 const Director := preload("res://scripts/ai/hunt_director.gd")
 const Brain := preload("res://scripts/ai/creature_brain.gd")
+const Captivity := preload("res://scripts/ai/captivity.gd")
+const Sync := preload("res://scripts/ai/hunt_sync.gd")
 const Bot := preload("res://scripts/ai/lab/lab_bot.gd")
 const Animator := preload("res://scripts/ai/creature_animator.gd")
+const FootGround := preload("res://scripts/ai/foot_ground.gd")
+const MemoryWorld := preload("res://scripts/ai/memory_world.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const LabPanel := preload("res://scripts/ai/lab/lab_panel.gd")
 
+const PORT := 7788
 const EYE := 1.65
 const WALK := 4.1
 const RUN := 6.15
 const SNEAK := 1.8
 const REACH := 1.9
-const SALT_REACH := 4.0
-## Recolher o braço dura isto no clipe do golpe; o aviso estica ou encurta.
+const START := Vector3(-3, 0, 8)
+const SALT := 6
+## Recolher o braço dura isto nos clipes de golpe; o aviso estica ou encurta.
 const STRIKE_WINDUP := 1.0
-const HELD_SECONDS := 12.0
+const LOOPED: Array[StringName] = [&"idle_guard", &"idle_slump", &"idle_still", &"walk", &"run", &"float", &"creep",
+	&"door_hold", &"push", &"recoil", &"banish_held"]
 ## Sons provisórios: arquivo, volume (dB) e tom.
 const SOUNDS := {
 	&"slam": ["car_slam", 2.0, 0.7], &"creak": ["creak", 0.0, 1.0], &"steps": ["step_2", 6.0, 0.75], &"drag": ["creak", 2.0, 0.55],
 	&"wood": ["knock", -2.0, 1.2], &"flame": ["straw", -2.0, 1.3], &"voice": ["ghost", -6.0, 1.35], &"hand": ["knock", 5.0, 0.7],
 	&"touch": ["straw", 0.0, 0.6], &"breath": ["ghost", -8.0, 0.8], &"chair": ["creak", -4.0, 1.4], &"rattle": ["iron", -4.0, 0.7],
-	&"rage": ["ghost", 6.0, 0.62], &"warn": ["ghost", 8.0, 1.0], &"swing": ["straw", 6.0, 0.8],
+	&"rage": ["ghost", 6.0, 0.62], &"warn": ["ghost", 8.0, 1.0], &"swing": ["straw", 6.0, 0.8], &"body": ["knock", 3.0, 0.5],
 }
 
 var stage := Stage.new()
 var director := Director.new()
+var sync := Sync.new()
 var clips := Animator.new()
+var feet := FootGround.new()
+var memory := MemoryWorld.new()
 var me: Dictionary
 var partner: Bot
 ## No automático o jogador também é de mentira, para gravar e testar.
 var auto: Bot
-var salt := 6
-var held_left := 0.0
 var night := 1
 var panel: LabPanel
 var body: CharacterBody3D
@@ -50,7 +60,9 @@ var _doors: Array[Node3D] = []
 var _lights: Array[OmniLight3D] = []
 var _furniture: Array[Node3D] = []
 var _own: Array[Node3D] = []
-var _partner_body: Node3D
+var _loose: Array[Node3D] = []
+var _people: Dictionary = {}
+var _bodies: Dictionary = {}
 var _streams: Dictionary = {}
 var _materials: Dictionary = {}
 var _marks: Array[Node3D] = []
@@ -58,7 +70,11 @@ var _stride_from := Vector3.ZERO
 var _side := 1.0
 var _flicker := 0.0
 var _last_state := -1
-var _carried := -1
+var _last_clip := &""
+var _rescuing := false
+## Só para o rosto não virar um borrão preto no agarrão.
+var _grab_light: OmniLight3D
+var _env: Environment
 
 
 func _ready() -> void:
@@ -66,70 +82,112 @@ func _ready() -> void:
 	_build_place()
 	_build_player()
 	_build_ghost()
+	var args := OS.get_cmdline_user_args()
 	director.setup(Ghost.new(), stage, randi())
-	auto = Bot.new(1, Vector3(-3, 0, 8), director, 11)
-	me = auto.prey
+	sync.name = "HuntSync"
+	add_child(sync)
+	var id := _open_network(args)
+	me = Sync.new_prey(id, START)
+	if "--auto" in args:
+		auto = Bot.new(id, START, director, 11)
+		me = auto.prey
+		auto.sync = sync
 	body.position = me.at
-	partner = Bot.new(2, Vector3(-1, 0, 8), director, 12)
-	if not "--auto" in OS.get_cmdline_user_args():
-		auto = null
 	director.hunters.append(me)
+	partner = Bot.new(2, START + Vector3(2, 0, 0), director, 12)
+	sync.salt[id] = SALT
 	stage.changed.connect(_on_stage_changed)
-	director.cue.connect(_play)
-	director.wounded.connect(func(_peer: int, _health: int) -> void: panel.flash(Color(0.5, 0.0, 0.0, 0.55)))
-	director.captured.connect(_on_captured)
-	director.night_lost.connect(func() -> void: panel.say("Noite perdida. N começa a noite %d, e ele lembra de tudo." % (night + 1)))
-	director.banished.connect(func() -> void: panel.say("Banido. N começa outra noite."))
-	director.act_changed.connect(func(act: int) -> void: panel.say("Ato %d" % act))
+	sync.cue.connect(_play)
+	sync.event.connect(_on_event)
+	sync.setup(director, stage)
 	panel = LabPanel.new()
 	panel.lab = self
 	add_child(panel)
-	_begin()
+	memory.setup(self, _env)
+	if sync.is_host() and not "--host" in args:
+		begin()
+	elif sync.is_host():
+		panel.say("À espera do parceiro na porta %d" % PORT)
 	if auto == null and DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-func _begin() -> void:
+func _open_network(args: PackedStringArray) -> int:
+	if not "--host" in args and not "--join" in args:
+		return 1
+	var peer := ENetMultiplayerPeer.new()
+	if "--host" in args:
+		if peer.create_server(PORT, 1) != OK:
+			push_error("Porta %d ocupada" % PORT)
+	else:
+		var at := args.find("--join") + 1
+		var address := args[at] if at < args.size() and not args[at].begins_with("--") else "127.0.0.1"
+		peer.create_client(address, PORT)
+	multiplayer.multiplayer_peer = peer
+	multiplayer.peer_connected.connect(func(other: int) -> void:
+		if multiplayer.is_server():
+			director.hunters.append(Sync.new_prey(other, START + Vector3(1.5, 0, 0)))
+			sync.salt[other] = SALT
+			begin())
+	multiplayer.peer_disconnected.connect(func(other: int) -> void:
+		for prey in director.hunters.duplicate():
+			if prey.id == other:
+				director.hunters.erase(prey)
+		panel.say("O parceiro saiu."))
+	return peer.get_unique_id()
+
+
+func begin() -> void:
 	director.begin(night, {}, [{"id": "gaveta", "side": "creature", "tool": "emf", "place": Vector3(4, 0, -3)}])
 	for i in range(stage.lights.size()):
 		stage.set_light(i, true)
 
 
-func _next_night() -> void:
+func next_night() -> void:
 	director.import_memory(director.export_memory())
 	night += 1
-	me.health = 100
-	me.free = true
-	me.held = false
-	me.hidden = -1
-	body.position = Vector3(-3, 0, 8)
-	salt = 6
-	_begin()
+	for prey in director.hunters:
+		prey.merge({"health": 100, "free": true, "held": false, "hidden": -1, "at": START}, true)
+		sync.salt[prey.id] = SALT
+		sync._all(sync._place.bind(prey.id, START), &"_place", [prey.id, START])
+	begin()
 
 
 # --- laço ---
 
 func _physics_process(delta: float) -> void:
 	if auto != null:
-		auto.tick(delta)
-		body.position = me.at
+		if sync.is_host() or sync.online():
+			auto.tick(delta)
+		body.position = Vector3(me.at.x, _floor(me.at), me.at.z)
 		var ahead: Vector3 = me.ahead
 		body.rotation.y = lerp_angle(body.rotation.y, atan2(-ahead.x, -ahead.z), minf(1.0, delta * 6.0))
 	else:
 		_move_player(delta)
-	if partner != null and partner.prey in director.hunters:
+	if partner.prey in director.hunters:
 		partner.tick(delta)
-	_check_held(delta)
-	if _carried >= 0:
-		stage.own[_carried].at = me.at
-		_own[_carried].position = body.position + Vector3(0, 1.0, 0) - body.global_basis.z * 0.5
-	director.tick(delta)
+	for i in range(stage.own.size()):
+		for prey in director.hunters:
+			if stage.own[i].holder == prey.id:
+				stage.own[i].at = prey.at
+	sync.tick(delta)
+	if sync.online():
+		sync.send_pose(me)
+
+
+## Preso anda na lembrança; agarrado ou fora até amanhecer, não anda.
+func _can_walk() -> bool:
+	if me.hidden >= 0 or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or sync.view.over:
+		return false
+	return me.free or held_phase() == Captivity.Phase.MEMORY
+
+
+func held_phase() -> int:
+	return sync.view.held[me.id][0] if sync.view.held.has(me.id) else -1
 
 
 func _move_player(delta: float) -> void:
-	var way := Vector2.ZERO
-	if me.free and me.hidden < 0 and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		way = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var way := Input.get_vector("move_left", "move_right", "move_forward", "move_back") if _can_walk() else Vector2.ZERO
 	var speed := RUN if Input.is_action_pressed("sprint") else WALK
 	if Input.is_key_pressed(KEY_CTRL):
 		speed = SNEAK
@@ -145,51 +203,28 @@ func _move_player(delta: float) -> void:
 	me.searching = me.free and not me.moving and stage.room_of(me.at) >= 0 and Engine.get_physics_frames() % 1200 < 700
 	me.touching = -1
 	for thing in stage.own:
-		if thing.holder == 1 or (thing.at as Vector3).distance_to(me.at) < 1.3:
+		if thing.holder == me.id or (thing.at as Vector3).distance_to(me.at) < 1.3:
 			me.touching = 0
-
-
-func _check_held(delta: float) -> void:
-	if auto != null or me.free:
-		return
-	held_left -= delta
-	if held_left <= 0.0 and not director.over:
-		me.free = true
-		me.held = false
-		me.health = 55
-		var spot: Vector3 = stage.graph.get_point_position(9)
-		body.position = spot
-		salt = maxi(0, salt - 1)
-		panel.fade(false)
-		panel.say("Você acorda ferido em outro lugar. Falta um sal.")
-
-
-func _on_captured(peer: int) -> void:
-	if peer == 2:
-		partner.held_left = 60.0
-		panel.say("Parceiro preso. Aqui ele se solta em 60 s; o resgate vem na etapa 3.")
-		return
-	held_left = HELD_SECONDS
-	if auto != null:
-		auto.held_left = HELD_SECONDS
-	panel.fade(true)
-	panel.say("Capturado. A lembrança do fantasma entra na etapa 3.")
 
 
 # --- ações ---
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and auto == null:
-		body.rotation.y -= event.relative.x * 0.0024
-		camera.rotation.x = clampf(camera.rotation.x - event.relative.y * 0.0024, -1.4, 1.4)
+		var loose_neck := 0.35 if held_phase() == Captivity.Phase.GRAB else 1.0
+		body.rotation.y -= event.relative.x * 0.0024 * loose_neck
+		camera.rotation.x = clampf(camera.rotation.x - event.relative.y * 0.0024 * loose_neck, -1.4, 1.4)
 	if event is InputEventMouseButton and event.pressed:
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		elif event.button_index == MOUSE_BUTTON_LEFT:
-			_throw_salt()
+			sync.ask(&"salt")
 	if event.is_action_pressed("interact"):
 		_interact()
-	if event.is_action_pressed("flashlight"):
+	if event.is_action_released("interact") and _rescuing:
+		_rescuing = false
+		sync.ask(&"rescue", 0)
+	if event.is_action_pressed("flashlight") and me.free:
 		lamp.visible = not lamp.visible
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
@@ -198,127 +233,264 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		KEY_TAB:
 			panel.toggle()
+		KEY_R:
+			sync.ask(&"rite")
+		KEY_G:
+			sync.ask(&"rite_done")
+	if not sync.is_host():
+		return
+	match event.physical_keycode:
 		KEY_1, KEY_2, KEY_3:
 			director._advance(event.physical_keycode - KEY_0)
-		KEY_R:
-			director.report(&"rite_started", 1)
-		KEY_G:
-			director.report(&"rite_done", 1)
 		KEY_N:
-			_next_night()
+			next_night()
 		KEY_P:
 			toggle_partner()
+		KEY_C:
+			director._on_struck(me.id)
 		KEY_K:
 			director.scares.silence_left = 0.0
 			director.scares.gap_left = 0.0
 
 
 func toggle_partner() -> void:
+	if sync.online():
+		return
 	if partner.prey in director.hunters:
 		director.hunters.erase(partner.prey)
 	else:
 		partner.prey.at = me.at
 		director.hunters.append(partner.prey)
+	director.captivity.solo = director.hunters.size() < 2
 
 
-func _throw_salt() -> void:
-	if salt <= 0 or not me.free or me.hidden >= 0:
-		return
-	salt -= 1
-	var toward: Vector3 = director.brain.at - me.at
-	var hit: bool = (me.ahead as Vector3).angle_to(Vector3(toward.x, 0, toward.z)) < deg_to_rad(28.0) \
-		and director.ward(&"salt", me.at, SALT_REACH)
-	panel.say("O sal acertou." if hit else "O sal caiu no chão.")
+func _nearest(list: Array, test := func(_one: Dictionary) -> bool: return true) -> int:
+	var best := -1
+	var gap := REACH
+	for i in range(list.size()):
+		var distance: float = (list[i].at as Vector3).distance_to(me.at)
+		if distance < gap and test.call(list[i]):
+			best = i
+			gap = distance
+	return best
+
+
+## Corpo do parceiro ao alcance.
+func body_near() -> bool:
+	for peer: int in sync.view.held:
+		var one: Array = sync.view.held[peer]
+		if peer != me.id and one[0] == Captivity.Phase.MEMORY and (one[2] as Vector3).distance_to(me.at) < Captivity.RESCUE_REACH:
+			return true
+	return false
 
 
 func _interact() -> void:
 	if not me.free:
 		return
 	if me.hidden >= 0:
-		body.position = stage.hides[me.hidden].front
-		me.hidden = -1
+		sync.ask(&"leave")
 		return
-	if _carried >= 0:
-		stage.own[_carried].holder = 0
-		stage.own[_carried].at = me.at
-		_own[_carried].position = me.at + Vector3(0, 0.12, 0)
-		_carried = -1
+	if body_near():
+		_rescuing = true
+		sync.ask(&"rescue", 1)
 		return
-	for i in range(stage.own.size()):
-		if (stage.own[i].at as Vector3).distance_to(me.at) < REACH:
-			stage.own[i].holder = 1
-			_carried = i
-			director.report(&"object_taken", 1)
-			return
-	for i in range(stage.hides.size()):
-		if (stage.hides[i].at as Vector3).distance_to(me.at) < REACH:
-			me.hidden = i
-			director.hid(1, i, me.at)
-			body.position = stage.hides[i].at
-			me.at = stage.hides[i].at
-			var out: Vector3 = stage.hides[i].front - stage.hides[i].at
-			body.rotation.y = atan2(-out.x, -out.z)
-			lamp.visible = false
-			return
-	for i in range(stage.doors.size()):
-		var door := stage.doors[i]
-		if (door.at as Vector3).distance_to(me.at) < REACH:
-			if door.held > 0.0:
-				_play(&"rattle", door.at)
-				panel.say("Algo segura a porta do outro lado.")
+	if stage.own.any(func(thing: Dictionary) -> bool: return thing.holder == me.id):
+		sync.ask(&"drop")
+		return
+	var own := _nearest(stage.own, func(one: Dictionary) -> bool: return one.holder == 0)
+	var loose := _nearest(stage.loose, func(one: Dictionary) -> bool: return not one.get("taken", false) and not one.essential)
+	var hide := _nearest(stage.hides)
+	var door := _nearest(stage.doors)
+	if own >= 0:
+		sync.ask(&"take", own)
+	elif loose >= 0:
+		sync.ask(&"loose", loose)
+	elif hide >= 0:
+		sync.ask(&"hide", hide)
+	elif door >= 0:
+		sync.ask(&"door", door)
+	elif stage.lair.distance_to(me.at) < 2.5:
+		sync.ask(&"lair")
+
+
+func _on_event(kind: StringName, peer: int, value: int) -> void:
+	var mine: bool = peer == me.id
+	match kind:
+		&"act":
+			panel.say("Ato %d" % value)
+		&"wounded":
+			if mine:
+				panel.flash(Color(0.5, 0.0, 0.0, 0.55))
+		&"captured":
+			if mine:
+				lamp.visible = false
+				panel.fade(true, Captivity.GRAB_SECONDS - 0.9, 0.8)
 			else:
-				stage.set_door(i, not door.open)
-				_play(&"creak", door.at)
-			return
-	if me.at.distance_to(stage.lair) < 2.5:
-		director.report(&"lair_found", 1)
+				panel.say("Seu parceiro sumiu.")
+		&"entered":
+			if mine:
+				memory.enter()
+				panel.fade(false)
+				panel.say("Isto já aconteceu. Não deixe que ele veja você.")
+		&"spotted":
+			if mine:
+				panel.flash(Color(0.75, 0.78, 0.8, 0.85))
+		&"freed":
+			if mine:
+				memory.leave()
+				lamp.visible = true
+				panel.flash(Color.BLACK)
+				panel.say("Você acorda." if value == 1 else "Você acorda ferido, em outro lugar. Falta um sal.")
+			elif value == 1:
+				panel.say("Ele acordou.")
+		&"expired":
+			if mine:
+				memory.leave()
+				panel.fade(true)
+				panel.say("Você não volta esta noite. O parceiro segue sozinho.")
+		&"echo":
+			if mine:
+				memory.reveal(value)
+		&"placed":
+			if mine:
+				body.position = Vector3(me.at.x, _floor(me.at), me.at.z)
+				if me.hidden >= 0:
+					var out: Vector3 = stage.hides[me.hidden].front - stage.hides[me.hidden].at
+					body.rotation.y = atan2(-out.x, -out.z)
+					lamp.visible = false
+		&"salt":
+			if mine:
+				panel.say("O sal acertou." if value == 1 else "O sal caiu no chão.")
+		&"stuck":
+			if mine:
+				panel.say("Algo segura a porta do outro lado.")
+		&"lost":
+			memory.leave()
+			panel.say("Noite perdida. N começa a próxima, e ele lembra de tudo.")
+		&"banished":
+			panel.say("Banido. N começa outra noite.")
 
 
 # --- desenho ---
 
 func _process(delta: float) -> void:
-	var brain := director.brain
-	_partner_body.visible = partner.prey in director.hunters and partner.prey.free
-	_partner_body.position = partner.prey.at
-	var ahead: Vector3 = partner.prey.ahead
-	_partner_body.rotation.y = atan2(-ahead.x, -ahead.z)
-	_draw_ghost(delta, brain)
+	_draw_people()
+	_draw_ghost(delta)
 	_flicker += delta
 	# A lanterna falha perto dele, vista ou não; nunca apaga de vez.
-	var near := director.chill_at(me.at)
+	var near := chill()
 	lamp.light_energy = 7.0 * (1.0 - near * 0.6 * float(sin(_flicker * 31.0) + sin(_flicker * 17.0) > 0.7))
-	camera.position.y = lerpf(camera.position.y, 1.15 if me.hidden >= 0 else EYE, minf(1.0, delta * 6.0))
+	var height := 1.15 if me.hidden >= 0 else EYE
+	camera.position.y = lerpf(camera.position.y, height, minf(1.0, delta * 6.0))
+	_grab_light.visible = held_phase() == Captivity.Phase.GRAB
+	if held_phase() == Captivity.Phase.GRAB:
+		_be_grabbed(delta)
+	else:
+		camera.position.x = lerpf(camera.position.x, 0.0, minf(1.0, delta * 6.0))
+		camera.position.z = lerpf(camera.position.z, 0.0, minf(1.0, delta * 6.0))
+		camera.rotation.z = lerpf(camera.rotation.z, 0.0, minf(1.0, delta * 6.0))
+	memory.tick(delta, sync.view.held.get(me.id, []))
 	for mark in _marks:
 		var paint := (mark as MeshInstance3D).material_override as StandardMaterial3D
 		paint.albedo_color.a = maxf(0.0, paint.albedo_color.a - delta / 45.0)
 
 
-func _draw_ghost(delta: float, brain: Brain) -> void:
-	ghost.visible = brain.shown
-	if ghost.position.distance_to(brain.at) > 1.5:
-		ghost.position = brain.at
-		ghost.rotation.y = brain.yaw
-	ghost.position = ghost.position.lerp(brain.at, minf(1.0, delta * 14.0))
-	ghost.rotation.y = lerp_angle(ghost.rotation.y, brain.yaw, minf(1.0, delta * 7.0))
-	var clip: StringName = brain.profile.clips.get(brain.clip, brain.clip)
+func chill() -> float:
+	var cold := clampf(1.0 - (sync.view.at as Vector3).distance_to(me.at) / 9.0, 0.0, 1.0)
+	for peer: int in sync.view.held:
+		var one: Array = sync.view.held[peer]
+		if peer != me.id and one[0] == Captivity.Phase.MEMORY:
+			cold = maxf(cold, 1.0 - (one[2] as Vector3).distance_to(me.at) / 8.0)
+	return cold
+
+
+## O agarrão em 1ª pessoa: o corpo é virado e puxado para o rosto dele.
+func _be_grabbed(delta: float) -> void:
+	var toward: Vector3 = ghost.position - body.position
+	body.rotation.y = lerp_angle(body.rotation.y, atan2(-toward.x, -toward.z), minf(1.0, delta * 9.0))
+	var left: float = sync.view.held[me.id][1]
+	var pull := smoothstep(0.0, 0.8, Captivity.GRAB_SECONDS - left)
+	var face := clips.skeleton.global_transform * clips.skeleton.get_bone_global_pose(clips.skeleton.find_bone("mixamorig_Head")).origin
+	face.y += 0.07
+	var from := body.to_global(Vector3(0, EYE, 0))
+	var away := Vector3(from.x - face.x, 0, from.z - face.z).normalized()
+	# Para a um palmo do rosto; o rosto é que termina de chegar.
+	camera.global_position = from.lerp(face + away * 0.52 + Vector3.UP * 0.02, pull) + Vector3.UP * sin(_flicker * 34.0) * 0.008
+	var look := face - camera.global_position
+	camera.rotation.x = lerp_angle(camera.rotation.x, atan2(look.y, Vector2(look.x, look.z).length()), minf(1.0, delta * 8.0))
+	camera.rotation.z = 0.1 * pull
+
+
+func _draw_people() -> void:
+	for prey in director.hunters:
+		if prey.id == me.id:
+			continue
+		if not _people.has(prey.id):
+			_people[prey.id] = _build_person()
+		var figure: Node3D = _people[prey.id]
+		figure.visible = prey.free and prey.hidden < 0
+		var at := Vector3(prey.at.x, _floor(prey.at), prey.at.z)
+		figure.position = at if figure.position.distance_to(at) > 2.5 else figure.position.lerp(at, 0.3)
+		var ahead: Vector3 = prey.ahead
+		figure.rotation.y = lerp_angle(figure.rotation.y, atan2(-ahead.x, -ahead.z), 0.3)
+		(figure.get_node("Torch") as SpotLight3D).visible = prey.lit
+	for peer: int in _people:
+		if not director.hunters.any(func(prey: Dictionary) -> bool: return prey.id == peer):
+			(_people[peer] as Node3D).hide()
+	# O corpo escondido de quem está na lembrança.
+	for peer: int in sync.view.held:
+		var one: Array = sync.view.held[peer]
+		if not _bodies.has(peer):
+			_bodies[peer] = _build_body()
+		(_bodies[peer] as Node3D).position = one[2]
+		(_bodies[peer] as Node3D).visible = peer != me.id and one[0] == Captivity.Phase.MEMORY
+	for peer: int in _bodies:
+		if not sync.view.held.has(peer):
+			(_bodies[peer] as Node3D).hide()
+
+
+func _floor(at: Vector3) -> float:
+	var query := PhysicsRayQueryParameters3D.create(Vector3(at.x, 1.0, at.z), Vector3(at.x, -0.6, at.z), 1, [body.get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return 0.0 if hit.is_empty() else (hit.position as Vector3).y
+
+
+func _draw_ghost(delta: float) -> void:
+	var view: Dictionary = sync.view
+	ghost.visible = view.shown and not memory.inside
+	var at := Vector3(view.at.x, _floor(view.at), view.at.z)
+	if ghost.position.distance_to(at) > 1.5:
+		ghost.position = at
+		ghost.rotation.y = view.yaw
+	ghost.position = ghost.position.lerp(at, minf(1.0, delta * 14.0))
+	ghost.rotation.y = lerp_angle(ghost.rotation.y, view.yaw, minf(1.0, delta * 7.0))
+	feet.weight = 0.0 if view.clip == &"float" else 1.0
+	var clip: StringName = director.profile.clips.get(view.clip, view.clip)
 	var speed := 1.0
-	if brain.clip == &"strike" and brain.state == Brain.State.WARN:
-		speed = STRIKE_WINDUP / maxf(brain.profile.warning[brain.act - 1], 0.1)
-	elif brain.clip == &"walk":
-		speed = 1.0 if brain.state == Brain.State.SHOW and brain._show.get("speed", 1.0) < 1.0 else 1.9
-	clips.play(clip, 0.22, speed, brain.state != _last_state and brain.clip in [&"strike", &"bluff", &"peek", &"stare"] \
-		and not brain.state in [Brain.State.STRIKE, Brain.State.RECOVER])
-	_last_state = brain.state
-	_leave_marks(brain)
+	var striking: bool = view.clip in Brain.STRIKES
+	if striking and view.state == Brain.State.WARN:
+		speed = STRIKE_WINDUP / maxf(director.profile.warning[view.act - 1], 0.1)
+	elif view.clip == &"walk":
+		speed = 1.0 if view.state == Brain.State.SHOW else 1.9
+	elif view.clip == &"creep":
+		speed = 2.3
+	elif view.clip == &"door":
+		speed = 2.2
+	var fresh: bool = view.clip != _last_clip or view.state != _last_state and view.state in [Brain.State.WARN, Brain.State.SHOW, Brain.State.HURT, Brain.State.GRAB]
+	clips.play(clip, 0.22, speed, fresh and not view.state in [Brain.State.STRIKE, Brain.State.RECOVER] and not clip in LOOPED)
+	_last_state = view.state
+	_last_clip = view.clip
+	_leave_marks()
 
 
-## Pegadas por onde ele passa, visto ou não, a partir do segundo ato.
-func _leave_marks(brain: Brain) -> void:
-	var way := brain.at - _stride_from
+## Pegadas por onde ele passa, visto ou não.
+func _leave_marks() -> void:
+	var at: Vector3 = sync.view.at
+	var way := at - _stride_from
 	if way.length() < 0.75:
 		return
-	_stride_from = brain.at
-	if way.length() > 2.5 or brain.at.distance_to(me.at) > 30.0:
+	_stride_from = at
+	if way.length() > 2.5 or at.distance_to(me.at) > 30.0 or sync.view.clip == &"float":
 		return
 	_side = -_side
 	var mark: MeshInstance3D
@@ -336,12 +508,13 @@ func _leave_marks(brain: Brain) -> void:
 	_marks.append(mark)
 	(mark.material_override as StandardMaterial3D).albedo_color = Color(0.02, 0.015, 0.012, 0.75)
 	mark.rotation.y = atan2(-way.x, -way.z)
-	mark.position = brain.at + Vector3(0, 0.03, 0) + way.normalized().cross(Vector3.UP) * 0.13 * _side
+	mark.position = Vector3(at.x, _floor(at) + 0.03, at.z) + way.normalized().cross(Vector3.UP) * 0.13 * _side
 
 
 func _play(kind: StringName, at: Vector3) -> void:
 	panel.heard(kind)
-	if not SOUNDS.has(kind):
+	# Na lembrança o mundo real não se ouve.
+	if not SOUNDS.has(kind) or memory.inside:
 		return
 	var entry: Array = SOUNDS[kind]
 	if not _streams.has(entry[0]):
@@ -366,10 +539,8 @@ func _on_stage_changed(kind: StringName, index: int) -> void:
 	match kind:
 		&"door":
 			var door := stage.doors[index]
-			var turn := create_tween()
 			var time := 0.12 if not door.open and door.held > 0.0 else 0.4
-			turn.tween_property(_doors[index], "rotation:y", _door_yaw(door) + (1.75 if door.open else 0.0), time)
-			(_doors[index].get_child(0) as StaticBody3D).process_mode = Node.PROCESS_MODE_INHERIT
+			create_tween().tween_property(_doors[index], "rotation:y", _door_yaw(door) + (1.75 if door.open else 0.0), time)
 		&"light":
 			_lights[index].visible = stage.lights[index].on
 		&"furniture":
@@ -382,6 +553,10 @@ func _on_stage_changed(kind: StringName, index: int) -> void:
 			jolt.tween_property(_furniture[index], "position", rest, 0.05)
 		&"own":
 			_own[index].position = (stage.own[index].at as Vector3) + Vector3(0, 0.12, 0)
+			_own[index].visible = stage.own[index].holder == 0
+		&"loose":
+			_loose[index].position = (stage.loose[index].at as Vector3) + Vector3(0, 0.15, 0)
+			_loose[index].visible = not stage.loose[index].get("taken", false)
 
 
 func _door_yaw(door: Dictionary) -> float:
@@ -434,12 +609,14 @@ func _build_place() -> void:
 	env.fog_density = 0.028
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world.environment = env
+	_env = env
 	add_child(world)
 	var moon := DirectionalLight3D.new()
 	moon.rotation_degrees = Vector3(-42, 55, 0)
 	moon.light_color = Color("#8fa6c0")
 	moon.light_energy = 0.22
 	moon.shadow_enabled = true
+	moon.name = "Moon"
 	add_child(moon)
 	_block(self, Vector3(7, -0.25, 0), Vector3(60, 0.5, 50), Color("#2b2a26"))
 	_block(self, Vector3(0, 0.005, 0), Vector3(12, 0.03, 10), Color("#4a3d31"), false)
@@ -490,6 +667,15 @@ func _build_place() -> void:
 		add_child(thing)
 		_block(thing, Vector3.ZERO, Vector3(0.26, 0.2, 0.18), Color("#a8763a"), false)
 		_own.append(thing)
+	for i in range(stage.loose.size()):
+		var bag := Node3D.new()
+		bag.position = (stage.loose[i].at as Vector3) + Vector3(0, 0.15, 0)
+		add_child(bag)
+		_block(bag, Vector3.ZERO, Vector3(0.28, 0.3, 0.2), Color("#8f3f2c") if stage.loose[i].essential else Color("#cfc8b8"), false)
+		_loose.append(bag)
+	# Degrau da varanda e rampa do celeiro: é onde se vê o pé assentar.
+	_block(self, Vector3(-3, 0.06, 6.0), Vector3(3.4, 0.12, 1.6), Color("#54483a"))
+	_block(self, Vector3(-3, 0.03, 7.0), Vector3(3.4, 0.06, 0.5), Color("#54483a"))
 	_block(self, stage.lair + Vector3(0, 0.02, 0), Vector3(2.2, 0.05, 1.6), Color("#1d1512"), false)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4
@@ -562,15 +748,33 @@ func _build_player() -> void:
 	lamp.spot_angle_attenuation = 1.8
 	lamp.shadow_enabled = true
 	camera.add_child(lamp)
-	_partner_body = Node3D.new()
-	add_child(_partner_body)
-	_block(_partner_body, Vector3(0, 0.9, 0), Vector3(0.45, 1.8, 0.3), Color("#51606e"), false)
+	_grab_light = OmniLight3D.new()
+	_grab_light.position = Vector3(0.25, 0.3, 0.1)
+	_grab_light.light_color = Color("#b9cbe0")
+	_grab_light.light_energy = 0.35
+	_grab_light.omni_range = 1.6
+	camera.add_child(_grab_light)
+
+
+func _build_person() -> Node3D:
+	var figure := Node3D.new()
+	add_child(figure)
+	_block(figure, Vector3(0, 0.9, 0), Vector3(0.45, 1.8, 0.3), Color("#51606e"), false)
 	var torch := SpotLight3D.new()
+	torch.name = "Torch"
 	torch.position = Vector3(0.2, 1.4, -0.2)
 	torch.light_energy = 3.5
 	torch.spot_range = 14.0
 	torch.spot_angle = 24.0
-	_partner_body.add_child(torch)
+	figure.add_child(torch)
+	return figure
+
+
+func _build_body() -> Node3D:
+	var figure := Node3D.new()
+	add_child(figure)
+	_block(figure, Vector3(0, 0.16, 0), Vector3(0.45, 0.3, 1.7), Color("#8c9aa6"), false)
+	return figure
 
 
 func _build_ghost() -> void:
@@ -579,4 +783,6 @@ func _build_ghost() -> void:
 	var model := HeroModel.load_model("characters/vengeful_ghost")
 	if model != null and HeroModel.fit(model, PI / 2.0, Vector3.AXIS_Y, 1.88, Vector3.ZERO):
 		ghost.add_child(model)
-		clips.bind(model, "ghost", [&"idle_guard", &"walk", &"run"])
+		ghost.set_meta(&"feet_root", true)
+		if clips.bind(model, "ghost", LOOPED):
+			clips.skeleton.add_child(feet)

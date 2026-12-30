@@ -8,8 +8,9 @@ const Habits := preload("res://scripts/ai/habits.gd")
 
 ## LURK anda sem ser vista · GO vai preparar um susto · SHOW aparece · HUNT caça ·
 ## WARN avisa o golpe · STRIKE golpeia · SEARCH procura quem se escondeu · AWAY sumida ·
-## RECOVER termina o golpe que acertou.
-enum State { LURK, GO, SHOW, HUNT, WARN, STRIKE, SEARCH, AWAY, RECOVER }
+## RECOVER termina o golpe que acertou · HURT sente o sal ou o ferro · GRAB leva alguém ·
+## BANISH é o fim, em três partes.
+enum State { LURK, GO, SHOW, HUNT, WARN, STRIKE, SEARCH, AWAY, RECOVER, HURT, GRAB, BANISH }
 
 signal sounded(kind: StringName, at: Vector3)
 signal struck(peer: int)
@@ -19,6 +20,8 @@ signal show_over(witnessed: bool)
 ## Alguém enfim o viu: só agora a aparição conta e o relógio dela corre.
 signal noticed()
 ## Parou diante de um esconderijo sem saber que há alguém dentro.
+## O banimento terminou de ser visto.
+signal gone()
 signal passed(spot: int, touched: bool)
 
 const LOST_SECONDS := 5.0
@@ -27,6 +30,12 @@ const GO_LIMIT := 9.0
 const PATIENCE := 22.0
 const STRIKE_SECONDS := 0.5
 const RECOVER_SECONDS := 1.3
+const HURT_SECONDS := 1.7
+const GRAB_SECONDS := 2.6
+## Contido, resiste, se desfaz.
+const BANISH: Array = [[&"banish_held", 4.0], [&"banish_resist", 2.4], [&"banish_dissolve", 5.0]]
+const DOOR_SECONDS := 0.7
+const STRIKES: Array[StringName] = [&"strike", &"lunge", &"over"]
 const SEARCH_SECONDS := 14.0
 ## Encarar: ângulo em que conta, e quanto tempo ela aguenta em cada ato.
 const STARE_ANGLE := 12.0
@@ -66,6 +75,9 @@ var _checking := -1
 var _wander := 0.0
 var _wards: Dictionary = {}
 var _reviewed: Array[int] = []
+var _away := 0.0
+var _part := 0
+var _door_wait := 0.0
 
 
 func mood() -> Profile.Mood:
@@ -102,7 +114,7 @@ func show(of: Dictionary) -> void:
 	_witnessed = of.get("sure", false)
 	_patience = PATIENCE
 	# Enquanto ninguém olha ela só está ali; o gesto começa quando é notada.
-	clip = of.clip if _witnessed else &"idle"
+	clip = of.clip if _witnessed else rest_clip()
 	_face(of.face)
 
 
@@ -110,7 +122,7 @@ func hunt(peer: int) -> void:
 	state = State.HUNT
 	target = peer
 	shown = true
-	clip = &"run"
+	clip = chase_clip()
 	_hunt_left = profile.hunt_seconds[act - 1]
 	_lost = 0.0
 	_checking = -1
@@ -140,11 +152,48 @@ func repel(item: StringName) -> float:
 	provoke(&"hurt")
 	var seconds := rng.randf_range(profile.ward_seconds.x, profile.ward_seconds.y) * pow(profile.ward_fade, again)
 	var was_hunting := hunting()
-	vanish(seconds)
+	if shown:
+		state = State.HURT
+		timer = HURT_SECONDS
+		clip = &"iron" if item == &"iron" else &"salt"
+		_away = seconds
+	else:
+		vanish(seconds)
 	goal = stage.lair
 	if was_hunting:
 		hunt_over.emit(false)
 	return seconds
+
+
+## Golpe que captura: segura, puxa e some com a presa.
+func grab(face: Vector3) -> void:
+	state = State.GRAB
+	timer = GRAB_SECONDS
+	shown = true
+	clip = &"grab"
+	_face(face)
+
+
+func banish() -> void:
+	state = State.BANISH
+	shown = true
+	_part = 0
+	clip = BANISH[0][0]
+	timer = BANISH[0][1]
+
+
+## Parada, conforme o humor.
+func rest_clip() -> StringName:
+	match mood():
+		Profile.Mood.CURIOUS:
+			return &"still"
+		Profile.Mood.AFRAID:
+			return &"slump"
+	return &"idle"
+
+
+func chase_clip() -> StringName:
+	return &"float" if act == 3 and mood() == Profile.Mood.FURIOUS else &"run"
 
 
 func sees(prey: Dictionary) -> bool:
@@ -177,9 +226,21 @@ func tick(delta: float, preys: Array[Dictionary]) -> void:
 			_walk(stage.lair, profile.unseen_speed * delta)
 			if timer <= 0.0:
 				state = State.LURK
-		State.RECOVER:
+		State.RECOVER, State.GRAB:
 			if timer <= 0.0:
 				vanish()
+		State.HURT:
+			if timer <= 0.0:
+				vanish(_away)
+		State.BANISH:
+			if timer <= 0.0:
+				_part += 1
+				if _part >= BANISH.size():
+					vanish()
+					gone.emit()
+				else:
+					clip = BANISH[_part][0]
+					timer = BANISH[_part][1]
 		State.GO:
 			if at.distance_to(goal) < 0.15:
 				state = State.LURK
@@ -302,12 +363,12 @@ func _chase(delta: float, preys: Array[Dictionary]) -> void:
 		var flank: Vector3 = prey.at - prey.ahead * 3.0
 		if stage.clear(prey.at, flank):
 			to = flank
-	clip = &"run"
+	clip = chase_clip()
 	_walk(to, profile.hunt_speed * delta)
 	if at.distance_to(prey.at) <= profile.warn_range and stage.clear(at, prey.at):
 		state = State.WARN
 		timer = profile.warning[act - 1]
-		clip = &"strike"
+		clip = STRIKES[rng.randi_range(0, STRIKES.size() - 1)]
 		_face(prey.at - at)
 		sounded.emit(&"warn", at)
 
@@ -337,7 +398,7 @@ func _land(preys: Array[Dictionary]) -> void:
 			hunt_over.emit(true)
 			return
 	state = State.HUNT
-	clip = &"run"
+	clip = chase_clip()
 
 
 func _begin_search(prey: Dictionary) -> void:
@@ -359,14 +420,14 @@ func _search(delta: float, preys: Array[Dictionary]) -> void:
 		_lost = 0.0
 		return
 	if prey.hidden < 0 or _checking < 0:
-		clip = &"walk"
+		clip = &"creep"
 		_walk(_last_seen, profile.walk_speed * 2.0 * delta)
 		return
 	var front: Vector3 = stage.hides[prey.hidden].front
 	var given_away: bool = prey.lit or prey.moving or prey.get("watched", false)
 	var knows: bool = habits.answer(&"hide", prey.hidden)
 	if at.distance_to(front) > 0.25:
-		clip = &"walk"
+		clip = &"creep"
 		_walk(front, profile.walk_speed * 1.9 * delta)
 		return
 	_face(stage.hides[prey.hidden].at - at)
@@ -393,9 +454,10 @@ func _search(delta: float, preys: Array[Dictionary]) -> void:
 			sounded.emit(&"hand", stage.hides[prey.hidden].at)
 		_show.wait -= delta
 		if _show.wait <= 0.0:
-			var caught := target
-			vanish()
-			struck.emit(caught)
+			state = State.RECOVER
+			timer = RECOVER_SECONDS
+			clip = &"strike"
+			struck.emit(target)
 			hunt_over.emit(true)
 
 
@@ -410,6 +472,11 @@ func _face(way: Vector3) -> void:
 
 
 func _walk(to: Vector3, step: float) -> void:
+	if _door_wait > 0.0:
+		# Abrindo uma porta à vista de todos: leva um instante.
+		_door_wait -= step / maxf(profile.hunt_speed, 0.1)
+		clip = &"door"
+		return
 	if _path.is_empty() or _path[-1].distance_to(to) > 0.6:
 		_path = stage.path(at, to)
 	_path[-1] = Vector3(to.x, at.y, to.z)
@@ -425,6 +492,8 @@ func _move(to: Vector3, step: float) -> void:
 	if door >= 0 and not stage.doors[door].open:
 		# Porta fechada ela abre: o rangido tem causa.
 		stage.set_door(door, true)
+		if shown:
+			_door_wait = DOOR_SECONDS
 		sounded.emit(&"creak", stage.doors[door].at)
 	speed_now = maxf(speed_now, step)
 	_face(at - before)

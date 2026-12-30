@@ -6,7 +6,9 @@ extends "res://scripts/ai/creature_profile.gd"
 func _init() -> void:
 	id = &"ghost"
 	clips = {&"idle": &"idle_guard", &"walk": &"walk", &"run": &"run", &"peek": &"peek_corner", &"stare": &"stare_back",
-		&"bluff": &"bluff", &"strike": &"strike_arm"}
+		&"bluff": &"bluff", &"strike": &"strike_arm", &"lunge": &"strike_lunge", &"over": &"strike_over",
+		&"still": &"idle_still", &"slump": &"idle_slump", &"gap": &"peek_gap", &"door": &"door_open", &"hold_door": &"door_hold",
+		&"salt": &"react_salt", &"iron": &"react_iron"}
 	var all := [1, 2, 3]
 	var early := [1, 2]
 	scares = [
@@ -14,7 +16,7 @@ func _init() -> void:
 		_scare(&"door_behind", [&"searching"], all, false, true, true),
 		_scare(&"window_figure", [&"searching", &"calm"], early, true, true),
 		_scare(&"drawer_open", [&"searching"], all, false, false, true),
-		_scare(&"furniture_moved", [&"searching", &"moving"], early, false, false, true),
+		_scare(&"furniture_moved", [&"searching", &"moving"], all, false, false, true),
 		# andando no escuro
 		_scare(&"echo_steps", [&"moving"], all, false, false),
 		_scare(&"beam_cross", [&"moving"], early, true, true),

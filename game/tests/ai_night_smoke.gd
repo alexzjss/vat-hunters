@@ -10,7 +10,7 @@ const STEP := 1.0 / 20.0
 
 var failed := false
 var totals := {}
-var stats := {"nights": 0, "events": 0, "wounds": 0, "captures": 0, "lost": 0}
+var stats := {"nights": 0, "events": 0, "wounds": 0, "captures": 0, "lost": 0, "freed": 0, "rescued": 0, "expired": 0, "spotted": 0}
 
 
 func _initialize() -> void:
@@ -21,15 +21,17 @@ func _initialize() -> void:
 		print("jogadores=%d vistas por noite: %s" % [players, seen])
 	print(stats)
 	# Jogadores que quase não reagem: exercita ferimento, captura e noite perdida.
-	stats = {"nights": 0, "events": 0, "wounds": 0, "captures": 0, "lost": 0}
+	stats = {"nights": 0, "events": 0, "wounds": 0, "captures": 0, "lost": 0, "freed": 0, "rescued": 0, "expired": 0, "spotted": 0}
 	for players: int in [1, 2]:
 		for seed_value in range(8):
 			_night(players, 100 + seed_value, false, 0.05)
 	print("sem reação: ", stats)
-	_check(stats.captures > 0 and stats.lost > 0, "Ninguém foi capturado mesmo sem reagir")
+	_check(stats.captures > 0, "Ninguém foi capturado mesmo sem reagir")
 	_memory()
 	_timeout()
 	_partner_scare()
+	_captivity(true)
+	_captivity(false)
 	print("sustos usados: ", totals)
 	for scare in Ghost.new().scares:
 		if not totals.has(scare.id):
@@ -71,8 +73,12 @@ func _night(players: int, seed_value: int, loud: bool, skill := 0.75) -> int:
 		fair.call(peer))
 	director.captured.connect(func(peer: int) -> void:
 		state.captures.append(director.act)
-		fair.call(peer)
-		bots[peer - 1].held_left = 25.0 if players == 1 else 70.0)
+		fair.call(peer))
+	director.captivity.freed.connect(func(_peer: int, rescued: bool) -> void:
+		stats.freed += 1
+		stats.rescued += int(rescued))
+	director.captivity.expired.connect(func(_peer: int) -> void: stats.expired += 1)
+	director.captivity.spotted.connect(func(_peer: int) -> void: stats.spotted += 1)
 	director.night_lost.connect(func() -> void: state.lost = true)
 	director.banished.connect(func() -> void: state.won = true)
 	director.begin(1, {}, [{"id": "a", "side": "creature", "tool": "emf", "place": Vector3(4, 0, -3)}])
@@ -89,6 +95,9 @@ func _night(players: int, seed_value: int, loud: bool, skill := 0.75) -> int:
 		_check(director.brain.at.is_finite(), "Posição inválida")
 	if clock >= 22.0 * 60.0:
 		director.report(&"rite_done")
+		_check(not state.won, "Banido antes de a cena terminar")
+		for i in range(int(12.0 / STEP)):
+			director.tick(STEP)
 		_check(state.won, "O ritual não encerrou a noite")
 	var seen := 0
 	var used := {}
@@ -162,6 +171,64 @@ func _partner_scare() -> void:
 	_check(not plan.is_empty(), "Não consegue aparecer atrás do parceiro")
 	if not plan.is_empty():
 		_check((plan.go as Vector3).distance_to(victim.at) < 3.0, "Apareceu longe do parceiro")
+
+
+## Captura do começo ao fim, com os prazos aprovados.
+func _captivity(solo: bool) -> void:
+	var stage := Stage.new()
+	var director := Director.new()
+	director.setup(Ghost.new(), stage, 21)
+	var one := Bot.new(1, Vector3(-3, 0, 2), director, 1).prey
+	var two := Bot.new(2, Vector3(9, 0, 7), director, 2).prey
+	director.hunters.append(one)
+	if not solo:
+		director.hunters.append(two)
+	director.begin(1)
+	director._advance(3)
+	var seen := {"lost": 0, "rescued": 0, "captured": 0, "expired": 0}
+	director.captured.connect(func(_peer: int) -> void: seen.captured += 1)
+	director.night_lost.connect(func() -> void: seen.lost += 1)
+	director.captivity.freed.connect(func(_peer: int, rescued: bool) -> void: seen.rescued += int(rescued))
+	director.captivity.expired.connect(func(_peer: int) -> void: seen.expired += 1)
+	var jail := director.captivity
+	var run := func(seconds: float) -> void:
+		for i in range(int(seconds / STEP)):
+			jail.tick(STEP, director.hunters)
+	director._on_struck(1)
+	_check(seen.captured == 0 and one.health == 60, "O primeiro golpe devia só ferir")
+	director._on_struck(1)
+	_check(seen.captured == 1 and not one.free, "O segundo golpe devia capturar")
+	run.call(3.0)
+	_check(jail.phase_of(1) == Director.Captivity.Phase.MEMORY, "Não entrou na lembrança")
+	if solo:
+		run.call(31.0)
+		_check(one.free and one.health == 60 and seen.lost == 0, "O solo não se soltou ferido")
+		director._on_struck(1)
+		_check(seen.lost == 1, "A segunda captura no solo devia perder a noite")
+		return
+	var body: Vector3 = jail.held[1].body
+	_check(body.distance_to(two.at) > 5.0, "Corpo escondido ao lado do parceiro")
+	_check(director.chill_at(body) > 0.8, "O corpo não esfria o lugar")
+	jail.hold(two, true)
+	run.call(4.0)
+	_check(not one.free, "Resgatou de longe")
+	two.at = body
+	jail.hold(two, true)
+	run.call(1.5)
+	jail.hold(two, false)
+	run.call(2.0)
+	_check(not one.free, "Resgatou sem segurar os 3 s")
+	jail.hold(two, true)
+	run.call(3.2)
+	_check(one.free and seen.rescued == 1, "O resgate não soltou")
+	one.health = 60
+	director._on_struck(1)
+	run.call(185.0)
+	_check(jail.phase_of(1) == Director.Captivity.Phase.GONE and seen.expired == 1, "O prazo não terminou")
+	_check(not jail.someone_inside() and seen.lost == 0, "O parceiro devia seguir sozinho")
+	two.health = 60
+	director._on_struck(2)
+	_check(seen.lost == 1, "Os dois presos deviam perder a noite")
 
 
 ## Dupla parada: o ato avança sozinho.

@@ -674,8 +674,8 @@ def grab(t):
     slouch(p, 1 - 0.7 * reach)
     p.turn("Spine", 10 * reach + 6 * close)
     p.turn("Spine1", 6 * reach + 8 * close + shake)
-    p.turn("Neck", -6 * reach + 8 * close)
-    p.turn("Head", -12 * reach - 4 * close, 0, 8 * close + 20 * tilt)
+    p.turn("Neck", -10 * reach - 6 * close)
+    p.turn("Head", -18 * reach - 12 * close, 0, 8 * close + 20 * tilt)
     for side, k in (("Left", 1), ("Right", -1)):
         far = near(p, 0.265, 0.085 * k, 0.035)
         held = near(p, 0.215, 0.075 * k, 0.03 + 0.004 * shake)
