@@ -133,6 +133,16 @@ const CHARACTER_GRIPS := {
 		],
 	},
 }
+## Itens da investigação: contato, para dentro, trilho, folga, dedos e inclinação
+## do item para quem olha. Cabo de pistola pela direita; estojos, palma por baixo.
+const FIELD_GRIPS := {
+	"Thermometer": [Vector3(0.0, -0.072, 0.050), Vector3.LEFT, Vector3(0, 0.93, -0.36), 0.031, Vector3(58, 74, 52), 0.0],
+	"SampleKit": [Vector3(0.02, -0.021, 0.035), Vector3.UP, Vector3.RIGHT, 0.046, Vector3(5, 9, 6), 0.30],
+	"VigilKit": [Vector3(0.02, -0.026, 0.030), Vector3.UP, Vector3.RIGHT, 0.044, Vector3(5, 9, 6), 0.25],
+	"Lighter": [Vector3(0.0, -0.060, 0.022), Vector3.LEFT, Vector3(0, 0.95, -0.3), 0.020, Vector3(50, 74, 60), 0.0],
+}
+## Palma por baixo: o polegar fica rente, sem atravessar o fundo.
+const FLAT_THUMB := Vector3(-24, -12, -6)
 const RIGHT_GRIPS := [EMF_GRIP, SHOTGUN_GRIP, IRON_GRIP, SALT_GRIP, GAS_GRIP]
 const MASS := [0.75, 1.55, 1.42, 0.8, 1.65, 0.7, 0.72, 0.16, 0.62, 0.9, 0.9, 1.0, 0.8, 1.3, 0.6, 0.7, 0.8, 1.0, 0.6, 0.9, 0.9, 0.4]
 
@@ -288,7 +298,7 @@ func _ready() -> void:
 		grips.append(runner.mount(lighter_grip, "Left", Vector3(0, -0.043, 0.033), Vector3.RIGHT, Vector3.UP, 0.046, Vector3(58, 66, 42)))
 		grips.append(runner.mount(flashlight, "Left", Vector3(0, 0, 0.067), Vector3.RIGHT, Vector3.FORWARD, 0.054, Vector3(36, 54, 40)))
 		if slot_count >= UV_FLASHLIGHT_SLOT:
-			grips.append(runner.mount(uv_flashlight, "Left", Vector3(0, 0, 0.067), Vector3.RIGHT, Vector3.FORWARD, 0.054, Vector3(36, 54, 40)))
+			grips.append(runner.mount(uv_flashlight, "Left", Vector3(0, -0.004, 0.035), Vector3.RIGHT, Vector3.FORWARD, 0.029, Vector3(44, 64, 46)))
 		if slot_count >= RITUAL_CHALK_SLOT:
 			grips.append(runner.mount(chalk, "Right", Vector3(0.008, -0.036, -0.006), Vector3.LEFT, Vector3(0, 0.85, -0.52), 0.018, Vector3(42, 54, 38)))
 		if flare_enabled:
@@ -306,8 +316,15 @@ func _ready() -> void:
 		if slot_count >= SICKLE_SLOT:
 			grips.append(runner.mount(sickle, "Right", Vector3(0, -0.012, 0.007), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.02, Vector3(46, 62, 44)))
 		for holder in field_items:
-			grips.append(runner.mount(holder, "Right", Vector3(0.0, -0.05, 0.02), Vector3.LEFT, Vector3(0, 0.95, -0.3), 0.026, Vector3(46, 60, 40)))
-		grips.append(runner.mount(recorder, "Right", Vector3(0, -0.01, 0.02), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.03, Vector3(38, 62, 40)))
+			var hold: Array = FIELD_GRIPS[String(holder.name)]
+			var tilt := Basis(Vector3.RIGHT, hold[5])
+			(holder.get_child(0) as Node3D).basis = tilt
+			var grip := runner.mount(holder, "Right", tilt * hold[0], tilt * hold[1], tilt * hold[2], hold[3], hold[4])
+			if hold[1] == Vector3.UP:
+				grip.digit_curls[0] = FLAT_THUMB
+			grips.append(grip)
+		grips.append(runner.mount(recorder, "Right", Vector3(0.035, -0.036, 0.03), Vector3.UP, Vector3.RIGHT, 0.044, Vector3(5, 9, 6)))
+		grips[-1].digit_curls[0] = FLAT_THUMB
 		revive_grip = runner.mount(revive_hand, "Right", Vector3(0.01, -0.20, -0.52), Vector3.DOWN, Vector3.LEFT, 0.014, Vector3(12, 19, 12))
 	else:
 		for i in range(4):
@@ -794,7 +811,7 @@ func _throw_flame() -> void:
 
 
 func _build_tape_recorder(recorder: Node3D) -> void:
-	var model := TapeRecorder.build()
+	var model := HeroItems.dress(TapeRecorder.build(), "tape_recorder")
 	TapeRecorder.configure_viewport(model)
 	model.rotation.y = -0.35
 	recorder.add_child(model)
@@ -806,7 +823,7 @@ func _build_flashlight(flashlight: Node3D) -> void:
 
 
 func _build_uv_flashlight(flashlight: Node3D) -> void:
-	var model := ItemProps.uv_flashlight()
+	var model := ItemProps.build("uv_flashlight")
 	flashlight.add_child(model)
 	_configure_meshes(model)
 	var lens := model.find_child("Lens", true, false) as MeshInstance3D

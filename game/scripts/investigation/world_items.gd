@@ -5,6 +5,8 @@ extends Node3D
 const Backpack := preload("res://scripts/investigation/backpack.gd")
 const BagModel := preload("res://scripts/investigation/bag_model.gd")
 const ItemAudio := preload("res://scripts/item_audio.gd")
+const ItemProps := preload("res://scripts/item_props.gd")
+const Materials := preload("res://scripts/investigation/materials.gd")
 
 var inv: Node
 var _dropped: Dictionary = {}
@@ -71,34 +73,77 @@ func _trap(trap: Dictionary) -> Node3D:
 	add_child(root)
 	match trap.kind:
 		"flour":
-			var disc := CylinderMesh.new()
-			disc.top_radius = 0.55
-			disc.bottom_radius = 0.6
-			disc.height = 0.012
-			_part(root, disc, Vector3(0, 0.008, 0), Color("#cfc6b0"))
+			var patch := _part(root, _spill(int(absf(trap.at.x * 31.0 + trap.at.z * 17.0))), Vector3(0, 0.012, 0), Color("#d6cdb8"))
+			patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if trap.tripped:
 				for i in range(2):
-					_footprint(root, Vector3(-0.1 + i * 0.2, 0.016, 0.18 - i * 0.36))
+					_footprint(root, Vector3(-0.1 + i * 0.2, 0.013, 0.18 - i * 0.36))
 		"bell", "thread":
+			var high := 0.62 if trap.kind == "thread" else 0.3
+			var bark := Materials.pbr("bark", Color("#a08a70"), 5.0)
 			for side: float in [-1.0, 1.0]:
 				var stake := CylinderMesh.new()
-				stake.top_radius = 0.012
+				stake.top_radius = 0.010
 				stake.bottom_radius = 0.016
-				stake.height = 0.75 if trap.kind == "thread" else 0.4
-				_part(root, stake, Vector3(side * 0.6, stake.height * 0.5, 0), Color("#6f5536"))
-			var high := 0.62 if trap.kind == "thread" else 0.3
-			var line := BoxMesh.new()
-			line.size = Vector3(0.45 if trap.tripped and trap.kind == "thread" else 1.2, 0.004, 0.004)
-			var wire := _part(root, line, Vector3(-0.4 if trap.tripped and trap.kind == "thread" else 0.0, high, 0), Color("#8f2d2d"))
-			if trap.tripped and trap.kind == "thread":
-				wire.rotation.z = 0.6
+				stake.height = high + 0.12
+				var pole := _part(root, stake, Vector3(side * 0.6, stake.height * 0.5, 0), Color.WHITE)
+				pole.material_override = bark
+				pole.rotation.z = side * 0.06
+			var red := Color("#7a2622")
+			var cut: bool = trap.tripped and trap.kind == "thread"
+			if cut:
+				# Partido: as duas pontas pendem das estacas.
+				for side: float in [-1.0, 1.0]:
+					_thread(root, Vector3(side * 0.6, high, 0), Vector3(side * 0.34, 0.02, 0.10 * side), 0.18, red)
+			else:
+				_thread(root, Vector3(-0.6, high, 0), Vector3(0.6, high, 0), 0.03, red)
 			if trap.kind == "bell":
-				var bell := CylinderMesh.new()
-				bell.top_radius = 0.012
-				bell.bottom_radius = 0.035
-				bell.height = 0.05
-				_part(root, bell, Vector3(0.1, high - 0.03, 0), Color("#b98a3c"))
+				var bell := ItemProps.brass_bell()
+				bell.position = Vector3(0.05, high - 0.085, 0)
+				bell.rotation.z = 0.5 if trap.tripped else 0.0
+				root.add_child(bell)
 	return root
+
+
+## Farinha jogada: mancha de borda irregular.
+static func _spill(seed_value: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var build := SurfaceTool.new()
+	build.begin(Mesh.PRIMITIVE_TRIANGLES)
+	build.set_normal(Vector3.UP)
+	var blobs: Array[Vector3] = [Vector3(0, 0, 0.5)]
+	for i in range(16):
+		var way := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.45, 0.85)
+		blobs.append(Vector3(way.x, way.y, rng.randf_range(0.015, 0.09)))
+	for blob in blobs:
+		var phase := rng.randf() * TAU
+		var center := Vector3(blob.x, 0, blob.y)
+		var last := Vector3.ZERO
+		for i in range(41):
+			var angle := TAU * (i % 40) / 40.0
+			var radius := blob.z * (1.0 + 0.13 * sin(angle * 3.0 + phase) + 0.07 * sin(angle * 8.0 + phase * 2.0) + 0.04 * sin(angle * 17.0))
+			var next := center + Vector3(cos(angle), 0, sin(angle)) * radius
+			if i > 0:
+				for corner: Vector3 in [center, last, next]:
+					build.set_normal(Vector3.UP)
+					build.add_vertex(corner)
+			last = next
+	return build.commit()
+
+
+## Fio com barriga, em segmentos finos.
+func _thread(parent: Node3D, from: Vector3, to: Vector3, sag: float, color: Color) -> void:
+	var last := from
+	for i in range(1, 9):
+		var t := i / 8.0
+		var next := from.lerp(to, t) + Vector3.DOWN * sag * 4.0 * t * (1.0 - t)
+		var line := BoxMesh.new()
+		line.size = Vector3(0.0035, 0.0035, last.distance_to(next) + 0.001)
+		var piece := _part(parent, line, (last + next) * 0.5, color)
+		if not (next - last).normalized().abs().is_equal_approx(Vector3.UP):
+			piece.basis = Basis.looking_at(next - last)
+		last = next
 
 
 func _footprint(parent: Node3D, at: Vector3) -> void:
@@ -121,5 +166,4 @@ func _part(parent: Node3D, mesh: Mesh, at: Vector3, color: Color) -> MeshInstanc
 
 
 func ring_bell(at: Vector3) -> void:
-	for i in range(3):
-		ItemAudio.play_at(self, "iron_spirit", at, -2.0, 40.0, 2.1, i * 0.35)
+	ItemAudio.play_at(self, "vigil_bell", at, 4.0, 60.0)

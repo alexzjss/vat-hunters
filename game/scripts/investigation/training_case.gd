@@ -147,7 +147,7 @@ func _declare() -> void:
 		"woods": {"at": Vector3(9, 0, -24), "radius": 6.0, "hint": "Dona Alzira: “De noite os cachorros latem para a mata, lá atrás.”"},
 	}
 	inv.talk.residents = {"alzira": {
-		"name": "Dona Alzira", "node": map.alzira,
+		"name": "Dona Alzira", "node": map.alzira, "voice": 1.08,
 		"greeting": "“Boa tarde. Se é sobre o Nivaldo, não sei de nada.”",
 		"closed": "“Já falei demais. Saiam da minha varanda.”",
 		"refusal": "“E o que é que eu tenho com isso?”",

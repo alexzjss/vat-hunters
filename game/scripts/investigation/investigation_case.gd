@@ -227,7 +227,7 @@ func _on_effect(what: StringName, data: Dictionary) -> void:
 		&"collect":
 			ItemAudio.play_at(self, "draw_liquid", inv.spot(data.point), -3.0, 10.0)
 		&"reaction":
-			ItemAudio.play_at(self, "salt_sizzle" if data.reacts else "tape_clunk", data.at, 0.0, 12.0)
+			ItemAudio.play_at(self, "sample_boil" if data.reacts else "tape_clunk", data.at, 0.0, 12.0)
 			if data.reacts:
 				ItemFx.puff(self, data.at, Color(0.8, 0.8, 0.75, 0.35), 0.12, 14, Vector3(0, 0.4, 0), 1.4)
 		&"vigil":
@@ -238,7 +238,8 @@ func _on_effect(what: StringName, data: Dictionary) -> void:
 
 
 func _flash(at: Vector3, direction: Vector3) -> void:
-	ItemAudio.play_at(self, "shotgun_dry", at, 0.0, 16.0, 1.6)
+	ItemAudio.play_at(self, "camera_shot", at, 0.0, 16.0)
+	ItemAudio.play_at(self, "flash_charge", at, -24.0, 5.0, 1.0, 1.1)
 	var burst := OmniLight3D.new()
 	burst.light_color = Color("#eef2ff")
 	burst.light_energy = 7.0
@@ -254,10 +255,22 @@ func _hear(data: Dictionary) -> void:
 	if data.has("resident"):
 		if here.distance_to(inv.talk.at(data.resident)) < inv.talk.HEARING:
 			_show_notice("%s: %s" % [inv.talk.residents[data.resident].name, data.line])
+			_murmur(data.resident, data.line)
 			notice_time = 7.0
 	elif here.distance_to(data.at) < 6.0:
 		_show_notice("Fita: " + String(data.line))
+		var silent: bool = data.line == inv.recorder.HISS
+		ItemAudio.play_at(self, "tape_hiss" if silent else "tape_voice", data.at + Vector3.UP, -3.0, 9.0)
 		notice_time = 8.0
+
+
+## Som de fala sem palavra, uma sílaba por palavra, na altura de cada pessoa.
+func _murmur(resident: String, line: String) -> void:
+	var words := mini(line.split(" ", false).size(), 16)
+	var pitch: float = inv.talk.residents[resident].get("voice", 1.0)
+	for i in range(words):
+		ItemAudio.play_at(self, "talk_%d" % (1 + absi(hash(line) + i * 7) % 3), inv.talk.at(resident), -9.0, inv.talk.HEARING,
+			pitch * (1.0 + 0.09 * sin(i * 2.3)), i * 0.15)
 
 
 func _open_point(id: String) -> void:
@@ -611,6 +624,7 @@ func _ask_answer(key: String, piece: String) -> void:
 
 func answer(key: String, card: String, piece := "") -> void:
 	inv.request(&"board", {"do": "answer", "key": key, "card": card})
+	ItemAudio.play(self, "board_pin", -4.0)
 	if not piece.is_empty() and not [piece, key] in inv.board.strings:
 		inv.request(&"board", {"do": "string", "piece": piece, "key": key})
 
@@ -714,6 +728,6 @@ func _tag() -> String:
 				return "%d °C" % roundi(inv.points[_steady_on].celsius)
 		"camera": return "%d fotos" % inv.film[me] if aiming else ""
 		"recorder": return "gravando" if inv.recorder.left > 0.0 else ""
-		"samples": return "%d frascos%s" % [inv.vials[me], " · colhido: %s" % inv.points[inv.samples.holding[me]].material if inv.samples.holding.has(me) else ""]
+		"samples": return "%d frascos%s" % [inv.vials[me], "\ncolhido: %s" % inv.points[inv.samples.holding[me]].material if inv.samples.holding.has(me) else ""]
 		"vigil": return "%s · %d" % [Vigil.NAMES[Vigil.KINDS[_trap_kind]], inv.vigil.remaining(Vigil.KINDS[_trap_kind])]
 	return ""

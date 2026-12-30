@@ -5,13 +5,14 @@ extends "res://scripts/trunk_case.gd"
 const Backpack := preload("res://scripts/investigation/backpack.gd")
 const BagModel := preload("res://scripts/investigation/bag_model.gd")
 const BoardView := preload("res://scripts/investigation/board_view.gd")
+const Materials := preload("res://scripts/investigation/materials.gd")
 
-const BAY := Vector2(1.56, 0.66)
+const BAY := Vector2(1.74, 0.68)
 const COLUMNS := 5
 const BERTH := Vector2(0.19, 0.145)
-const BERTHS_AT := Vector2(-0.74, -0.29)
-const CELL := 0.125
-const BAG_AT := Vector3(0.27, 0.05, -0.17)
+const BERTHS_AT := Vector2(-0.84, -0.24)
+const CELL := 0.115
+const BAG_AT := Vector3(0.265, 0.03, -0.13)
 
 var bag: BagModel
 var board: BoardView
@@ -22,7 +23,7 @@ var _berth_items: Dictionary = {}
 
 func build(shell: Material) -> void:
 	name = "TrunkBay"
-	var foam := _foam_material(Color("#1b1c1e"))
+	var foam := Materials.pbr("hosp_fabric", Color("#5b4d42"), 2.4)
 	var bed := _foam_material(Color("#2b2a28"))
 	_box(self, Vector3(0, -0.03, 0), Vector3(BAY.x, 0.06, BAY.y), shell)
 	_box(self, Vector3(0, 0.005, 0), Vector3(BAY.x - 0.04, 0.014, BAY.y - 0.04), foam)
@@ -42,14 +43,14 @@ func build(shell: Material) -> void:
 	add_child(bag)
 	bag.build(CELL)
 	board = BoardView.new()
-	board.position = Vector3(0, 0.12 + BoardView.SIZE.y * 0.5, -BAY.y * 0.5 - 0.10)
+	board.position = Vector3(0, 0.19 + BoardView.SIZE.y * 0.5, -BAY.y * 0.5 - 0.10)
 	board.rotation_degrees.x = -8.0
 	add_child(board)
 	var lamp := OmniLight3D.new()
 	lamp.name = "CaseLamp"
 	lamp.position = Vector3(0, 0.75, 0.35)
 	lamp.light_color = Color("#ffc27a")
-	lamp.light_energy = 0.45
+	lamp.light_energy = 0.75
 	lamp.light_volumetric_fog_energy = 0.1
 	lamp.omni_range = 1.9
 	add_child(lamp)

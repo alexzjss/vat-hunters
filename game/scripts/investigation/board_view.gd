@@ -12,7 +12,12 @@ const QUESTIONS := {
 	"how": ["Como?", Vector2(0.585, 0.265)], "why": ["Por quê?", Vector2(0.585, 0.39)],
 	"extra": ["", Vector2(0.335, 0.50)],
 }
-const CORK := Color("#a07c4e")
+const Fonts := preload("res://scripts/fonts.gd")
+const UI := preload("res://scripts/ui_theme.gd")
+const PilotUI := preload("res://scripts/pilot_ui.gd")
+const Materials := preload("res://scripts/investigation/materials.gd")
+const ItemAudio := preload("res://scripts/item_audio.gd")
+const CORK := Color("#b08a58")
 const INK := Color("#241c13")
 const PAPER := Color("#e6dcc3")
 const RED := Color("#8f2d2d")
@@ -31,8 +36,11 @@ var _card_nodes: Dictionary = {}
 
 
 func _ready() -> void:
-	_quad(self, Vector3(0, 0, -0.012), SIZE + Vector2(0.05, 0.05), Color("#23282f"), 0.02)
-	_quad(self, Vector3.ZERO, SIZE, CORK, 0.012)
+	var wood := Materials.pbr("farm_wood", Color("#6b523a"), 1.6)
+	for side: float in [-1.0, 1.0]:
+		_quad(self, Vector3(0, side * (SIZE.y * 0.5 + 0.014), 0.002), Vector2(SIZE.x + 0.056, 0.028), INK, 0.034).material_override = wood
+		_quad(self, Vector3(side * (SIZE.x * 0.5 + 0.014), 0, 0.002), Vector2(0.028, SIZE.y), INK, 0.034).material_override = wood
+	_quad(self, Vector3.ZERO, SIZE, CORK, 0.012).material_override = _cork()
 	for group: String in ["Slips", "Cards", "Strings", "Hands"]:
 		var node := Node3D.new()
 		node.name = group
@@ -41,8 +49,8 @@ func _ready() -> void:
 	_cards = $Cards
 	_strings = $Strings
 	_hand_marks = $Hands
-	_write(self, "A CRIATURA", to_local_point(Vector2(0.155, 0.05)), 0.0009, INK, 46)
-	_write(self, "O CASO", to_local_point(Vector2(0.63, 0.05)), 0.0009, INK, 46)
+	_write(self, "A CRIATURA", to_local_point(Vector2(0.155, 0.05)), 0.0009, INK, 50)
+	_write(self, "O CASO", to_local_point(Vector2(0.63, 0.05)), 0.0009, INK, 50)
 
 
 static func to_local_point(at: Vector2, depth := 0.012) -> Vector3:
@@ -90,12 +98,12 @@ func refresh() -> void:
 		var slip := _quad(_slips, to_local_point(slip_center(key)), SLIP * SIZE, PAPER if not card.is_empty() else Color("#7d6039"))
 		if not card.is_empty():
 			slip.rotation.z = 0.012 * (1 if hash(card) % 2 == 0 else -1)
-			_write(slip, inv.cards.get(card, card), Vector3(0, 0, 0.004), 0.0008, INK, 44, SLIP.x * SIZE.x * 0.92)
+			_write(slip, inv.cards.get(card, card), Vector3(0, 0, 0.004), 0.00078, INK, 62, SLIP.x * SIZE.x * 0.94, Fonts.face("caveat"))
 	for piece: String in inv.board.pieces:
 		_card(piece, inv.board.pieces[piece])
 	for pair: Array in inv.board.strings:
 		if inv.board.pieces.has(pair[0]):
-			_string(inv.board.pieces[pair[0]] + Vector2(0, -CARD.y * 0.42), pair[1])
+			_string(inv.board.pieces[pair[0]] + Vector2(0, -CARD.y * 0.46), pair[1])
 
 
 func _card(piece: String, at: Vector2) -> void:
@@ -114,12 +122,14 @@ func _card(piece: String, at: Vector2) -> void:
 		(photo.material_override as StandardMaterial3D).albedo_texture = picture
 		photo.position = Vector3(0, 0.014, 0.004)
 		node.add_child(photo)
-		_write(node, entry.title, Vector3(0, -0.039, 0.004), 0.00042, INK, 34, width)
+		_write(node, entry.title, Vector3(0, -0.038, 0.004), 0.00036, INK, 30, width)
 	else:
-		_write(node, entry.title, Vector3(0, 0.030, 0.004), 0.00048, RED, 36, width)
+		_write(node, entry.title, Vector3(0, 0.025, 0.004), 0.00040, RED, 34, width)
 		var body: String = inv.recorder.heard.get(piece, entry.get("text", ""))
-		_write(node, body.left(46) + ("…" if body.length() > 46 else ""), Vector3(0, -0.018, 0.004), 0.00040, INK, 34, width)
-	_pin(node, Vector3(0, CARD.y * SIZE.y * 0.42, 0.006))
+		var hand: Dictionary = PilotUI.HANDS.get(entry.get("hand", ""), {})
+		var face: Font = Fonts.face(hand.face) if not hand.is_empty() else Fonts.face("caveat")
+		_write(node, body.left(44) + ("…" if body.length() > 44 else ""), Vector3(0, -0.022, 0.004), 0.00039, Color(hand.get("ink", "#241c13")), 46, width, face)
+	_pin(node, Vector3(0, CARD.y * SIZE.y * 0.46, 0.006))
 
 
 ## Segue a mão local ou a do parceiro sem esperar o estado.
@@ -182,8 +192,9 @@ func _pin(parent: Node3D, at: Vector3) -> void:
 	parent.add_child(mesh)
 
 
-func _write(parent: Node3D, text: String, at: Vector3, pixel: float, color: Color, font_size: int, width := 0.0) -> Label3D:
+func _write(parent: Node3D, text: String, at: Vector3, pixel: float, color: Color, font_size: int, width := 0.0, face: Font = null) -> Label3D:
 	var label := Label3D.new()
+	label.font = face if face != null else UI.title_font()
 	label.text = text
 	label.font_size = font_size
 	label.pixel_size = pixel
@@ -207,6 +218,37 @@ func _quad(parent: Node3D, at: Vector3, size: Vector2, color: Color, depth := 0.
 	mesh.position = at
 	parent.add_child(mesh)
 	return mesh
+
+
+## Cortiça: grão escuro sobre claro, com relevo.
+static func _cork() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.roughness = 0.97
+	var speck := FastNoiseLite.new()
+	speck.noise_type = FastNoiseLite.TYPE_CELLULAR
+	speck.frequency = 0.09
+	speck.fractal_octaves = 3
+	speck.seed = 4
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.35, 0.7, 1.0])
+	ramp.colors = PackedColorArray([Color("#8a6539"), Color("#a27c49"), CORK, Color("#bd9763")])
+	for relief: bool in [false, true]:
+		var grain := NoiseTexture2D.new()
+		grain.width = 512
+		grain.height = 512
+		grain.seamless = true
+		grain.noise = speck
+		grain.as_normal_map = relief
+		if relief:
+			grain.bump_strength = 3.0
+			material.normal_enabled = true
+			material.normal_texture = grain
+		else:
+			grain.color_ramp = ramp
+			material.albedo_texture = grain
+	material.uv1_triplanar = true
+	material.uv1_scale = Vector3.ONE * 5.5
+	return material
 
 
 func _paint(color: Color) -> StandardMaterial3D:

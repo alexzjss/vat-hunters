@@ -30,7 +30,7 @@ func build(slot: int) -> void:
 	if model == null and slot == 1:
 		model = Models.load_model("equipment/" + Equipment.SHOTGUN_FALLBACK)
 	if model == null and slot == Equipment.UV_FLASHLIGHT_SLOT - 1:
-		model = ItemProps.uv_flashlight()
+		model = ItemProps.build("uv_flashlight")
 	if model == null and slot == Equipment.RITUAL_CHALK_SLOT - 1:
 		model = ItemProps.ritual_chalk()
 	if model == null:

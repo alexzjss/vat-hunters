@@ -86,6 +86,7 @@ func close() -> void:
 		return
 	if mode in ["bag", "trunk"]:
 		inv.request(&"pack", {"open": false})
+		ItemAudio.play(self, "bag_close", -7.0)
 	if mode == "board":
 		inv.request(&"board", {"do": "release"})
 		bay.board.drop_marks()
@@ -123,10 +124,11 @@ func open_bag() -> void:
 		_other.build(0.10)
 		_other.global_transform = Transform3D(facing, middle + facing * Vector3(0.36, 0, -0.15))
 	_enter("bag", Transform3D(Basis.IDENTITY, middle + Vector3.UP * 0.92 - forward * 0.34).looking_at(middle, Vector3.UP))
-	ItemAudio.play(self, "stow", -4.0, 0.8)
+	ItemAudio.play(self, "bag_open", -5.0)
 
 
 func open_trunk() -> void:
+	ItemAudio.play(self, "bag_open", -7.0, 0.9)
 	inv.request(&"pack", {"open": true})
 	var eye := bay.global_transform * Vector3(0, 1.02, 0.52)
 	_enter("trunk", Transform3D(Basis.IDENTITY, eye).looking_at(bay.global_transform * Vector3(0, 0, -0.03), Vector3.UP))
@@ -315,6 +317,7 @@ func _handle_board(event: InputEvent) -> bool:
 		_dragged = false
 		if not _piece.is_empty():
 			inv.request(&"board", {"do": "hold", "piece": _piece})
+			ItemAudio.play(self, "board_card", -8.0)
 		else:
 			var key: String = bay.board.question_at(at)
 			if not key.is_empty():
@@ -339,6 +342,7 @@ func drop_piece(at: Vector2) -> void:
 	var key: String = bay.board.question_at(at)
 	if key.is_empty() and _dragged:
 		inv.request(&"board", {"do": "move", "piece": _piece, "x": at.x, "y": at.y})
+		ItemAudio.play(self, "board_pin", -5.0)
 	else:
 		inv.request(&"board", {"do": "release"})
 		if not key.is_empty():
@@ -350,6 +354,7 @@ func drop_piece(at: Vector2) -> void:
 func tie(piece: String, key: String) -> void:
 	if not piece.is_empty() and not key.is_empty():
 		inv.request(&"board", {"do": "string", "piece": piece, "key": key})
+		ItemAudio.play(self, "board_twine", -7.0)
 
 
 func _handle_exam(event: InputEvent) -> bool:

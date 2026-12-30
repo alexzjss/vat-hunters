@@ -1,9 +1,17 @@
 extends RefCounted
 
+const Scenery := preload("res://scripts/scenery_kit.gd")
+const Materials := preload("res://scripts/investigation/materials.gd")
 const HeroItems := preload("res://scripts/hero_items.gd")
 
 ## Procedural first-person and world props for case-specific equipment. These are
 ## intentionally small local meshes: no generated-model credits are spent on simple props.
+
+## Frente do ultravioleta e centro do mostrador, no espaço do item.
+const LENS_AT := Vector3(0, -0.004, -0.182)
+const DIAL_AT := Vector3(-0.0005, 0.038, 0.0665)
+const DIAL_RADIUS := 0.0275
+
 
 static func uv_flashlight() -> Node3D:
 	var root := Node3D.new()
@@ -108,7 +116,23 @@ static func _mesh(parent: Node3D, node_name: String, mesh: Mesh, material: Mater
 
 ## Item procedural pelo nome do asset, ou null se não houver.
 static func build(asset: String) -> Node3D:
-	return HeroItems.dress(_build_simple(asset), asset)
+	var item := HeroItems.dress(_build_simple(asset), asset)
+	match asset:
+		"uv_flashlight": _light_lens(item)
+		"thermometer": _mount_dial(item)
+	return item
+
+
+## A lente do modelo novo é opaca; esta acende com o material que o jogo controla.
+static func _light_lens(item: Node3D) -> void:
+	if not item.has_meta(&"face"):
+		return
+	var old := item.get_node("Lens") as MeshInstance3D
+	var glass := CylinderMesh.new()
+	glass.top_radius = 0.031
+	glass.bottom_radius = 0.031
+	glass.height = 0.003
+	_mesh(item, "Glass", glass, old.material_override, Vector3(0, LENS_AT.y, LENS_AT.z), Vector3(90, 0, 0))
 
 
 static func _build_simple(asset: String) -> Node3D:
@@ -147,28 +171,54 @@ static func thermometer() -> Node3D:
 	nose.bottom_radius = 0.018
 	nose.height = 0.03
 	_mesh(root, "Nose", nose, _paint("#17181a", 0.4, 0.4), Vector3(0, 0.025, -0.118), Vector3(-90, 0, 0))
-	# Mostrador virado para quem segura.
-	var dial := CylinderMesh.new()
-	dial.top_radius = 0.036
-	dial.bottom_radius = 0.036
-	dial.height = 0.006
-	_mesh(root, "Dial", dial, _paint("#8f8772", 0.0, 0.9), Vector3(0, 0.055, 0.028), Vector3(65, 0, 0))
+	return root
+
+
+## Mostrador com ponteiro vivo, virado para quem segura.
+static func _mount_dial(item: Node3D) -> void:
 	var face := Node3D.new()
-	face.position = Vector3(0, 0.057, 0.032)
-	face.rotation_degrees.x = -25.0
-	root.add_child(face)
-	for i in range(7):
+	face.name = "Dial"
+	face.position = DIAL_AT
+	item.add_child(face)
+	var plate := CylinderMesh.new()
+	plate.top_radius = DIAL_RADIUS
+	plate.bottom_radius = DIAL_RADIUS
+	plate.height = 0.002
+	_mesh(face, "Plate", plate, _paint("#a89f86", 0.0, 0.85), Vector3.ZERO, Vector3(90, 0, 0))
+	var rim := TorusMesh.new()
+	rim.inner_radius = DIAL_RADIUS - 0.001
+	rim.outer_radius = DIAL_RADIUS + 0.003
+	_mesh(face, "Rim", rim, _paint("#1b1c1e", 0.6, 0.4), Vector3.ZERO, Vector3(90, 0, 0))
+	for i in range(13):
 		var tick := BoxMesh.new()
-		tick.size = Vector3(0.0018, 0.007, 0.001)
-		var angle := lerpf(1.15, -1.15, i / 6.0)
-		_mesh(face, "Tick%d" % i, tick, _paint("#241c13"), Vector3(-sin(angle) * 0.030, cos(angle) * 0.030, 0.001), Vector3(0, 0, rad_to_deg(angle)))
+		var long := i % 2 == 0
+		tick.size = Vector3(0.0014, 0.006 if long else 0.003, 0.0006)
+		var angle := lerpf(1.15, -1.15, i / 12.0)
+		var tint := "#2f4a66" if i < 4 else "#241c13"
+		_mesh(face, "Tick%d" % i, tick, _paint(tint), Vector3(-sin(angle), cos(angle), 0) * (DIAL_RADIUS - 0.006) + Vector3(0, 0, 0.0016), Vector3(0, 0, rad_to_deg(angle)))
+	for i in range(4):
+		var number := Label3D.new()
+		number.text = str(-20 + i * 20)
+		number.font_size = 40
+		number.pixel_size = 0.00016
+		number.outline_size = 0
+		number.modulate = Color("#241c13")
+		var angle := lerpf(1.15, -1.15, i / 3.0)
+		number.position = Vector3(-sin(angle), cos(angle), 0) * (DIAL_RADIUS - 0.0145) + Vector3(0, 0, 0.0018)
+		number.layers = 2
+		face.add_child(number)
 	var needle := Node3D.new()
 	needle.name = "Needle"
+	needle.position.z = 0.0026
 	face.add_child(needle)
 	var hand := BoxMesh.new()
-	hand.size = Vector3(0.0025, 0.028, 0.0015)
-	_mesh(needle, "Hand", hand, _paint("#8f2d2d", 0.0, 0.4), Vector3(0, 0.013, 0.003))
-	return root
+	hand.size = Vector3(0.0018, DIAL_RADIUS * 0.82, 0.0008)
+	_mesh(needle, "Hand", hand, _paint("#8f2d2d", 0.0, 0.4), Vector3(0, DIAL_RADIUS * 0.34, 0))
+	var hub := CylinderMesh.new()
+	hub.top_radius = 0.003
+	hub.bottom_radius = 0.003
+	hub.height = 0.002
+	_mesh(needle, "Hub", hub, _paint("#1b1c1e", 0.6, 0.4), Vector3.ZERO, Vector3(90, 0, 0))
 
 
 ## Estojo com quatro reagentes.
@@ -187,25 +237,111 @@ static func sample_kit() -> Node3D:
 	return root
 
 
-## Saco de farinha, sino e carretel de fio.
+## Saco de farinha, sino e carretel de fio sobre um pano dobrado.
 static func vigil_kit() -> Node3D:
 	var root := Node3D.new()
 	root.name = "vigil_kit"
-	var sack := SphereMesh.new()
-	sack.radius = 0.045
-	sack.height = 0.10
-	_mesh(root, "Sack", sack, _paint("#8f8872", 0.0, 0.95), Vector3(-0.055, 0.02, 0))
-	var bell := CylinderMesh.new()
-	bell.top_radius = 0.010
-	bell.bottom_radius = 0.030
-	bell.height = 0.045
-	_mesh(root, "Bell", bell, _paint("#b98a3c", 0.9, 0.3), Vector3(0.02, 0.0, 0))
-	var spool := CylinderMesh.new()
-	spool.top_radius = 0.022
-	spool.bottom_radius = 0.022
-	spool.height = 0.05
-	_mesh(root, "Spool", spool, _paint("#8f2d2d", 0.0, 0.8), Vector3(0.075, 0.0, 0))
+	var cloth := _woven("#3f3d30", 7.0)
+	var fold := Scenery.soft_box(Vector3(0.19, 0.016, 0.13), 0.002, 3)
+	_mesh(root, "Cloth", fold, cloth, Vector3(0, -0.02, 0))
+	_mesh(root, "Fold", fold, cloth, Vector3(0.01, -0.010, 0.012), Vector3(0, 7, 0)).scale = Vector3(0.9, 0.8, 0.85)
+	var sack := flour_sack()
+	sack.position = Vector3(-0.052, -0.004, 0)
+	root.add_child(sack)
+	var bell := brass_bell()
+	bell.position = Vector3(0.026, -0.004, 0.026)
+	bell.rotation_degrees = Vector3(8, 0, -6)
+	root.add_child(bell)
+	var spool := thread_spool()
+	spool.position = Vector3(0.062, 0.018, -0.018)
+	root.add_child(spool)
 	return root
+
+
+static func flour_sack() -> Node3D:
+	var root := Node3D.new()
+	root.name = "Sack"
+	var profile: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(0.034, 0.001), Vector2(0.044, 0.014), Vector2(0.045, 0.036), Vector2(0.037, 0.058),
+		Vector2(0.018, 0.070), Vector2(0.012, 0.075), Vector2(0.021, 0.086), Vector2(0.026, 0.096), Vector2(0.015, 0.094)]
+	var body := _mesh(root, "Body", lathe(profile, 28, 0.10), _woven("#857b63", 9.0), Vector3.ZERO)
+	body.scale = Vector3(1.0, 1.0, 0.86)
+	var tie := TorusMesh.new()
+	tie.inner_radius = 0.010
+	tie.outer_radius = 0.0165
+	_mesh(root, "Tie", tie, _woven("#6b4f2f", 30.0), Vector3(0, 0.0745, 0)).scale = Vector3(1, 0.9, 0.86)
+	return root
+
+
+## Boca para baixo, alça em cima; origem na boca.
+static func brass_bell() -> Node3D:
+	var root := Node3D.new()
+	root.name = "Bell"
+	var brass := _paint("#a57a34", 0.55, 0.36)
+	brass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var profile: Array[Vector2] = [Vector2(0.031, 0.0), Vector2(0.0285, 0.004), Vector2(0.0235, 0.013), Vector2(0.0205, 0.026), Vector2(0.0185, 0.037), Vector2(0.011, 0.044), Vector2(0.0, 0.0455)]
+	_mesh(root, "Shell", lathe(profile, 32), brass, Vector3.ZERO)
+	var loop := TorusMesh.new()
+	loop.inner_radius = 0.0045
+	loop.outer_radius = 0.0075
+	_mesh(root, "Loop", loop, brass, Vector3(0, 0.050, 0), Vector3(90, 0, 0))
+	var clapper := SphereMesh.new()
+	clapper.radius = 0.0052
+	clapper.height = 0.0104
+	_mesh(root, "Clapper", clapper, _paint("#3a3630", 0.8, 0.5), Vector3(0, 0.004, 0))
+	return root
+
+
+static func thread_spool() -> Node3D:
+	var root := Node3D.new()
+	root.name = "Spool"
+	var wood := _paint("#8a6238", 0.0, 0.7)
+	for side: float in [-1.0, 1.0]:
+		var flange := CylinderMesh.new()
+		flange.top_radius = 0.021
+		flange.bottom_radius = 0.021
+		flange.height = 0.005
+		_mesh(root, "Flange%d" % int(side + 2), flange, wood, Vector3(0, side * 0.023, 0))
+	var red := _woven("#7a2622", 24.0)
+	for i in range(11):
+		var turn := TorusMesh.new()
+		turn.inner_radius = 0.011
+		turn.outer_radius = 0.0172 + 0.0008 * sin(i * 2.4)
+		_mesh(root, "Turn%d" % i, turn, red, Vector3(0, -0.0185 + i * 0.0037, 0), Vector3(2.0 * sin(i * 1.7), 0, 0))
+	return root
+
+
+## Pano ou corda: trama fina em relevo sobre uma cor.
+static func _woven(color: String, tiling: float) -> StandardMaterial3D:
+	return Materials.pbr("hosp_fabric", Color(color), tiling, false)
+
+
+## Sólido de revolução a partir do perfil (raio, altura); `rough` amassa.
+static func lathe(points: Array[Vector2], sides: int, rough := 0.0) -> ArrayMesh:
+	# Arredonda o perfil: três passos de Catmull-Rom entre dois pontos.
+	var profile: Array[Vector2] = []
+	for i in range(points.size() - 1):
+		var before := points[maxi(0, i - 1)]
+		var after := points[mini(points.size() - 1, i + 2)]
+		for step in range(3):
+			profile.append(points[i].cubic_interpolate(points[i + 1], before, after, step / 3.0))
+	profile.append(points[-1])
+	var build := SurfaceTool.new()
+	build.begin(Mesh.PRIMITIVE_TRIANGLES)
+	build.set_smooth_group(0)
+	for row in range(profile.size()):
+		for i in range(sides + 1):
+			var angle := TAU * (i % sides) / sides
+			var dent := 1.0 + rough * (0.5 * sin(angle * 3.0 + row * 0.3) + 0.35 * sin(angle * 7.0 - row * 0.55)) * (1.0 if row > 0 else 0.0)
+			build.set_uv(Vector2(float(i) / sides, float(row) / (profile.size() - 1)))
+			build.add_vertex(Vector3(cos(angle) * profile[row].x * dent, profile[row].y, sin(angle) * profile[row].x * dent))
+	for row in range(profile.size() - 1):
+		for i in range(sides):
+			var a := row * (sides + 1) + i
+			var b := a + sides + 1
+			for index: int in [a, a + 1, b, b, a + 1, b + 1]:
+				build.add_index(index)
+	build.generate_normals()
+	return build.commit()
 
 
 static func lighter() -> Node3D:
