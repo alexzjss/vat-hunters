@@ -66,7 +66,7 @@ Quando a dupla decide, anoitece e começa a caçada.
 | Tema | Decisão |
 |---|---|
 | Grifo | Opcional, como anotação pessoal. Nunca exigido |
-| Ferramentas | EMF como rastreador (acha objetos e lugares marcados, muda a regra antiga), ultravioleta, gravador, câmera instantânea, kit de amostras, termômetro, armadilhas de vigília (sino, linha, farinha) |
+| Ferramentas | EMF como rastreador (acha objetos e lugares marcados, muda a regra antiga), ultravioleta, gravador, câmera instantânea, kit de amostras, termômetro, armadilhas de vigília (sino, linha, farinha). À noite, só o EMF reage à criatura |
 | Outros tipos | Conversar com moradores, reconstruir a cena, rastrear na mata, examinar corpos e amostras |
 | Conclusão | Quadro com duas partes: "A criatura" e "O caso". Fotos, provas e frases são ligadas ali. Substitui a ficha |
 | Erro | O quadro não avisa. Fraqueza errada não mata; a noite é mais difícil, mas traz pistas para corrigir |
