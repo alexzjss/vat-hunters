@@ -270,6 +270,12 @@ fazenda por estrada; a fazenda também é plana, por isso o morrinho do cemitér
 | B3 | Estado "carregando" no `hunter.gd`: devagar, sem mãos, larga com a mesma tecla; pé de cabra e lenha como objetos do caso; resposta do quadro que muda o mundo (sal e giz) |
 | B4 | Ação de bater em porta com senha; portas e janelas que abrem para o vento; captura que põe o corpo do lado de fora; dois movimentos novos: bater na porta e sentar diante do fogo |
 
+**Resposta da B2** (informada por ela, na branch `claude/b2-campanha-dia-noite`, ainda não
+conferida aqui): áreas do caso em `case_areas(id)`, fazenda primeiro; chamado em `call_book.gd`;
+perdas, item e piso em `case_sheets.gd`; `campaign.fallen(caso)` diz quem se perdeu;
+`campaign.win_night({...})` guarda o final; as falas de Cida para quem emperra vão no campo
+`stuck` da ficha, `[{place, line}]`, e soam a até 14 m do carro. Lenha em segundos de fogo.
+
 ## 14. Em aberto
 
 - Todos os tempos: só se calibram jogando.
