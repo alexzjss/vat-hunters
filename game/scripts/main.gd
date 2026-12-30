@@ -34,6 +34,8 @@ var cinematics := true
 ## O mundo aberto fica atrás de `-- --campanha` até a Fazenda nova ser aprovada.
 var campaign_mode := false
 var run: CampaignRun
+## Campanha escolhida, à espera do fim da partida: {state, slot}.
+var _pending := {}
 ## Noite (caso e número) em que o parceiro caiu: quem volta nela joga já.
 var _left_in := ""
 var _departing := false
@@ -180,6 +182,9 @@ func _depart(index: int, short: bool) -> void:
 
 ## Fim da viagem: o anfitrião (ou o solo) abre o caso; o convidado espera o aviso dele.
 func _on_departure_finished() -> void:
+	if campaign_mode:
+		_launch_campaign()
+		return
 	if partner == 0 or multiplayer.is_server():
 		_launch()
 
@@ -301,6 +306,7 @@ func _leave_case() -> void:
 
 func _return_to_lobby(message: String) -> void:
 	_departing = false
+	_pending = {}
 	if run != null:
 		remove_child(run)
 		run.queue_free()
@@ -381,11 +387,37 @@ func _create_campaign(slot: int, hunter: int, carry: bool) -> void:
 
 
 func _run_campaign(state: CampaignState, slot: int) -> void:
-	if run != null or pilot != null or (partner != 0 and not multiplayer.is_server()):
+	if run != null or pilot != null or not _pending.is_empty() or (partner != 0 and not multiplayer.is_server()):
 		return
 	if partner == 0:
 		network.stop()
-	else:
+	_pending = {"state": state, "slot": slot}
+	# Quem retoma no meio de um caso já está no lugar: não há partida.
+	if not cinematics or state.phase != CampaignRules.Phase.ROAD:
+		_launch_campaign()
+		return
+	var short := CampaignSave.occupied(slot)
+	if partner != 0:
+		_depart_campaign.rpc_id(partner, state.hunter, false, short)
+	_depart_campaign(state.hunter, partner == 0, short)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _depart_campaign(driver: int, alone: bool, short: bool) -> void:
+	_departing = true
+	_skip_votes = {}
+	lobby.depart_campaign(driver, alone, short)
+
+
+## O convidado não tem campanha à espera: ele entra quando o anfitrião chama.
+func _launch_campaign() -> void:
+	_departing = false
+	if _pending.is_empty():
+		return
+	var state: CampaignState = _pending.state
+	var slot: int = _pending.slot
+	_pending = {}
+	if partner != 0:
 		network.persistent = true
 	_left_in = ""
 	_build_run()
@@ -419,6 +451,7 @@ func _join_campaign() -> void:
 	if run != null or pilot != null or not campaign_mode:
 		return
 	partner = multiplayer.get_remote_sender_id()
+	_departing = false
 	_build_run()
 	run.world.add_person(partner)
 	_campaign_ready.rpc_id(partner)

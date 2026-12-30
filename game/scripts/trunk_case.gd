@@ -149,11 +149,7 @@ func _build_item(index: int, area: Rect2) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = Equipment.ITEM_ASSETS[index]
 	add_child(holder)
-	var model := HeroModel.load_model("equipment/" + Equipment.ITEM_ASSETS[index])
-	if model == null and index == 1:
-		model = HeroModel.load_model("equipment/" + Equipment.SHOTGUN_FALLBACK)
-	if model == null:
-		model = ItemProps.build(Equipment.ITEM_ASSETS[index])
+	var model := load_item(index)
 	if model == null:
 		return holder
 	var content := Node3D.new()
@@ -167,12 +163,20 @@ func _build_item(index: int, area: Rect2) -> Node3D:
 			lighter.position += Vector3(can.end.x + 0.02, can.position.y, can.get_center().z) \
 				- Vector3(flame.position.x, flame.position.y, flame.get_center().z)
 	holder.add_child(content)
-	_lay_flat(content, area)
+	lay_flat(content, area)
 	return holder
 
 
+## Modelo do item na posição `index` de Equipment.ITEM_ASSETS.
+static func load_item(index: int) -> Node3D:
+	var model := HeroModel.load_model("equipment/" + Equipment.ITEM_ASSETS[index])
+	if model == null and index == 1:
+		model = HeroModel.load_model("equipment/" + Equipment.SHOTGUN_FALLBACK)
+	return model if model != null else ItemProps.build(Equipment.ITEM_ASSETS[index])
+
+
 ## Deita o modelo no berço: maior eixo na largura, menor eixo para cima.
-func _lay_flat(content: Node3D, area: Rect2) -> void:
+static func lay_flat(content: Node3D, area: Rect2) -> void:
 	var bounds := HeroModel.mesh_bounds(content)
 	if not bounds.has_volume():
 		return

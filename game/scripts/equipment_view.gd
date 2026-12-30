@@ -8,7 +8,7 @@ const TapeRecorder := preload("res://scripts/tape_recorder.gd")
 const ItemProps := preload("res://scripts/item_props.gd")
 const ItemAudio := preload("res://scripts/item_audio.gd")
 const ItemFx := preload("res://scripts/item_fx.gd")
-const DRAW_SOUNDS := ["draw_soft", "draw_metal", "draw_metal", "draw_liquid", "draw_liquid", "draw_soft", "draw_soft", "draw_soft", "draw_soft", "draw_soft", "draw_metal", "draw_liquid", "draw_metal", "draw_soft", "draw_soft", "draw_metal", "draw_soft", "draw_metal"]
+const DRAW_SOUNDS := ["draw_soft", "draw_metal", "draw_metal", "draw_liquid", "draw_liquid", "draw_soft", "draw_soft", "draw_soft", "draw_soft", "draw_soft", "draw_metal", "draw_liquid", "draw_metal", "draw_soft", "draw_soft", "draw_metal", "draw_soft", "draw_metal", "draw_soft", "draw_soft", "draw_soft", "draw_metal"]
 ## Cliques Geiger por segundo em cada nível do EMF (índice = nível).
 const GEIGER_RATE := [0.0, 0.0, 3.0, 7.0, 13.0, 24.0]
 const FLASHLIGHT_SLOT := 6
@@ -24,8 +24,14 @@ const FUSE_SLOT := 15
 const BLADE_SLOT := 16
 const CAMERA_SLOT := 17
 const SICKLE_SLOT := 18
+## Até aqui, os itens dos casos antigos; os seguintes são da investigação nova.
+const LEGACY_SLOTS := 18
+const THERMOMETER_SLOT := 19
+const SAMPLES_SLOT := 20
+const VIGIL_SLOT := 21
+const LIGHTER_SLOT := 22
 const BASE_SLOTS := 6
-const ITEM_ASSETS := ["emf_reader", "winchester_1200", "iron_bar", "ritual_salt", "gas_can", "flashlight", "uv_flashlight", "ritual_chalk", "flare", "tape_recorder", "flare_gun", "molotov", "stun_gun", "power_cable", "fuses", "silver_blade", "instant_camera", "sickle"]
+const ITEM_ASSETS := ["emf_reader", "winchester_1200", "iron_bar", "ritual_salt", "gas_can", "flashlight", "uv_flashlight", "ritual_chalk", "flare", "tape_recorder", "flare_gun", "molotov", "stun_gun", "power_cable", "fuses", "silver_blade", "instant_camera", "sickle", "thermometer", "sample_kit", "vigil_kit", "lighter"]
 const SHOTGUN_FALLBACK := "salt_shotgun"
 const LIGHTER_ASSET := "lighter"
 const LIGHTER_AT := Vector3(-0.36, -0.035, 0.04)
@@ -127,8 +133,18 @@ const CHARACTER_GRIPS := {
 		],
 	},
 }
+## Itens da investigação: contato, para dentro, trilho, folga, dedos e inclinação
+## do item para quem olha. Cabo de pistola pela direita; estojos, palma por baixo.
+const FIELD_GRIPS := {
+	"Thermometer": [Vector3(0.0, -0.072, 0.050), Vector3.LEFT, Vector3(0, 0.93, -0.36), 0.031, Vector3(58, 74, 52), 0.0],
+	"SampleKit": [Vector3(0.02, -0.021, 0.035), Vector3.UP, Vector3.RIGHT, 0.046, Vector3(5, 9, 6), 0.30],
+	"VigilKit": [Vector3(0.02, -0.026, 0.030), Vector3.UP, Vector3.RIGHT, 0.044, Vector3(5, 9, 6), 0.25],
+	"Lighter": [Vector3(0.0, -0.060, 0.022), Vector3.LEFT, Vector3(0, 0.95, -0.3), 0.020, Vector3(50, 74, 60), 0.0],
+}
+## Palma por baixo: o polegar fica rente, sem atravessar o fundo.
+const FLAT_THUMB := Vector3(-24, -12, -6)
 const RIGHT_GRIPS := [EMF_GRIP, SHOTGUN_GRIP, IRON_GRIP, SALT_GRIP, GAS_GRIP]
-const MASS := [0.75, 1.55, 1.42, 0.8, 1.65, 0.7, 0.72, 0.16, 0.62, 0.9, 0.9, 1.0, 0.8, 1.3, 0.6, 0.7, 0.8, 1.0]
+const MASS := [0.75, 1.55, 1.42, 0.8, 1.65, 0.7, 0.72, 0.16, 0.62, 0.9, 0.9, 1.0, 0.8, 1.3, 0.6, 0.7, 0.8, 1.0, 0.6, 0.9, 0.9, 0.4]
 
 var slot_count := FLASHLIGHT_SLOT
 var avatar_asset := ""
@@ -141,6 +157,11 @@ var leds: Array[StandardMaterial3D] = []
 var cold_leds: Array[StandardMaterial3D] = []
 var temperature_display: Label3D
 var emf_needle: Node3D
+## Ponteiro do termômetro.
+var gauge: Node3D
+var _gauge_at := 0.5
+## Zumbido de rede no lugar dos estalos: a leitura vem de um aparelho ligado.
+var em_hum := false
 ## Ângulo do ponteiro em 0 e em 5.
 const EMF_SWING := Vector2(150, 30)
 var flashlight_lens: StandardMaterial3D
@@ -230,6 +251,17 @@ func _ready() -> void:
 	var blade := _item("LaminaDePrata")
 	var camera := _item("CameraInstantanea")
 	var sickle := _item("Foice")
+	var field_items: Array[Node3D] = []
+	for asset: String in ITEM_ASSETS.slice(LEGACY_SLOTS):
+		# O suporte existe sempre, um por item; o modelo, só nos casos novos.
+		var holder := _item(asset.to_pascal_case())
+		if slot_count > LEGACY_SLOTS:
+			var prop := ItemProps.build(asset)
+			holder.add_child(prop)
+			_configure_meshes(prop)
+			field_items.append(holder)
+	if not field_items.is_empty():
+		gauge = field_items[0].find_child("Needle", true, false) as Node3D
 	if slot_count >= SICKLE_SLOT:
 		var blade_prop := ItemProps.build("sickle")
 		sickle.add_child(blade_prop)
@@ -266,7 +298,7 @@ func _ready() -> void:
 		grips.append(runner.mount(lighter_grip, "Left", Vector3(0, -0.043, 0.033), Vector3.RIGHT, Vector3.UP, 0.046, Vector3(58, 66, 42)))
 		grips.append(runner.mount(flashlight, "Left", Vector3(0, 0, 0.067), Vector3.RIGHT, Vector3.FORWARD, 0.054, Vector3(36, 54, 40)))
 		if slot_count >= UV_FLASHLIGHT_SLOT:
-			grips.append(runner.mount(uv_flashlight, "Left", Vector3(0, 0, 0.067), Vector3.RIGHT, Vector3.FORWARD, 0.054, Vector3(36, 54, 40)))
+			grips.append(runner.mount(uv_flashlight, "Left", Vector3(0, -0.004, 0.035), Vector3.RIGHT, Vector3.FORWARD, 0.029, Vector3(44, 64, 46)))
 		if slot_count >= RITUAL_CHALK_SLOT:
 			grips.append(runner.mount(chalk, "Right", Vector3(0.008, -0.036, -0.006), Vector3.LEFT, Vector3(0, 0.85, -0.52), 0.018, Vector3(42, 54, 38)))
 		if flare_enabled:
@@ -283,7 +315,16 @@ func _ready() -> void:
 			grips.append(runner.mount(camera, "Right", Vector3(0.055, -0.03, 0.02), Vector3.LEFT, Vector3(0, 1, -0.1), 0.032, Vector3(36, 48, 34)))
 		if slot_count >= SICKLE_SLOT:
 			grips.append(runner.mount(sickle, "Right", Vector3(0, -0.012, 0.007), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.02, Vector3(46, 62, 44)))
-		grips.append(runner.mount(recorder, "Right", Vector3(0, -0.01, 0.02), Vector3.LEFT, Vector3(0, 0.87, -0.50), 0.03, Vector3(38, 62, 40)))
+		for holder in field_items:
+			var hold: Array = FIELD_GRIPS[String(holder.name)]
+			var tilt := Basis(Vector3.RIGHT, hold[5])
+			(holder.get_child(0) as Node3D).basis = tilt
+			var grip := runner.mount(holder, "Right", tilt * hold[0], tilt * hold[1], tilt * hold[2], hold[3], hold[4])
+			if hold[1] == Vector3.UP:
+				grip.digit_curls[0] = FLAT_THUMB
+			grips.append(grip)
+		grips.append(runner.mount(recorder, "Right", Vector3(0.035, -0.036, 0.03), Vector3.UP, Vector3.RIGHT, 0.044, Vector3(5, 9, 6)))
+		grips[-1].digit_curls[0] = FLAT_THUMB
 		revive_grip = runner.mount(revive_hand, "Right", Vector3(0.01, -0.20, -0.52), Vector3.DOWN, Vector3.LEFT, 0.014, Vector3(12, 19, 12))
 	else:
 		for i in range(4):
@@ -309,6 +350,8 @@ func _ready() -> void:
 				_mount_fallback_arm(prop_item, right_arm, &"RightArm", SALT_GRIP)
 		if slot_count >= SICKLE_SLOT:
 			_mount_fallback_arm(sickle, right_arm, &"RightArm", SALT_GRIP)
+		for holder in field_items:
+			_mount_fallback_arm(holder, right_arm, &"RightArm", SALT_GRIP)
 		_mount_fallback_arm(recorder, right_arm, &"RightArm", SALT_GRIP)
 		_mount_fallback_arm(revive_hand, right_arm, &"RightArm", SALT_GRIP)
 		right_arm.free()
@@ -488,7 +531,11 @@ func _update_geiger(delta: float) -> void:
 	if _geiger_wait <= 0.0:
 		# Intervalos aleatórios, como um contador de verdade.
 		_geiger_wait = -log(randf_range(0.02, 1.0)) / GEIGER_RATE[em_level]
-		ItemAudio.play(self, "geiger", -13.0 + em_level, randf_range(0.85, 1.2))
+		if em_hum:
+			ItemAudio.play(self, "uv_hum", -14.0 + em_level, 0.6)
+			_geiger_wait = 0.5
+		else:
+			ItemAudio.play(self, "geiger", -13.0 + em_level, randf_range(0.85, 1.2))
 	if em_level >= 5:
 		_static_wait -= delta
 		if _static_wait <= 0.0:
@@ -548,6 +595,20 @@ func set_cold(level: int, celsius: int) -> void:
 	for i in range(cold_leds.size()):
 		cold_leds[i].albedo_color = cold_leds[i].get_meta(&"on", COLD_ON) if i < level else cold_leds[i].get_meta(&"off", COLD_OFF)
 		cold_leds[i].emission_enabled = i < level
+
+
+## Casos novos: os graus ficam só no termômetro.
+func hide_cold() -> void:
+	temperature_display.hide()
+	for node: Node in find_children("ColdLed*", "MeshInstance3D", true, false) + find_children("DeviceCold*", "MeshInstance3D", true, false):
+		(node as MeshInstance3D).hide()
+
+
+## Ponteiro de -20 a 40 °C; leva cerca de 1 s para firmar.
+func set_gauge(celsius: float, delta: float) -> void:
+	_gauge_at = lerpf(_gauge_at, clampf(inverse_lerp(-20.0, 40.0, celsius), 0.0, 1.0), 1.0 - exp(-4.0 * delta))
+	if gauge != null:
+		gauge.rotation.z = lerpf(1.15, -1.15, _gauge_at)
 
 
 func set_flashlight(on: bool) -> void:
@@ -750,7 +811,7 @@ func _throw_flame() -> void:
 
 
 func _build_tape_recorder(recorder: Node3D) -> void:
-	var model := TapeRecorder.build()
+	var model := HeroItems.dress(TapeRecorder.build(), "tape_recorder")
 	TapeRecorder.configure_viewport(model)
 	model.rotation.y = -0.35
 	recorder.add_child(model)
@@ -762,7 +823,7 @@ func _build_flashlight(flashlight: Node3D) -> void:
 
 
 func _build_uv_flashlight(flashlight: Node3D) -> void:
-	var model := ItemProps.uv_flashlight()
+	var model := ItemProps.build("uv_flashlight")
 	flashlight.add_child(model)
 	_configure_meshes(model)
 	var lens := model.find_child("Lens", true, false) as MeshInstance3D

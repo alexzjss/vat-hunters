@@ -21,22 +21,29 @@ var _right := Vector3.RIGHT
 var _rest := {}
 
 
-static func leaning(car: Node3D) -> RefCounted:
+static func leaning(car: Node3D, number := 1) -> RefCounted:
 	var hunter: RefCounted = load("res://scripts/cinematics/posed_hunter.gd").new()
-	if not hunter._load(car, 1):
+	if not hunter._load(car, number):
 		return null
 	hunter.idle = hunter._lean()
 	hunter.apply(hunter.idle)
 	return hunter
 
 
-static func sitting(car: Node3D) -> RefCounted:
+static func sitting(car: Node3D, number := 2) -> RefCounted:
 	var hunter: RefCounted = load("res://scripts/cinematics/posed_hunter.gd").new()
-	if not hunter._load(car, 2):
+	if not hunter._load(car, number):
 		return null
 	hunter.idle = hunter._sit()
 	hunter.apply(hunter.idle)
 	return hunter
+
+
+## Deixa a pessoa no lugar quando o carro sai: as poses passam a valer em `ground`.
+func stay(ground: Node3D) -> void:
+	holder.reparent(ground, false)
+	_car = ground
+	_pose = HandPose.new(ground, skeleton)
 
 
 ## Põe o corpo numa pose: quadril, giro, tronco, pés e mãos, tudo no espaço do carro.
