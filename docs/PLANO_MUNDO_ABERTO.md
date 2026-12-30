@@ -24,7 +24,7 @@ Quando a dupla decide, anoitece e começa a caçada.
 | Tema | Decisão |
 |---|---|
 | Tamanho | 4 x 4 km, uns 5 min de ponta a ponta |
-| Carregamento | Misto: vilas e fazenda contínuas; interiores pesados (hospital, mina, casarão) carregam ao entrar |
+| Carregamento | Misto: vilas e fazenda contínuas; interiores pesados (hospital, mina, casarão da Mulher de Branco) carregam ao entrar. O casarão da Fazenda é contínuo com o terreiro, sem carregamento; desempenho ainda não medido |
 | Regiões | Serra nevada ao norte com a mina, vale agrícola no centro, rio e baixada, litoral com Porto Amaro |
 | Casos | Os 7 têm lugar no mapa; cada um só recebe chamado depois de refeito. O mundo aberto aparece com a Fazenda nova; nessa hora os 6 casos antigos saem do menu e o progresso antigo é apagado |
 | Entre casos | Encontros raros na estrada (curtos, sem combate) e lugares para explorar. Sem base dos caçadores e sem trama VF-17 solta pelo mapa |
@@ -50,6 +50,7 @@ Quando a dupla decide, anoitece e começa a caçada.
 | Dia | Nublado, névoa cinza. A criatura não ataca; deixa sinais e um susto raro |
 | Noite | Quase breu; vale a lanterna. Luz no cenário é rara e com causa |
 | Solo | O outro irmão não está: banco vazio |
+| Áreas do caso | Um caso pode ter mais de uma área. A Fazenda começa na vila (São Brás do Vau) ou na fazenda, a primeira a que chegarem; o dia só se encerra na fazenda |
 | Duração | 45 a 60 min por caso: 25 a 35 de dia, 20 a 25 de noite |
 | Caçada que falha | Amanhece e a dupla investiga de novo. As três consequências valem juntas: um morador ou lugar se perde (com novas pistas), a criatura volta mais forte e já conhece a dupla, e há menos recursos |
 | Limite | 3 noites; na terceira falha o caso se perde |
@@ -148,7 +149,7 @@ represa do mapa é a origem da água do C3.
   o que pode mexer no cenário; justiça (avisos, tempo de reação); captura e saída
   no solo; lista de animações por criatura; ordem de produção. A criatura de
   referência é o fantasma.
-- **C1:** a história é **reescrita do zero** (novo fantasma e novo crime, mesma
+- **C1** (respondido: roteiro aprovado em `docs/secoes/C1_FAZENDA.md`)**:** a história é **reescrita do zero** (novo fantasma e novo crime, mesma
   Fazenda Vale Frio); vila pequena com 8 a 10 prédios e 5 ou 6 moradores, a poucos
   minutos de carro; a fazenda é visitável de dia só em parte. Perguntar: quem é o
   fantasma, crime, virada, moradores e o que escondem, pistas por ferramenta,
