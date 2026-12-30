@@ -60,6 +60,7 @@ func _night(players: int, seed_value: int, loud: bool, skill := 0.75) -> int:
 	for i in range(players):
 		var bot := Bot.new(i + 1, Vector3(-3 + i * 2, 0, 8), director, seed_value * 7 + i)
 		bot.skill = skill
+		director.cue.connect(bot.hears)
 		bots.append(bot)
 		director.hunters.append(bot.prey)
 	var state := {"warned": -1.0, "acts": [], "wounds": 0, "captures": [], "lost": false, "won": false}

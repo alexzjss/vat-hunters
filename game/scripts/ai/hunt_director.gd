@@ -282,7 +282,7 @@ func tick(delta: float) -> void:
 	_tick_blackout(delta)
 	_watch(delta)
 	# Durante a caçada o relógio dos sustos para: nada se sobrepõe.
-	if not brain.hunting() and brain.state != Brain.State.SHOW:
+	if not brain.hunting() and (brain.state != Brain.State.SHOW or brain.unnoticed()):
 		scares.tick(delta)
 		_bluff_wait -= delta
 		hunt_wait -= delta

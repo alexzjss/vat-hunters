@@ -7,6 +7,8 @@ const View := preload("res://scripts/ai/creature_view.gd")
 ## Polegar a mindinho, cada um com as três juntas.
 const CURL := Vector3(42, 58, 34)
 const CLEAR := 0.05
+## A manga dele é grossa: sem isto a palma para antes do pano.
+const CLOSER := 0.03
 ## Sobem de fora do quadro neste tempo.
 const RISE := 0.28
 
@@ -25,7 +27,7 @@ func setup(asset: String) -> bool:
 	# As mãos em 1ª pessoa ficam na camada 2, como as do equipamento.
 	var fill := OmniLight3D.new()
 	fill.light_color = Color("#c4d2e2")
-	fill.light_energy = 0.7
+	fill.light_energy = 0.4
 	fill.omni_range = 1.0
 	fill.light_cull_mask = 2
 	add_child(fill)
@@ -61,6 +63,7 @@ func tick(delta: float, creature: View, left: float) -> void:
 		var outward := (Vector3(sign_side, 0.1, 0.0)).slide(along).normalized()
 		var shake := Vector3(sin(_time * 41.0 + sign_side), sin(_time * 37.0), 0) * 0.004 * up
 		grip.anchor = (hold + shake).lerp(Vector3(0.3 * sign_side, -0.75, -0.25), 1.0 - up)
+		grip.anchor -= outward * CLOSER * up
 		grip.inward = -outward
 		# Dedos por cima do braço, polegar para o lado do jogador.
 		grip.across = -along

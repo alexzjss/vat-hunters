@@ -16,6 +16,7 @@ const CreatureView := preload("res://scripts/ai/creature_view.gd")
 const GrabHands := preload("res://scripts/ai/grab_hands.gd")
 const MemoryWorld := preload("res://scripts/ai/memory_world.gd")
 const Audio := preload("res://scripts/case_audio.gd")
+const HeroModel := preload("res://scripts/hero_model.gd")
 const LabPanel := preload("res://scripts/ai/lab/lab_panel.gd")
 
 const PORT := 7788
@@ -35,7 +36,17 @@ const SOUNDS := {
 	&"swing": ["swing", 4.0, 1.0], &"body": ["body", 3.0, 1.0], &"knock": ["knock", 5.0, 1.0], &"gust": ["gust", 6.0, 1.0],
 	&"bulb": ["bulb", -8.0, 1.0], &"grab": ["grab", 6.0, 1.0], &"salt": ["hurt_salt", 5.0, 1.0], &"iron": ["hurt_iron", 5.0, 1.0],
 	&"release": ["release", 6.0, 1.0], &"breath": ["breath_curious", 2.0, 0.9],
+	&"nudge": ["/creak", -6.0, 0.8],
 }
+## Cor do bloco -> [textura, repetições por metro, clareamento].
+const LOOKS := {
+	"6d655aff": ["farm_plaster", 0.45, 0.3], "4e3f31ff": ["farm_wood", 0.6, 0.35], "7a5a3aff": ["farm_wood", 0.9, 0.3],
+	"4a3d31ff": ["farm_floor", 0.55, 0.45], "3a332aff": ["farm_floor", 0.55, 0.3], "3b3630ff": ["farm_wood", 0.5, 0.2],
+	"2c261fff": ["farm_wood", 0.5, 0.2], "54483aff": ["farm_wood", 0.7, 0.35], "3c4a45ff": ["farm_wood", 0.9, 0.35],
+	"2b2a26ff": ["forest_floor", 0.35, 0.35], "241f1aff": ["bark", 0.5, 0.3],
+}
+## Móveis do jogo no lugar dos blocos: modelo e altura.
+const FURNITURE := [["wooden_bookshelf_worn", 1.9], ["GothicCabinet_01", 1.9], ["barrel_stove", 1.0]]
 const VOICES := ["breath_curious", "breath_irritated", "breath_furious", "breath_afraid"]
 
 var stage := Stage.new()
@@ -90,6 +101,7 @@ func _ready() -> void:
 		auto = Bot.new(id, START, director, 11)
 		me = auto.prey
 		auto.sync = sync
+		sync.cue.connect(auto.hears)
 	body.position = me.at
 	director.hunters.append(me)
 	partner = Bot.new(2, START + Vector3(2, 0, 0), director, 12)
@@ -577,8 +589,41 @@ func _paint(color: Color, rough := 0.92) -> StandardMaterial3D:
 		var paint := StandardMaterial3D.new()
 		paint.albedo_color = color
 		paint.roughness = rough
+		if LOOKS.has(key):
+			# Texturas da Fazenda, já creditadas; a cor do bloco tinge por cima.
+			var look: Array = LOOKS[key]
+			paint.albedo_color = color.lightened(look[2])
+			paint.albedo_texture = _image(look[0] + "_albedo.jpg")
+			paint.normal_texture = _image(look[0] + "_normal.jpg")
+			paint.normal_enabled = paint.normal_texture != null
+			paint.roughness_texture = _image(look[0] + "_roughness.jpg")
+			paint.uv1_triplanar = true
+			paint.uv1_world_triplanar = true
+			paint.uv1_scale = Vector3.ONE * float(look[1])
+			paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		_materials[key] = paint
 	return _materials[key]
+
+
+func _image(file: String) -> Texture2D:
+	var path := "res://assets/textures/" + file
+	if ResourceLoader.exists(path) and (not FileAccess.file_exists(path) or DirAccess.dir_exists_absolute("res://.godot/imported")):
+		return ResourceLoader.load(path)
+	if not FileAccess.file_exists(path):
+		return null
+	var image := Image.load_from_file(path)
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+
+## De costas para a parede mais próxima do cômodo.
+func _wall_yaw(at: Vector3) -> float:
+	var room := stage.room_of(at)
+	if room < 0:
+		return 0.0
+	var middle: Vector2 = (stage.rooms[room].rect as Rect2).get_center()
+	var way := Vector2(middle.x - at.x, middle.y - at.z)
+	return (0.0 if way.y > 0.0 else PI) if absf(way.y) > absf(way.x) else (PI / 2.0 if way.x > 0.0 else -PI / 2.0)
 
 
 func _block(parent: Node3D, at: Vector3, size: Vector3, color: Color, solid := true) -> MeshInstance3D:
@@ -656,11 +701,19 @@ func _build_place() -> void:
 		var piece := Node3D.new()
 		piece.position = stage.furniture[i].at
 		add_child(piece)
-		_block(piece, Vector3(0, 0.55 + 0.3 * (i % 2), 0), Vector3(1.0, 1.1 + 0.6 * (i % 2), 0.5), Color("#5b4632"))
+		var look: Array = FURNITURE[i % FURNITURE.size()]
+		var model := HeroModel.load_model(look[0])
+		if model != null and HeroModel.fit(model, _wall_yaw(stage.furniture[i].at), Vector3.AXIS_Y, look[1], Vector3.ZERO):
+			piece.add_child(model)
+			_block(piece, Vector3(0, look[1] / 2.0, 0), Vector3(0.7, look[1], 0.5), Color("#5b4632")).hide()
+		else:
+			_block(piece, Vector3(0, 0.55, 0), Vector3(1.0, 1.1, 0.5), Color("#5b4632"))
 		_furniture.append(piece)
 	for chair in stage.chairs:
-		_block(self, chair.at + Vector3(0, 0.24, 0), Vector3(0.5, 0.48, 0.5), Color("#6b5238"), false)
-		_block(self, chair.at + Vector3(0, 0.75, 0) - (chair.face as Vector3) * 0.24, Vector3(0.5, 0.6, 0.08), Color("#6b5238"), false)
+		var model := HeroModel.load_model("painted_wooden_chair_01")
+		var face: Vector3 = chair.face
+		if model != null and HeroModel.fit(model, atan2(face.x, face.z), Vector3.AXIS_Y, 0.95, chair.at):
+			add_child(model)
 	for hide in stage.hides:
 		var out: Vector3 = ((hide.front as Vector3) - hide.at).normalized()
 		_block(self, hide.at + Vector3(0, 1.05, 0) - out * 0.45, Vector3(1.1, 2.1, 0.08) if absf(out.z) > 0.7 else Vector3(0.9, 2.1, 0.9) * 0.1, Color("#3c4a45"), false)

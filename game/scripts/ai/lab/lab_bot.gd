@@ -18,6 +18,9 @@ var salt := 6
 var skill := 0.75
 ## Para e olha quando o vê, como faria uma pessoa.
 var watches := false
+## Vira-se por um instante para um barulho perto.
+var heard_at := Vector3.INF
+var heard_left := 0.0
 var goal := Vector3.ZERO
 var wait := 0.0
 ## Quanto demora para achar o corpo do parceiro.
@@ -37,6 +40,12 @@ func _init(id: int, at: Vector3, of: Director, seed_value: int) -> void:
 	prey = {"id": id, "at": at, "ahead": Vector3.FORWARD, "lit": true, "noise": 0.0, "hidden": -1, "moving": false,
 		"searching": false, "touching": -1, "health": 100, "free": true, "held": false}
 	goal = at
+
+
+func hears(kind: StringName, at: Vector3) -> void:
+	if kind in [&"nudge", &"slam", &"drag", &"wood", &"voice", &"breath", &"rage"] and at.distance_to(prey.at) < 12.0:
+		heard_at = Vector3(at.x, prey.at.y, at.z)
+		heard_left = 2.2
 
 
 func tick(delta: float) -> void:
@@ -73,6 +82,13 @@ func tick(delta: float) -> void:
 		_search(delta)
 		_handle_things(delta)
 	var moved: Vector3 = prey.at - before
+	heard_left -= delta
+	if heard_left > 0.0 and not chased and prey.hidden < 0 and heard_at.distance_to(prey.at) > 0.5:
+		prey.at = before
+		prey.moving = false
+		prey.noise = 0.0
+		prey.ahead = (prey.ahead as Vector3).slerp((heard_at - (prey.at as Vector3)).normalized(), minf(1.0, 3.0 * delta)).normalized()
+		return
 	if watches and brain.shown and not chased and stage.clear(prey.at, brain.at, false, true) \
 			and (prey.ahead as Vector3).angle_to(brain.at - prey.at) < deg_to_rad(70.0):
 		# Reparou nele: para e vira devagar para olhar.

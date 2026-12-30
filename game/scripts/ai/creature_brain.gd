@@ -28,7 +28,9 @@ signal passed(spot: int, touched: bool)
 const LOST_SECONDS := 5.0
 const GO_LIMIT := 9.0
 ## Quanto espera, parada, até alguém olhar.
-const PATIENCE := 22.0
+const PATIENCE := 13.0
+## Sem ser notada, faz um ruído a cada tanto para chamar o olhar.
+const NUDGE := 3.5
 const STRIKE_SECONDS := 0.5
 const RECOVER_SECONDS := 1.3
 const HURT_SECONDS := 1.7
@@ -78,6 +80,7 @@ var _show: Dictionary = {}
 var _paused := false
 var _witnessed := false
 var _patience := 0.0
+var _nudge := 0.0
 var _hunt_left := 0.0
 var _lost := 0.0
 var _last_seen := Vector3.ZERO
@@ -106,6 +109,11 @@ func provoke(what: StringName, times := 1.0) -> void:
 	anger = clampf(anger + float(profile.anger.get(what, 0.0)) * times, 0.0, 1.0)
 
 
+## À espera de alguém olhar.
+func unnoticed() -> bool:
+	return state == State.SHOW and not _witnessed
+
+
 func busy() -> bool:
 	return state != State.LURK
 
@@ -127,6 +135,7 @@ func show(of: Dictionary) -> void:
 	timer = of.seconds
 	_witnessed = of.get("sure", false)
 	_patience = PATIENCE
+	_nudge = NUDGE
 	# Enquanto ninguém olha ela só está ali; o gesto começa quando é notada.
 	clip = of.clip if _witnessed else rest_clip()
 	_face(of.face)
@@ -353,6 +362,10 @@ func _perform(delta: float, preys: Array[Dictionary]) -> void:
 	if not _witnessed:
 		timer += delta
 		_patience -= delta
+		_nudge -= delta
+		if _nudge <= 0.0:
+			_nudge = NUDGE
+			sounded.emit(&"nudge", at)
 		if preys.any(seen_by):
 			_witnessed = true
 			clip = _show.clip
