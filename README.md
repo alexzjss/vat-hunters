@@ -69,6 +69,7 @@ Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL altern
   ```
   Passe `--loss` para os dois processos depois do `--` para verificar a derrota.
 - Lugares sorteados das pistas: `godot --headless --path game --script res://tests/clue_spots_smoke.gd`.
+- IA das criaturas: 40 noites simuladas com `res://tests/ai_night_smoke.gd` (um processo) e captura e resgate em rede com `res://tests/ai_duo_smoke.gd` (`-- --host` e `-- --join`).
 - Campanha do mundo novo (ainda atrás da chave): `godot --path game -- --campanha` abre o menu com as três pastas e o terreno de teste em blocos.
   - Um processo: `godot --headless --path game --fixed-fps 60 --script res://tests/campaign_smoke.gd`.
   - No Vale de Alkor, quando o mundo da B1 estiver na árvore: `-- --campanha --alkor` e `res://tests/campaign_alkor_smoke.gd`.
