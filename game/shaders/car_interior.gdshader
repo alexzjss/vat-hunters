@@ -27,12 +27,33 @@ uniform vec3 headliner : source_color = vec3(0.6, 0.53, 0.42);
 const vec3 WHEEL = vec3(-0.372, 1.05, -0.195);
 const vec3 WHEEL_UP = vec3(0.0, 0.891, -0.454);
 
+// Batidas: ponto no espaço do carro e fundura em metros. Zero deixa a lataria inteira.
+uniform vec4 dents[8];
+uniform float grime : hint_range(0.0, 1.0) = 0.0;
+
 varying vec3 at;
 varying vec3 facing;
+varying float bent;
 
 void vertex() {
 	at = (car_from_mesh * vec4(VERTEX, 1.0)).xyz;
 	facing = mat3(car_from_mesh) * NORMAL;
+	bent = 0.0;
+	vec3 push = vec3(0.0);
+	for (int i = 0; i < 8; i++) {
+		if (dents[i].w <= 0.0) continue;
+		vec3 away = at - dents[i].xyz;
+		// Amassado irregular: vinco no meio, ondas em volta.
+		float near = 1.0 - smoothstep(0.05, 0.62, length(away));
+		float fold = 0.65 + 0.35 * sin(away.x * 23.0 + away.y * 31.0 + away.z * 19.0 + float(i) * 2.0);
+		push -= normalize(vec3(dents[i].x, 0.0, dents[i].z * 0.55)) * near * fold * dents[i].w * 1.25;
+		bent = max(bent, near * min(1.0, dents[i].w * 9.0));
+	}
+	if (bent > 0.0) {
+		VERTEX += inverse(mat3(car_from_mesh)) * push;
+		facing = normalize(facing + push * 5.0);
+		NORMAL = normalize(NORMAL + inverse(mat3(car_from_mesh)) * push * 0.08);
+	}
 }
 
 float grain(sampler2D tex, vec3 p, vec3 n, float tile) {
@@ -62,6 +83,17 @@ void fragment() {
 	ROUGHNESS = dot(texture(rough_tex, UV), rough_channel) * roughness;
 	METALLIC = dot(texture(metal_tex, UV), metal_channel) * metallic;
 
+	if (!inside) {
+		// Tinta que se foi no vinco e barro que sobe das rodas.
+		float scrape = fract(sin(dot(floor(at.yz * vec2(160.0, 34.0)), vec2(12.9, 78.2))) * 43758.5);
+		float bare = bent * smoothstep(0.55, 0.8, scrape + bent * 0.4);
+		ALBEDO = mix(ALBEDO, vec3(0.42, 0.41, 0.4), bare * 0.85);
+		ROUGHNESS = mix(ROUGHNESS, 0.55, bent * 0.6);
+		float splash = grime * smoothstep(1.05, 0.35, at.y + 0.12 * sin(at.z * 9.0) + 0.05 * sin(at.z * 31.0));
+		ALBEDO = mix(ALBEDO, vec3(0.2, 0.15, 0.1), splash * 0.85);
+		ROUGHNESS = mix(ROUGHNESS, 0.9, splash);
+		METALLIC *= 1.0 - splash;
+	}
 	float height = 0.0;
 	if (inside) {
 		NORMAL_MAP = vec3(0.5, 0.5, 1.0);
