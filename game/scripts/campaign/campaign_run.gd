@@ -13,12 +13,15 @@ const MistVeil := preload("res://scripts/campaign/mist_veil.gd")
 const PhaseScene := preload("res://scripts/campaign/phase_scene.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const CabinView := preload("res://scripts/campaign/cabin_view.gd")
+const Sheets := preload("res://scripts/campaign/case_sheets.gd")
 const CallBook := preload("res://scripts/campaign/call_book.gd")
 const KeyPrompt := preload("res://scripts/ui/key_prompt.gd")
 const Sign := preload("res://scripts/ui/road_sign.gd")
 const UI := preload("res://scripts/ui_theme.gd")
 const Dossier := preload("res://scripts/ui/dossier.gd")
 
+## A que distância do Maverick se ouve o rádio.
+const RADIO_REACH := 14.0
 const HOLD_TEXT := {
 	"enter_case": "Começar a investigar",
 	"end_day": "Esperar a noite",
@@ -82,6 +85,7 @@ func build(made_world: Node3D) -> void:
 	campaign.phase_changed.connect(_on_phase)
 	campaign.synced.connect(func() -> void: _live = true)
 	campaign.call_heard.connect(radio.play_call)
+	campaign.stuck.connect(_on_stuck)
 	campaign.state_changed.connect(_refresh_note)
 	campaign.holds_changed.connect(_on_holds)
 	_build_hud()
@@ -264,23 +268,53 @@ func _exit_tree() -> void:
 
 
 func _everyone_left() -> bool:
-	var place: Dictionary = world.case_place(campaign.active_case)
 	return campaign.peers.all(func(peer: int) -> bool:
-		var body: Node3D = world.person(peer)
-		return body != null and body.global_position.distance_to(place.center) > float(place.radius))
+		return world.person(peer) != null and _area_of(campaign.active_case, peer) < 0)
+
+
+## Em qual área do caso a pessoa está; -1 fora de todas. A 0 é a principal.
+func _area_of(case_id: String, peer: int) -> int:
+	var body: Node3D = world.person(peer)
+	if body == null:
+		return -1
+	var areas: Array = world.case_areas(case_id)
+	for i in range(areas.size()):
+		if body.global_position.distance_to(areas[i].center) <= float(areas[i].radius):
+			return i
+	return -1
+
+
+## Ninguém acha nada há minutos: quem chamou cita um lugar que falta, pelo rádio do carro.
+func _on_stuck() -> void:
+	if radio.speaking or scene != null:
+		return
+	var at: Vector3 = world.car_transform().origin
+	var near := campaign.peers.any(func(peer: int) -> bool:
+		return world.person(peer) != null and world.person(peer).global_position.distance_to(at) < RADIO_REACH)
+	if not near:
+		return
+	var line := Sheets.nudge(world.stuck_lines(campaign.active_case), world.visited_places())
+	campaign.nudged()
+	if not line.is_empty():
+		var caller: String = (CallBook.CALLS.get(campaign.active_case, {}) as Dictionary).get("caller", "Rádio")
+		campaign.tell_node(self, &"_say", [caller, line])
+		_say(caller, line)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _say(who: String, line: String) -> void:
+	radio.say(who, line, "", hash(who))
 
 
 # --- Segurar juntos ---
 
 func _in_place(action: String, peer: int) -> bool:
-	var body: Node3D = world.person(peer)
-	if body == null:
-		return false
-	var case_id := campaign.state.call_case if action == "enter_case" else campaign.active_case
-	var place: Dictionary = world.case_place(case_id)
-	if place.is_empty() or body.global_position.distance_to(place.center) > float(place.radius):
-		return false
-	return action == "enter_case" or world.is_seated(peer)
+	if action == "enter_case":
+		# Em qualquer área, desde que os dois estejam na mesma.
+		var area := _area_of(campaign.state.call_case, peer)
+		return area >= 0 and campaign.peers.all(func(other: int) -> bool: return _area_of(campaign.state.call_case, other) == area)
+	# O dia só se encerra na área principal, dentro do carro.
+	return _area_of(campaign.active_case, peer) == 0 and world.is_seated(peer)
 
 
 ## A ação que esta pessoa pode segurar agora, ou "".

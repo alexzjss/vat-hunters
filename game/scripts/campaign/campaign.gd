@@ -14,6 +14,8 @@ signal call_heard(case_id: String, index: int)
 ## O convidado recebeu o primeiro estado.
 signal synced
 signal evidence_changed(found: float)
+## De dia, sem achar nada há uns minutos: a hora de o rádio do carro ajudar.
+signal stuck
 signal case_solved(case_id: String)
 signal case_lost(case_id: String)
 ## Quem está segurando o quê, para o aviso na tela: {ação: [ids]}.
@@ -21,6 +23,7 @@ signal holds_changed(holds: Dictionary)
 
 const State := preload("res://scripts/campaign/campaign_state.gd")
 const Save := preload("res://scripts/campaign/campaign_save.gd")
+const Sheets := preload("res://scripts/campaign/case_sheets.gd")
 const CallBook := preload("res://scripts/campaign/call_book.gd")
 
 ## Ações que pedem os dois no lugar, segurando a tecla juntos, e por quantos segundos.
@@ -28,6 +31,7 @@ const HOLDS := {"enter_case": 1.5, "end_day": 1.5, "retreat": 5.0}
 const FIRST_CALL := Vector2(60, 120)
 const CALL_GAP := Vector2(180, 360)
 const REPEAT_SECONDS := 240.0
+const STUCK_SECONDS := 360.0
 ## Menos que isto e alguém comenta, ao encerrar o dia, que ainda se sabe pouco.
 const FEW_CLUES := 0.4
 ## Num dia com pouco por achar, isto já basta para a tarde cair.
@@ -100,6 +104,8 @@ func _process(delta: float) -> void:
 	_advance_holds(delta)
 	if phase == Phase.ROAD and not in_transition:
 		advance_road(delta)
+	elif phase == Phase.DAY and not in_transition:
+		advance_day(delta)
 
 
 # --- Estrada e rádio ---
@@ -148,6 +154,20 @@ func road_hour() -> float:
 
 # --- Caso ---
 
+## Conta o tempo parado. O aviso se repete a cada quadro até alguém responder com
+## `nudged()`: quem está longe do rádio ouve quando voltar ao carro.
+func advance_day(delta: float) -> void:
+	state.quiet += delta
+	if state.quiet >= STUCK_SECONDS:
+		stuck.emit()
+
+
+func nudged() -> void:
+	state.quiet = 0.0
+	state.nudges += 1
+
+
+
 func enter_case() -> void:
 	if not has_authority() or phase != Phase.ROAD or state.call_case.is_empty():
 		return
@@ -158,6 +178,8 @@ func enter_case() -> void:
 	state.dawn = ""
 	state.found = 0.0
 	state.found_at_dawn = 0.0
+	state.quiet = 0.0
+	state.nudges = 0
 	state.supplies = {}
 	state.case_seed = _rng.randi_range(1, 0x7fffffff)
 	state.blobs.erase("investigation")
@@ -170,6 +192,7 @@ func set_found(value: float) -> void:
 	if not has_authority() or phase != Phase.DAY or value <= state.found:
 		return
 	state.found = minf(value, State.MOST_FOUND)
+	state.quiet = 0.0
 	save()
 	_share()
 
@@ -204,10 +227,12 @@ func set_supply(item: String, amount: int) -> void:
 
 
 ## A criatura foi banida (hunt_director.banished).
-func win_night() -> void:
+## `ending` guarda como o caso terminou, para o mundo lembrar.
+func win_night(ending := {}) -> void:
 	if not has_authority() or phase != Phase.NIGHT:
 		return
 	state.dawn = "victory"
+	state.endings[state.active_case] = ending
 	state.solved.append(state.active_case)
 	state.lost.erase(state.active_case)
 	var item: String = rewards.get(state.active_case, "")
@@ -221,6 +246,10 @@ func win_night() -> void:
 func lose_night() -> void:
 	if not has_authority() or phase != Phase.NIGHT:
 		return
+	var gone: Array = state.fallen.get_or_add(state.active_case, [])
+	var loss := Sheets.loss(state.active_case, state.night)
+	if not loss.is_empty() and not loss in gone:
+		gone.append(loss)
 	if state.night >= State.NIGHTS:
 		state.dawn = "lost"
 		if not state.active_case in state.lost:
@@ -240,6 +269,7 @@ func leave_dawn() -> void:
 	if state.dawn == "failed":
 		state.night += 1
 		state.found_at_dawn = state.found
+		state.quiet = 0.0
 		_go(Phase.DAY)
 		return
 	if state.dawn == "victory" and state.resting_case != "":
@@ -253,6 +283,11 @@ func leave_dawn() -> void:
 	state.road_seconds = 0.0
 	state.call_at = _rng.randf_range(CALL_GAP.x, CALL_GAP.y)
 	_go(Phase.ROAD)
+
+
+## Quem ou o que se perdeu num caso, em qualquer tentativa.
+func fallen(case_id: String) -> Array:
+	return state.fallen.get(case_id, [])
 
 
 ## Quantas noites já falharam neste caso: 1 e 2 têm perda própria.

@@ -96,6 +96,7 @@ func _rules() -> void:
 			_check(is_equal_approx(campaign.day_hour(), 9.0), "cada dia nasce de manhã")
 			_check(campaign.state.memories.has(FARM), "o que ela aprendeu passa entre noites")
 	_check(campaign.phase == Campaign.Phase.ROAD and campaign.state.lost == [FARM], "na terceira falha o caso se perde")
+	_check(campaign.fallen(FARM) == ["norberto", "olivia", "teresa"], "cada noite perde quem o caso escreveu: %s" % [campaign.fallen(FARM)])
 	_check(not campaign.state.memories.has(FARM), "caso encerrado limpa a memória da criatura")
 	_check(campaign.state.call_at >= 180.0 and campaign.state.call_at <= 360.0, "intervalo de 3 a 6 min")
 	for i in range(30):
@@ -115,7 +116,12 @@ func _rules() -> void:
 	campaign.enter_case()
 	_check(campaign.night == 1, "o caso perdido recomeça com 3 noites")
 	campaign.end_day()
-	campaign.win_night()
+	campaign.lose_night()
+	campaign.leave_dawn()
+	_check(campaign.fallen(FARM).size() == 3, "quem já morreu não morre de novo")
+	campaign.end_day()
+	campaign.win_night({"segredo": "guardado"})
+	_check(State.from_dict(campaign.state.to_dict()).endings[FARM].segredo == "guardado" and campaign.fallen(FARM).size() == 3, "o mundo lembra o final e os mortos")
 	_check(campaign.state.lost.is_empty() and "item_a" in campaign.unlocked_items, "vencer tira da lista e dá o item")
 	campaign.leave_dawn()
 	campaign.advance_road(5000.0)
@@ -243,6 +249,24 @@ func _cycle() -> void:
 	_check(run.radio.speaking, "o rádio fala o chamado")
 	_check(run.offered() == "", "longe do lugar não se começa")
 	var world: Node = run.world
+	world.local_person().position = world.VILLAGE.center
+	_check(run.offered() == "enter_case", "o caso também começa na vila")
+	run.campaign.state.phase = Campaign.Phase.DAY
+	run.campaign.state.active_case = FARM
+	world.local_person().set_meta(&"seat", 0)
+	_check(run.offered() == "", "na vila não se encerra o dia")
+	run.radio.clear()
+	run.campaign.state.quiet = Campaign.STUCK_SECONDS
+	run.campaign.advance_day(0.0)
+	_check(run.campaign.state.nudges == 0, "longe do carro ninguém ouve o rádio")
+	world.local_person().position = world.car.position
+	run.campaign.advance_day(0.0)
+	_check(run.campaign.state.nudges == 1 and run.campaign.state.quiet == 0.0, "perto do carro o rádio ajuda e o tempo recomeça")
+	var tips := [{"place": "venda", "line": "a"}, {"place": "igreja", "line": "b"}]
+	_check(run.Sheets.nudge(tips, ["venda"]) == "b" and run.Sheets.nudge(tips, ["venda", "igreja"]) == "", "só cita lugar não visitado")
+	world.local_person().set_meta(&"seat", -1)
+	run.campaign.state.phase = Campaign.Phase.ROAD
+	run.campaign.state.active_case = ""
 	world._sit(true)
 	_check(world.is_seated(1), "sentou ao volante")
 	world.car.rotation.y = PI / 2.0
@@ -307,7 +331,7 @@ func _cycle() -> void:
 	run.world.local_person().position = Vector3.ZERO
 	if not await _until(func() -> bool: return run.campaign.phase == Campaign.Phase.ROAD, "sair do local não voltou à estrada"):
 		return
-	_check(run.campaign.state.solved == [FARM] and "item_da_fazenda" in run.campaign.unlocked_items, "caso vencido e item liberado")
+	_check(run.campaign.state.solved == [FARM] and "sal_de_norberto" in run.campaign.unlocked_items, "caso vencido e item liberado")
 	game._leave_campaign()
 	await _frames(2)
 

@@ -12,6 +12,7 @@ const CampaignRun := preload("res://scripts/campaign/campaign_run.gd")
 const CampaignRules := preload("res://scripts/campaign/campaign.gd")
 const CampaignSave := preload("res://scripts/campaign/campaign_save.gd")
 const CampaignState := preload("res://scripts/campaign/campaign_state.gd")
+const CaseSheets := preload("res://scripts/campaign/case_sheets.gd")
 const TestGround := preload("res://scripts/campaign/test_ground.gd")
 const ContentWarning := preload("res://scripts/campaign/content_warning.gd")
 const DEFAULT_WORKER_URL := "https://vat-hunters-signaling.alexzjs.workers.dev"
@@ -422,9 +423,10 @@ func _launch_campaign() -> void:
 	_left_in = ""
 	_build_run()
 	run.campaign.playable.assign(TestGround.PLACES.keys())
-	run.campaign.rewards = TestGround.REWARDS
 	for case_id: String in TestGround.PLACES:
-		run.campaign.supply_floor[case_id] = {"cartuchos": TestGround.SHELL_FLOOR}
+		var sheet := CaseSheets.sheet(case_id)
+		run.campaign.rewards[case_id] = sheet.get("reward", TestGround.REWARDS.get(case_id, ""))
+		run.campaign.supply_floor[case_id] = sheet.get("floor", {"cartuchos": TestGround.SHELL_FLOOR})
 	run.begin(state, slot)
 	if partner != 0:
 		_join_campaign.rpc_id(partner)

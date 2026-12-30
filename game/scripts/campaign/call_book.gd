@@ -2,22 +2,22 @@ extends RefCounted
 
 ## Os chamados do rádio. Cada caso tem quem chama, o chamado e mais duas referências,
 ## ditas quando a dupla demora. O bilhete guarda só o que já foi dito.
-## Textos provisórios até o Alex revisar; a história da Fazenda é da seção C1.
+## O da Fazenda é o do roteiro aprovado (docs/secoes/C1_FAZENDA.md, seção 11).
 
 const CALLS := {
 	"case_01_peao_sem_nome": {
 		"caller": "Cida, da venda",
 		"lines": [
-			"“Alô? Isso ainda funciona? Aqui é a Cida, da venda da vila.”",
-			"“É na Fazenda Vale Frio. Geou lá dentro da casa. Só dentro.”",
-			"“Do posto, peguem a estrada de terra pro lado da serra velha, a que passa na vila. Venham de dia.”",
+			"“Alô? Isso ainda funciona? Aqui é a Cida, da venda de São Brás.”",
+			"“Acharam um homem morto na porteira da Fazenda Vale Frio. O carro ligado, e gelo por dentro do vidro.”",
+			"“Do posto, estrada de terra, passando a vila. Venham de dia.”",
 		],
 		"hints": [
-			"“É a Cida de novo. Passando a vila tem uma ponte. A fazenda é depois dela.”",
-			"“Cida, da venda. Depois da ponte, primeira porteira. Tem um poste torto na entrada.”",
+			"“É a Cida de novo. Depois da vila tem uma ponte. A fazenda é do lado de lá.”",
+			"“Cida, da venda. Passou a ponte, primeira porteira. O carro dele ainda está lá.”",
 		],
-		"note": ["Faz. Vale Frio", "Geou dentro da casa", "Do posto: terra, passa na vila"],
-		"note_hints": ["Depois da ponte", "1ª porteira, poste torto"],
+		"note": ["Faz. Vale Frio", "Morto na porteira", "Do posto: terra, passa em São Brás"],
+		"note_hints": ["Depois da ponte", "1ª porteira, carro parado"],
 	},
 }
 
