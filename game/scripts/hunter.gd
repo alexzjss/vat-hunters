@@ -7,6 +7,7 @@ const SPEED := 4.1
 const SPRINT_SPEED := 6.15
 const FLASHLIGHT_ENERGY := 8.0
 const FLASHLIGHT_FOG_ENERGY := 2.1
+const CHEST_POWER := 0.45
 const FLASHLIGHT_BEAM_OPACITY := 0.12
 const EYE_HEIGHT := 1.65
 const SNEAK_SPEED := 1.8
@@ -29,6 +30,12 @@ var avatar_asset := ""
 var equipment_slots := EquipmentView.FLASHLIGHT_SLOT
 var flare_enabled := false
 var downed := false
+## Lanterna presa ao peito enquanto as mãos seguram outra coisa: facho mais fraco.
+var chest_lamp := false:
+	set(value):
+		chest_lamp = value
+		if is_local and lamp != null:
+			lamp.position.y = -0.36 if value else -0.16
 var reviving := false
 ## "" livre · "dragged" sendo arrastado · "caged" preso. A posição é ditada pelo host.
 var captive := &""

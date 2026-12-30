@@ -8,6 +8,7 @@ const ACTIONS := [
 	["move_left", "Andar para a esquerda"], ["move_right", "Andar para a direita"],
 	["sprint", "Correr"], ["interact", "Investigar / usar"], ["reload", "Recarregar"],
 	["flashlight", "Lanterna"], ["journal", "Diário"], ["item_wheel", "Roda de equipamento"],
+	["backpack", "Abrir a mochila"], ["drop_item", "Largar no chão"],
 ]
 const DEFAULTS := {
 	"sensitivity": 1.0, "invert_y": false, "fullscreen": false, "vsync": true,

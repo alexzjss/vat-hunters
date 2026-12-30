@@ -177,8 +177,10 @@ testa os outros lados com substitutos simples:
 - **B2, `campaign/day_cycle.gd`:** `hour` (0 a 24) e o ambiente de cada hora. O
   mundo e os casos leem daqui; ninguém mais cria céu ou sol próprio.
 - **B3, `investigation/evidence.gd`:** prova `{id, side, tool, place}`, com `side`
-  `creature` ou `case`; sinais `evidence_found(id, peer)` e `board_changed()`; e
-  `conclusion(key)`.
+  `creature` ou `case`; sinais `evidence_found(id, peer)`, `board_changed()`,
+  `place_visited(place)`, `flash_fired(peer, at)` e `vigil_triggered(kind, at)`;
+  `conclusion(key)`, com `creature`, `weakness`, `lair`, `who`, `how`, `why` e
+  `extra` (vazio sem resposta); `is_packing(peer)`; `save_state()` e `load_state()`.
 - **B4, `ai/hunt_director.gd`:** `begin(night, conclusions, evidence)`, `act` (1 a
   3), sinal `act_changed(act)`, e os eventos `captured(peer)` e `banished()`.
 

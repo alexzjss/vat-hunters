@@ -190,7 +190,7 @@ func _ready() -> void:
 		hunter.name = "Hunter_%d" % id
 		hunter.is_local = id == multiplayer.get_unique_id()
 		hunter.avatar_asset = "characters/hunter_%d" % (i + 1)
-		hunter.equipment_slots = Equipment.ITEM_ASSETS.size()
+		hunter.equipment_slots = _equipment_slots()
 		hunter.flare_enabled = true
 		hunter.position = spawn_point(i)
 		hunters[id] = hunter
@@ -201,6 +201,20 @@ func _ready() -> void:
 		add_child(hunter)
 		if hunter.is_local:
 			local_hunter = hunter
+	_build_trunk()
+	_build_hud()
+	_sync_hands()
+	_sync_cursor()
+	_after_ready()
+	if intro:
+		_start_cine(_intro_cine(), false)
+
+
+func _equipment_slots() -> int:
+	return Equipment.LEGACY_SLOTS
+
+
+func _build_trunk() -> void:
 	trunk_case = TrunkCase.new()
 	trunk_case.slots = trunk_slots()
 	add_child(trunk_case)
@@ -209,12 +223,6 @@ func _ready() -> void:
 	shell.metallic = 0.7
 	shell.roughness = 0.45
 	trunk_case.build(shell)
-	_build_hud()
-	_sync_hands()
-	_sync_cursor()
-	_after_ready()
-	if intro:
-		_start_cine(_intro_cine(), false)
 
 
 func _after_ready() -> void:
@@ -287,7 +295,7 @@ func _process(delta: float) -> void:
 	music_chase.volume_db = -10.0 + linear_to_db(maxf(0.0001, _chase_mix * score))
 	for hunter: Hunter in hunters.values():
 		var power := Atmosphere.flicker(Time.get_ticks_msec() / 1000.0, hunter.head.global_position.distance_to(threat),
-			outcome == 0 and not hunter.downed)
+			outcome == 0 and not hunter.downed) * (Hunter.CHEST_POWER if hunter.chest_lamp else 1.0)
 		hunter.lamp.light_energy = Hunter.FLASHLIGHT_ENERGY * power
 		hunter.lamp.light_volumetric_fog_energy = Hunter.FLASHLIGHT_FOG_ENERGY * power
 		hunter.lamp_beam.set_shader_parameter(&"strength", Hunter.FLASHLIGHT_BEAM_OPACITY * power)
@@ -326,19 +334,7 @@ func _update_hud() -> void:
 	if peer_ids.size() > 1:
 		partner = peer_ids[1] if id == peer_ids[0] else peer_ids[0]
 	hud.update_health(health[id])
-	if kit == 1:
-		var emf := _reading(_emf_distance(local_hunter.position))
-		var cold := _reading(local_hunter.position.distance_to(_threat_position()) * 0.6)
-		var rose := emf > emf_level
-		emf_level = emf
-		local_hunter.equipment_view.set_emf(emf)
-		local_hunter.equipment_view.set_cold(cold, roundi(lerpf(-8.0, -26.0, (cold - 1) / 4.0)))
-		if outcome == 0 and emf_sound.stream != null and not local_hunter.downed and rose:
-			emf_sound.volume_db = -24.0 + emf * 1.5
-			emf_sound.pitch_scale = 0.8 + emf * 0.08
-			emf_sound.play()
-	else:
-		emf_level = 1
+	_update_reader()
 	var prompt := ""
 	var revive_progress := -1.0
 	var partner_distance := -1.0
@@ -357,16 +353,33 @@ func _update_hud() -> void:
 	elif not local_hunter.downed and outcome == 0:
 		prompt = _case_prompt()
 		if prompt.is_empty() and _aims_at_trunk():
-			prompt = "[Clique] Pegar um item   ·   [E] Reabastecer"
+			prompt = _trunk_prompt()
 	trunk_case.highlight(cradle)
 	if revive_progress < 0.0:
 		revive_progress = _case_progress()
-	local_hunter.equipment_view.visible = (kit != 0 or local_hunter.working) and not local_hunter.downed and cradle == 0
+	local_hunter.equipment_view.visible = _hands_visible() and not local_hunter.downed and cradle == 0
 	hud.update_field(local_hunter.downed, partner_distance, bearing, revive_progress, prompt, notice if notice_time > 0.0 else "")
 	var items: Array = supplies[id]
 	hud.update_ammo(kit == 2 and not local_hunter.downed, items[0], items[3])
 	var pages := _case_journal()
 	hud.update_journal(pages[0], pages[1], pages[2], pages[3])
+
+
+## Leitor EMF dos casos antigos: atividade e frio da criatura.
+func _update_reader() -> void:
+	if kit == 1:
+		var emf := _reading(_emf_distance(local_hunter.position))
+		var cold := _reading(local_hunter.position.distance_to(_threat_position()) * 0.6)
+		var rose := emf > emf_level
+		emf_level = emf
+		local_hunter.equipment_view.set_emf(emf)
+		local_hunter.equipment_view.set_cold(cold, roundi(lerpf(-8.0, -26.0, (cold - 1) / 4.0)))
+		if outcome == 0 and emf_sound.stream != null and not local_hunter.downed and rose:
+			emf_sound.volume_db = -24.0 + emf * 1.5
+			emf_sound.pitch_scale = 0.8 + emf * 0.08
+			emf_sound.play()
+	else:
+		emf_level = 1
 
 
 func _reading(distance: float) -> int:
@@ -567,6 +580,14 @@ func _aimed_cradle() -> int:
 	if trunk_case == null or local_hunter.downed or outcome != 0:
 		return 0
 	return trunk_case.slot_at(local_hunter.head.global_position, -local_hunter.head.global_basis.z)
+
+
+func _hands_visible() -> bool:
+	return kit != 0 or local_hunter.working
+
+
+func _trunk_prompt() -> String:
+	return "[Clique] Pegar um item   ·   [E] Reabastecer"
 
 
 func _aims_at_trunk() -> bool:
@@ -802,14 +823,7 @@ func _apply_state(result: int, hp: Dictionary, stock: Dictionary, kits: Dictiona
 	for id in peer_ids:
 		(hunters[id] as Hunter).set_downed(health[id] == 0)
 	var mine: Array = loadout.get(multiplayer.get_unique_id(), [])
-	if mine.is_empty():
-		if kit != 0:
-			kit = 0
-			local_hunter.equipment_view.show_none()
-	elif not kit in mine:
-		kit = mine[0]
-		local_hunter.equipment_view.select_slot(kit)
-		_set_flashlight(kit == Equipment.FLASHLIGHT_SLOT)
+	_settle_hand(mine)
 	_sync_hands()
 	_apply_case_state(state)
 	# O anfitrião já gravou o resultado antes de chegar aqui.
@@ -824,6 +838,18 @@ func _apply_state(result: int, hp: Dictionary, stock: Dictionary, kits: Dictiona
 		_sync_cursor()
 		if result != 1:
 			_play_defeat()
+
+
+## O item na mão depois que a carga mudou.
+func _settle_hand(mine: Array) -> void:
+	if mine.is_empty():
+		if kit != 0:
+			kit = 0
+			local_hunter.equipment_view.show_none()
+	elif not kit in mine:
+		kit = mine[0]
+		local_hunter.equipment_view.select_slot(kit)
+		_set_flashlight(kit == Equipment.FLASHLIGHT_SLOT)
 
 
 # --- cenas de abertura e de final ---

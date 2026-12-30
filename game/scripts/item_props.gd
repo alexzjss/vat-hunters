@@ -123,7 +123,98 @@ static func _build_simple(asset: String) -> Node3D:
 		"silver_blade": return silver_blade()
 		"instant_camera": return instant_camera()
 		"sickle": return sickle()
+		"thermometer": return thermometer()
+		"sample_kit": return sample_kit()
+		"vigil_kit": return vigil_kit()
+		"lighter": return lighter()
 	return null
+
+
+## Peças provisórias da investigação nova, em blocos: os modelos finais entram
+## depois de aprovada a versão simples. Todas apontam para -Z.
+static func thermometer() -> Node3D:
+	var root := Node3D.new()
+	root.name = "thermometer"
+	var shell := _paint("#4a4034", 0.1, 0.6)
+	var body := BoxMesh.new()
+	body.size = Vector3(0.05, 0.055, 0.13)
+	_mesh(root, "Body", body, shell, Vector3(0, 0.02, -0.04))
+	var grip := BoxMesh.new()
+	grip.size = Vector3(0.036, 0.11, 0.045)
+	_mesh(root, "Grip", grip, shell, Vector3(0, -0.055, 0.01), Vector3(-14, 0, 0))
+	var nose := CylinderMesh.new()
+	nose.top_radius = 0.012
+	nose.bottom_radius = 0.018
+	nose.height = 0.03
+	_mesh(root, "Nose", nose, _paint("#17181a", 0.4, 0.4), Vector3(0, 0.025, -0.118), Vector3(-90, 0, 0))
+	# Mostrador virado para quem segura.
+	var dial := CylinderMesh.new()
+	dial.top_radius = 0.036
+	dial.bottom_radius = 0.036
+	dial.height = 0.006
+	_mesh(root, "Dial", dial, _paint("#8f8772", 0.0, 0.9), Vector3(0, 0.055, 0.028), Vector3(65, 0, 0))
+	var face := Node3D.new()
+	face.position = Vector3(0, 0.057, 0.032)
+	face.rotation_degrees.x = -25.0
+	root.add_child(face)
+	for i in range(7):
+		var tick := BoxMesh.new()
+		tick.size = Vector3(0.0018, 0.007, 0.001)
+		var angle := lerpf(1.15, -1.15, i / 6.0)
+		_mesh(face, "Tick%d" % i, tick, _paint("#241c13"), Vector3(-sin(angle) * 0.030, cos(angle) * 0.030, 0.001), Vector3(0, 0, rad_to_deg(angle)))
+	var needle := Node3D.new()
+	needle.name = "Needle"
+	face.add_child(needle)
+	var hand := BoxMesh.new()
+	hand.size = Vector3(0.0025, 0.028, 0.0015)
+	_mesh(needle, "Hand", hand, _paint("#8f2d2d", 0.0, 0.4), Vector3(0, 0.013, 0.003))
+	return root
+
+
+## Estojo com quatro reagentes.
+static func sample_kit() -> Node3D:
+	var root := Node3D.new()
+	root.name = "sample_kit"
+	var box := BoxMesh.new()
+	box.size = Vector3(0.18, 0.035, 0.09)
+	_mesh(root, "Box", box, _paint("#5a452c", 0.0, 0.85), Vector3.ZERO)
+	var vial := CylinderMesh.new()
+	vial.top_radius = 0.012
+	vial.bottom_radius = 0.012
+	vial.height = 0.05
+	for i in range(4):
+		_mesh(root, "Vial%d" % i, vial, _paint(["#d8d4c8", "#b9c4d0", "#5a4a40", "#c8792a"][i], 0.2, 0.25), Vector3(-0.06 + i * 0.04, 0.035, 0))
+	return root
+
+
+## Saco de farinha, sino e carretel de fio.
+static func vigil_kit() -> Node3D:
+	var root := Node3D.new()
+	root.name = "vigil_kit"
+	var sack := SphereMesh.new()
+	sack.radius = 0.045
+	sack.height = 0.10
+	_mesh(root, "Sack", sack, _paint("#8f8872", 0.0, 0.95), Vector3(-0.055, 0.02, 0))
+	var bell := CylinderMesh.new()
+	bell.top_radius = 0.010
+	bell.bottom_radius = 0.030
+	bell.height = 0.045
+	_mesh(root, "Bell", bell, _paint("#b98a3c", 0.9, 0.3), Vector3(0.02, 0.0, 0))
+	var spool := CylinderMesh.new()
+	spool.top_radius = 0.022
+	spool.bottom_radius = 0.022
+	spool.height = 0.05
+	_mesh(root, "Spool", spool, _paint("#8f2d2d", 0.0, 0.8), Vector3(0.075, 0.0, 0))
+	return root
+
+
+static func lighter() -> Node3D:
+	var root := Node3D.new()
+	root.name = "lighter"
+	var body := BoxMesh.new()
+	body.size = Vector3(0.04, 0.055, 0.013)
+	_mesh(root, "Body", body, _paint("#b9b6aa", 0.9, 0.35), Vector3.ZERO)
+	return root
 
 
 ## Foice de roça: cabo curto de madeira e lâmina curva; aponta para -Z.
