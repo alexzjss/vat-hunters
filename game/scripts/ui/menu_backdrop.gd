@@ -47,6 +47,10 @@ const SIGNS := ["FAZENDA VALE FRIO  12", "VALES DO SUL  80"]
 var still := false
 var signs: Signs3D
 var options: Array = OPTIONS
+## Quem dirige (0 Renato, 1 Anderson); se vale antes de a cena ser montada.
+var driver := 0
+## Na partida solo o outro fica na beira da estrada.
+var alone := false
 var cabin: Cabin
 ## "title" é do lado de fora; "map", "radio", "options" e "quit", dentro do carro.
 var view := "title"
@@ -82,6 +86,7 @@ var _burst: CPUParticles3D
 var _exhaust: CPUParticles3D
 var _tyre_smoke: CPUParticles3D
 var _wheel_rest: Array[Vector3] = []
+var _talk_seconds := 0.0
 var _boarding: Boarding
 var _stage: Array[Light3D] = []
 var _stage_energy := PackedFloat32Array()
@@ -151,7 +156,7 @@ func _build_billboard(world: Node3D) -> void:
 
 
 ## O carro acelera estrada adiante e passa por uma placa com o nome do destino.
-func depart(destination: String, seconds: float) -> void:
+func depart(destination: String, seconds: float, talk: Variant = null) -> void:
 	still = false
 	_leaving = 0.0001
 	_leave_seconds = seconds
@@ -165,9 +170,16 @@ func depart(destination: String, seconds: float) -> void:
 	for entry: Dictionary in Cases.CASES:
 		if entry.location == destination:
 			case_id = entry.id
-	_talk = Boarding.LINES.get(case_id, Boarding.LINES_DEFAULT)
+	_talk = Boarding.LINES.get(case_id, Boarding.LINES_DEFAULT) if talk == null else talk
+	_talk_seconds = Boarding.TALK if _talk.size() == 2 else 0.0
 	_last_t = -1.0
 	_boarding = Boarding.new()
+	_boarding.alone = alone
+	if alone and _outdoors.size() == 2:
+		var ground := Node3D.new()
+		_car.get_parent().add_child(ground)
+		ground.position = CAR_AT
+		_outdoors[1].stay(ground)
 	_boarding.setup(_car, _doors, _outdoors, _seated, _driver_bones)
 	signs.light(-1)
 	# Só a placa do destino fica na beira da estrada.
@@ -215,9 +227,9 @@ func _process(delta: float) -> void:
 ## A partida: o roteiro move os dois, as portas, o carro e a câmera.
 func _depart_step(delta: float) -> void:
 	_leaving += delta
-	var raw := clampf(_leaving / _leave_seconds, 0.0, 1.0) * (Boarding.TALK + Boarding.TOTAL)
-	var t := maxf(raw - Boarding.TALK, 0.0)
-	var talking := raw < Boarding.TALK
+	var raw := clampf(_leaving / _leave_seconds, 0.0, 1.0) * (_talk_seconds + _boarding.length())
+	var t := _boarding.story(maxf(raw - _talk_seconds, 0.0))
+	var talking := raw < _talk_seconds
 	_boarding.pose(t, _clock)
 	_say(raw)
 	if talking:
@@ -240,14 +252,14 @@ func _depart_step(delta: float) -> void:
 	_car.position.x = lerpf(CAR_AT.x, 1.75, smoothstep(0.0, 0.5, away))
 	_car.position.y = sin(_clock * 63.0) * shake
 	# A suspensão cede quando cada um senta.
-	for sit: float in [Boarding.DRIVER_SIT, Boarding.PASSENGER_SIT]:
+	for sit: float in [Boarding.DRIVER_SIT] if alone else [Boarding.DRIVER_SIT, Boarding.PASSENGER_SIT]:
 		var sat := t - sit
 		if sat > 0.0 and sat < 0.9:
 			_car.position.y -= 0.024 * sin(sat * 11.0) * exp(-sat * 4.5)
 	# Embica para a pista e endireita.
 	_car.rotation.y = sin(clampf(away / 0.5, 0.0, 1.0) * PI) * 0.2
 	# Cada porta que bate balança o carro.
-	for shut: float in [Boarding.DRIVER_SHUT, Boarding.PASSENGER_SHUT]:
+	for shut: float in [Boarding.DRIVER_SHUT] if alone else [Boarding.DRIVER_SHUT, Boarding.PASSENGER_SHUT]:
 		var since := t - shut
 		if since > 0.0 and since < 0.7:
 			_car.rotation.z = sin(since * 22.0) * 0.011 * exp(-since * 7.0) * (1.0 if shut == Boarding.DRIVER_SHUT else -1.0)
@@ -290,6 +302,10 @@ func _depart_step(delta: float) -> void:
 		eye = CAR_AT + (close[0] as Vector3).lerp(close[1], k)
 		at = CAR_AT + (close[2] as Vector3)
 		_camera.fov = close[3]
+	if alone and t >= Boarding.MIRROR_AT:
+		eye = _car.transform * (Boarding.MIRROR[0] as Vector3)
+		at = _car.transform * (Boarding.MIRROR[1] as Vector3)
+		_camera.fov = Boarding.MIRROR[2]
 	_camera.look_at_from_position(eye, at)
 
 
@@ -388,7 +404,13 @@ func _say(raw: float) -> void:
 
 ## Toca os sons do roteiro que ficaram para trás neste quadro.
 func _play_sounds(t: float) -> void:
-	for cue: Array in Boarding.SOUNDS:
+	var cues: Array = Boarding.SOUNDS
+	if alone:
+		# Sem os sons do lado do carona, e com os dois tapas no teto.
+		cues = cues.filter(func(cue: Array) -> bool: return float(cue[0]) < Boarding.ALONE_CUT or float(cue[0]) > Boarding.ALONE_CUT + Boarding.ALONE_JUMP)
+		for tap: float in Boarding.TAPS:
+			cues.append([tap, "knock", -7.0])
+	for cue: Array in cues:
 		if float(cue[0]) > _last_t and float(cue[0]) <= t:
 			var player := AudioStreamPlayer.new()
 			player.stream = Audio.clip("res://assets/audio/%s.ogg" % cue[1])
@@ -869,7 +891,7 @@ func _build_car(world: Node3D) -> void:
 		else:
 			model.free()
 	for number: int in [1, 2]:
-		var skeleton := Seated.seat(_car, number, Seated.DRIVER_HIPS if number == 1 else Seated.PASSENGER_HIPS, number == 1)
+		var skeleton := Seated.seat(_car, number if driver == 0 else 3 - number, Seated.DRIVER_HIPS if number == 1 else Seated.PASSENGER_HIPS, number == 1)
 		if skeleton == null:
 			continue
 		var body: Node = skeleton
@@ -880,7 +902,7 @@ func _build_car(world: Node3D) -> void:
 		_seated.append(body)
 		if number == 1:
 			_driver_bones = skeleton
-	for hunter: RefCounted in [Posed.leaning(_car), Posed.sitting(_car)]:
+	for hunter: RefCounted in [Posed.leaning(_car, 1 + driver), Posed.sitting(_car, 2 - driver)]:
 		if hunter != null:
 			HunterSkin.apply(hunter.holder)
 			_outdoors.append(hunter)

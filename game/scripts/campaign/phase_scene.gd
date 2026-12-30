@@ -13,6 +13,8 @@ signal skip_held
 signal finished
 
 var kind := ""
+## A cabine (cabin_view.gd), quando a passagem é vista de dentro do carro.
+var view: Node3D
 var elapsed := 0.0
 var _hours := Vector2.ZERO
 var _cycle: Node
@@ -61,6 +63,12 @@ func play(scene_kind: String, cycle: Node, hours: Vector2, lines: Array, coop: b
 	_draw_at(0.0)
 
 
+## Pulada ou encerrada: não mexe mais na hora, mesmo antes de sair da árvore.
+func stop() -> void:
+	_over = true
+	set_process(false)
+
+
 func duration() -> float:
 	return SECONDS[kind]
 
@@ -76,6 +84,8 @@ func _process(delta: float) -> void:
 
 
 func _draw_at(t: float) -> void:
+	if view != null:
+		view.step(elapsed, duration())
 	var bars := BAR * smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.94, 1.0, t))
 	_bars[0].offset_bottom = bars
 	_bars[1].offset_top = -bars
@@ -84,7 +94,9 @@ func _draw_at(t: float) -> void:
 		_fade.color.a = smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(0.7, 1.0, t))
 		_cycle.hour = _hours.x if t < 0.5 else _hours.y
 	else:
-		_fade.color.a = smoothstep(0.8, 1.0, t) if kind == "lost" else 0.0
+		# Dentro do carro abre e fecha no escuro: cobre a troca de câmera e o abrir dos olhos.
+		var edge := (1.0 - smoothstep(0.02, 0.09, t)) + smoothstep(0.93, 1.0, t) if view != null else 0.0
+		_fade.color.a = smoothstep(0.8, 1.0, t) if kind == "lost" and t > 0.5 else edge
 		_cycle.hour = lerpf(_hours.x, _hours.y, smoothstep(0.0, 1.0, t))
 	var shown := ""
 	for line: Array in _lines:

@@ -9,7 +9,10 @@ const State := preload("res://scripts/campaign/campaign_state.gd")
 const DayCycle := preload("res://scripts/campaign/day_cycle.gd")
 const Radio := preload("res://scripts/campaign/radio_calls.gd")
 const NightMist := preload("res://scripts/campaign/night_mist.gd")
+const MistVeil := preload("res://scripts/campaign/mist_veil.gd")
 const PhaseScene := preload("res://scripts/campaign/phase_scene.gd")
+const Audio := preload("res://scripts/case_audio.gd")
+const CabinView := preload("res://scripts/campaign/cabin_view.gd")
 const CallBook := preload("res://scripts/campaign/call_book.gd")
 const KeyPrompt := preload("res://scripts/ui/key_prompt.gd")
 const Sign := preload("res://scripts/ui/road_sign.gd")
@@ -29,6 +32,8 @@ var campaign: Campaign
 var cycle: DayCycle
 var radio: Radio
 var mist := NightMist.new()
+var veil: MistVeil
+var _wind: AudioStreamPlayer
 var world: Node3D
 var scene: PhaseScene
 var menu: Control
@@ -57,6 +62,15 @@ func build(made_world: Node3D) -> void:
 	add_child(cycle)
 	radio = Radio.new()
 	add_child(radio)
+	veil = MistVeil.new()
+	add_child(veil)
+	_wind = AudioStreamPlayer.new()
+	_wind.stream = Audio.loop(Audio.clip("res://assets/audio/wind.ogg"))
+	_wind.bus = &"Ambience"
+	_wind.volume_db = -26.0
+	add_child(_wind)
+	if _wind.stream != null:
+		_wind.play()
 	campaign = Campaign.new()
 	add_child(campaign)
 	world = made_world
@@ -112,7 +126,7 @@ func _on_phase(phase: int) -> void:
 		Campaign.Phase.DAWN:
 			if _live:
 				# De 22h até 6h30 do dia seguinte: 30,5.
-				_play("lost" if state.dawn == "lost" else "dawn", Vector2(28.5, 30.5), _dawn_lines())
+				_play("lost" if state.dawn == "lost" else "dawn", Vector2(28.5 if state.dawn == "victory" else 29.75, 30.5), _dawn_lines())
 			else:
 				cycle.hour = DayCycle.DAWN
 
@@ -144,6 +158,12 @@ func _play(kind: String, hours: Vector2, lines: Array) -> void:
 	add_child(scene)
 	scene.finished.connect(_on_scene_finished)
 	scene.skip_held.connect(_on_skip)
+	# A vitória é vista de pé, com o sol; o resto, de dentro do Maverick.
+	if kind == "dusk" or kind == "lost" or (kind == "dawn" and campaign.state.dawn == "failed"):
+		scene.view = CabinView.new()
+		add_child(scene.view)
+		world.show_car(false)
+		scene.view.build(kind, world.car_transform(), cycle, campaign.state.hunter, 0 if campaign.has_authority() else 1, not solo, campaign.failures())
 	scene.play(kind, cycle, hours, lines, not solo)
 
 
@@ -194,6 +214,10 @@ func _end_scene() -> void:
 
 func _close_scene() -> void:
 	if scene != null:
+		scene.stop()
+		if scene.view != null:
+			scene.view.close()
+			world.show_car(true)
 		scene.queue_free()
 		scene = null
 	campaign.in_transition = false
@@ -221,8 +245,13 @@ func _process(delta: float) -> void:
 	var me: Node3D = world.local_person()
 	if me != null:
 		cycle.region = world.region_at(me.global_position)
-		cycle.mist = mist.density(me.global_position)
+		# Numa passagem quem olha está no carro, não onde a pessoa ficou.
+		cycle.mist = mist.density(world.car_transform().origin if scene != null and scene.view != null else me.global_position)
 		NightMist.muffle(cycle.mist)
+		veil.follow(me.global_position, cycle.mist if scene == null else 0.0, cycle.mist_tint(), delta)
+		# O vento sobe quando a luz cai e some dentro da névoa.
+		var gust := -17.0 if cycle.is_dark() else -25.0
+		_wind.volume_db = move_toward(_wind.volume_db, lerpf(gust, -60.0, cycle.mist), delta * 14.0)
 	_update_prompt(delta)
 	if _notice_left > 0.0:
 		_notice_left -= delta

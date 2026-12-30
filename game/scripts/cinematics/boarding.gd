@@ -64,6 +64,20 @@ const SOUNDS := [
 	[8.76, "car_starter", -4.0], [10.02, "car_gravel", -3.0],
 ]
 
+## No solo o outro fica: a parte em que ele entraria sai do roteiro.
+const ALONE_CUT := 4.55
+const ALONE_JUMP := 3.5
+## Os planos trocados: quem fica bate no teto e some para trás, visto do retrovisor.
+const ALONE_SHOTS := [
+	[8.98, Vector3(-3.9, 1.5, -2.7), Vector3(-3.75, 1.5, -2.6), Vector3(-0.95, 1.2, -0.2), Vector3(-1.0, 1.2, -0.2), 38.0],
+	[10.0, Vector3(-2.5, 0.42, 2.7), Vector3(-2.45, 0.42, 2.65), Vector3(-0.7, 0.42, 1.0), Vector3(-0.3, 0.45, -0.2), 40.0],
+]
+const MIRROR_AT := 10.6
+## Preso ao carro, olhando para trás.
+const MIRROR := [Vector3(-1.06, 1.16, -0.5), Vector3(-1.5, 1.1, 5.0), 40.0]
+const TAPS := [9.05, 9.35]
+
+var alone := false
 var car: Node3D
 var doors: Array[Node3D] = []
 var outdoors: Array[RefCounted] = []
@@ -86,7 +100,16 @@ func setup(on_car: Node3D, door_nodes: Array[Node3D], posed: Array[RefCounted], 
 			_grip[i] = driver.get_bone_pose_rotation(i)
 	_build_key()
 	if outdoors.size() == 2:
-		_tracks = [_driver_keys(), _passenger_keys()]
+		_tracks = [_driver_keys(), _staying_keys() if alone else _passenger_keys()]
+
+
+## Do tempo corrido para o instante do roteiro.
+func story(t: float) -> float:
+	return t + ALONE_JUMP if alone and t >= ALONE_CUT else t
+
+
+func length() -> float:
+	return TOTAL - ALONE_JUMP if alone else TOTAL
 
 
 ## Põe tudo como deve estar no instante `t`.
@@ -95,13 +118,13 @@ func pose(t: float, clock: float) -> void:
 		return
 	for i in range(2):
 		var shut := DRIVER_SHUT if i == 0 else PASSENGER_SHUT
-		var aboard := t >= shut
+		var aboard := t >= shut and not (alone and i == 1)
 		outdoors[i].holder.visible = not aboard
 		seated[i].visible = aboard
 		if aboard:
 			continue
 		var keys: Array = _tracks[i]
-		if i == 1 and t >= WALK_FROM and t < WALK_TO:
+		if i == 1 and not alone and t >= WALK_FROM and t < WALK_TO:
 			var k := (t - WALK_FROM) / (WALK_TO - WALK_FROM)
 			var walked := _gait(smoothstep(0.0, 1.0, k) * 0.25 + k * 0.75)
 			outdoors[i].apply(walked)
@@ -115,7 +138,7 @@ func pose(t: float, clock: float) -> void:
 			var look: Vector2 = frame.get("look", Vector2.ZERO)
 			outdoors[i].breathe(clock, i * 1.9, look.x, look.y)
 	Doors.swing(doors[0], 0, _swing(t, 1.55, 2.25, DRIVER_SHUT))
-	Doors.swing(doors[1], 1, _swing(t, 5.9, 6.45, PASSENGER_SHUT))
+	Doors.swing(doors[1], 1, 0.0 if alone else _swing(t, 5.9, 6.45, PASSENGER_SHUT))
 	_turn_key(t)
 
 
@@ -128,12 +151,15 @@ func _swing(t: float, from: float, to: float, shut: float) -> float:
 
 ## Os planos da câmera: devolve [olho, alvo, abertura] no espaço do carro.
 func shot(t: float) -> Array:
+	var shots := SHOTS
+	if alone:
+		shots = SHOTS.filter(func(entry: Array) -> bool: return float(entry[0]) < 9.0) + ALONE_SHOTS
 	var index := 0
-	for i in range(SHOTS.size()):
-		if t >= float(SHOTS[i][0]):
+	for i in range(shots.size()):
+		if t >= float(shots[i][0]):
 			index = i
-	var now: Array = SHOTS[index]
-	var until: float = SHOTS[index + 1][0] if index + 1 < SHOTS.size() else TOTAL
+	var now: Array = shots[index]
+	var until: float = shots[index + 1][0] if index + 1 < shots.size() else TOTAL
 	var k := smoothstep(0.0, 1.0, clampf((t - float(now[0])) / (until - float(now[0])), 0.0, 1.0) * 0.85)
 	return [(now[1] as Vector3).lerp(now[2], k), (now[3] as Vector3).lerp(now[4], k), now[5]]
 
@@ -314,6 +340,29 @@ func _passenger_keys() -> Array:
 	return [_key(0.0, idle), _key(0.38, ready), _key(0.74, slide), _key(1.0, land), _key(1.15, start),
 		_key(5.75, arrive), _key(6.0, grab), _key(6.45, open), _key(6.75, approach),
 		_key(7.05, leg_in), _key(PASSENGER_SIT, sink), _key(7.62, sat), _key(PASSENGER_SHUT, pulled)]
+
+
+## Quem fica: escorrega do capô, espera, chega à janela, bate duas vezes no teto, recua e
+## acena de leve enquanto o carro vai.
+func _staying_keys() -> Array:
+	var getting_off := _passenger_keys().slice(0, 4)
+	var to_car := -PI / 2.0
+	var aside := _stand(Vector3(-1.62, 0.93, -1.62), to_car - 0.5, {"look": Vector2(-0.4, 0.05)})
+	var window := _stand(Vector3(-1.3, 0.92, -0.18), to_car, {"back": -0.1, "look": Vector2(0.0, 0.25)})
+	var raised := _stand(Vector3(-1.24, 0.93, -0.18), to_car, {"back": -0.06, "look": Vector2(0.0, 0.2), "curl": 0.12,
+		"wrist_r": Vector3(-0.86, 1.6, 0.0), "hand_r": Vector3(1, -0.15, 0), "palm_r": Vector3(0, -1, 0), "elbow_r": Vector3(-0.2, -1, 0.5)})
+	var tap := raised.duplicate()
+	tap.merge({"wrist_r": Vector3(-0.82, 1.5, 0.0), "hand_r": Vector3(1, -0.05, 0)}, true)
+	var back := _stand(Vector3(-1.72, 0.93, -0.1), to_car + 0.35, {"look": Vector2(0.1, 0.0)})
+	# De frente para o carro que se afasta (-Z), um aceno curto com a mão direita.
+	var wave := _stand(Vector3(-1.74, 0.93, -0.1), 0.15, {"curl": 0.18,
+		"wrist_r": Vector3(-1.42, 1.5, -0.32), "hand_r": Vector3(0.12, 1, -0.1), "palm_r": Vector3(0, 0, -1), "elbow_r": Vector3(0.7, -1, 0.1)})
+	var wave_out := wave.duplicate()
+	wave_out.merge({"hand_r": Vector3(0.42, 0.9, -0.1), "wrist_r": Vector3(-1.38, 1.49, -0.32)}, true)
+	var watching := _stand(Vector3(-1.74, 0.93, -0.1), 0.1)
+	return getting_off + [_key(1.75, aside), _key(8.0, aside), _key(8.3, window), _key(8.85, raised), _key(TAPS[0], tap), _key(9.2, raised),
+		_key(TAPS[1], tap), _key(9.5, raised), _key(10.0, back), _key(10.7, wave), _key(10.95, wave_out), _key(11.2, wave),
+		_key(11.45, wave_out), _key(12.0, watching), _key(TOTAL + 1.0, watching)]
 
 
 ## Curva suave que passa por todos os quadros.
