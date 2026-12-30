@@ -26,7 +26,7 @@ Quando a dupla decide, anoitece e começa a caçada.
 | Tamanho | 4 x 4 km, uns 5 min de ponta a ponta |
 | Carregamento | Misto: vilas e fazenda contínuas; interiores pesados (hospital, mina, casarão) carregam ao entrar |
 | Regiões | Serra nevada ao norte com a mina, vale agrícola no centro, rio e baixada, litoral com Porto Amaro |
-| Casos | Os 7 têm lugar no mapa; cada um só recebe chamado depois de refeito |
+| Casos | Os 7 têm lugar no mapa; cada um só recebe chamado depois de refeito. O mundo aberto aparece com a Fazenda nova; nessa hora os 6 casos antigos saem do menu e o progresso antigo é apagado |
 | Entre casos | Encontros raros na estrada (curtos, sem combate) e lugares para explorar. Sem base dos caçadores e sem trama VF-17 solta pelo mapa |
 | Desempenho | Qualidade primeiro: meta de **30 fps** no máximo de detalhe, com opções para baixar. Substitui a meta de 60 fps |
 
@@ -45,9 +45,11 @@ Quando a dupla decide, anoitece e começa a caçada.
 |---|---|
 | Ordem dos chamados | A Fazenda é sempre a primeira; depois, sorteio |
 | Localização | Nome e referências pelo rádio; mapa de papel e placas. Sem GPS nem marcador |
-| Liberdade | Livre até anoitecer; na caçada a estrada fecha até o caso acabar |
+| Liberdade | Livre até anoitecer. À noite a estrada não é bloqueada: uma névoa devolve ao local quem tenta sair, igual nos 7 casos |
 | Anoitecer | Os jogadores decidem quando encerrar o dia |
 | Dia | Nublado, névoa cinza. A criatura não ataca; deixa sinais e um susto raro |
+| Noite | Quase breu; vale a lanterna. Luz no cenário é rara e com causa |
+| Solo | O outro irmão não está: banco vazio |
 | Duração | 45 a 60 min por caso: 25 a 35 de dia, 20 a 25 de noite |
 | Caçada que falha | Amanhece e a dupla investiga de novo. As três consequências valem juntas: um morador ou lugar se perde (com novas pistas), a criatura volta mais forte e já conhece a dupla, e há menos recursos |
 | Limite | 3 noites; na terceira falha o caso se perde |
@@ -56,7 +58,7 @@ Quando a dupla decide, anoitece e começa a caçada.
 | Dificuldade e nota | As duas saem: uma experiência só, bem calibrada |
 | Salvamento | Automático entre casos, na chegada e no anoitecer, no computador do anfitrião; o parceiro guarda os casos vencidos |
 | Dupla no mapa | Livres, com um só carro. Entrar num caso ou encerrar o dia exige os dois no lugar |
-| Menu | Continuar e Nova campanha; o mapa rodoviário vira o mapa de papel do carro |
+| Menu | Continuar e Campanha, com três pastas salvas; o mapa rodoviário vira o mapa de papel do carro |
 
 ### Investigação
 
@@ -119,6 +121,10 @@ ficam na **mesma** seção.
    quebrar o jogo atual. Antes, junte a `main` atual na sua branch.
 
 O código antigo de um caso é apagado quando o novo é aprovado.
+
+As respostas de cada seção em `docs/secoes/` detalham este plano. Nomes já aprovados
+na B1: região Vale de Alkor, Rio Remanso e Mina do Corvo (antes Vale do Corvo); a
+represa do mapa é a origem da água do C3.
 
 ### O que cada seção ainda precisa perguntar
 

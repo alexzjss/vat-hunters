@@ -13,6 +13,7 @@ const Settings := preload("res://scripts/game_settings.gd")
 const Board := preload("res://scripts/ui/case_board.gd")
 const Radio := preload("res://scripts/ui/radio_px.gd")
 const Folders := preload("res://scripts/campaign/campaign_folders.gd")
+const CampaignDeparture := preload("res://scripts/campaign/campaign_departure.gd")
 const Departure := preload("res://scripts/cinematics/departure.gd")
 ## Tamanho, em pixels, das telas desenhadas nos objetos do carro.
 const SCREENS := {"map": Vector2i(1280, 720), "radio": Radio.PIXELS, "options": Options.PIXELS}
@@ -52,7 +53,9 @@ var _title: Control
 var _options: Control
 var _notice: Label
 var _buttons: Array[Button] = []
-var departure: Departure
+## A viagem em curso: departure.gd ou campaign_departure.gd.
+var departure: Node
+var _on_the_road := false
 var _screens := {}
 var _fade: ColorRect
 
@@ -183,10 +186,32 @@ func depart(index: int, destination: String, short: bool, coop: bool) -> void:
 	_go("title", true)
 	_notice.text = ""
 	departure = Departure.new()
+	_on_the_road = false
 	add_child(departure)
 	departure.finished.connect(func() -> void: departure_finished.emit())
 	departure.skip_held.connect(func() -> void: departure_skip_held.emit())
 	departure.start(_backdrop, board, index, destination, short, coop)
+
+
+## A partida da campanha: `driver` é quem dirige, e no solo o outro fica.
+func depart_campaign(driver: int, alone: bool, short: bool) -> void:
+	cancel_departure()
+	_title.hide()
+	radio.hide()
+	folders.hide()
+	_options.hide()
+	if _backdrop == null or _backdrop.driver != driver:
+		if _backdrop != null:
+			_backdrop.free()
+		_show_backdrop(driver)
+	_go("title", true)
+	_notice.text = ""
+	departure = CampaignDeparture.new()
+	_on_the_road = true
+	add_child(departure)
+	departure.finished.connect(func() -> void: departure_finished.emit())
+	departure.skip_held.connect(func() -> void: departure_skip_held.emit())
+	departure.start(_backdrop, driver, alone, short)
 
 
 func cancel_departure() -> void:
@@ -292,7 +317,7 @@ func _process(_delta: float) -> void:
 	_fade.color.a = maxf(_backdrop.crossing_dark(), _backdrop.dark())
 	if departure != null:
 		# No corte da viagem o mapa volta a abrir dentro do carro.
-		if board.visible and _backdrop.view != "map":
+		if not _on_the_road and board.visible and _backdrop.view != "map":
 			_go("map", true)
 		return
 	if _backdrop.view != "title":
@@ -340,8 +365,9 @@ func _screen_input(view: String, event: InputEvent) -> void:
 	screen.push_input(copy, true)
 
 
-func _show_backdrop() -> void:
+func _show_backdrop(driver := 0) -> void:
 	_backdrop = Backdrop.new()
+	_backdrop.driver = driver
 	if campaign:
 		_backdrop.options = Backdrop.CAMPAIGN_OPTIONS
 	_root.add_child(_backdrop)
