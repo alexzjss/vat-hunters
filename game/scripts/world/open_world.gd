@@ -359,6 +359,8 @@ func _share_poses() -> void:
 	if peer_ids.size() < 2:
 		return
 	var other := peer_ids[0] if peer_ids[1] == _me else peer_ids[1]
+	if not other in multiplayer.get_peers():
+		return
 	if car.driving:
 		_receive_car.rpc_id(other, car.global_position, car.global_basis.get_rotation_quaternion(), car.speed, car.steer_angle, car.throttle)
 	if seats.seat_of(_me) < 0:
@@ -666,7 +668,7 @@ func _stand(id: int, seat: int) -> void:
 ## este nó, então nada vai para todos às cegas.
 func _tell(method: StringName, arguments: Array, here := true) -> void:
 	for peer in peer_ids:
-		if peer != _me and (peer == 1 or peer in multiplayer.get_peers()):
+		if peer != _me and peer in multiplayer.get_peers():
 			rpc_id.callv([peer, method] + arguments)
 	if here:
 		callv(method, arguments)

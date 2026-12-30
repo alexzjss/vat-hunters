@@ -143,6 +143,7 @@ func _physics_process(delta: float) -> void:
 			car.global_transform = Transform3D(Basis(Vector3.UP, turned) * car.global_basis, car.global_position)
 			car.linear_velocity = car.linear_velocity.rotated(Vector3.UP, turned)
 			car.angular_velocity = Vector3.ZERO
+	if car.driving:
 		var held: Vector3 = run.mist.hold_in(car.global_position)
 		if held != car.global_position:
 			held.y = maxf(held.y, World.height_at(held.x, held.z) + 0.1)

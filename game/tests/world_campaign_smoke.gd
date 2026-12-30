@@ -153,7 +153,7 @@ func _guest() -> void:
 	world.add_person(1)
 	check("recebe o mundo", await until(func() -> bool: return world.fuel.left < 223.0, 20))
 	check("lugares visitados", world.visited.has("farol"))
-	check("mesmo carro", Locations.at(world.car.global_position).get("id") == FARM)
+	check("mesmo carro", await until(func() -> bool: return Locations.at(world.car.global_position).get("id") == FARM, 3))
 	check("vê o dia", await until(func() -> bool: return run.campaign.state != null and run.campaign.phase == Campaign.Phase.DAY, 15))
 	check("vê o anfitrião sentar", await until(func() -> bool: return world.is_seated(1), 15))
 	check("vê a noite", await until(func() -> bool: return run.campaign.phase == Campaign.Phase.NIGHT and not world.is_seated(1), 15))
