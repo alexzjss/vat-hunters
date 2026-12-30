@@ -1,15 +1,20 @@
 """Gera o Vale de Alkor a partir de assets/world/alkor.json: relevo, estradas e esboço.
 
 Uso: python3 game/tools/build_world.py [--sketch saida.png]
-Escreve assets/world/alkor_baked.json (estradas e rio com altura). Só usa numpy e Pillow.
+Escreve em assets/world:
+  alkor_baked.json  estradas e rio com altura
+  alkor_height.bin  2001 x 2001 float32 (metros), zlib
+  alkor_ground.bin  2001 x 2001 RGBA8, zlib: distância à estrada (0,1 m), piso da
+                    estrada (0 asfalto, 128 terra), neve, mata
+Só usa numpy (e Pillow no esboço).
 """
-import json, math, sys
+import json, math, sys, zlib
 from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent.parent / "assets/world"
 D = json.loads((HERE / "alkor.json").read_text())
-HALF, STEP = D["half"], 4
+HALF, STEP = D["half"], 2
 N = 2 * HALF // STEP + 1
 AX = np.linspace(-HALF, HALF, N)
 X, Z = np.meshgrid(AX, AX)
@@ -118,6 +123,22 @@ def soften(v, metres):
     return np.convolve(np.pad(v, k // 2, "edge"), w / w.sum(), "valid")
 
 
+def fine_distance(roads, coarse):
+    """Distância exata aos segmentos, para a borda da pista sair lisa."""
+    out = np.where(coarse < 30, 1e6, coarse)
+    for road in roads:
+        p = road["path"]
+        for a, b in zip(p[:-1], p[1:]):
+            lo = np.maximum(((np.minimum(a, b) - 28 + HALF) / STEP).astype(int), 0)
+            hi = np.minimum(((np.maximum(a, b) + 28 + HALF) / STEP).astype(int) + 2, N)
+            sx, sz = slice(lo[0], hi[0]), slice(lo[1], hi[1])
+            u = b - a
+            t = np.clip(((X[sz, sx] - a[0]) * u[0] + (Z[sz, sx] - a[1]) * u[1]) / (u @ u), 0, 1)
+            q = np.hypot(X[sz, sx] - a[0] - t * u[0], Z[sz, sx] - a[1] - t * u[1])
+            out[sz, sx] = np.minimum(out[sz, sx], q)
+    return np.minimum(out, np.where(coarse < 30, 28, coarse))
+
+
 def gentle(v, first, last, slope):
     """Limita a rampa sem mexer nas pontas: média dos envelopes de cima e de baixo."""
     s = np.arange(len(v)) * 4.0
@@ -147,20 +168,29 @@ def build():
     river = curve(D["river"])
     r = bend(river, 26, 3)
     bed = np.minimum.accumulate(soften(at(h, r), 240)) - 5
-    bed = np.maximum(bed, -6)
+    bed = np.maximum(bed, 0.2)
     # Represa: a montante o leito vira lago, no nível da crista.
     dam = np.argmin(np.hypot(*(r - np.array(D["dam"]["at"])).T))
-    lake = np.argmin(np.hypot(*(r - np.array(D["dam"]["lake_to"])).T))
-    lake_level = bed[lake] + 1.5
+    # O lago vai até onde o leito alcança o nível da crista.
+    lake_level = bed[dam] + D["dam"]["height"]
+    lake = int(np.flatnonzero(bed[:dam] > lake_level)[-1])
     dist, level = near(r, bed, 170)
     h = np.where(dist < 170, np.minimum(h, level + 3 + (np.maximum(dist - 12, 0) / 9) ** 1.5), h)
     h = np.where(dist < 14, level - 1.5 * (1 - (dist / 14) ** 2), h)
+    # Margens nunca abaixo da água, e a bacia da represa.
+    h = np.where((dist >= 14) & (dist < 34), np.maximum(h, level + 0.6), h)
+    ld, _ = near(r[lake:dam + 1], bed[lake:dam + 1], 120)
+    shore = 46 + 9 * noise(40, 21)
+    behind = Z < r[dam, 1] + 4
+    h = np.where((ld < shore) & behind, np.minimum(h, lake_level - 0.4 - 5 * (1 - (ld / shore) ** 2)), h)
+    h = np.where((ld >= shore) & (ld < shore + 24) & behind & (dist > 40), np.maximum(h, lake_level + 1.2), h)
+    h = np.where((ld >= shore + 24) & (ld < 119) & behind & (dist > 40), np.maximum(h, lake_level + 1.2 - (ld - shore - 24) / 2.2), h)
     nodes = {p["id"]: p["node"] for p in D["places"]} | D["nodes"]
     for p in D["places"] + D["reserved"]:
         q = np.hypot(X - p["center"][0], Z - p["center"][1])
         flat = max(float(np.median(h[q < p["radius"]])), 3.0)
         p["level"] = flat
-        h = h + (flat - h) * (1 - smooth(p["radius"] * .72, p["radius"] * 1.35, q)) * (.9 if dist.min() < 0 else 1) * smooth(16, 45, dist)
+        h = h + (flat - h) * (1 - smooth(p["radius"] * .72, p["radius"] * 1.35, q)) * smooth(16, 45, dist)
     node_level = {k: max(float(at(h, v)), 3.0) for k, v in nodes.items()}
     roads = []
     for i, road in enumerate(D["roads"]):
@@ -198,10 +228,31 @@ def build():
         ground = gentle(ground, node_level[road["from"]], node_level[road["to"]], 0.10 if (kind == "snow").any() else 0.07)
         roads.append({"path": p, "y": ground, "kind": kind, "time": time, "tight": tight, "bridge": over,
                       "grade": float(np.abs(np.diff(soften(ground, 24))).max() / 4), "from": road["from"], "to": road["to"]})
+    ground = np.zeros((N, N, 4), np.uint8)
+    road_d = np.full((N, N), 1e6)
     for road in roads:
         d, l = near(road["path"], road["y"], 100)
         w = (1 - smooth(6, 90, d)) * smooth(10, 24, dist)
-        h = h * (1 - w) + (l - 0.1) * w
+        # Onde duas estradas se encontram, vale a mais próxima.
+        w *= smooth(-12, 12, road_d - d)
+        h = h * (1 - w) + l * w
+        ground[..., 1] = np.where(d < road_d, 0 if road["kind"][len(road["kind"]) // 2] == "asphalt" or "asphalt" in road["kind"] else 128, ground[..., 1])
+        road_d = np.minimum(road_d, d)
+    road_d = fine_distance(roads, road_d)
+    gz, gx = np.gradient(h, STEP)
+    steep = np.hypot(gx, gz)
+    snow = smooth(SNOW_LINE - 14, SNOW_LINE + 10, h + 7 * noise(60, 33))
+    forest = smooth(-.25, .35, fbm(14, 3, 60) + .15) * smooth(7, 16, road_d) * smooth(17, 34, dist) * smooth(1.5, 5, h) * (1 - smooth(.75, 1.1, steep))
+    forest = np.where((ld < shore + 8) & behind, 0, forest)
+    for p in D["places"] + D["reserved"]:
+        forest *= smooth(p["radius"] * .85, p["radius"] * 1.2, np.hypot(X - p["center"][0], Z - p["center"][1]))
+    for p in D["poi"]:
+        forest *= smooth(16, 34, np.hypot(X - p["at"][0], Z - p["at"][1]))
+    ground[..., 0] = np.clip(road_d * 10, 0, 255)
+    ground[..., 2] = snow * 255
+    ground[..., 3] = forest * 255
+    D["_ground"] = ground
+    D["_lake"] = {"level": float(lake_level), "first": int(lake), "last": int(dam)}
     return h, coast, r, bed, (dam, lake, lake_level), roads, nodes
 
 
@@ -225,7 +276,14 @@ if __name__ == "__main__":
         "roads": [{"from": r["from"], "to": r["to"], "seconds": round(r["time"]),
                    "points": [[round(float(a), 1), round(float(y), 2), round(float(b), 1)] for (a, b), y in zip(r["path"], r["y"])],
                    "surface": "".join(k[0] for k in r["kind"]), "bridge": "".join("1" if b else "0" for b in r["bridge"])} for r in roads],
-        "river": [[round(float(a), 1), round(float(y), 2), round(float(b), 1)] for (a, b), y in zip(river, bed)]}, separators=(",", ":")))
+        "lake": D["_lake"], "river": [[round(float(a), 1), round(float(y), 2), round(float(b), 1)] for (a, b), y in zip(river, bed)]}, separators=(",", ":")))
+    # 1/64 m: o relevo guardado repete valores e o zlib rende mais.
+    height = (np.round(h * 64) / 64).astype("<f4")
+    (HERE / "alkor_height.bin").write_bytes(zlib.compress(height.tobytes(), 9))
+    (HERE / "alkor_ground.bin").write_bytes(zlib.compress(D["_ground"].tobytes(), 9))
+    for r in roads:
+        off = np.abs(at(h, r["path"]) - r["y"])[~r["bridge"]]
+        print(f"   pista x terreno {r['from'][:8]}>{r['to'][:8]}: máx {off.max():.2f} m, média {off.mean():.2f}")
     if "--sketch" in sys.argv:
         from world_sketch import draw
         draw(world, D, names, sys.argv[sys.argv.index("--sketch") + 1])
