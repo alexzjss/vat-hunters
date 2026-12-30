@@ -10,7 +10,7 @@
  {"id":"case_07_espantalho","name":"Vila Restolho","region":"vale","node":[-1220,-780],"center":[-1360,-840],"radius":116},
  {"id":"posto","name":"Posto do Cruzamento","region":"vale","node":[0,0],"center":[45,45],"radius":60}
 ],
-"reserved": [{"id":"vila_fazenda","name":"Vila (C1)","center":[-470,330],"radius":90}],
+"reserved": [{"id":"vila_fazenda","name":"São Brás do Vau","case":"case_01_peao_sem_nome","center":[-470,330],"radius":90}],
 "tag_at": {"case_01_peao_sem_nome>case_05_mulher_de_branco":0.3,"posto>case_07_espantalho":0.32,"case_07_espantalho>case_02_galeria_fechada":0.35},
 "nodes": {"J":[190,1180]},
 "roads": [
@@ -30,6 +30,7 @@
 ],
 "river": [[180,-1900],[230,-1600],[300,-1300],[350,-1000],[330,-640],[120,-420],[-180,-330],[-420,-60],[-660,230],[-690,620],[-720,1000],[-960,1330],[-1050,1560],[-640,1660],[-100,1560],[500,1600],[1000,1480],[1420,1540],[1800,1620]],
 "dam": {"at":[345,-880],"height":24},
+"mounds": [{"id":"cemiterio_fazenda","at":[-1130,176],"height":2.2,"radius":17}],
 "poi": [
  {"id":"motel","flat":30,"name":"Motel Estrela-d'Alva","at":[900,560],"story":"A última hóspede pagou 9 noites e nunca saiu do quarto 6."},
  {"id":"onibus","flat":16,"name":"Ônibus da Linha 14","at":[-560,-470],"story":"Tombou vazio. As malas dos passageiros estão arrumadas na mata."},

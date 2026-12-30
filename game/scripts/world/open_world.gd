@@ -96,7 +96,6 @@ func setup(peers: PackedInt32Array, start := Locations.STATION) -> bool:
 	if not World.ready():
 		return false
 	CarInput.ensure()
-	peer_ids = peers
 	_me = multiplayer.get_unique_id()
 	terrain = Terrain.new()
 	add_child(terrain)
@@ -126,21 +125,9 @@ func setup(peers: PackedInt32Array, start := Locations.STATION) -> bool:
 	add_child(car)
 	seats = Seats.new()
 	car.shell.add_child(seats)
-	var riders := {}
-	for i in range(peers.size()):
-		riders[peers[i]] = i + 1
-	seats.build(riders)
-	for i in range(peers.size()):
-		var hunter := Hunter.new()
-		hunter.name = "Hunter%d" % peers[i]
-		hunter.is_local = peers[i] == _me
-		hunter.avatar_asset = "characters/hunter_%d" % (i + 1)
-		hunters[peers[i]] = hunter
-		add_child(hunter)
-		if hunter.is_local:
-			# De mãos vazias: os itens vêm da mochila da B3.
-			hunter.equipment_view.hide()
-		fallen[peers[i]] = false
+	seats.build()
+	for peer in peers:
+		add_person(peer)
 	bring_back(start)
 	car.crashed.connect(func(force: float, at: Vector3) -> void:
 		if force > 4.5:
@@ -154,6 +141,58 @@ func setup(peers: PackedInt32Array, start := Locations.STATION) -> bool:
 	return true
 
 
+## Põe mais um caçador no mundo, ao lado do carro. O primeiro é o caçador 1.
+func add_person(peer: int) -> void:
+	if hunters.has(peer):
+		return
+	var number := 1 if peer == 1 else 2
+	var hunter := Hunter.new()
+	hunter.name = "Hunter%d" % peer
+	hunter.is_local = peer == _me
+	hunter.avatar_asset = "characters/hunter_%d" % number
+	hunters[peer] = hunter
+	fallen[peer] = false
+	peer_ids.append(peer)
+	add_child(hunter)
+	if hunter.is_local:
+		# De mãos vazias: os itens vêm da mochila da B3.
+		hunter.equipment_view.hide()
+	seats.add_rider(peer, number)
+	_stand(peer, peer_ids.size() - 1)
+	if multiplayer.is_server() and peer != _me:
+		_welcome.rpc_id(peer, save_state(), car.global_transform)
+		_broadcast()
+
+
+func remove_person(peer: int) -> void:
+	if not hunters.has(peer):
+		return
+	if _pushing == peer:
+		_pushing = 0
+	(hunters[peer] as Hunter).queue_free()
+	hunters.erase(peer)
+	fallen.erase(peer)
+	carrying.erase(peer)
+	_inside.erase(peer)
+	peer_ids.remove_at(peer_ids.find(peer))
+	var sitting := seats.peers.duplicate()
+	for i in range(2):
+		if sitting[i] == peer:
+			sitting[i] = 0
+	seats.remove_rider(peer)
+	if multiplayer.is_server():
+		_next_seats(sitting)
+
+
+## Quem entra no meio recebe o mundo como está.
+@rpc("authority", "call_remote", "reliable")
+func _welcome(data: Dictionary, at: Transform3D) -> void:
+	load_state(data)
+	car.place(at)
+	for i in range(peer_ids.size()):
+		_stand(peer_ids[i], i)
+
+
 # --- Consultas para as outras seções -------------------------------------------
 
 func height_at(x: float, z: float) -> float:
@@ -164,8 +203,8 @@ func surface_at(x: float, z: float) -> World.Surface:
 	return World.surface_at(x, z)
 
 
-func region_at(x: float, z: float) -> String:
-	return World.region_at(x, z)
+func region_at(at: Vector3) -> String:
+	return World.region_at(at.x, at.z)
 
 
 func position_of(peer: int) -> Vector3:
@@ -191,7 +230,7 @@ func bring_back(id: String) -> void:
 
 func send_back(id: String) -> void:
 	if multiplayer.is_server():
-		_send_back.rpc(id)
+		_tell(&"_send_back", [id])
 
 
 @rpc("authority", "call_local", "reliable")
@@ -244,6 +283,10 @@ func _physics_process(delta: float) -> void:
 	if car == null:
 		return
 	var host := multiplayer.is_server()
+	# Quem está sentado vai com o carro: as outras seções medem distância pelo caçador.
+	for seat in range(2):
+		if hunters.has(seats.peers[seat]):
+			(hunters[seats.peers[seat]] as Hunter).global_position = car.global_transform * Vector3(-0.38 + seat * 0.76, 0.1, 0.2)
 	var points: Array[Vector3] = [car.global_position]
 	var me: Hunter = hunters[_me]
 	if seats.seat_of(_me) < 0:
@@ -367,20 +410,20 @@ func _host_step(delta: float) -> void:
 		if stuck.advance(delta, car.surface, car.speed, car.throttle if car.engine_on else 0.0, pushing):
 			_pushing = 0
 			_broadcast()
-			_kick_out.rpc()
+			_tell(&"_kick_out", [])
 		elif stuck.stuck != was:
 			_broadcast()
 	_sync += delta
 	if _sync > 0.25 and peer_ids.size() > 1:
 		_sync = 0.0
-		_tick.rpc(fuel.left, stuck.clock, stuck.progress)
+		_tell(&"_tick", [fuel.left, stuck.clock, stuck.progress])
 	var manned := driver != 0 and roads_alive
 	var plan := traffic.roll(delta, car.global_position, manned and absf(car.speed) > 4.0)
 	if not plan.is_empty():
-		_pass_by.rpc(plan)
+		_tell(&"_pass_by", [plan])
 	var strange := encounters.roll(delta, car, manned)
 	if strange != "":
-		_strange.rpc(strange)
+		_tell(&"_strange", [strange])
 	_hit_wait = maxf(0.0, _hit_wait - delta)
 	_watch_people()
 	_check += delta
@@ -420,7 +463,7 @@ func _watch_people() -> void:
 			if absf(car.speed) > FALL_SPEED:
 				fallen[id] = true
 				_broadcast()
-			_shove.rpc(id, side * 2.2)
+			_tell(&"_shove", [id, side * 2.2])
 			person_hit.emit(id, absf(car.speed))
 
 
@@ -440,13 +483,13 @@ func _watch_places() -> void:
 		var before: String = _inside.get(id, "")
 		if now != before:
 			_inside[id] = now
-			_crossed.rpc(before, now, id)
+			_tell(&"_crossed", [before, now, id])
 			if now != "" and now != _last_place and seats.seat_of(id) >= 0:
 				_last_place = now
 				encounters.trip_done()
 		for spot: Dictionary in World.layout.poi:
 			if not visited.has(spot.id) and Vector2(at.x - spot.at[0], at.z - spot.at[1]).length() < 30.0:
-				_found.rpc(spot.id)
+				_tell(&"_found", [spot.id])
 
 
 @rpc("authority", "call_local", "reliable")
@@ -482,7 +525,7 @@ func _recover() -> void:
 		along = -along
 	car.wear = minf(1.0, car.wear + 0.15)
 	_struggle = 0.0
-	_put_car.rpc(Transform3D(Basis.looking_at(along.normalized()), (road.at as Vector3) + Vector3(0, 0.35, 0)))
+	_tell(&"_put_car", [Transform3D(Basis.looking_at(along.normalized()), (road.at as Vector3) + Vector3(0, 0.35, 0))])
 	_broadcast()
 
 
@@ -520,7 +563,7 @@ func _request_wear(force: float, at: Vector3) -> void:
 
 
 func _broadcast() -> void:
-	_apply_state.rpc(_state(seats.peers))
+	_tell(&"_apply_state", [_state(seats.peers)])
 
 
 func _taken(list: Array[Dictionary]) -> Array:
@@ -619,6 +662,16 @@ func _stand(id: int, seat: int) -> void:
 	hunter.collision_mask = 1
 
 
+## Chama aqui e em cada parceiro que já montou o mundo. Quem ainda está no menu não tem
+## este nó, então nada vai para todos às cegas.
+func _tell(method: StringName, arguments: Array, here := true) -> void:
+	for peer in peer_ids:
+		if peer != _me and (peer == 1 or peer in multiplayer.get_peers()):
+			rpc_id.callv([peer, method] + arguments)
+	if here:
+		callv(method, arguments)
+
+
 # --- Pedidos ---------------------------------------------------------------------
 
 func ask(kind: String, value := 0) -> void:
@@ -691,7 +744,7 @@ func _request(kind: String, value: int) -> void:
 			find.taken = true
 			if find.kind == "keepsake":
 				keepsakes.append(find.place)
-			_announce.rpc(value, id)
+			_tell(&"_announce", [value, id])
 		"pour":
 			if not near.rear or not carrying.has(id):
 				return
@@ -719,7 +772,7 @@ func _request(kind: String, value: int) -> void:
 
 ## Reenvia o estado com a nova ocupação, sem mexer antes na cópia local.
 func _next_seats(peers: Array[int]) -> void:
-	_apply_state.rpc(_state(peers))
+	_tell(&"_apply_state", [_state(peers)])
 
 
 func _recover_upright() -> void:
@@ -728,7 +781,7 @@ func _recover_upright() -> void:
 		ahead = Vector3.FORWARD
 	var at := car.global_position
 	at.y = World.height_at(at.x, at.z) + 0.35
-	_put_car.rpc(Transform3D(Basis.looking_at(ahead.normalized()), at))
+	_tell(&"_put_car", [Transform3D(Basis.looking_at(ahead.normalized()), at)])
 
 
 ## Onde a pessoa está em relação ao carro: {door: -1/0/1, rear, close}.
@@ -885,7 +938,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("car_window") and seat == 1:
 		seats.leaning = not seats.leaning
 	elif event.is_action_pressed("car_horn") and seat == 0:
-		_horn.rpc()
+		_tell(&"_horn", [])
 	elif event.is_action_pressed("flashlight") and seat < 0:
 		var me: Hunter = hunters[_me]
 		me.lamp.visible = not me.lamp.visible
@@ -917,7 +970,7 @@ func can_open_map() -> bool:
 
 
 func share_rub(point: Vector2) -> void:
-	_rub.rpc(point)
+	_tell(&"_rub", [point])
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -935,7 +988,7 @@ func _rub(point: Vector2) -> void:
 func share_stroke(points: PackedVector2Array) -> void:
 	strokes.append(points)
 	if peer_ids.size() > 1:
-		_receive_stroke.rpc(points)
+		_tell(&"_receive_stroke", [points], false)
 
 
 @rpc("any_peer", "call_remote", "reliable")

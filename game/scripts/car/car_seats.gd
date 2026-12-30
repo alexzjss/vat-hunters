@@ -30,17 +30,7 @@ var _seat := -1
 var _tilt := Vector3.ZERO
 
 
-## `riders`: número do caçador (1 ou 2) de cada peer.
-func build(riders: Dictionary) -> void:
-	for peer: int in riders:
-		for seat in range(2):
-			var before := get_child_count()
-			var skeleton := Seated.seat(self, riders[peer], HIPS[seat], seat == Seat.DRIVER)
-			if skeleton == null:
-				continue
-			var body := get_child(before) as Node3D
-			body.hide()
-			_bodies[Vector2i(peer, seat)] = {"body": body, "skeleton": skeleton, "hands": Hands.new(self, skeleton) if seat == Seat.DRIVER else null}
+func build() -> void:
 	camera = Camera3D.new()
 	camera.fov = 76.0
 	camera.near = 0.04
@@ -62,6 +52,26 @@ func build(riders: Dictionary) -> void:
 	lamp.light_volumetric_fog_energy = 1.6
 	lamp.hide()
 	add_child(lamp)
+
+
+## Prepara o corpo de quem pode se sentar. `number` é o caçador, 1 ou 2.
+func add_rider(peer: int, number: int) -> void:
+	for seat in range(2):
+		var before := get_child_count()
+		var skeleton := Seated.seat(self, number, HIPS[seat], seat == Seat.DRIVER)
+		if skeleton == null:
+			continue
+		var body := get_child(before) as Node3D
+		body.hide()
+		_bodies[Vector2i(peer, seat)] = {"body": body, "skeleton": skeleton, "hands": Hands.new(self, skeleton) if seat == Seat.DRIVER else null}
+
+
+func remove_rider(peer: int) -> void:
+	for seat in range(2):
+		var key := Vector2i(peer, seat)
+		if _bodies.has(key):
+			(_bodies[key].body as Node).queue_free()
+			_bodies.erase(key)
 
 
 func seat_of(peer: int) -> int:

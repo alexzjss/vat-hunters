@@ -354,7 +354,7 @@ func _climb(place: String, path: PackedVector3Array) -> bool:
 		var goal := base.to_global(path[i])
 		for k in range(240):
 			var way := (goal - walker.global_position) * Vector3(1, 0, 1)
-			if way.length() < 0.25:
+			if way.length() < 0.12:
 				last = i
 				break
 			walker.velocity = Vector3(way.normalized().x * 3.4, walker.velocity.y - 17.0 / 60.0, way.normalized().z * 3.4)

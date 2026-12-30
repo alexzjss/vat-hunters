@@ -320,10 +320,17 @@ func rock(size: Vector3, at: Vector3, seed_value: int, skin := "cliff", solid :=
 		_collide(shape, Transform3D(turn, at))
 
 
-## Malha com colisão exata, para rampas e escadas.
-func mesh_solid(faces: PackedVector3Array) -> void:
+## Malha com colisão exata, para rampas e escadas. `up` vira todas as faces para cima:
+## colisão dos dois lados prende o corpo de quem anda nelas.
+func mesh_solid(faces: PackedVector3Array, up := true) -> void:
+	if up:
+		for i in range(0, faces.size(), 3):
+			# Na Godot a face de fora gira no sentido horário.
+			if (faces[i + 2] - faces[i]).cross(faces[i + 1] - faces[i]).y < 0.0:
+				var swap := faces[i + 1]
+				faces[i + 1] = faces[i + 2]
+				faces[i + 2] = swap
 	var shape := ConcavePolygonShape3D.new()
-	shape.backface_collision = true
 	shape.set_faces(faces)
 	_collide(shape, Transform3D.IDENTITY)
 

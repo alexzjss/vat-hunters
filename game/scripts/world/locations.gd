@@ -1,5 +1,7 @@
 ## Os lugares do mapa. Contrato da B1 com as outras seções: cada lugar é
 ## {id, name, center, radius, parking, region}, com `id` igual ao do case_catalog.gd.
+## `areas` traz todas as áreas do lugar ({name, center, radius}): a Fazenda também abre
+## na vila de São Brás do Vau.
 ## `parking` é um Transform3D com o carro de frente para o lugar (-Z).
 extends RefCounted
 
@@ -19,8 +21,16 @@ static func all() -> Array[Dictionary]:
 			var park := node + toward.normalized() * (toward.length() - 11.0 if entry.id == STATION else minf(toward.length() * 0.5, 55.0))
 			park.y = World.height_at(park.x, park.z)
 			_all.append({"id": entry.id, "name": entry.name, "center": center, "radius": float(entry.radius),
-				"parking": Transform3D(Basis.looking_at(toward.normalized()), park), "region": entry.region})
+				"areas": _areas(entry), "parking": Transform3D(Basis.looking_at(toward.normalized()), park), "region": entry.region})
 	return _all
+
+
+static func _areas(entry: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = [{"name": entry.name, "center": ground(entry.center[0], entry.center[1]), "radius": float(entry.radius)}]
+	for extra: Dictionary in World.layout.reserved:
+		if extra.get("case", "") == entry.id:
+			out.append({"name": extra.name, "center": ground(extra.center[0], extra.center[1]), "radius": float(extra.radius)})
+	return out
 
 
 static func find(id: String) -> Dictionary:
@@ -33,8 +43,9 @@ static func find(id: String) -> Dictionary:
 ## O lugar em que o ponto está, ou {}.
 static func at(point: Vector3) -> Dictionary:
 	for place: Dictionary in all():
-		if Vector2(point.x - place.center.x, point.z - place.center.z).length() < place.radius:
-			return place
+		for area: Dictionary in place.areas:
+			if Vector2(point.x - area.center.x, point.z - area.center.z).length() < area.radius:
+				return place
 	return {}
 
 

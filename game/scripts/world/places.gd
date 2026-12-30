@@ -447,11 +447,11 @@ func _poi_onibus(b: Builder) -> void:
 	_keepsake("onibus", b, Vector3(7.0, b.ground(7.0, -4.3) + 0.02, -4.45))
 
 
-func _ramp(b: Builder, from: Vector3, to: Vector3, wide: float, faces: PackedVector3Array) -> void:
+func _ramp(b: Builder, from: Vector3, to: Vector3, wide: float) -> void:
 	var along := (to - from) * Vector3(1, 0, 1)
 	var side := along.normalized().cross(Vector3.UP) * wide * 0.5
-	for p: Vector3 in [from - side, to - side, from + side, from + side, to - side, to + side]:
-		faces.append(p)
+	var tilt := Basis.looking_at(to - from)
+	b.block(Vector3(wide, 0.1, from.distance_to(to) + 0.06), Transform3D(tilt, from.lerp(to, 0.5) - tilt.y * 0.05))
 	var count := int(absf(to.y - from.y) / 0.2)
 	var turn := Basis.looking_at(along).get_euler()
 	for i in range(count):
@@ -461,7 +461,8 @@ func _ramp(b: Builder, from: Vector3, to: Vector3, wide: float, faces: PackedVec
 		var pitch := Basis.looking_at(to - from).get_euler()
 		b.box(Vector3(0.06, 0.26, from.distance_to(to)), middle - Vector3(0, 0.12, 0), "wood_dark", false, pitch)
 		b.box(Vector3(0.06, 0.09, from.distance_to(to)), middle + Vector3(0, 0.95, 0), "wood_dark", false, pitch)
-		b.block(Vector3(0.06, 1.0, from.distance_to(to)), Transform3D(Basis.from_euler(pitch), middle + Vector3(0, 0.5, 0)))
+		# Mais curto que o lance: inclinado, taparia a virada no patamar.
+		b.block(Vector3(0.06, 1.0, from.distance_to(to) - 1.9), Transform3D(Basis.from_euler(pitch), middle + Vector3(0, 0.5, 0)))
 
 
 func _poi_torre(b: Builder) -> void:
@@ -477,7 +478,6 @@ func _poi_torre(b: Builder) -> void:
 			b.box(Vector3(0.14, 6.6, 0.14), Vector3(0, y + 2.4 + level * 4.2, 0) + brace * Vector3(0, 0, 2.62), "wood_dark", false, Vector3(0, turn, 0.9 if (level + side) % 2 == 0 else -0.9))
 			b.box(Vector3(5.2, 0.16, 0.16), Vector3(0, y + 4.25 * (level + 1), 0) + brace * Vector3(0, 0, 2.6), "wood_dark", false, Vector3(0, turn, 0))
 	# Quatro lances por dentro da torre, com patamares.
-	var faces := PackedVector3Array()
 	var corners: Array[Vector2] = [Vector2(-1.75, 1.85), Vector2(1.75, 1.85), Vector2(1.75, -1.85), Vector2(-1.75, -1.85)]
 	var rise := 17.0 / 8.0
 	for i in range(8):
@@ -486,13 +486,14 @@ func _poi_torre(b: Builder) -> void:
 		var from := Vector3(a.x, y + i * rise, a.y)
 		var to := Vector3(c.x, y + (i + 1) * rise, c.y)
 		var way := (to - from) * Vector3(1, 0, 1)
-		_ramp(b, from + way.normalized() * 0.5, to - way.normalized() * 0.5, 0.95, faces)
+		_ramp(b, from + way.normalized() * 0.42, to - way.normalized() * 0.5, 1.2)
 		if i < 7:
-			b.box(Vector3(1.15, 0.08, 1.15), to - Vector3(0, 0.05, 0), "planks")
-	b.mesh_solid(faces)
+			b.box(Vector3(0.98, 0.08, 0.98), to - Vector3(0, 0.05, 0), "planks")
+			b.box(Vector3(1.3, 0.06, 1.3), to - Vector3(0, 0.12, 0), "wood_dark", false)
 	# Cabine: piso com o vão da escada, meia parede e janelas em volta.
-	b.box(Vector3(7.2, 0.14, 4.4), Vector3(0, top - 0.08, 1.4), "planks")
-	b.box(Vector3(5.2, 0.14, 2.8), Vector3(1.0, top - 0.08, -2.2), "planks")
+	for part: Array in [[Vector3(7.2, 0.14, 2.24), Vector3(0, 0, 2.48)], [Vector3(4.65, 0.14, 4.96), Vector3(1.275, 0, -1.12)],
+			[Vector3(1.15, 0.14, 4.96), Vector3(-3.025, 0, -1.12)], [Vector3(1.4, 0.14, 0.6), Vector3(-1.75, 0, -3.3)]]:
+		b.box(part[0], part[1] + Vector3(0, top - 0.08, 0), "planks")
 	for side in range(4):
 		var turn := Basis(Vector3.UP, side * PI * 0.5)
 		b.wall(7.2, 1.0, Transform3D(turn, Vector3(0, top, 0) + turn * Vector3(0, 0, 3.55)), "wood", [], 0.1)
@@ -561,12 +562,12 @@ func _poi_farol(b: Builder) -> void:
 			for q: Vector3 in p:
 				inner.append(Vector3(q.x * 0.93, q.y, q.z * 0.93))
 			b.quad(inner[0], inner[1], inner[2], inner[3], "plaster")
-			for k: int in [0, 1, 2, 0, 2, 3]:
+			# Casca fechada: por fora gira para um lado, por dentro para o outro.
+			for k: int in [3, 2, 1, 3, 1, 0]:
 				walls.append(p[k])
 			for k: int in [0, 1, 2, 0, 2, 3]:
 				walls.append(inner[k])
-	b.mesh_solid(walls)
-	var steps := PackedVector3Array()
+	b.mesh_solid(walls, false)
 	var turns := 4.0
 	var count := 112
 	for i in range(count):
@@ -576,23 +577,20 @@ func _poi_farol(b: Builder) -> void:
 		var a1 := PI * 0.5 + 0.9 + TAU * turns * t1
 		var h0 := y + 0.05 + (tall - 0.05) * t0
 		var h1 := y + 0.05 + (tall - 0.05) * t1
-		var i0 := Vector3(cos(a0) * 0.75, h0, sin(a0) * 0.75)
-		var i1 := Vector3(cos(a1) * 0.75, h1, sin(a1) * 0.75)
-		var o0 := Vector3(cos(a0) * 2.62, h0, sin(a0) * 2.62)
-		var o1 := Vector3(cos(a1) * 2.62, h1, sin(a1) * 2.62)
-		for p: Vector3 in [i0, i1, o0, o0, i1, o1]:
-			steps.append(p)
 		var mid := (a0 + a1) * 0.5
 		b.box(Vector3(1.9, 0.06, 0.44), Vector3(cos(mid) * 1.68, h1 - 0.02, sin(mid) * 1.68), "iron", false, Vector3(0, -mid, 0))
-	b.mesh_solid(steps)
+		var from := Vector3(cos(a0) * 1.68, h0, sin(a0) * 1.68)
+		var to := Vector3(cos(a1) * 1.68, h1, sin(a1) * 1.68)
+		var tilt := Basis.looking_at(to - from)
+		b.block(Vector3(1.9, 0.1, from.distance_to(to) + 0.34), Transform3D(tilt, from.lerp(to, 0.5) - tilt.y * 0.05))
 	b.tube(0.72, tall - 2.4, Vector3(0, y + tall * 0.5 - 1.2, 0), "concrete", true)
 	# Sala da lanterna: piso com o vão da rampa, vidro e cúpula. Lente apagada.
 	var top := y + tall
 	for i in range(16):
 		var angle := TAU * i / 16.0
 		var last := PI * 0.5 + 0.9 + TAU * turns
-		var gap := absf(angle_difference(angle, last - 0.55))
-		if gap > 0.75:
+		var gap := absf(angle_difference(angle, last - 1.25))
+		if gap > 1.3:
 			b.box(Vector3(3.0, 0.1, 1.35), Vector3(cos(angle) * 2.2, top - 0.05, sin(angle) * 2.2), "iron", true, Vector3(0, -angle, 0))
 		b.box(Vector3(0.07, 2.3, 0.07), Vector3(cos(angle) * 2.5, top + 1.15, sin(angle) * 2.5), "rust", false)
 		b.box(Vector3(0.05, 0.05, 1.45), Vector3(cos(angle) * 3.65, top + 1.0, sin(angle) * 3.65), "rust", false, Vector3(0, -angle, 0))

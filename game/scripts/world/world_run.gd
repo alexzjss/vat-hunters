@@ -3,21 +3,24 @@
 ##   ... -- --host            anfitrião na rede local
 ##   ... -- --join=192.168.0.10
 ##   ... -- --at=case_04_porto_amaro   começa em outro lugar
-## A luz e a tela daqui são provisórias: o dia é da B2 e a campanha entra depois.
+##   ... -- --hour=22         outra hora do dia
 extends Node
 
 const OpenWorld := preload("res://scripts/world/open_world.gd")
 const World := preload("res://scripts/world/world_data.gd")
 const Locations := preload("res://scripts/world/locations.gd")
 const Network := preload("res://scripts/network/network_manager.gd")
+const DayCycle := preload("res://scripts/campaign/day_cycle.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const Settings := preload("res://scripts/game_settings.gd")
 const WorldUi := preload("res://scripts/world/world_ui.gd")
-const HELP := "WASD dirigir e andar · Espaço freio de mão · F faróis ou lanterna · H buzina · C trocar de banco · V janela do carona · R rádio · M mapa · E ler, pegar e agir · Esc solta o mouse"
+const HELP := "WASD dirigir e andar · Espaço freio de mão · F faróis ou lanterna · H buzina · C trocar de banco · V janela do carona · R rádio · M mapa · E ler, pegar e agir · F4 muda a hora · Esc solta o mouse"
 
 var world: OpenWorld
 var network: Network
 var ui: WorldUi
+var cycle: DayCycle
+var _hour := 10.0
 var _start := Locations.STATION
 var _layer: CanvasLayer
 var _gauges: Label
@@ -29,8 +32,6 @@ var _debug := false
 func _ready() -> void:
 	Audio.load_settings()
 	Settings.load_settings(get_tree().root)
-	_light()
-	_hud()
 	var mode := "solo"
 	var address := ""
 	for arg in OS.get_cmdline_user_args():
@@ -41,6 +42,10 @@ func _ready() -> void:
 			address = arg.trim_prefix("--join=")
 		elif arg.begins_with("--at="):
 			_start = arg.trim_prefix("--at=")
+		elif arg.begins_with("--hour="):
+			_hour = arg.trim_prefix("--hour=").to_float()
+	_light()
+	_hud()
 	if mode == "solo" and OS.get_cmdline_user_args().is_empty() and DisplayServer.get_name() != "headless" and get_tree().current_scene == self:
 		_choose()
 		return
@@ -124,28 +129,11 @@ func _ghost_radio(seconds: float) -> void:
 	world.car.dash.set_radio(was)
 
 
+## A luz é a da B2: céu, sol e névoa por hora e por região.
 func _light() -> void:
-	var sky := Environment.new()
-	sky.background_mode = Environment.BG_COLOR
-	sky.background_color = Color("#8d979f")
-	sky.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	sky.ambient_light_color = Color("#98a4ae")
-	sky.ambient_light_energy = 0.8
-	sky.tonemap_mode = Environment.TONE_MAPPER_ACES
-	sky.fog_enabled = true
-	sky.fog_light_color = Color("#8d979f")
-	sky.fog_density = 0.0042
-	sky.fog_sky_affect = 0.0
-	var holder := WorldEnvironment.new()
-	holder.environment = sky
-	add_child(holder)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-42, 38, 0)
-	sun.light_color = Color("#dfe4e6")
-	sun.light_energy = 0.8
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 90.0
-	add_child(sun)
+	cycle = DayCycle.new()
+	add_child(cycle)
+	cycle.hour = _hour
 
 
 func _hud() -> void:
@@ -186,6 +174,7 @@ func _process(delta: float) -> void:
 		_message.text = ""
 	if world == null or world.car == null:
 		return
+	cycle.region = world.region_at(world.position_of(multiplayer.get_unique_id()))
 	if _debug:
 		var car := world.car
 		_gauges.text = "%d km/h   gasolina %d%%   %d fps   desenhos %d" % [roundi(absf(car.speed) * 3.6), roundi(world.fuel.share() * 100.0),
@@ -197,3 +186,6 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_F3:
 		_debug = not _debug
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_F4:
+		# Só nesta cena de teste: percorre as horas do dia.
+		cycle.hour = {9: 13.0, 13: 17.5, 17: 22.0, 22: 6.5, 6: 9.0}.get(int(cycle.hour), 9.0)

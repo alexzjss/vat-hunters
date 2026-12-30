@@ -191,6 +191,10 @@ def build():
         flat = max(float(np.median(h[q < p["radius"]])), 3.0)
         p["level"] = flat
         h = h + (flat - h) * (1 - smooth(p["radius"] * .72, p["radius"] * 1.35, q)) * smooth(16, 45, dist)
+    # Morrinhos pedidos pelos casos.
+    for m in D.get("mounds", []):
+        q = np.hypot(X - m["at"][0], Z - m["at"][1])
+        h = h + m["height"] * (1 - smooth(m["radius"] * .35, m["radius"] * 1.25, q))
     # Os lugares de explorar pedem chão quase plano, sem apagar o relevo em volta.
     for p in D["poi"]:
         if "flat" not in p:
