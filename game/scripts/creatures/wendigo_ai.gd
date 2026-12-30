@@ -13,6 +13,9 @@ const FLEE_SPEED := 6.4
 const HOP_REACH := 11.0
 const LEAP_SPEED := 11.0
 const CLING_SECONDS := 0.35
+## Do galho ao chão: duração do salto e o agachamento no pouso e antes de subir.
+const DROP_SECONDS := 0.6
+const CROUCH_SECONDS := 0.45
 const HEAT_RANGE := 22.0
 const SNUFF_SECONDS := 9.0
 const STRIKE_RANGE := 1.55
@@ -38,6 +41,10 @@ var _leap_at := Vector3.INF
 var _leap_clock := 0.0
 var _leap_time := 0.0
 var _cling := 0.0
+var _leap_arc := 0.0
+var _wound := false
+## Agachado no chão: acabou de pousar ou vai saltar de volta.
+var crouched := false
 
 
 ## Solo e dificuldade: multiplica o passo.
@@ -70,30 +77,49 @@ func _link_canopy() -> void:
 
 
 ## Nas copas ele não desliza: salta de tronco em tronco até o poleiro escolhido.
+## Do chão, agacha e sobe num salto até o tronco mais próximo.
 func _leap_along(at: Vector3, delta: float) -> Vector3:
-	# Derrubado, levado pelo bote ou reposicionado: o salto em curso já não vale.
-	if _leap_time > 0.0 and at.distance_to(_leap_at) > 0.5:
-		_leap_time = 0.0
 	if _leap_time <= 0.0:
+		var grounded := at.y < 2.0
+		if grounded and not _wound:
+			_wound = true
+			_cling = CROUCH_SECONDS
 		_cling -= delta
-		if _cling > 0.0 or at.distance_to(perch) < 0.1 or canopy_graph.get_point_count() == 0:
+		if _cling > 0.0:
+			crouched = grounded
+			return at
+		if canopy_graph.get_point_count() == 0 or (not grounded and at.distance_to(perch) < 0.1):
 			return at
 		var first := canopy_graph.get_closest_point(at)
-		var path := canopy_graph.get_point_path(first, canopy_graph.get_closest_point(perch))
-		var next := perch
-		if path.size() > 1:
-			next = path[0] if at.distance_to(path[0]) > 2.0 and at.distance_to(path[1]) > HOP_REACH else path[1]
-		_leap_from = at
-		_leap_to = next
-		_leap_clock = 0.0
-		_leap_time = maxf(0.35, at.distance_to(next) / LEAP_SPEED) / pace
+		var next := canopy_graph.get_point_position(first)
+		if not grounded:
+			var path := canopy_graph.get_point_path(first, canopy_graph.get_closest_point(perch))
+			next = perch
+			if path.size() > 1:
+				next = path[0] if at.distance_to(path[0]) > 2.0 and at.distance_to(path[1]) > HOP_REACH else path[1]
+		_wound = false
+		_jump(at, next, maxf(0.35, at.distance_to(next) / LEAP_SPEED) / pace,
+			0.25 + at.distance_to(next) * 0.03)
+	return _fly(delta)
+
+
+func _jump(from: Vector3, to: Vector3, seconds: float, arc: float) -> void:
+	_leap_from = from
+	_leap_to = to
+	_leap_at = from
+	_leap_clock = 0.0
+	_leap_time = seconds
+	_leap_arc = arc
+
+
+func _fly(delta: float) -> Vector3:
 	_leap_clock += delta
 	var t := minf(_leap_clock / _leap_time, 1.0)
-	_leap_at = _leap_from.lerp(_leap_to, t) + Vector3.UP * sin(t * PI) * (0.25 + _leap_from.distance_to(_leap_to) * 0.03)
+	_leap_at = _leap_from.lerp(_leap_to, t) + Vector3.UP * sin(t * PI) * _leap_arc
 	if t >= 1.0:
 		_leap_time = 0.0
-		_cling = CLING_SECONDS
 		_leap_at = _leap_to
+		_cling = CLING_SECONDS if _leap_to.y > 2.0 else CROUCH_SECONDS
 	return _leap_at
 
 
@@ -138,12 +164,17 @@ func drop() -> void:
 func advance(delta: float, at: Vector3, preys: Array[Dictionary], fires: Array[Dictionary]) -> Vector3:
 	cue = Cue.NONE
 	snuffed = -1
+	crouched = false
 	timer -= delta
+	# Derrubado, levado pelo bote ou reposicionado: o salto em curso já não vale.
+	if _leap_time > 0.0 and at.distance_to(_leap_at) > 0.5:
+		_leap_time = 0.0
 	match state:
 		State.STUNNED:
 			if timer <= 0.0:
 				flee(at, 4.0)
-			return Vector3(at.x, 0, at.z)
+			# Derrubado do galho, ele cai em vez de surgir no chão.
+			return Vector3(at.x, move_toward(at.y, 0.0, 16.0 * delta), at.z)
 		State.FLEE:
 			if timer <= 0.0:
 				state = State.CANOPY if aggression < 2 and at.z > -64.0 else State.HUNT
@@ -161,15 +192,26 @@ func advance(delta: float, at: Vector3, preys: Array[Dictionary], fires: Array[D
 			# Na mina não há copas: ele entra andando.
 			state = State.HUNT
 			hunt_left = 12.0
-			return Vector3(at.x, 0, at.z)
+			return at
 		var wanted := _perch_near(heat.at if not heat.is_empty() else target)
 		if timer <= 0.0:
 			timer = rng.randf_range(5.0, 11.0)
 			perch = wanted
 			if aggression >= 2 or (aggression == 1 and rng.randf() < 0.45):
 				drop()
-				return Vector3(at.x, 0, at.z)
+				return at
 		return _leap_along(at, delta)
+	# Desce saltando na direção da presa e se recompõe agachado.
+	if _leap_time > 0.0:
+		return _fly(delta)
+	if at.y > 0.1:
+		var toward := Vector3(target.x - at.x, 0, target.z - at.z).limit_length(2.5)
+		_jump(at, Vector3(at.x, 0, at.z) + toward, DROP_SECONDS, 0.7)
+		return _fly(delta)
+	if _cling > 0.0:
+		_cling -= delta
+		crouched = true
+		return at
 	hunt_left -= delta
 	if aggression < 2 and hunt_left <= 0.0:
 		state = State.CANOPY

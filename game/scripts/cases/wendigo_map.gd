@@ -20,7 +20,7 @@ const FOG_MINE := Color("#0b0908")
 const GATE_Z: Array[float] = [-33.0, -66.0]
 ## Lado dos blocos de árvores e distância até onde valem os ramos completos.
 const GROVE_SIZE := 16.0
-const GROVE_DETAIL := 30.0
+const GROVE_DETAIL := 24.0
 ## Áreas caminháveis da mina (x, z, largura, profundidade).
 const MINE_ROOMS: Array[Rect2] = [
 	Rect2(-3, -90, 6, 24),
@@ -719,7 +719,7 @@ func _forest() -> void:
 	var taken: Array[Vector2] = []
 	var planted := 0
 	var tries := 0
-	while planted < 420 and tries < 6000:
+	while planted < 640 and tries < 9000:
 		tries += 1
 		var at := Vector3(rng.randf_range(-46, 46), 0, rng.randf_range(-64, 44))
 		if (BOUNDS.has_point(Vector2(at.x, at.z)) and _blocked(at, 2.6)) or absf(at.z - GATE_Z[0]) < 1.5 \
@@ -733,16 +733,16 @@ func _forest() -> void:
 	# Cinturão: pinheiros juntos e largos em volta do acampamento e da trilha.
 	planted = 0
 	tries = 0
-	while planted < 170 and tries < 6000:
+	while planted < 320 and tries < 12000:
 		tries += 1
 		var at := Vector3(rng.randf_range(14, 31) * (1.0 if tries % 2 == 0 else -1.0), 0, rng.randf_range(-64, 27))
-		if _blocked(at, 1.8) or absf(at.z - GATE_Z[0]) < 1.5 or not _room(taken, at, 2.0) or _screens_perch(at):
+		if _blocked(at, 1.8) or absf(at.z - GATE_Z[0]) < 1.5 or not _room(taken, at, 1.5) or _screens_perch(at):
 			continue
 		_plant(groves, taken, 6 + planted % 5, at, rng.randf_range(10.0, 14.5), 1.4, rng.randf() * TAU)
 		planted += 1
 	# Trilha: troncos dos dois lados e copas que se encontram por cima.
 	var row := 0
-	for z in range(-64, -27, 4):
+	for z in range(-64, -27, 3):
 		for side: float in [-1.0, 1.0]:
 			var at := Vector3(side * rng.randf_range(3.6, 4.6), 0, z + rng.randf_range(-1.0, 1.0) + side)
 			if _blocked(at, 1.2) or absf(at.z - GATE_Z[0]) < 1.5:
@@ -767,8 +767,8 @@ func _screens_perch(at: Vector3) -> bool:
 	var flat := Vector2(at.x, at.z)
 	return PERCHES.any(func(spot: Vector3) -> bool:
 		var from := Vector2(spot.x, spot.z)
-		var to := from - Vector2(signf(spot.x) * 8.0, 0)
-		return flat.distance_to(Geometry2D.get_closest_point_to_segment(flat, from, to)) < 2.6)
+		var to := from - Vector2(signf(spot.x) * 13.0, 0)
+		return flat.distance_to(Geometry2D.get_closest_point_to_segment(flat, from, to)) < 2.8)
 
 
 ## Agrupa por feitio e por bloco de terreno, para o motor descartar o que não se vê.

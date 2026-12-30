@@ -101,7 +101,7 @@ func play(clip: StringName) -> void:
 
 
 ## mode: "" no chão (parado, andando ou correndo pela velocidade), "perch" na copa,
-## "vault" saltando entre troncos, "warn" pronto para o bote, "leap", "drag", "stunned", "flee" ou "dead".
+## "vault" saltando entre troncos ou para o chão, "land" agachado no pouso, "warn" pronto para o bote, "leap", "drag", "stunned", "flee" ou "dead".
 func animate(delta: float, speed: float, mode: StringName = &"") -> void:
 	_time += delta
 	if _clip != &"":
@@ -147,6 +147,20 @@ func animate(delta: float, speed: float, mode: StringName = &"") -> void:
 				pose[limb + "Foot"] = Vector3(lerpf(-0.3, 0.5, catching), 0, 0)
 			pose["Spine"] = Vector3(lerpf(0.15, -0.35, catching), 0, 0)
 			pose["Neck"] = Vector3(lerpf(0.9, 0.45, catching), 0, 0)
+		&"land":
+			# Pouso e impulso: fundo nas pernas, uma mão na neve.
+			sharp = 22.0
+			lift = -0.82
+			lean = -0.45
+			_legs_pose(pose, 1.45, -2.15, 0.8)
+			pose["LeftArm"] = Vector3(0.95, 0, -0.3)
+			pose["LeftForeArm"] = Vector3(0.15, 0, 0)
+			pose["LeftHand"] = Vector3(-0.5, 0, 0)
+			pose["RightArm"] = Vector3(-0.35, 0, 0.8)
+			pose["RightForeArm"] = Vector3(0.6, 0, 0)
+			pose["Spine"] = Vector3(-0.5, 0, 0)
+			pose["Neck"] = Vector3(0.75, 0, 0)
+			pose["Head"] = Vector3(0.2, 0, 0)
 		&"leap":
 			sharp = 18.0
 			lean = -0.75

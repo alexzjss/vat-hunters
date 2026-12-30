@@ -789,6 +789,10 @@ func _vanish(at: Vector3) -> void:
 
 
 func branch_shake(at: Vector3) -> void:
+	# No chão, a neve sobe com o pouso ou com o impulso.
+	if at.y <= 2.0:
+		ItemFx.puff(case, at + Vector3.UP * 0.15, Color(0.85, 0.89, 0.95, 0.75), 0.9, 45, Vector3(0, -2.5, 0), 2.4)
+		return
 	_snow_fall(at)
 	_creak.position = at
 	if _creak.stream != null and not _creak.playing:

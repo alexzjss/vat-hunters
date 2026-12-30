@@ -385,7 +385,6 @@ func _shoot(id: int, origin: Vector3, aim: Vector3, items: Array) -> void:
 	if _creature_in_sight(origin, aim, 12.0 if ai.grounded_state() else 16.0, 0.9):
 		_spirit_hit.rpc(creature.position + Vector3.UP * 1.5, id)
 		if ai.state == WendigoAI.State.CANOPY:
-			creature.position.y = 0.0
 			ai.stun(2.5)
 			_notify(id, "O sal o derrubou do galho. Agora é fogo!")
 		else:
@@ -703,7 +702,7 @@ func _animate(delta: float) -> void:
 	var mode := _pose
 	if _burning_left > 0.0 and outcome == 1:
 		mode = &"dead"
-	var vaulting := mode == &"" and creature.position.y > 2.0 \
+	var vaulting := mode in [&"", &"land"] and creature.position.y > 0.3 \
 			and motion.length() > 3.0 * maxf(delta, 0.0001) and motion.length() < 2.0
 	if vaulting:
 		mode = &"vault"
@@ -713,7 +712,7 @@ func _animate(delta: float) -> void:
 	if vaulting != _airborne:
 		_airborne = vaulting
 		# O galho que o soltou ou o recebeu treme e despeja neve.
-		if outcome == 0 and creature.position.y > 2.0:
+		if outcome == 0:
 			capture.branch_shake(creature.position)
 	body.animate(delta, _speed, mode)
 	body.visible = outcome == 0 or _burning_left > 0.0
@@ -771,7 +770,7 @@ func _server_pose() -> StringName:
 		return &"stunned"
 	if ai.state == WendigoAI.State.FLEE:
 		return &"flee"
-	return &""
+	return &"land" if ai.crouched else &""
 
 
 @rpc("authority", "call_local", "reliable")
