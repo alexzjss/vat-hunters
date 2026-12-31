@@ -398,6 +398,7 @@ Originais do VAT Hunters, sem fontes externas: relevo, estradas e rio (`game/too
 | Arquivo | Fonte |
 | --- | --- |
 | `models/animations/ghost.glb` (esqueleto e clipes, sem malha) | [Universal Animation Library](https://opengameart.org/content/universal-animation-library) e [Universal Animation Library 2](https://opengameart.org/content/universal-animation-library-2), edições Standard, de Quaternius, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `models/animations/wendigo.glb` (esqueleto e clipes, sem malha) | [Universal Animation Library](https://opengameart.org/content/universal-animation-library) e [Universal Animation Library 2](https://opengameart.org/content/universal-animation-library-2), edições Standard, de Quaternius, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 Os movimentos foram passados para o esqueleto do fantasma e alterados com o Blender por `tools/animacoes/` (postura, ritmo, mãos, cabeça e contato do pé). Conferido na página da obra e no `License.txt` de cada pacote em 30/12/2026.
 
