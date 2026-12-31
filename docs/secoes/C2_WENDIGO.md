@@ -2,7 +2,7 @@
 
 Situação: **roteiro e planta aprovados pelo Alex em 31/12/2026.** Falas
 aprovadas em [C2_FALAS.md](C2_FALAS.md). **O dia em blocos foi aprovado em 31/12/2026** (seção 16). **A noite em blocos foi
-aprovada no mesmo dia** (seção 17). Em curso: a versão final. *(proposta)* marca o que esta sessão escreveu para ligar as decisões, com
+aprovada no mesmo dia** (seção 17). **Versão final aprovada e publicação autorizada** (seção 18). *(proposta)* marca o que esta sessão escreveu para ligar as decisões, com
 o título. Os tempos se calibram jogando. Complementa o
 [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
 [CASO_2_WENDIGO.md](../casos/CASO_2_WENDIGO.md).
@@ -433,7 +433,7 @@ Forward+, dois computadores, WebRTC. O dia em dupla não foi refeito depois da a
 
 ![No jogo](C2_gente.jpg)
 
-**Pronto, aguardando o Alex:**
+**Aprovado em 31/12/2026.**
 
 | Parte | O que mudou |
 |---|---|
@@ -449,3 +449,9 @@ ouvidos, uma pessoa jogando, 30 fps, Forward+, dois computadores, WebRTC.
 **Fica para depois:** as pegadas de Davi quando sabota, e a corda desenhada nos pulsos de quem está preso.
 
 **Arquivos:** `miner_rig.gd`; elenco `mina` e roupas em `tools/gerar_moradores.py`; `game/tools/mina_gente.gd`.
+
+### Aprovação final
+
+O Alex aprovou a versão final pelas imagens e pelos testes, sem jogar, e autorizou a publicação em resposta separada
+("Publicar agora"), avisado de que ninguém jogou o caso e de que o som e os 30 fps não foram conferidos. A B2 inclui o
+caso em `CASES`, e a sessão mestra leva à `main`.
