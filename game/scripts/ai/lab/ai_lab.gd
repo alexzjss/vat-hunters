@@ -17,7 +17,10 @@ const GrabHands := preload("res://scripts/ai/grab_hands.gd")
 const MemoryWorld := preload("res://scripts/ai/memory_world.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
+const CharacterAnimator := preload("res://scripts/character_animator.gd")
 const LabPanel := preload("res://scripts/ai/lab/lab_panel.gd")
+
+const BARN_MIDDLE := Vector3(17, 0, -1)
 
 const PORT := 7788
 const EYE := 1.65
@@ -38,6 +41,8 @@ const SOUNDS := {
 	&"release": ["release", 6.0, 1.0], &"breath": ["breath_curious", 2.0, 0.9],
 	&"nudge": ["/creak", -6.0, 0.8],
 }
+## Cada parte do banimento com o seu som, no momento em que começa.
+const ENDING_SOUNDS := {&"banish_held": &"iron", &"banish_resist": &"rage", &"banish_dissolve": &"release"}
 ## Cor do bloco -> [textura, repetições por metro, clareamento].
 const LOOKS := {
 	"6d655aff": ["farm_plaster", 0.45, 0.3], "4e3f31ff": ["farm_wood", 0.6, 0.35], "7a5a3aff": ["farm_wood", 0.9, 0.3],
@@ -72,10 +77,13 @@ var _own: Array[Node3D] = []
 var _loose: Array[Node3D] = []
 var _people: Dictionary = {}
 var _bodies: Dictionary = {}
+## Figura -> CharacterAnimator do modelo do caçador dentro dela.
+var _animators: Dictionary = {}
 var _streams: Dictionary = {}
 var _materials: Dictionary = {}
 var _flicker := 0.0
 var _last_state := -1
+var _last_clip := &""
 var _voice_wait := 3.0
 var _step := 0
 var _dark_left := 0.0
@@ -181,6 +189,8 @@ func _physics_process(delta: float) -> void:
 		body.position = Vector3(me.at.x, _floor(me.at), me.at.z)
 		var ahead: Vector3 = me.ahead
 		body.rotation.y = lerp_angle(body.rotation.y, atan2(-ahead.x, -ahead.z), minf(1.0, delta * 6.0))
+		if me.free:
+			camera.rotation.x = lerp_angle(camera.rotation.x, atan2(ahead.y, Vector2(ahead.x, ahead.z).length()), minf(1.0, delta * 6.0))
 	else:
 		_move_player(delta)
 	if partner.prey in director.hunters:
@@ -412,7 +422,7 @@ func _on_event(kind: StringName, peer: int, value: int) -> void:
 # --- desenho ---
 
 func _process(delta: float) -> void:
-	_draw_people()
+	_draw_people(delta)
 	_draw_ghost(delta)
 	_flicker += delta
 	# A lanterna falha perto dele, vista ou não; nunca apaga de vez.
@@ -460,16 +470,19 @@ func _be_grabbed(delta: float) -> void:
 	camera.rotation.z = 0.1 * pull
 
 
-func _draw_people() -> void:
+func _draw_people(delta: float) -> void:
 	for prey in director.hunters:
 		if prey.id == me.id:
 			continue
 		if not _people.has(prey.id):
-			_people[prey.id] = _build_person()
+			_people[prey.id] = _build_person(prey.id)
 		var figure: Node3D = _people[prey.id]
 		figure.visible = prey.free and prey.hidden < 0
 		var at := Vector3(prey.at.x, _floor(prey.at), prey.at.z)
-		figure.position = at if figure.position.distance_to(at) > 2.5 else figure.position.lerp(at, 0.3)
+		var before := figure.position
+		figure.position = at if before.distance_to(at) > 2.5 else before.lerp(at, 0.3)
+		var pace := minf(1.4, before.distance_to(figure.position) / maxf(delta, 0.001) / 3.0) if before.distance_to(at) <= 2.5 else 0.0
+		(_animators[figure] as CharacterAnimator).update_hunter(delta, pace, 0.0, false, false)
 		var ahead: Vector3 = prey.ahead
 		figure.rotation.y = lerp_angle(figure.rotation.y, atan2(-ahead.x, -ahead.z), 0.3)
 		(figure.get_node("Torch") as SpotLight3D).visible = prey.lit
@@ -480,8 +493,12 @@ func _draw_people() -> void:
 	for peer: int in sync.view.held:
 		var one: Array = sync.view.held[peer]
 		if not _bodies.has(peer):
-			_bodies[peer] = _build_body()
+			_bodies[peer] = _build_body(peer)
 		(_bodies[peer] as Node3D).position = one[2]
+		# Caído de costas para a parede, virado para o meio do cômodo.
+		var middle: Vector3 = BARN_MIDDLE if (one[2] as Vector3).x > 10.0 else Vector3.ZERO
+		(_bodies[peer] as Node3D).rotation.y = atan2(one[2].x - middle.x, one[2].z - middle.z)
+		(_animators[_bodies[peer]] as CharacterAnimator).update_hunter(delta, 0.0, 0.0, true, false)
 		(_bodies[peer] as Node3D).visible = peer != me.id and one[0] == Captivity.Phase.MEMORY
 	for peer: int in _bodies:
 		if not sync.view.held.has(peer):
@@ -504,15 +521,16 @@ func _draw_ghost(delta: float) -> void:
 				_play(&"grab", view.at)
 			Brain.State.HURT:
 				_play(&"iron" if view.clip == &"iron" else &"salt", view.at)
-			Brain.State.BANISH:
-				_play(&"release", view.at)
 	_last_state = view.state
+	if view.clip != _last_clip and view.state == Brain.State.BANISH and ENDING_SOUNDS.has(view.clip):
+		_play(ENDING_SOUNDS[view.clip], view.at)
+	_last_clip = view.clip
 	# A voz muda com o humor. Perto, ouve-se mesmo sem vê-lo.
 	_voice_wait -= delta
 	if _voice_wait <= 0.0 and not view.over:
 		_voice_wait = randf_range(5.0, 11.0)
 		var near: float = (view.at as Vector3).distance_to(me.at)
-		if view.state != Brain.State.AWAY and (view.shown and near < 14.0 or near < 5.0) and not view.state in [Brain.State.WARN, Brain.State.GRAB, Brain.State.HURT, Brain.State.ROAR]:
+		if view.state != Brain.State.AWAY and (view.shown and near < 14.0 or near < 5.0) and not view.state in [Brain.State.WARN, Brain.State.GRAB, Brain.State.HURT, Brain.State.ROAR, Brain.State.BANISH]:
 			_sound(VOICES[view.mood], view.at, 0.0 if view.shown else -9.0, 1.0)
 
 
@@ -814,10 +832,21 @@ func _build_player() -> void:
 	camera.add_child(_grab_light)
 
 
-func _build_person() -> Node3D:
+func _dress(figure: Node3D, peer: int) -> void:
+	var animator := CharacterAnimator.new()
+	_animators[figure] = animator
+	var model := HeroModel.load_model("characters/hunter_%d" % (1 if peer == 1 else 2))
+	if model == null or not HeroModel.fit(model, PI / 2.0, Vector3.AXIS_Y, 1.82, Vector3.ZERO):
+		_block(figure, Vector3(0, 0.9, 0), Vector3(0.45, 1.8, 0.3), Color("#51606e"), false)
+		return
+	figure.add_child(model)
+	animator.bind(model)
+
+
+func _build_person(peer: int) -> Node3D:
 	var figure := Node3D.new()
 	add_child(figure)
-	_block(figure, Vector3(0, 0.9, 0), Vector3(0.45, 1.8, 0.3), Color("#51606e"), false)
+	_dress(figure, peer)
 	var torch := SpotLight3D.new()
 	torch.name = "Torch"
 	torch.position = Vector3(0.2, 1.4, -0.2)
@@ -828,10 +857,10 @@ func _build_person() -> Node3D:
 	return figure
 
 
-func _build_body() -> Node3D:
+func _build_body(peer: int) -> Node3D:
 	var figure := Node3D.new()
 	add_child(figure)
-	_block(figure, Vector3(0, 0.16, 0), Vector3(0.45, 0.3, 1.7), Color("#8c9aa6"), false)
+	_dress(figure, peer)
 	return figure
 
 

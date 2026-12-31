@@ -295,17 +295,6 @@ triângulos simplificadas.
 | `wicker_basket_01.glb` | [wicker_basket_01](https://polyhaven.com/a/wicker_basket_01) | Kuutti Siitonen |
 | `wooden_display_shelves_01.glb` | [wooden_display_shelves_01](https://polyhaven.com/a/wooden_display_shelves_01) | James Ray Cock |
 
-## Moradores de Porto Amaro (Caso 4)
-
-`models/townsfolk/{lurdes,baltazar,nico,moraes,irene}.glb`: corpos, peles, cabelos,
-olhos, roupas e sapatos do pacote **MakeHuman system assets**, **CC0 1.0**, da
-MakeHuman Community (<https://static.makehumancommunity.org/about/license.html>,
-conferido em 29/12/2026; pacote
-<https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip>).
-Gerados com a extensão MPFB 2.0.18 (GPL; só a ferramenta, o resultado é CC0) por
-`tools/gerar_moradores.py`, com roupas e cabelos repintados.
-
-
 ## Poly Haven — Barro Preto (Caso 6)
 
 Baixados em 29/12/2026 pela API do Poly Haven, em 1K, sob [CC0](https://polyhaven.com/license)
@@ -374,6 +363,7 @@ Originais do VAT Hunters, sem fontes externas: o milho, a figueira, os bonecos p
 | `models/animations/ghost.glb` (esqueleto e clipes, sem malha) | [Universal Animation Library](https://opengameart.org/content/universal-animation-library) e [Universal Animation Library 2](https://opengameart.org/content/universal-animation-library-2), edições Standard, de Quaternius, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 Os movimentos foram passados para o esqueleto do fantasma e alterados com o Blender por `tools/animacoes/` (postura, ritmo, mãos, cabeça e contato do pé). Conferido na página da obra e no `License.txt` de cada pacote em 30/12/2026.
+
 ## Mundo aberto — Vale de Alkor e Maverick
 
 Modelos e texturas do [Poly Haven](https://polyhaven.com), sob [CC0 1.0](https://polyhaven.com/license), baixados pela API em 30/12/2026. Os glTF 1k foram empacotados em GLB com as texturas reduzidas.
@@ -410,3 +400,7 @@ Modelos e texturas do [Poly Haven](https://polyhaven.com), sob [CC0 1.0](https:/
 | `textures/world_rustred_*.jpg` | [rusty_painted_metal](https://polyhaven.com/a/rusty_painted_metal) | Amal Kumar |
 
 Originais do VAT Hunters, sem fontes externas: relevo, estradas e rio (`game/tools/build_world.py`), construções, placas, ônibus, capim e carros da estrada (geometria no código) e o recorte de volante e tampa do Maverick, feito em execução.
+
+## Sons e esqueletos das criaturas (originais do projeto)
+
+Os 22 sons de `audio/ghost/` foram sintetizados para o projeto por `tools/gerar_audio_fantasma.py`, sem amostras de terceiros. Os dedos e a mandíbula de Wendigo, Cabeça-Crua e Metamorfo, e os esqueletos das duas formas de Helena, foram feitos no Blender por `tools/animacoes/dedos.py` e `helena.py`, sem créditos do Tripo; os modelos seguem os termos do Tripo citados acima.

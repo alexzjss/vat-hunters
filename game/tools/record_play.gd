@@ -3,6 +3,9 @@ extends SceneTree
 ## Uso como record_lab.gd: ... --script res://tools/record_play.gd -- --auto <pasta> <cena>
 
 const FPS := 20.0
+const SoundLog := preload("res://tools/sound_log.gd")
+
+var sounds: SoundLog
 
 var lab: Node3D
 var folder := ""
@@ -18,6 +21,7 @@ func _shoot(seconds: float, each := Callable()) -> void:
 	for i in range(int(seconds * FPS)):
 		if each.is_valid():
 			each.call()
+		sounds.tick(count)
 		await process_frame
 		RenderingServer.force_draw()
 		root.get_texture().get_image().save_jpg("%s/%05d.jpg" % [folder, count], 0.92)
@@ -38,6 +42,7 @@ func _run() -> void:
 	root.add_child(lab)
 	await process_frame
 	lab.panel.toggle()
+	sounds = SoundLog.new(lab, folder)
 	# Exige --fixed-fps: sem GPU, só os quadros gravados são desenhados.
 	RenderingServer.render_loop_enabled = false
 	eye = Camera3D.new()

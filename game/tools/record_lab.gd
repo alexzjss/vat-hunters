@@ -4,6 +4,7 @@ extends SceneTree
 ##   --fixed-fps 20 --script res://tools/record_lab.gd -- --auto <pasta> <semente> <segundos> <parceiro 0/1>
 
 const FPS := 20.0
+const SoundLog := preload("res://tools/sound_log.gd")
 
 var lab: Node3D
 
@@ -26,6 +27,8 @@ func _run() -> void:
 	# Sem GPU, desenhar custa caro: o desenho fica desligado e cada quadro gravado é
 	# pedido à mão. Exige --fixed-fps e não vale se a cena ganhar partículas de GPU.
 	RenderingServer.render_loop_enabled = false
+	lab.panel.toggle()
+	var sounds := SoundLog.new(lab, args[1])
 	var clock := 0.0
 	var record := 0.0
 	var count := 0
@@ -45,6 +48,9 @@ func _run() -> void:
 		if busy:
 			record = maxf(record, 1.6)
 		record -= 1.0 / FPS
+		if record > 0.0:
+			sounds.tick(count)
+		sounds.recording = record > 0.0
 		await process_frame
 		if record > 0.0:
 			RenderingServer.force_draw()
