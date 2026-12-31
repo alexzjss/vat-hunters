@@ -1,6 +1,6 @@
 # C3 — Textos do Hospital São Lázaro: falas, papéis, fitas e provas
 
-Situação: **escrito em 31/12/2026, à espera da aprovação do Alex.** O tom foi escolhido por ele: Dalva doce e
+Situação: **aprovado pelo Alex em 31/12/2026.** O tom foi escolhido por ele: Dalva doce e
 prática; Lia e Tino naturais e sem medo; o Cabeça-Crua só tem números e riso; os outros, cansaço com humor seco,
 uma ou duas frases por resposta. Complementa [C3_CABECA_CRUA.md](C3_CABECA_CRUA.md), no formato de conversa da
 [B3](B3.md).

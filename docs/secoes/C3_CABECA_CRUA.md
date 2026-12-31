@@ -1,6 +1,6 @@
 # C3 — O Filho do Porão (Hospital São Lázaro)
 
-Situação: **roteiro e planta aprovados pelo Alex em 31/12/2026.** Falas em escrita, em [C3_FALAS.md](C3_FALAS.md). Ainda não há código.
+Situação: **roteiro e planta aprovados pelo Alex em 31/12/2026.** Falas aprovadas em [C3_FALAS.md](C3_FALAS.md). O dia em blocos está em construção.
 *(proposta)* marca o que esta sessão escreveu para ligar as decisões, com o título e os nomes novos. Os tempos
 se calibram jogando. Complementa o [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
 [CASO_3_RAWHEAD.md](../casos/CASO_3_RAWHEAD.md).
@@ -377,4 +377,4 @@ primeiro teste dos blocos.
 
 - Todos os tempos, distâncias de som e números de nós, rodadas e banheiras.
 - Seis adultos e duas crianças: um rosto a mais que a Mina, e as primeiras crianças da campanha.
-- As falas, os papéis e as fitas, que são a próxima etapa.
+
