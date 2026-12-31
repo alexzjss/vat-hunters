@@ -354,6 +354,19 @@ Pedidos enviados às bases em 31/12/2026, depois da aprovação do roteiro.
 | B3 | No kit, o fiapo que se contrai nos polos da pilha; estátua no dia, com as crianças; escuta de cano em dupla; despertador e rádio como itens que se armam e se largam |
 | B4 | Rodadas de contagem dentro do diretor de ritmo; percurso por ralos; captura com nós no lugar da lembrança; os 7 movimentos próprios já listados |
 
+### Respostas das bases (31/12/2026, ainda sem juntar nem testar aqui)
+
+| De | O que está pronto | Onde |
+|---|---|---|
+| Mestra | A Mina entrou na `main` (eccdd45). Juntar antes dos blocos. Nos testes, procurar FAIL e SCRIPT ERROR no log, não só o código de saída | `main` |
+| B1 | Pátio com água (`world.set_pond("patio_hospital", nível)`, chamar nos dois computadores), vaga, descida, planos da capelinha e do galpão. Na Represa, `world.mark("represa_volante")` e `world.mark("represa_livro")`: as peças são daqui, só com o caso ativo. O prédio provisório sai com `places.hand_over("case_03_hospital_alagado")` | `claude/b1-mundo-maverick`, 8337374 |
+| B3 | Pilha como quinto teste (`inv.samples.extra`). Iscas por `Backpack.extra`, armadas ao largar (`item_used` com `dropped`). Preso com `set_captive(&"bound")`, não testado por ela. Escuta de cano: fazer no caso | `claude/b3-investigacao`, 1172c2b |
+| B4 | Nada muda na base. Rodada entra como sinal e encontro como aparição; durante a rodada, segurar `scares.gap_left` e `hunt_wait`. Cérebro e cativeiro trocados antes do `setup()`. Ralos ficam no cérebro. Os 7 clipes são daqui | `main` |
+| B2 | Sem resposta ainda sobre o interior que carrega ao entrar | — |
+
+**Medir cedo** (aviso da B4): cada encontro custa de 60 a 120 s de silêncio. Com 5 a 7 rodadas, a noite pode passar dos
+25 min ou perder rodadas.
+
 **Dúvida técnica** *(a resolver nos blocos)*: carregar o interior ao entrar com os dois jogadores em lugares diferentes. A
 ideia é montar o interior no mesmo mundo, longe do mapa, e levar cada um pela porta com uma tela curta.
 
