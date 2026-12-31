@@ -5,6 +5,7 @@ extends Node3D
 ## reagem ao que se mexe na mata. Fica como filho do carro.
 
 const Posed := preload("res://scripts/cinematics/posed_hunter.gd")
+const Audio := preload("res://scripts/case_audio.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 
 const PERIOD := 34.0
@@ -52,7 +53,7 @@ func build(hunters: Array[RefCounted]) -> void:
 	caption.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	caption.add_theme_constant_override("outline_size", 7)
 	_static = AudioStreamPlayer.new()
-	_static.stream = load("res://assets/audio/radio_am.ogg")
+	_static.stream = Audio.clip("res://assets/audio/radio_am.ogg")
 	_static.bus = &"SFX"
 	_static.volume_db = -22.0
 	add_child(_static)
