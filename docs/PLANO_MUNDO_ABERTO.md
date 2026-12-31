@@ -24,7 +24,7 @@ Quando a dupla decide, anoitece e começa a caçada.
 | Tema | Decisão |
 |---|---|
 | Tamanho | 4 x 4 km, uns 5 min de ponta a ponta |
-| Carregamento | Misto: vilas e fazenda contínuas; interiores pesados (hospital, mina, casarão da Mulher de Branco) carregam ao entrar. O casarão da Fazenda é contínuo com o terreiro, sem carregamento; desempenho ainda não medido |
+| Carregamento | Misto: vilas e fazenda contínuas; interiores pesados (hospital, casarão da Mulher de Branco) carregam ao entrar. O casarão da Fazenda e a mina do Wendigo são contínuos, sem carregamento; desempenho com placa de vídeo ainda não medido |
 | Regiões | Serra nevada ao norte com a mina, vale agrícola no centro, rio e baixada, litoral com Porto Amaro |
 | Casos | Os 7 têm lugar no mapa; cada um só recebe chamado depois de refeito. O mundo aberto aparece com a Fazenda nova; nessa hora os 6 casos antigos saem do menu e o progresso antigo é apagado |
 | Entre casos | Encontros raros na estrada (curtos, sem combate) e lugares para explorar. Sem base dos caçadores e sem trama VF-17 solta pelo mapa |
@@ -99,8 +99,8 @@ ficam na **mesma** seção.
 | B2 | Dia e noite, rádio e campanha | — |
 | B3 | Investigação, quadro e mochila | — |
 | B4 | IA, diretor de ritmo e animações | — |
-| C1 | Fazenda e vila (fantasma) | B1 a B4 na `main` |
-| C2 | Wendigo | C1 aprovado |
+| C1 | Fazenda e vila (fantasma): **publicada em 31/12/2026** | B1 a B4 na `main` |
+| C2 | Wendigo: **roteiro e planta aprovados em 31/12/2026**, em `docs/secoes/C2_WENDIGO.md` | C1 aprovado |
 | C3 | Cabeça-Crua | C2 aprovado |
 | C4 | Metamorfo | C3 aprovado |
 | C5 | Mulher de Branco | C4 aprovado |
