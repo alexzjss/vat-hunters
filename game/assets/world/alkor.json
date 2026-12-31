@@ -11,7 +11,7 @@
  {"id":"posto","name":"Posto do Cruzamento","region":"vale","node":[0,0],"center":[22,62],"radius":60}
 ],
 "reserved": [{"id":"vila_fazenda","name":"São Brás do Vau","case":"case_01_peao_sem_nome","center":[-470,330],"radius":90}],
-"lanes": [{"id":"entrada_fazenda","path":[[-900,230],[-928,218],[-975,196],[-1022,178]]},{"id":"entrada_mina","path":[[-280,-1370],[-290,-1384],[-306,-1396]]},{"id":"rua_sao_bras","path":[[-456,256],[-459,300],[-466,350],[-472,412]]}],
+"lanes": [{"id":"entrada_fazenda","path":[[-900,230],[-928,218],[-975,196],[-1022,178]]},{"id":"rua_sao_bras","path":[[-456,256],[-459,300],[-466,350],[-472,412]]},{"id":"entrada_mina","path":[[-280,-1370],[-290,-1384],[-306,-1396]]}],
 "holes": [
  {"id":"boca_da_mina","case":"case_02_galeria_fechada","box":[-332,-1552,-328,-1546]},
  {"id":"saida_lateral","case":"case_02_galeria_fechada","box":[-306,-1556,-302,-1552]},
