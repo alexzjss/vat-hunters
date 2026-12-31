@@ -100,9 +100,9 @@ ficam na **mesma** seção.
 | B3 | Investigação, quadro e mochila | — |
 | B4 | IA, diretor de ritmo e animações | — |
 | C1 | Fazenda e vila (fantasma): **publicada em 31/12/2026** | B1 a B4 na `main` |
-| C2 | Wendigo: **aprovado em 31/12/2026**, publicação autorizada; ver `docs/secoes/C2_WENDIGO.md` | C1 aprovado |
-| C3 | Cabeça-Crua: **em roteiro** | C2 aprovado |
-| C4 | Metamorfo | C3 aprovado |
+| C2 | Wendigo: **publicado em 31/12/2026** | C1 aprovado |
+| C3 | Cabeça-Crua: **roteiro e falas aprovados, em construção** | C2 aprovado |
+| C4 | Metamorfo: **em roteiro** (adiantado com o ok do Alex) | Construção: C3 aprovado |
 | C5 | Mulher de Branco | C4 aprovado |
 | C6 | Lobisomem | C5 aprovado |
 | C7 | Espantalho | C6 aprovado |
