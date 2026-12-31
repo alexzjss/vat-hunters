@@ -23,8 +23,18 @@ const SHEETS := {
 		],
 		"defeat": [[2.0, "CIDA, DA VENDA: “É a Cida. A Teresa foi aí. Vocês viram a Teresa?”"], [7.4, "CIDA, DA VENDA: “Alguém?”"]],
 		"knocks": [11.4, 12.0, 12.6, 14.2],
-		# As falas da Cida de dia são da seção C1.
-		"stuck": [],
+		# C1_FALAS.md, seção 7. `place` é o nome do lugar em `inv.places`.
+		"stuck": [
+			{"place": "capela", "line": "“Ninguém passou no Simão ainda? Ele não gosta de ficar sozinho com o homem.”"},
+			{"place": "oficina", "line": "“O Caio está com a porta aberta. Hoje não consertou nada.”"},
+			{"place": "olivia", "line": "“A Olívia perguntou de vocês. Ela nunca pergunta.”"},
+			{"place": "norberto", "line": "“O Norberto está em casa. Vi a luz.”"},
+			{"place": "porteira", "line": "“O carro do homem ainda está lá. Ninguém quis mexer.”"},
+			{"place": "cozinha", "line": "“A porta da cozinha sempre foi a boa. A da frente emperra.”"},
+			{"place": "andar", "line": "“Lá em cima ninguém sobe faz tempo.”"},
+			{"place": "cemiterio", "line": "“O cemitério da família fica no morrinho. Tem nome na pedra, pelo menos.”"},
+			{"place": "alojamento", "line": "“O pessoal dormia no alojamento. Deixaram tudo lá.”"},
+		],
 	},
 	"case_03_hospital_alagado": {"reward": ["samples"]},
 	"case_06_lobisomem": {"reward": ["uv"]},

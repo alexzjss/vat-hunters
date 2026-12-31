@@ -248,7 +248,8 @@ func lose_night() -> void:
 		return
 	var gone: Array = state.fallen.get_or_add(state.active_case, [])
 	var loss := Sheets.loss(state.active_case, state.night)
-	if not loss.is_empty() and not loss in gone:
+	state.fresh_loss = "" if loss in gone else loss
+	if not state.fresh_loss.is_empty():
 		gone.append(loss)
 	if state.night >= State.NIGHTS:
 		state.dawn = "lost"
