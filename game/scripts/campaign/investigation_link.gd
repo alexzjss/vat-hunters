@@ -30,12 +30,6 @@ func attach(investigation: Node, to: Campaign) -> void:
 		inv.set_night(campaign.phase == Campaign.Phase.NIGHT)
 
 
-## Fora de cena, a investigação de um caso fechado não ouve mais a campanha.
-func _exit_tree() -> void:
-	if campaign != null and campaign.phase_changed.is_connected(_on_phase):
-		campaign.phase_changed.disconnect(_on_phase)
-
-
 ## O número de rede do parceiro muda a cada sessão. O que estava na mochila de quem não
 ## veio volta ao porta-malas, e quem chegou começa com a mochila vazia e o filme do dia.
 static func settle(saved: Dictionary, here: Array, defaults: Node) -> Dictionary:
