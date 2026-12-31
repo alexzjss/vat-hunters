@@ -39,6 +39,14 @@ static func ready() -> bool:
 		roads.append({"from": entry.from, "to": entry.to, "seconds": entry.seconds,
 			"points": _points(entry.points), "surface": entry.surface, "bridge": entry.bridge})
 	_floors.clear()
+	ponds.clear()
+	for entry: Dictionary in layout.get("ponds", []):
+		var shape := PackedVector2Array()
+		var area := Rect2(entry.shape[0][0], entry.shape[0][1], 0, 0)
+		for p: Array in entry.shape:
+			shape.append(Vector2(p[0], p[1]))
+			area = area.expand(Vector2(p[0], p[1]))
+		ponds[entry.id] = {"shape": shape, "area": area, "level": float(entry.level)}
 	ground = _unpack("alkor_ground.bin", SIDE * SIDE * 4)
 	heights = _unpack("alkor_height.bin", SIDE * SIDE * 4).to_float32_array()
 	traps.clear()
@@ -160,9 +168,21 @@ static func cleared(x: float, z: float) -> bool:
 	return false
 
 
+## Bacias alagadas: id -> {shape, area, level}. O nível muda por open_world.set_pond.
+static var ponds: Dictionary = {}
+
+
+static func pond_level_at(x: float, z: float) -> float:
+	var at := Vector2(x, z)
+	for pond: Dictionary in ponds.values():
+		if pond.area.has_point(at) and Geometry2D.is_point_in_polygon(at, pond.shape):
+			return pond.level
+	return -INF
+
+
 ## Nível da água naquele ponto, ou -INF longe de rio, lago e mar.
 static func water_level_at(x: float, z: float) -> float:
-	var level := SEA_LEVEL if x > 900.0 else -INF
+	var level := maxf(SEA_LEVEL if x > 900.0 else -INF, pond_level_at(x, z))
 	var nearest := 1e9
 	var at := -1
 	for i in range(0, river.size(), 4):

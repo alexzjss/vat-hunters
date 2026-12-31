@@ -103,7 +103,7 @@ func _grow(cell: Vector2i) -> void:
 		if road < 4.0 or World.on_floor(at.x, at.y) or World.in_hole(at.x, at.y) or luck < World.forest_at(at.x, at.y) * 0.85 or World.snow_at(at.x, at.y) > 0.35:
 			continue
 		var h := World.height_at(at.x, at.y)
-		if h < 0.8 or World.normal_at(at.x, at.y).y < 0.82:
+		if h < 0.8 or World.pond_level_at(at.x, at.y) > h or World.normal_at(at.x, at.y).y < 0.82:
 			continue
 		# Mais alto na beira da estrada.
 		size *= 1.25 if road < 9.0 else 1.0

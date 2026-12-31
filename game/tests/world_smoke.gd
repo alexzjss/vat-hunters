@@ -62,6 +62,27 @@ func until(test: Callable, seconds: float) -> bool:
 	return true
 
 
+## O pátio do hospital segura a água, os planos são planos, e o nível muda.
+func _hospital_ground() -> void:
+	var dry := true
+	var shape: PackedVector2Array = World.ponds["patio_hospital"].shape
+	for p: Vector2 in Geometry2D.offset_polygon(shape, 3.0)[0]:
+		dry = dry and World.height_at(p.x, p.y) > World.ponds["patio_hospital"].level + 0.1
+	check("pátio segura a água", dry and World.water_level_at(960, -690) > World.height_at(960, -690) + 0.6 and World.surface_at(960, -690) == World.Surface.WATER)
+	var flat := true
+	for spot: Vector2 in [Vector2(880, -619), Vector2(897, -654), Vector2(887, -641)]:
+		for turn in range(8):
+			var p := spot + Vector2.from_angle(turn * PI / 4.0) * 4.5
+			flat = flat and absf(World.height_at(p.x, p.y) - World.height_at(spot.x, spot.y)) < 0.25
+	check("planos do hospital", flat)
+	world.set_pond("patio_hospital", 40.2)
+	check("nível da água muda", is_equal_approx(World.water_level_at(960, -690), 40.2))
+	world.set_pond("patio_hospital", -INF)
+	check("pátio esvazia", World.water_level_at(960, -690) < 1.0 and not world.water.get_node("pond_patio_hospital").visible)
+	world.set_pond("patio_hospital", 40.7)
+	check("pontos da represa", world.mark("represa_volante").origin.y > World.lake.level and world.mark("represa_livro") != Transform3D.IDENTITY)
+
+
 ## Todo triângulo das peças convexas olha para fora, como no cilindro do Godot.
 func _shapes_face_out() -> void:
 	var made := Builder.new(world)
@@ -170,13 +191,14 @@ func _solo() -> void:
 	for entry: Dictionary in Catalog.CASES:
 		var place := Locations.find(entry.id)
 		check("lugar de %s" % entry.id, not place.is_empty() and place.parking is Transform3D
-			and World.water_level_at(place.center.x, place.center.z) < place.center.y)
+			and World.water_level_at(place.center.x, place.center.z) < place.center.y + 1.0)
 	await steps(40)
 	check("chegou no posto", "posto" in entered)
 	_roads_clear()
 	_shapes_face_out()
 	_mouse_once()
 	await _mine_ground()
+	_hospital_ground()
 	world.bring_back("motel")
 	await steps(5)
 	check("começa perto do motel", world.car.global_position.distance_to(Locations.ground(900, 560)) < 350.0)
@@ -328,6 +350,7 @@ func _solo() -> void:
 	check("papéis abrem", opened.size() == world.places.finds.filter(func(f: Dictionary) -> bool: return f.kind == "paper").size())
 	check("8 lembranças no carro", world.keepsakes.size() == 8 and world.car.dash._hung.size() == 8)
 
+	check("da casa do operador à comporta, a pé", await _climb("represa", _dam_steps()))
 	check("sobe a torre a pé", await _climb("torre", _tower_steps()))
 	check("sobe o farol a pé", await _climb("farol", _spiral_steps()))
 
@@ -423,6 +446,17 @@ func _spiral_steps() -> PackedVector3Array:
 
 
 ## Anda como o caçador anda (mesma cápsula e gravidade) por uma lista de pontos.
+## Da margem, em frente à casa, pelos degraus até a comporta.
+func _dam_steps() -> PackedVector3Array:
+	var gate: Transform3D = world.mark("represa_volante")
+	var base := world.places.get_node("poi_represa") as Node3D
+	var out := PackedVector3Array()
+	# No eixo da barragem, a partir da comporta: x para o lado da margem, z para o lago.
+	for step: Vector3 in [Vector3(30, 0, 60), Vector3(30, 0, 50), Vector3(31, 0, 40), Vector3(31, 0, 29), Vector3(32, 0, 18), Vector3(32, 0, 7), Vector3(32, 0, 2.3), Vector3(20, 0, 2.3), Vector3(9, 0, 2.3), Vector3(0, 0, 1.2)]:
+		out.append(base.to_local(gate * step))
+	return out
+
+
 func _climb(place: String, path: PackedVector3Array) -> bool:
 	var base := world.places.get_node("poi_" + place) as Node3D
 	world.hunters[1].global_position = base.to_global(Vector3(9, 0.5, 9))

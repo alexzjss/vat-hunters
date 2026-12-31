@@ -185,6 +185,13 @@ def build():
     h = np.where((ld < shore) & behind, np.minimum(h, lake_level - 0.4 - 5 * (1 - (ld / shore) ** 2)), h)
     h = np.where((ld >= shore) & (ld < shore + 24) & behind & (dist > 40), np.maximum(h, lake_level + 1.2), h)
     h = np.where((ld >= shore + 24) & (ld < 119) & behind & (dist > 40), np.maximum(h, lake_level + 1.2 - (ld - shore - 24) / 2.2), h)
+    # As ombreiras da represa: a margem encosta no muro, dos dois lados do lago.
+    down = r[dam] - r[dam - 4]
+    down = down / np.hypot(*down)
+    ahead = (X - r[dam, 0]) * down[0] + (Z - r[dam, 1]) * down[1]
+    aside = np.abs((X - r[dam, 0]) * -down[1] + (Z - r[dam, 1]) * down[0])
+    bank = lake_level + 1.2 - np.maximum(aside - 84, 0) * 0.9 - np.maximum(-ahead - 26, 0) * 0.5
+    h = np.where((ahead < 1.5) & (ahead > -60) & (aside > 56) & (aside < 118), np.maximum(h, bank), h)
     nodes = {p["id"]: p["node"] for p in D["places"]} | D["nodes"]
     for p in D["places"] + D["reserved"]:
         q = np.hypot(X - p["center"][0], Z - p["center"][1])
@@ -269,6 +276,23 @@ def build():
         d, l = near(road["path"][near_span], road["y"][near_span], 40)
         roof = l - np.where(near(road["path"][road["bridge"]], road["y"][road["bridge"]], 40)[0] < 6, 0.5, 0.0) + np.maximum(d - 6, 0) * 0.7
         h = np.where(d < 40, np.minimum(h, roof), h)
+    # Planos pequenos para uma construção na encosta, na altura do próprio lugar. Depois das
+    # estradas, que também mexem no chão em volta.
+    for p in D.get("levels", []):
+        q = np.hypot(X - p["at"][0], Z - p["at"][1])
+        h = h + (float(at(h, np.array(p["at"], float))) - h) * (1 - smooth(p["radius"], p["radius"] * 1.7, q))
+    # Bacias alagadas: o fundo desce em 5 m a partir da borda do desenho.
+    for p in D.get("ponds", []):
+        edge = np.array(p["shape"] + p["shape"][:1], float)
+        q = fine_distance([{"path": edge}], np.full((N, N), 1e6))
+        inside = np.zeros((N, N), bool)
+        for a, b in zip(edge[:-1], edge[1:]):
+            cross = (a[1] > Z) != (b[1] > Z)
+            inside ^= cross & (X < (b[0] - a[0]) * (Z - a[1]) / (b[1] - a[1] + 1e-9) + a[0])
+        h = np.where(inside, np.minimum(h, h + (p["floor"] - h) * smooth(0, 5, q)), h)
+        rim = h[~inside & (q < 6)].min()
+        if rim < p["level"] + 0.15:
+            print(f"   ATENÇÃO: a água de {p['id']} escorre, borda em {rim:.2f}")
     road_d = fine_distance(roads, road_d)
     gz, gx = np.gradient(h, STEP)
     steep = np.hypot(gx, gz)
