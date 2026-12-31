@@ -1,103 +1,364 @@
-# C3 — Cabeça-Crua (Hospital São Lázaro)
+# C3 — O Filho do Porão (Hospital São Lázaro)
 
-Situação: **em cartões** (etapa 1: cartões, roteiro e planta; sem código do jogo). *(proposta)* marca o que
-esta sessão escreveu para ligar as decisões. Complementa o [plano mestre](../PLANO_MUNDO_ABERTO.md) e
-substitui a história de [CASO_3_RAWHEAD.md](../casos/CASO_3_RAWHEAD.md).
+Situação: **roteiro e planta escritos em 31/12/2026, à espera da aprovação do Alex.** Ainda não há código.
+*(proposta)* marca o que esta sessão escreveu para ligar as decisões, com o título e os nomes novos. Os tempos
+se calibram jogando. Complementa o [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
+[CASO_3_RAWHEAD.md](../casos/CASO_3_RAWHEAD.md).
 
 **Este arquivo entrega a história inteira.**
 
-## Respostas do Alex
+## 1. A verdade
 
-### Já decidido antes desta seção
+Há uns 30 anos, Dalva era a enfermeira-chefe da noite no São Lázaro. Miguel, o filho dela, morreu de febre
+ali. Ela o enterrou na capelinha do hospital e, semanas depois, fez outro no subsolo, com o que sobrava das
+cirurgias e devia ir para o incinerador. Prates, o técnico do gerador, ligou a corrente porque não soube
+dizer não. A coisa acordou. A pele nunca chegou à cabeça, e por dentro ele nunca cresceu.
 
-Termina em armadilha; modelo 3D mantido; interior que carrega ao entrar; o caso libera o **kit de amostras** (B3);
-criança cruel, estátua e esconde-esconde, parado funciona mas ele trapaceia quando perde (B4); a água vem da represa (B1).
+Para escondê-lo, Dalva ensinou jogos. "Quando vier gente, estátua." "Quem fizer barulho perde." Ele
+aprendeu que quem perde fica guardado. O hospital fechou, ela ficou como zeladora, e a rotina durou 30 anos:
+comida, uma canção, um quarto de menino no escuro.
 
-### Rodada 1: o que manter
+**Há seis dias** a represa abriu as comportas e alagou a baixada. Rubens, que cuida dela, deu o aviso tarde.
+Umas quarenta pessoas foram para o andar de cima do hospital, e Dalva cuida de todas. O subsolo encheu, a
+grade cedeu, e ele começou a subir pelos canos atrás de quem fizesse barulho. Havia crianças em cima. Então
+Dalva passou a lhe mandar companhia: um adulto por vez, com um pedido qualquer. Primeiro foi Osório, um
+velho sem família; ela disse que ele partira de barco. Há duas noites foi Couto, "só para ver o gerador".
 
-| Tema | Decisão |
-|---|---|
-| Origem | **História nova.** Saem a enfermeira que inventou o monstro e a obra parada |
-| Volta do caso antigo | Caça pelo som; religar as alas; anda pela água e pelos ralos; choque na água |
-| Hospital hoje | Abrigo de famílias desalojadas pela cheia, no andar de cima; térreo alagado |
-| Época | O fato original foi há uns 30 anos |
+Couto perdeu na estátua. Foi amarrado de pé a um cano, com faixas de curativo e o dedo nos lábios. Estava
+vivo. A água subiu.
 
-### Rodada 2: premissa
+**Agora** Dalva olha para a dupla e vê os próximos dois.
 
-| Tema | Decisão |
-|---|---|
-| História | **O filho do porão.** Há 30 anos, alguém do hospital perdeu um filho por doença e fez outro com restos e corrente elétrica. Criou-o escondido, ensinando jogos (estátua, silêncio). A cheia o soltou. Quem o fez está no abrigo, ajudando todos, e ainda o alimenta. O choque que o mata é o que lhe deu vida |
-| Crianças | Uma ou duas são vistas e conversam de dia; vão embora antes da noite. Nenhuma é ferida, levada ou ameaçada em cena |
-| Represa | Visita **opcional** de dia: fechar parte da comporta baixa a água da noite |
-| Sentimento | Medo a noite toda, e pena no fim |
+**A regra:** ele é uma criança que nunca ouviu "não". Não caça por fome nem por raiva, e sim porque quer
+ganhar, e quando perde, trapaceia.
 
-### Rodada 3: a verdade
-
-| Tema | Decisão |
-|---|---|
-| Quem o fez | Dalva, enfermeira-chefe, que o cria com amor; Prates, técnico do gerador, ligou a corrente e se arrepende |
-| Morte recente | Couto, voluntário, afogado **de pé**, amarrado a um cano, dedo nos lábios: perdeu na estátua |
-| Virada | Desde a cheia, Dalva **escolhe quem desce**: manda adultos ao porão para ele brincar e não subir até as crianças. Couto foi mandado; a dupla pode ser a próxima |
-| De que é feito | Restos de cirurgia de vários adultos, que iam ao incinerador |
-
-### Rodada 4: a gente
+## 2. Decisões do Alex
 
 | Tema | Decisão |
 |---|---|
-| Moradores | Seis adultos: Dalva, Prates, Amadeu (barqueiro sem um braço; a tatuagem dele está no braço da criatura), Ivone (irmã de Couto), Rubens (da represa, suspeito fácil), Neide (ex-paciente) |
-| Chamado | Uma menina, tranquila, no rádio do barco: o amigo do ralo e o moço que "perdeu na estátua" |
-| Crianças | A menina e o irmão menor ensinam, brincando, as regras do jogo; o que se aprende ali salva à noite |
-| Noite | O abrigo é retirado de barco. Ficam poucos adultos, espalhados: Dalva pelo filho, Prates pelo gerador, Ivone pelo irmão |
+| História | **Nova.** Saem a enfermeira que inventou o monstro, a obra parada e a VF-17 |
+| Volta do caso antigo | Caça pelo som, religar as alas, anda pela água e pelos ralos, choque na água |
+| Hospital hoje | Abrigo da cheia, no andar de cima. O fato original tem uns 30 anos |
+| Quem o fez | Dalva o cria com amor; Prates ligou a corrente e se arrepende |
+| De que é feito | Restos de cirurgia de vários adultos. O braço tatuado foi de Amadeu |
+| Morte recente | Couto, afogado de pé, em pose de estátua |
+| Virada | Dalva escolhe quem desce, para ele não subir até as crianças |
+| Moradores | Seis adultos e duas crianças |
+| Crianças | Só de dia; ensinam as regras do jogo; vão embora antes da noite. Nenhuma é ferida, levada ou ameaçada em cena |
+| Chamado | A menina, tranquila, no rádio do barco |
+| Quem fica à noite | Só quem tem motivo: Dalva, Prates, Ivone, espalhados |
+| Dia | Jogar com as crianças; mapear os canos. Recusados: remar, e montar o corpo dele como atividade |
+| Subsolo de dia | Só até onde Couto morreu |
+| Sustos de dia | Uma voz a mais; o cano responde; dedos no ralo; o morto troca de pose |
+| Represa | Visita opcional: fechar a comporta deixa a água da noite mais baixa |
+| Estátua | Contagem que se ouve pelos canos |
+| Trapaças | Espia entre os dedos, pula números, provoca quem está parado, troca os papéis |
+| Luz | O gerador aguenta duas alas; acender outra apaga uma |
+| Dalva à noite | Fala no alto-falante das alas acesas e diz a ele onde vocês estão |
+| Prates à noite | Convencido, troca as alas a pedido, pelo telefone interno |
+| Defesa | Barulho como isca. Cada truque vale uma vez |
+| Covil | Quarto de menino em um de três cômodos do subsolo, com a caixa de música |
+| Captura | Amarrado em pose, com água no peito; solta-se um nó quando ele vira. No solo, menos nós |
+| Armadilha | **A última rodada:** vocês contam, ele se esconde numa banheira, e se liga a corrente só nela. Três fusíveis |
+| Dalva no fim | Entra na água e vai até a banheira certa |
+| Falhas | 1ª: Ivone. 2ª: Prates. 3ª: todos em estátua, e no rádio a contagem com um número errado e um riso |
+| Pistas falsas | Rubens matou Couto; o fantasma da ala; o braço de Amadeu. Recusada: silêncio como fraqueza |
+| Pergunta extra | Quem ajudou a fazê-lo? |
+| Fim dele | Põe o dedo nos lábios e fica de estátua: a única vez em que joga sem trapacear |
+| Finais | A dupla entrega ou não a prova a Ivone, que sai de barco com Dalva. Imagem comum: a menina bate no ralo e pergunta quem ganhou |
+| Segunda vez | A menina chama de outro abrigo; Amadeu espera na passarela |
+| Lugar | Passarela de tábuas sobre o pátio alagado; três andares, cinco alas, uns 20 cômodos |
+| Item | Kit de amostras (decidido na B3) |
 
-### Rodada 5: a noite
+## 3. Por que não é nenhum dos outros dois
 
-| Tema | Decisão |
+| Fazenda | Mina | Hospital |
+|---|---|---|
+| Ele quer entrar | Ele tem fome | Ele quer brincar |
+| Culpa antiga de um grupo | Um culpado que foge da culpa | Uma culpada que ama o monstro e faz isso de novo a cada dois dias |
+| Fecham-se portas | Olha-se para cima | Escuta-se, e para-se |
+| Sustos sem hora | Perigo constante na mata | **Rodadas:** correr enquanto ele conta, parar quando ele para |
+| Fogo que protege | Chama que espanta | Luz que protege **e entrega** |
+| Defender o fogo | Atrair e explodir | **Procurar:** no fim, quem se esconde é ele |
+
+**Os dois problemas do jogo antigo.** A investigação é jogar, escutar e fotografar; há quatro papéis curtos no
+caso inteiro. E ele não vive ao lado do jogador: na maior parte do tempo é só uma contagem distante nos canos, e
+aparece quando a rodada termina.
+
+## 4. Quem é quem *(detalhes: proposta)*
+
+| Pessoa | Hoje | Versão que conta | O que esconde | O que quebra a mentira |
+|---|---|---|---|---|
+| **Dalva**, 70 | Coordena o abrigo; todos a adoram | "Couto desceu por conta própria, teimoso" | Tudo | A frase com que pede: "É só ver o gerador, meu bem, pela escada do fundo" |
+| **Prates**, 66 | Mantém o gerador vivo | "Eu nem estava aqui naquela época" | Ligou a corrente; sabe do quarto | A assinatura dele no registro de carga daquela noite |
+| **Ivone**, 38 | Irmã de Couto; quer descer | "Meu irmão tinha medo de água" | Que já desceu até a grade e ouviu alguém rir | Bota molhada; ela mesma conta, se tratada com calma |
+| **Rubens**, 50 | Da represa; distribui comida e culpa | "O aviso saiu na hora" | Saiu três horas depois; Couto sabia e discutiu com ele | O livro da comporta, ou o relógio parado da casa de força |
+| **Amadeu**, 58 | Barqueiro, sem o braço direito | "Perdi numa serraria" | Tem vergonha: foi bebida e infecção, operado ali | Foto antiga dele com a âncora tatuada |
+| **Neide**, 41 | Ficou internada ali aos 9 | "Aqui sempre teve assombração" | Prometeu a Dalva nunca contar do menino que só vinha à noite | A fita com a canção: "era essa" |
+| **Lia**, 9, e **Tino**, 5 | Brincam no corredor | "Ele mora no cano. Ele rouba" | Nada. Dalva pediu para não falarem, e Lia não viu motivo | — |
+
+**Ausentes:** Couto (44) e Osório (67). Humor inicial: Dalva, Rubens e Neide abertos; Amadeu e Ivone
+desconfiados; Prates fechado.
+
+**Dalva é gentil de verdade.** Ajuda a dupla, dá café, segura a mão de quem chora. Perto do fim da tarde, ela
+pede à dupla, com as mesmas palavras, que desça para ver o gerador. Ivone repete essa frase quando conta o
+último dia do irmão. O jogo não liga as duas coisas.
+
+## 5. O dia (25 a 35 min)
+
+A ordem é livre; esta é a que o lugar sugere.
+
+| Onde | O que se faz | Ferramenta ou atividade | Min |
+|---|---|---|---|
+| Passarela e capelinha | Atravessar as tábuas; na beira seca, a plaquinha de Miguel, 7 anos | **EMF**, que ali fica mudo | 2 |
+| Abrigo | Conhecer os seis; a lista de abrigados tem um nome riscado: "Osório, saiu de barco" | Conversa | 5 a 6 |
+| Ala infantil | Uma partida de estátua com Lia e Tino | **O jogo** | 3 |
+| Pé da escada, subsolo | Couto, de pé: faixas com nó de enfermagem, água até o peito, dedo nos lábios. Adiante, a grade | Exame, **câmera** | 4 |
+| Canos | Bater num andar e ouvir onde responde; achar qual cômodo do subsolo soa abafado | **O mapa dos canos** | 4 a 5 |
+| Ralos | Fitas de 15 s: uma contagem, um riso, a canção de Dalva | **Gravador** | 2 a 3 |
+| Arquivo e laboratório | O livro de cirurgias; o kit de amostras num armário fechado; o fiapo preso nos dedos de Couto | **Kit** | 4 |
+| Casa de força | Prates, o registro de carga e o relógio parado na hora da cheia | Conversa, **EMF** com ruído do gerador | 3 |
+| Represa *(opcional)* | Uns 1.000 m de estrada, no caminho da Mina, e uns 300 m a pé; o livro da comporta e o volante, girado a dois ou devagar no solo | Exploração | 5 a 6 |
+
+**Papéis, quatro e curtos:** lista de abrigados, livro de cirurgias, registro de carga, livro da comporta.
+
+**A partida de estátua.** Lia conta de rosto na parede; a dupla avança pelo corredor; quando ela vira, quem se
+mexe volta ao começo. Depois ela ensina "como ele faz": conta batendo no cano, espia quando a batida sai do
+ritmo, pula do quatro para o nove, sopra na nuca de quem está parado. "Se você aguentar, ele vai embora
+bravo." Tino completa: "Quando ele fica quieto demais, é que ele se escondeu." São as quatro trapaças da
+noite, ditas por quem acha graça.
+
+**O mapa dos canos.** Três prumadas de aquecimento sobem do subsolo, com registros à vista nos dois andares
+de cima. Batendo numa delas, ouve-se o eco do cômodo de baixo: dois soam ocos, e um soa abafado, porque
+tem tapete, colchão e cortina. Esse é o quarto. O termômetro confirma: o cano dele é morno. A dupla pode se
+dividir, um bate e o outro escuta; no solo, a batida leva 4 s para voltar, e dá para ouvir da mesma ala.
+
+**A foto de Couto.** O morto no quadro e, na imagem, um braço que o segura por trás, com uma âncora tatuada.
+
+**Sustos:** no máximo um, e metade dos dias não tem nenhum. Sorteia-se entre os quatro escolhidos. A mão de
+Couto muda de lugar porque alguém, atrás da grade, puxa a faixa: todo sinal tem causa.
+
+**Se a dupla emperra** por uns 6 min, Lia cita pelo rádio do barco um lugar não visitado.
+
+**Ao encerrar o dia,** a água volta a subir, e Rubens manda esvaziar o abrigo. As famílias e as crianças vão nos
+barcos de Amadeu. Ficam três pessoas que não deviam.
+
+## 6. O quadro
+
+Cada pergunta tem ao menos dois caminhos, em lugares e métodos diferentes, só com EMF, câmera, gravador e
+termômetro. O kit é sempre um caminho a mais. Em **negrito**, as certas.
+
+| Pergunta | Respostas | Provas que sustentam a certa |
+|---|---|---|
+| O que é? | **Um corpo feito de vários**; fantasma de Miguel; alguém vivo | Âncora na foto e a foto de Amadeu; cova muda no EMF e pegadas molhadas com peso; livro de cirurgias sem saída para o incinerador |
+| Fraqueza | **Corrente elétrica**; fogo; sal; luz | Registro de carga da noite em que ele acordou; o fiapo ignora os quatro testes do kit e se contrai nos polos da pilha; a faixa de Couto queimada onde ele tocou um fio solto, com pele presa |
+| Covil | **Um dos três cômodos**; os outros dois; a ala infantil | Cano que soa abafado; cano morno; canção na fita do ralo daquele cômodo |
+| Quem mandou Couto descer? | **Dalva**; Rubens; Amadeu; ninguém | A frase, por Ivone e pela própria Dalva; o pedido escrito por ela, no bolso do macacão dele; Osório nunca subiu no barco de Amadeu |
+| Como ele morreu? | **Amarrado vivo, e a água subiu**; afogado por acidente; morto antes | Unhas gastas nas faixas; marca d'água acima da boca; nó de enfermagem |
+| Por quê? | **Para ele não subir até as crianças**; para calar sobre a comporta; por raiva | A canção e a conversa na fita ("hoje vem um moço, deixa os pequenos dormirem"); Lia: "a Dona Dalva arruma gente para ele"; as datas de Osório e Couto |
+| Quem ajudou a fazê-lo? | **Prates**; Rubens; Amadeu; ela sozinha | Assinatura no registro; Neide lembra do "moço da luz"; ele desmonta diante da fita |
+
+"O caso" fala da morte de Couto. O passado entra pela criatura e pela pergunta extra.
+
+### Pistas falsas
+
+- **Rubens matou Couto.** Discutiram na véspera, e ele esconde o atraso do aviso. Mas passou aquela noite no
+  rádio, com quarenta testemunhas.
+- **O fantasma da ala.** Neide viu um menino que só vinha à noite, e Miguel morreu ali. Mas a cova não reage, e
+  ele deixa pegadas, come e respira.
+- **O braço de Amadeu.** A tatuagem é dele. O braço, há 30 anos, não.
+- **Fogo, sal e luz** como fraqueza *(proposta)*. Ele evita a luz porque foi criado no escuro; ela não o fere.
+
+## 7. O que varia a cada campanha
+
+O cômodo do quarto (lavanderia, rouparia ou caldeira); o ralo de cada fita; onde está o kit e a foto de Amadeu; a
+banheira em que ele se esconde, a cada rodada; os sobrenomes, só em papéis *(proposta)*.
+
+## 8. A noite (20 a 25 min)
+
+A ficha da B4 continua igual: 6 a 9 aparições, silêncio depois de susto forte, tudo com causa.
+
+### Uma rodada de estátua
+
+1. **Ele chama.** Três batidas no cano, e o riso.
+2. **Ele conta.** Dez batidas, de 12 a 18 s, ouvidas no prédio inteiro. O som vem de onde ele está. Correr,
+   chapinhar e mexer em portas é livre.
+3. **Ele para.** De 8 a 15 s. Quem anda, corre, usa item ou faz barulho a até 30 m é ouvido, e ele vem. Virar a
+   câmera devagar é permitido.
+4. **Acaba.** Se não achou ninguém, bate no cano, com raiva, e a próxima rodada tem trapaça.
+
+**Entre as rodadas** ele caça só pelo som, como antes: correr na água o chama de longe, andar devagar quase não.
+São de cinco a sete rodadas por noite *(proposta)*, nunca duas seguidas iguais.
+
+| Trapaça | O sinal | A resposta certa |
+|---|---|---|
+| Espia entre os dedos | A batida sai do ritmo | Parar antes do dez |
+| Pula números | De quatro vai a nove | Contar junto |
+| Provoca quem está parado | Sopro, riso, algo cai ao lado | Aguentar; ele se irrita e vai embora |
+| Troca os papéis | Silêncio longo e bolhas num ralo | Achá-lo com a lanterna: ele leva susto e recua até a rodada seguinte |
+
+No solo há uma trapaça por rodada, no máximo. Em dupla, ele pode provocar um para o outro se mexer.
+
+### Os três atos
+
+| Ato | O que a dupla faz | O que ele faz | Passa quando |
+|---|---|---|---|
+| **1. Assombra** (6 a 8 min) | Volta pela passarela, atravessa o térreo no escuro, chega à casa de força e acende as duas primeiras alas | Conta ao longe, ri nos ralos, deixa marolas. Quem é achado leva susto, sem dano | Alguém passa a grade do subsolo |
+| **2. Persegue** (7 a 9 min) | Procura o quarto com água na cintura; acha Osório, de pé; pega a caixa de música | Rodadas com trapaça, sai pelos ralos, fere. No máximo uma captura | A caixa de música sai do quarto |
+| **3. Confronta** (5 a 8 min) | Manda toda a corrente para as banheiras: o prédio inteiro apaga. Joga a última rodada | Persegue sem brincar entre uma rodada e outra | A banheira certa |
+
+### Luz e alto-falante
+
+- São cinco alas: abrigo, infantil, consultas, serviço e subsolo. **Duas** ficam acesas. Ele não entra em ala acesa,
+  mas espera na beira do escuro.
+- Toda ala acesa liga o alto-falante. Dalva, na sala de som do posto de enfermagem, vê o painel e fala: "Na cozinha,
+  meu amor. Devagarinho." Ele vem esperar na porta por onde vocês têm de sair.
+- **Dá para usar isso contra ela:** acender uma ala onde ninguém está o manda para lá, até ele perceber a mentira,
+  uma vez por noite *(proposta)*.
+- Pelo telefone interno, Prates troca as alas em 3 s. Sem ele, vai-se até o quadro de cada ala.
+
+### Barulho como isca
+
+Tampa de panela, rádio a pilha, despertador de corda, sino da capela. Cada tipo funciona uma vez; na segunda
+ele para, olha para o objeto e vira para o lado de onde veio. Isqueiro, sal e espingarda só o afastam por segundos,
+e o tiro se ouve no prédio inteiro.
+
+### O que o dia muda
+
+| Descoberta | Efeito à noite |
 |---|---|
-| Estátua | Contagem que se ouve pelos canos: enquanto conta, dá para correr; quando para, quem se mexe ou faz ruído é achado |
-| Trapaças | Espia entre os dedos; pula números; provoca quem está parado; troca os papéis. Todas com sinal perceptível |
-| Luz | O gerador só aguenta duas alas; acender outra apaga uma |
-| Dalva à noite | Fala no alto-falante das alas acesas e diz ao filho onde vocês estão: a luz protege e entrega. Provas mostradas de dia a fazem hesitar |
+| Covil certo | O registro daquela prumada fica marcado a giz: vai-se direto ao cômodo. Sem isso, procura-se nos três |
+| Fraqueza certa | Um jogo de fusíveis já está na galeria do quadro. Sem isso, procuram-se na casa de força |
+| Quem ajudou a fazê-lo | Prates fica no telefone e entrega a chave da grade. Sem ela, corta-se o cadeado, com barulho |
+| Provas mostradas a Dalva | A fita, o pedido escrito ou Osório: a cada uma ela demora mais a falar; com duas, cala-se no ato 3 e sai da água quando chamam |
+| Ivone acalmada | Fica na sala do telefone e dá o despertador do irmão. Senão, anda sozinha pelo térreo, e o barulho dela atrai |
+| Partida com as crianças | Nenhum bônus. O que se aprendeu é o bônus |
+| Comporta fechada | Subsolo na canela, térreo seco: menos barulho, menos banheiras |
 
-### Rodada 6: covil, captura e armadilha
+**Nada depende do arsenal:** fusíveis, caixa de música, telefone e chave estão no local.
 
-| Tema | Decisão |
+### Captura
+
+O preso acorda de pé, amarrado com faixas, a água no peito e subindo. Ele o arruma: levanta um braço, vira o rosto,
+põe o dedo nos lábios. Depois anda em volta. **Quando olha, não se mexa. Quando vira, solte um nó.** São cinco nós em
+dupla e três no solo *(proposta)*. Ser visto custa um nó refeito e tempo.
+
+O parceiro ouve as batidas do preso no cano, reconhece a prumada e o solta segurando a tecla por 3 s. Prazos e
+limites são os da B4: 3 min; noite perdida com os dois presos, ou na 3ª captura somada; no solo, na 2ª. No solo,
+sai-se ferido e sem um item, que fica no quarto dele, arrumado com os brinquedos.
+
+## 9. A última rodada
+
+Tempos *(proposta)*. A sala tem banheiras de imersão, de azulejo, com a borda acima da água: por isso a corrente de
+uma não passa para as outras.
+
+| Passo | Dupla | Solo |
+|---|---|---|
+| 1. Chave geral nas banheiras | 3 s; todas as alas apagam | Igual |
+| 2. Dar corda na caixa de música | Ele vem, senta na borda e escuta. Não ataca | Igual |
+| 3. Contar até dez, batendo no cano | No ritmo; quem pula número o irrita, e ele trapaceia | Igual |
+| 4. Procurar | Seis banheiras (quatro com a água baixa) | Quatro (três) |
+| 5. Ligar o circuito certo | Um na galeria, com os números; o outro entre as banheiras, dizendo qual | O quadro tem um atraso de 8 s: marca-se a banheira e volta-se à sala, ou decide-se e confia-se |
+
+**Como se acha.** A caixa de música para sozinha, e ele não resiste: bate com o dedo no ritmo dela. A batida corre
+pela água e parece vir de duas ou três banheiras. O EMF treme mais perto da certa; a água dela está morna, sem
+vapor nas outras. A trapaça: ele solta bolhas numa banheira vazia, com um brinquedo. Bolha sem batida é mentira.
+Demorar mais de uns 40 s o faz mudar de lugar, com uma marola que se vê.
+
+**Errar** queima um dos três fusíveis: ele sai, a perseguição dura uns 20 s, e ele aceita outra rodada, porque
+quem errou foram vocês. Acabados os três, há outros na casa de força, no escuro. **Mão ou corpo encostado na
+banheira ligada** fere, e ferido demais cai.
+
+**Dalva.** Se não foi convencida, aparece no meio da segunda procura *(proposta)* e anda até ele, com as mãos na
+borda. Mostra a certa. Ligar com ela ali mata os dois. Para tirá-la, uma prova que ela ainda não viu, ou puxá-la por
+4 s, com barulho; em dupla, um puxa e o outro liga. Se foi convencida, fica no alto-falante e canta: não ajuda nem
+atrapalha.
+
+**O fim.** Acesa a banheira, ele se levanta, vê a dupla, põe o dedo nos lábios e fica imóvel. Dessa vez não espia.
+A luz do prédio volta aos poucos, e ele continua parado.
+
+## 10. Falhas, derrota e volta
+
+| Quando | O que se perde | O que fica |
+|---|---|---|
+| 1ª falha | **Ivone**, que desceu atrás do irmão, em pose ao lado dele | No bolso, o pedido escrito por Dalva; na mão, a chave da grade |
+| 2ª falha | **Prates**, achado sentado à mesa do gerador, de olhos cobertos, como quem conta | A confissão no verso do registro e a chave das banheiras. As alas passam a ser trocadas só nos quadros |
+| 3ª falha | Todos os que ficaram, Dalva também: as alas acesas, cada um numa pose, de pé na água | No rádio, alguém conta devagar, erra um número e ri. X no mapa |
+
+As famílias não voltam ao hospital entre as noites: ficam num galpão da estrada, e as crianças falam pelo rádio
+*(proposta)*. A conversa com quem saiu segue ali, ao lado da passarela.
+
+**A volta** *(proposta)*: prédio vazio, com as estátuas. Amadeu espera na passarela e guarda o que Ivone deixou.
+A voz no alto-falante é só a fita da canção, que ele aprendeu a ligar, e ela toca na ala onde ele **não** está. Mesma
+verdade, novo sorteio.
+
+**Piso por noite** *(proposta)*: três fusíveis, a caixa de música, um despertador, o telefone.
+
+## 11. Finais
+
+Imagem comum: a água baixa, o sol âmbar entra pelo pátio, os barcos voltam. Lia corre até o ralo, bate três vezes e
+espera. "Quem ganhou?"
+
+| "Quem mandou" no quadro | Final |
 |---|---|
-| Armadilha | **A última rodada:** vocês contam e ele se esconde em uma das banheiras alagadas. Descobre-se qual pelos sinais e liga-se a corrente só nela. Errar queima um fusível e o solta |
-| Captura | Amarrado em pose, água no peito. Quando ele olha, não se mexer; quando vira, soltar um nó. O parceiro acha pelas batidas no cano |
-| Captura no solo | O mesmo, com menos nós; sai ferido e sem um item. A segunda perde a noite (B4) |
-| Covil | Quarto de menino montado por Dalva, em um de três cômodos do subsolo. Lá está a caixa de música que o faz aceitar a última rodada |
+| **Dalva**, viva | A dupla escolhe. **Entregar a prova a Ivone:** ela não grita; convida Dalva para o barco. As duas somem na névoa, e mais tarde, no rádio, Amadeu diz que chegou uma só. **Não entregar:** Dalva dobra cobertores e pergunta a Rubens onde vai ser o próximo abrigo |
+| **Dalva**, morta na água | Não há escolha. As famílias choram por ela, e Ivone pergunta por que vocês não choram |
+| **Rubens** | As famílias o põem para fora. Dalva pede que não o machuquem |
+| **Amadeu** | Ele leva todos em silêncio e não volta para ser pago. Dalva herda o barco |
+| **Ninguém** | Couto vira um acidente. Dalva precisa de um voluntário para fechar o subsolo |
 
-### Rodada 7: falhas e final
+Se Ivone já se perdeu, a prova fica com Amadeu, e é ele quem convida Dalva para o barco.
 
-| Tema | Decisão |
+*(proposta)* Ao passar de novo, o hospital está vazio e seco; da rua se vê uma janela com vela, só no final em que
+Dalva não foi entregue.
+
+**Item: o kit de amostras**, achado de dia no laboratório.
+
+## 12. O chamado *(falas: proposta)*
+
+Por baixo da voz de Lia, três batidas num cano, sempre nas mesmas pausas.
+
+| Vez | Fala | Bilhete no mapa |
+|---|---|---|
+| 1ª | "Oi. Esse é o rádio do seu Amadeu, mas ele foi buscar pão." "A gente está morando no hospital, o São Lázaro, porque a nossa casa ficou embaixo d'água." "Tem um moço de pé lá no fundo. Ele perdeu na estátua. Vocês querem brincar também?" | Hospital São Lázaro. Moço de pé na água |
+| 2ª | "É a Lia. Sobe a estrada de asfalto do posto. Tem uma bomba de gasolina antes." | Asfalto, depois da bomba |
+| 3ª em diante | "É do lado de baixo da estrada. O quintal virou lagoa, mas tem tábua. Não pisa forte, que ele escuta." | Lado de baixo, passarela de tábua |
+
+O chamado não cita outro caso, porque a ordem é sorteada.
+
+## 13. Planta *(à espera do Alex)*
+
+![Planta do hospital](C3_planta.jpg)
+
+- **Fora:** círculo de 122 m de raio, da B1. O platô está a uns 41 m, e a estrada, a uns 51: o pátio é uma bacia, e
+  a água para ali. O Maverick fica
+  no alto, e desce-se a pé até a passarela, de uns 90 m.
+- **Dentro:** 58 x 20 m por andar. Duas escadas, no centro e a oeste, para nunca haver um só caminho
+  à noite. De dia, a porta da escada oeste no subsolo está trancada.
+- `tools/hospital_planta.py` refaz o desenho a partir do relevo real.
+
+## 14. A criatura
+
+O modelo aprovado tem a cabeça crua e o corpo com pele remendada, sempre curvado. *(proposta)*: a âncora tatuada no
+antebraço direito, costuras de sutura entre as partes, restos de camisola de hospital e uma pulseira de
+internação com o nome Miguel. Tudo por textura e malha simples, com zero crédito Tripo.
+
+## 15. O que o caso pede às bases
+
+Ainda não pedido: vai depois da aprovação do roteiro.
+
+| Base | Pedido |
 |---|---|
-| Perdas | 1ª: Ivone, achada em pose, com o papel de quem mandou Couto descer. 2ª: Prates, que deixa a confissão e a chave do gerador |
-| Derrota | De manhã, as alas acesas e os adultos que ficaram, de pé na água, cada um numa pose. No rádio, alguém conta devagar, erra um número e ri |
-| Dalva no fim | Entra na água e caminha até a banheira certa. Ligar com ela lá mata os dois; provas mostradas de dia, ou o parceiro, a fazem sair |
+| B1 | Pátio rebaixado ou murado, com água; vaga do carro e começo da passarela na beira da estrada; na Represa, o volante e o livro da comporta, só com este caso ativo; bater na água como piso |
+| B2 | Chamado de Lia com as batidas por baixo; comporta, provas mostradas e perdas guardadas entre noites; interior que carrega ao entrar, com um dentro e o outro fora; abrigo que muda para a beira da estrada |
+| B3 | No kit, o fiapo que se contrai nos polos da pilha; estátua no dia, com as crianças; escuta de cano em dupla; despertador e rádio como itens que se armam e se largam |
+| B4 | Rodadas de contagem dentro do diretor de ritmo; percurso por ralos; captura com nós no lugar da lembrança; os 7 movimentos próprios já listados |
 
-### Rodada 8: dia e final
+**Dúvida técnica** *(a resolver nos blocos)*: carregar o interior ao entrar com os dois jogadores em lugares diferentes. A
+ideia é montar o interior no mesmo mundo, longe do mapa, e levar cada um pela porta com uma tela curta.
 
-| Tema | Decisão |
-|---|---|
-| Escolha final | Entregar ou não a prova a **Ivone**, que decide o destino de Dalva diante da dupla. Se ela morreu, a prova fica com Amadeu |
-| Atividades do dia | Jogar estátua com as crianças; mapear os canos batendo e ouvindo. **Recusados:** remar, e montar o corpo dele como atividade |
-| Pistas falsas | Rubens matou Couto; fantasma da ala; o braço de Amadeu. **Recusada:** silêncio como fraqueza errada |
-| Água baixa | Ajuda clara: da cintura para a canela, menos barulho, menos banheiras onde se esconder |
+## 16. Em aberto
 
-### Rodada 9: o lugar
-
-| Tema | Decisão |
-|---|---|
-| Chegada | **Passarela de tábuas:** o Maverick fica na estrada seca; atravessa-se o pátio alagado por tábuas e caixotes. À noite, algumas sumiram |
-| Tamanho | Três andares, cinco alas, uns 20 cômodos: abrigo seco em cima, água no tornozelo no térreo, na cintura no subsolo |
-| Subsolo de dia | Só até onde Couto morreu; grade fechada adiante. Banheiras e quarto só à noite |
-| Sustos de dia | Uma voz a mais contando com as crianças; o cano responde; dedos no ralo; o morto troca de pose |
-
-### Rodada 10: noite e volta
-
-| Tema | Decisão |
-|---|---|
-| Defesa | Barulho como isca: objeto jogado, rádio, despertador. Cada truque funciona uma vez, porque ele aprende. Sal e espingarda só afastam |
-| Prates à noite | Convencido de dia, troca as alas acesas a pedido, pelo telefone interno. Sem ele, vai-se a cada quadro de luz |
-| Pergunta extra | Quem ajudou a fazê-lo? Prates |
-| Segunda vez | A menina chama de outro abrigo: ele ainda conversa pelo ralo da pia. Prédio vazio, com as estátuas; Amadeu espera na passarela |
+- Todos os tempos, distâncias de som e números de nós, rodadas e banheiras.
+- Seis adultos e duas crianças: um rosto a mais que a Mina, e as primeiras crianças da campanha.
+- As falas, os papéis e as fitas, que são a próxima etapa.
