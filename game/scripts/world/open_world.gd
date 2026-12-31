@@ -167,12 +167,19 @@ func _embody(peer: int) -> void:
 	hunter.name = "Hunter%d" % peer
 	hunter.is_local = peer == _me
 	hunter.avatar_asset = "characters/hunter_%d" % number
+	_outfit(hunter)
 	hunters[peer] = hunter
 	add_child(hunter)
 	if hunter.is_local:
 		# De mãos vazias: os itens vêm da mochila da B3.
 		hunter.equipment_view.hide()
 	seats.add_rider(peer, number)
+
+
+## Gancho para as outras seções: o que o caçador precisa ter antes de entrar na cena,
+## como os lugares de item da mochila (`hunter.equipment_slots`).
+func _outfit(_hunter: Hunter) -> void:
+	pass
 
 
 ## Troca o caçador do anfitrião. No parceiro a escolha chega com o mundo já montado, então
@@ -184,7 +191,9 @@ func set_lead(brother: int) -> void:
 	for peer: int in peer_ids:
 		var old: Hunter = hunters[peer]
 		seats.remove_rider(peer)
-		remove_child(old)
+		# Só na fila: a troca pode vir no meio da leitura da rede, e tirar nós ali derruba o jogo.
+		old.name = "Old%d" % peer
+		old.process_mode = Node.PROCESS_MODE_DISABLED
 		_embody(peer)
 		var now: Hunter = hunters[peer]
 		now.transform = old.transform
@@ -192,6 +201,8 @@ func set_lead(brother: int) -> void:
 		now.captive = old.captive
 		now.collision_layer = old.collision_layer
 		now.collision_mask = old.collision_mask
+		old.collision_layer = 0
+		old.hide()
 		old.queue_free()
 	seats.occupy(seats.peers, _me)
 	if seats.seat_of(_me) < 0:
@@ -989,7 +1000,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var seat := seats.seat_of(_me)
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		look(event.relative * PlayerSettings.look_speed())
+		# A pé quem trata o mouse é o próprio caçador; girar aqui também dobraria o giro.
+		if seat >= 0:
+			look(event.relative * PlayerSettings.look_speed())
 	elif event.is_action_pressed("car_swap") and seat >= 0:
 		ask("swap")
 	elif event.is_action_pressed("car_lights") and seat == 0:

@@ -61,6 +61,22 @@ func until(test: Callable, seconds: float) -> bool:
 	return true
 
 
+## O mundo não gira de novo quem está a pé: isso é do próprio caçador.
+func _mouse_once() -> void:
+	var hunter: Node3D = world.hunters[1]
+	var before := hunter.rotation.y
+	var mode := Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var event := InputEventMouseMotion.new()
+	event.relative = Vector2(40, 0)
+	event.screen_relative = event.relative
+	world._unhandled_input(event)
+	# Sem tela o mouse não é capturado e não há o que medir.
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		check("mundo não gira quem está a pé", is_equal_approx(hunter.rotation.y, before))
+	Input.mouse_mode = mode
+
+
 ## Nenhuma pista debaixo d'água, nem nada fixo em cima dela.
 func _roads_clear() -> void:
 	var wet := 0
@@ -114,6 +130,7 @@ func _solo() -> void:
 	await steps(40)
 	check("chegou no posto", "posto" in entered)
 	_roads_clear()
+	_mouse_once()
 	world.bring_back("motel")
 	await steps(5)
 	check("começa perto do motel", world.car.global_position.distance_to(Locations.ground(900, 560)) < 350.0)

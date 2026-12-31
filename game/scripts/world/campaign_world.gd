@@ -32,6 +32,20 @@ func case_place(id: String) -> Dictionary:
 	return Locations.find(id)
 
 
+## [{name, center, radius}], a principal primeiro.
+func case_areas(id: String) -> Array:
+	return case_place(id).get("areas", [])
+
+
+## Falas para quando a dupla trava no caso. Cada seção de caso devolve as suas.
+func stuck_lines(_id: String) -> Array:
+	return []
+
+
+func visited_places() -> Array:
+	return visited.keys()
+
+
 func person(peer: int) -> Node3D:
 	return hunters.get(peer)
 

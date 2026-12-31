@@ -134,7 +134,7 @@ automático dos testes).
 |---|---|
 | Todos | `Locations.all()`, `find(id)`, `at(ponto)`: `{id, name, center, radius, areas, parking, region}`. `areas` traz as áreas do lugar; a Fazenda tem duas (a sede e São Brás do Vau). Sinais `location_entered(id, peer)` e `location_left(id, peer)` |
 | Todos | `World.height_at`, `surface_at`, `road_distance`, `water_level_at`, `add_floor` (tira o capim de dentro de uma construção) |
-| B2 | `campaign_world.gd` troca `test_ground.gd` em `run.build(...)`, com a mesma interface, inclusive `car_transform()` e `show_car(on)`. Numa noite perdida todos acordam ao lado do carro. `add_person` e `remove_person` para o parceiro que entra ou cai, `set_lead(irmão)` para o caçador do anfitrião e `empty_seats()` para tirar todos do carro |
+| B2 | `campaign_world.gd` troca `test_ground.gd` em `run.build(...)`, com a mesma interface, inclusive `car_transform()` e `show_car(on)`. Numa noite perdida todos acordam ao lado do carro. `add_person` e `remove_person` para o parceiro que entra ou cai, `set_lead(irmão)` para o caçador do anfitrião e `empty_seats()` para tirar todos do carro. `case_areas`, `stuck_lines` e `visited_places` respondem à campanha; `_outfit(caçador)` prepara o caçador antes de ele entrar na cena |
 | B2 | `save_state()` / `load_state(d)`, `send_back(id)`, `region_at(Vector3)`, `paper_map.add_note` e `mark_lost`; o encontro de rádio chama `radio.glitch` e `radio.say` |
 | B3 | `car.trunk_point`, `car.trunk_lid`, `car.open_trunk(on)`, `car.engine_on`, `mark_visited(id)` e os sinais `supply_found`, `paper_opened`, `keepsake_found`. Quem está sentado fica com `captive = &"seated"` |
 | B4 | Sinal `person_hit`; lâmpadas no grupo `ai_light` |
