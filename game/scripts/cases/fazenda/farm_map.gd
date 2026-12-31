@@ -8,6 +8,7 @@ const Builder := preload("res://scripts/world/builder.gd")
 const Art := preload("res://scripts/world/art.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const Folk := preload("res://scripts/creatures/townsfolk.gd")
+const Dressing := preload("res://scripts/cases/fazenda/farm_dressing.gd")
 const Trail := preload("res://scripts/investigation/trail.gd")
 
 ## Piso do térreo e do andar de cima, acima do terreno.
@@ -65,6 +66,7 @@ var embers: Array[Node3D] = []
 
 
 func _ready() -> void:
+	Dressing.load_skins()
 	_house()
 	_porch()
 	_furnish()
@@ -128,13 +130,13 @@ func _seg(b: Builder, from: Vector2, to: Vector2, y: float, tall: float, skin: S
 func _house() -> void:
 	var b := Builder.new(self)
 	b.reach = 620.0
-	var out := "siding_pale"
+	var out := "c1_siding"
 	var inner := "plaster"
 	var door := func(along: float) -> Array: return [along, DOOR.x, 0.0, DOOR.y]
 	var window := func(along: float) -> Array: return [along, 1.0, 0.9, 1.3]
 	b.paved(Vector2(17.6, 16.4), Vector3(1.6, 0, 0))
 	b.box(Vector3(14.2, FLOOR + 0.5, 16.2), Vector3(0, (FLOOR - 0.5) * 0.5, 0), "rubble")
-	b.box(Vector3(13.8, 0.02, 15.8), Vector3(0, FLOOR + 0.004, 0), "floor", false)
+	b.box(Vector3(13.8, 0.02, 15.8), Vector3(0, FLOOR + 0.004, 0), "c1_floor", false)
 	# Térreo.
 	_seg(b, Vector2(-7, -8), Vector2(7, -8), FLOOR, TALL, out)
 	_seg(b, Vector2(-7, 8), Vector2(7, 8), FLOOR, TALL, out)
@@ -147,18 +149,18 @@ func _house() -> void:
 	# Laje entre os andares, com o vão da escada.
 	var slab := UPPER - 0.08
 	for part: Array in [[-1.0, -8.0, 8.0, 16.0], [-7.0, -1.5, 6.0, 1.65], [-7.0, 0.15, 0.8, 1.35], [-2.6, 0.15, 1.6, 1.35], [-7.0, -8.0, 6.0, 6.5], [-7.0, 1.5, 6.0, 6.5]]:
-		b.box(Vector3(part[2], 0.16, part[3]), Vector3(part[0] + part[2] * 0.5, slab, part[1] + part[3] * 0.5), "floor")
+		b.box(Vector3(part[2], 0.16, part[3]), Vector3(part[0] + part[2] * 0.5, slab, part[1] + part[3] * 0.5), "c1_floor")
 	# Escada: sobe para oeste.
 	var rise := UPPER - FLOOR
 	var steps := 15
 	for i in range(steps):
 		var top := rise * i / steps
 		if top > 0.0:
-			b.box(Vector3(3.8 / steps, top, 1.2), Vector3(-2.4 - 3.8 * (i + 0.5) / steps, FLOOR + top * 0.5, 0.82), "wood", i > 4)
+			b.box(Vector3(3.8 / steps, top, 1.2), Vector3(-2.4 - 3.8 * (i + 0.5) / steps, FLOOR + top * 0.5, 0.82), "c1_dark", i > 4)
 	var slope := atan2(rise, 3.8)
 	b.block(Vector3(sqrt(rise * rise + 3.8 * 3.8), 0.1, 1.25), Transform3D(Basis(Vector3.BACK, -slope), Vector3(-4.3, (FLOOR + UPPER) * 0.5 - 0.05, 0.82)))
-	b.box(Vector3(3.6, 0.95, 0.07), Vector3(-4.4, UPPER + 0.47, 0.12), "wood_dark")
-	b.box(Vector3(0.07, 0.95, 1.4), Vector3(-2.58, UPPER + 0.47, 0.82), "wood_dark")
+	b.box(Vector3(3.6, 0.95, 0.07), Vector3(-4.4, UPPER + 0.47, 0.12), "c1_dark")
+	b.box(Vector3(0.07, 0.95, 1.4), Vector3(-2.58, UPPER + 0.47, 0.82), "c1_dark")
 	# Andar de cima.
 	var up := 2.6
 	_seg(b, Vector2(-1, -8), Vector2(7, -8), UPPER, up, out)
@@ -170,19 +172,26 @@ func _house() -> void:
 	for z: float in [-1.5, 1.5]:
 		_seg(b, Vector2(-7, z), Vector2(7, z), UPPER, up, inner, [door.call(9.0)], 0.12)
 	b.box(Vector3(8.2, 0.1, 16.2), Vector3(3, UPPER + up + 0.05, 0), "wood_dark")
-	b.box(Vector3(6.3, 0.14, 3.5), Vector3(-4.1, UPPER + up + 0.07, 0), "shingles")
+	# A caixa da escada, com a tábua de fora e o telhadinho dela.
+	b.roof(Vector2(6.1, 3.1), 1.0, Vector3(-4.0, UPPER + up, 0), "c1_shingles", "c1_siding", 0.3)
+	for z: float in [-1.585, 1.585]:
+		b.box(Vector3(6.0, up, 0.05), Vector3(-4.0, UPPER + up * 0.5, z), "c1_siding", false)
 	# Os dois cômodos baixos do oeste têm telhado de uma água.
 	for z: float in [-4.75, 4.75]:
-		b.box(Vector3(6.9, 0.1, 7.2), Vector3(-4.25, UPPER + 0.42, z), "shingles", true, Vector3(0, 0, 0.13))
-	b.box(Vector3(1.5, 7.0, 0.7), Vector3(3, 3.6, -8.5), "brick")
+		b.box(Vector3(6.9, 0.1, 7.2), Vector3(-4.25, UPPER + 0.42, z), "c1_shingles", true, Vector3(0, 0, 0.13))
+	b.box(Vector3(1.5, 8.6, 0.7), Vector3(3, 4.4, -8.5), "brick")
+	b.box(Vector3(1.75, 0.22, 0.95), Vector3(3, 8.72, -8.5), "brick", false)
+	Dressing.rooms(b)
+	Dressing.curtains(b)
+	Dressing.outside(b)
 	b.finish()
 	var top := Builder.new(self, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(3, UPPER + up + 0.1, 0)))
 	top.reach = 620.0
-	top.roof(Vector2(16, 8), 2.3, Vector3.ZERO, "shingles", "siding_pale")
+	top.roof(Vector2(16, 8), 2.3, Vector3.ZERO, "c1_shingles", "c1_siding")
 	top.finish()
 	for id: String in DOORS:
 		if id != "barn":
-			_door(id, DOOR, "wood_dark" if id in ["front", "kitchen_out"] else "wood")
+			_door(id, DOOR, "own:c1_dark")
 	for id: String in WINDOWS:
 		_pane(id)
 	_glass(Vector3(7, FLOOR + 1.3, 1.35), Vector3(0.03, 1.6, 0.45))
@@ -282,12 +291,8 @@ func _porch() -> void:
 	b.block(Vector3(wide, 0.05, 16), Transform3D(Basis.IDENTITY, Vector3(mid, FLOOR - 0.03, 0)))
 	# Terra escura no vão, onde o sol nunca chega.
 	b.box(Vector3(wide, 0.06, 16), Vector3(mid, ground(mid, 0) + 0.02, 0), "dirt", false)
-	for z in range(-8, 9, 4):
-		b.box(Vector3(0.16, 2.9 + FLOOR, 0.16), Vector3(PORCH.y - 0.12, (2.9 + FLOOR) * 0.5 - 0.1, z * 0.985), "wood_dark")
-	b.box(Vector3(wide + 0.5, 0.1, 16.8), Vector3(mid + 0.1, FLOOR + 2.86, 0), "shingles", true, Vector3(0, 0, -0.07))
-	for z: float in [-4.8, 4.8]:
-		b.box(Vector3(0.05, 0.3, 6.3), Vector3(PORCH.y, FLOOR - 0.24, z), "wood_dark")
-		b.box(Vector3(0.06, 0.07, 6.3), Vector3(PORCH.y - 0.12, FLOOR + 0.9, z), "wood_dark")
+	Dressing.porch(b)
+	b.box(Vector3(wide + 0.5, 0.1, 16.8), Vector3(mid + 0.1, FLOOR + 2.95, 0), "c1_shingles", true, Vector3(0, 0, -0.07))
 	b.finish()
 	_ramp(Vector3(PORCH.y + 0.75, 0, 0), Vector2(1.6, 2.4), 1.0, FLOOR)
 	_ramp(Vector3(-7.85, 0, 5.2), Vector2(1.6, 1.5), -1.0, FLOOR)
@@ -351,27 +356,10 @@ func place_remains(spot: int) -> void:
 func _furnish() -> void:
 	var b := Builder.new(self)
 	b.reach = 60.0
-	# Sala: lareira, poltrona e o que há em volta.
-	b.box(Vector3(2.0, 1.5, 0.5), Vector3(3, FLOOR + 0.75, -7.7), "brick")
-	b.box(Vector3(1.1, 0.85, 0.12), Vector3(3, FLOOR + 0.45, -7.42), "black", false)
-	b.box(Vector3(2.4, 0.1, 0.7), Vector3(3, FLOOR + 1.55, -7.62), "wood_dark")
-	b.box(Vector3(1.2, 0.04, 0.5), Vector3(3, FLOOR + 0.03, -7.2), "stone", false)
-	b.prop("vila/vintage_grandfather_clock_01", Vector3(6.4, FLOOR, -7.4), -PI * 0.25, 2.1, Vector3(0.6, 2.1, 0.5))
-	worn(b.prop("wooden_bookshelf_worn", Vector3(-0.4, FLOOR, -6.9), PI * 0.5, 1.9, Vector3(0.9, 1.9, 0.4)))
-	b.box(Vector3(2.6, 0.012, 2.0), Vector3(3, FLOOR + 0.016, -5.2), "cloth", false)
-	# Poltrona do dono, de frente para o fogo.
-	for part: Array in [[Vector3(0.85, 0.42, 0.8), Vector3(0, 0.21, 0)], [Vector3(0.85, 0.75, 0.18), Vector3(0, 0.7, 0.36)], [Vector3(0.16, 0.62, 0.8), Vector3(-0.42, 0.31, 0)], [Vector3(0.16, 0.62, 0.8), Vector3(0.42, 0.31, 0)]]:
-		b.box(part[0], Vector3(3, FLOOR, -5.2) + part[1], "cloth")
-	# Cozinha: fogão, mesa e três xícaras que ninguém guardou.
-	b.prop("barrel_stove", Vector3(-4.6, FLOOR, 2.1), 0.0, 1.0, Vector3(0.7, 1.0, 0.6))
-	b.box(Vector3(1.7, 0.06, 0.9), Vector3(-4.2, FLOOR + 0.76, 6.5), "wood")
-	for x: float in [-0.75, 0.75]:
-		for z: float in [-0.36, 0.36]:
-			b.box(Vector3(0.07, 0.74, 0.07), Vector3(-4.2 + x, FLOOR + 0.37, 6.5 + z), "wood_dark")
+	Dressing.furnish(b, self)
+	# Quatro xícaras que ninguém guardou.
 	for spot: Vector2 in [Vector2(-4.7, 6.3), Vector2(-4.2, 6.75), Vector2(-3.7, 6.3), Vector2(-4.1, 6.2)]:
 		b.tube(0.04, 0.08, Vector3(spot.x, FLOOR + 0.83, spot.y), "white", false, Vector3.ZERO, 0.045, 10)
-	b.box(Vector3(0.6, 0.5, 0.5), Vector3(-3.2, FLOOR + 0.25, 2.15), "planks")
-	b.box(Vector3(1.8, 0.9, 0.55), Vector3(-5.6, FLOOR + 0.45, 7.6), "wood")
 	b.prop("vila/vintage_radio_transceiver", Vector3(-5.3, FLOOR + 0.9, 7.6), PI, 0.3)
 	worn(b.prop("painted_wooden_chair_01", Vector3(-4.2, FLOOR, 7.25), PI, 0.95))
 	# As marcas do que saiu do lugar: quatro pés, um círculo, dois riscos até a porta.
@@ -393,23 +381,11 @@ func _furnish() -> void:
 	b.tube(0.09, 0.02, Vector3(-6.88, FLOOR + 2.32, 5.2), "metal", false, Vector3(0, 0, PI * 0.5), -1.0, 12)
 	# Sal varrido e a vassoura.
 	b.box(Vector3(0.1, 0.012, 1.0), Vector3(6.75, FLOOR + 0.02, 0.9), "white", false, Vector3(0, 0.25, 0))
-	b.tube(0.014, 1.4, Vector3(6.7, FLOOR + 0.7, 1.3), "wood", false, Vector3(0.14, 0, -0.1))
-	b.box(Vector3(0.3, 0.16, 0.08), Vector3(6.62, FLOOR + 0.09, 1.2), "planks", false)
-	# Jantar, escritório e quartos.
-	b.box(Vector3(2.6, 0.06, 1.1), Vector3(3.2, FLOOR + 0.77, 4.9), "wood_dark")
-	b.box(Vector3(0.3, 0.75, 0.6), Vector3(3.2, FLOOR + 0.37, 4.9), "wood_dark")
+	var broom := b.prop("fazenda/wooden_broom", Vector3(6.6, FLOOR, 1.25), PI * 0.5, 1.45)
+	broom.rotation.x = 0.13
 	for spot: Array in [[2.4, 4.0, 0.0], [4.0, 4.0, 0.0], [2.4, 5.8, PI], [4.0, 5.8, PI], [5.0, 4.9, -PI * 0.5]]:
 		worn(b.prop("painted_wooden_chair_01", Vector3(spot[0], FLOOR, spot[1]), spot[2], 0.95, Vector3(0.42, 0.9, 0.42)))
-	b.prop("GothicCabinet_01", Vector3(-0.5, FLOOR, 7.2), PI * 0.5, 2.0, Vector3(1.0, 2.0, 0.5))
-	b.box(Vector3(1.7, 0.06, 0.8), Vector3(-4.6, FLOOR + 0.77, -6.4), "wood_dark")
-	b.box(Vector3(1.4, 0.74, 0.6), Vector3(-4.6, FLOOR + 0.37, -6.4), "wood")
-	worn(b.prop("wooden_bookshelf_worn", Vector3(-6.6, FLOOR, -2.4), PI * 0.5, 1.9, Vector3(0.9, 1.9, 0.4)))
 	worn(b.prop("painted_wooden_chair_01", Vector3(-4.6, FLOOR, -5.4), PI, 0.95))
-	b.box(Vector3(1.2, 0.06, 0.08), Vector3(-2.6, FLOOR + 1.7, -7.86), "metal", false)
-	b.prop("vila/old_bed_frame", Vector3(3.4, UPPER, -6.6), 0.0, 1.2, Vector3(1.6, 0.6, 2.0))
-	b.prop("GothicCabinet_01", Vector3(-0.5, UPPER, -3.0), PI * 0.5, 2.0, Vector3(1.0, 2.0, 0.5))
-	b.prop("vintage_day_bed", Vector3(5.9, UPPER, 6.6), 0.0, 0.8, Vector3(1.0, 0.5, 1.9))
-	b.box(Vector3(1.0, 0.72, 0.5), Vector3(-0.4, UPPER + 0.36, 5.0), "wood")
 	b.finish()
 
 
@@ -421,6 +397,8 @@ func _movers() -> void:
 		var piece := Art.prop(entry[0], entry[1])
 		if entry[0] == "painted_wooden_chair_01":
 			worn(piece)
+		else:
+			Dressing.aged(piece)
 		add_child(piece)
 		var y: float = UPPER if entry[5] else (FLOOR if entry[3] > -20.0 else ground(entry[2], entry[3]) + 0.04)
 		piece.position = Vector3(entry[2], y, entry[3])
@@ -444,14 +422,15 @@ func _barn() -> void:
 	var y := ground(mid.x, mid.y)
 	b.paved(BARN.size, Vector3(mid.x, 0, mid.y))
 	b.box(Vector3(18, 0.4, 24), Vector3(mid.x, y - 0.16, mid.y), "dirt")
-	_seg(b, Vector2(-9, -50), Vector2(9, -50), y, 4.6, "planks", [[9.0, 1.1, 0.0, 2.1]])
-	_seg(b, Vector2(-9, -74), Vector2(9, -74), y, 4.6, "planks")
-	_seg(b, Vector2(-9, -74), Vector2(-9, -50), y, 4.6, "planks")
-	_seg(b, Vector2(9, -74), Vector2(9, -50), y, 4.6, "planks")
+	_seg(b, Vector2(-9, -50), Vector2(9, -50), y, 4.6, "c1_barn", [[9.0, 1.1, 0.0, 2.1]])
+	_seg(b, Vector2(-9, -74), Vector2(9, -74), y, 4.6, "c1_barn")
+	_seg(b, Vector2(-9, -74), Vector2(-9, -50), y, 4.6, "c1_barn")
+	_seg(b, Vector2(9, -74), Vector2(9, -50), y, 4.6, "c1_barn")
+	Dressing.barn(b, y + 0.04)
 	b.finish()
 	var top := Builder.new(self, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(mid.x, y + 4.6, mid.y)))
 	top.reach = 620.0
-	top.roof(Vector2(24, 18), 3.4, Vector3.ZERO, "iron", "planks")
+	top.roof(Vector2(24, 18), 3.4, Vector3.ZERO, "c1_iron", "c1_barn")
 	top.finish()
 	_door("barn", DOOR, "planks")
 	# O gelo que solda a porta de dia.
@@ -480,6 +459,7 @@ func _lodge() -> void:
 		b.prop("vila/old_bed_frame", LODGE + Vector3(-7.5 + i * 2.2, y, 2.6), PI, 1.0, Vector3(1.1, 0.6, 1.9))
 	b.box(Vector3(1.3, 0.06, 0.7), LODGE + Vector3(4.4, y + 0.76, 2.8), "wood")
 	b.box(Vector3(1.0, 0.74, 0.5), LODGE + Vector3(4.4, y + 0.37, 2.8), "wood_dark")
+	Dressing.lodge(b, LODGE + Vector3(0, y, 0))
 	b.finish()
 	_step(LODGE + Vector3(0, 0, -4.7), y)
 
@@ -561,7 +541,11 @@ func _yard() -> void:
 	var box := Vector3(84, ground(84, 47), 47)
 	b.box(Vector3(0.12, 1.4, 0.12), box + Vector3(0, 0.7, 0), "wood_dark")
 	b.box(Vector3(0.34, 0.42, 0.2), box + Vector3(0, 1.2, 0), "paint_yellow")
+	Dressing.yard(b, self)
 	b.finish()
+	# Terra pisada diante da varanda e em volta do celeiro.
+	for patch: Array in [[15.5, 0.0, 5.0, 5.5], [0.0, -46.0, 5.0, 3.5], [-9.6, 5.2, 2.2, 2.4]]:
+		World.add_floor(global_transform * Transform3D(Basis.IDENTITY, Vector3(patch[0], 0, patch[1])), Vector2(patch[2], patch[3]))
 	_buyer_car()
 
 

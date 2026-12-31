@@ -404,3 +404,43 @@ Os movimentos foram passados para o esqueleto do fantasma e alterados com o Blen
 ## Sons e esqueletos das criaturas (originais do projeto)
 
 Os 22 sons de `audio/ghost/` foram sintetizados para o projeto por `tools/gerar_audio_fantasma.py`, sem amostras de terceiros. Os dedos e a mandíbula de Wendigo, Cabeça-Crua e Metamorfo, e os esqueletos das duas formas de Helena, foram feitos no Blender por `tools/animacoes/dedos.py` e `helena.py`, sem créditos do Tripo; os modelos seguem os termos do Tripo citados acima.
+
+## Casarão da Fazenda (Caso 1 do mundo aberto)
+
+Modelos em `models/fazenda/`, do [Poly Haven](https://polyhaven.com), sob [CC0 1.0](https://polyhaven.com/license), baixados pela API em 31/12/2026 com `tools/baixar_polyhaven.py` (texturas em 512 px; malhas acima de 20 mil triângulos simplificadas).
+
+| Modelo | Autoria |
+| --- | --- |
+| [`ArmChair_01`](https://polyhaven.com/a/ArmChair_01) | Kirill Sannikov |
+| [`vintage_cabinet_01`](https://polyhaven.com/a/vintage_cabinet_01) | Rico Cilliers |
+| [`GothicBed_01`](https://polyhaven.com/a/GothicBed_01) | Kirill Sannikov |
+| [`GothicCommode_01`](https://polyhaven.com/a/GothicCommode_01) | Kirill Sannikov |
+| [`ClassicNightstand_01`](https://polyhaven.com/a/ClassicNightstand_01) | Kirill Sannikov |
+| [`mantel_clock_01`](https://polyhaven.com/a/mantel_clock_01) | Yann Kervran, Rico Cilliers |
+| [`painted_wooden_cabinet`](https://polyhaven.com/a/painted_wooden_cabinet) | Kirill Sannikov |
+| [`crowbar_01`](https://polyhaven.com/a/crowbar_01) | Alexander Otterbeck |
+| [`painted_wooden_shelves`](https://polyhaven.com/a/painted_wooden_shelves) | Kirill Sannikov |
+| [`Lantern_01`](https://polyhaven.com/a/Lantern_01) | Rajil Jose Macatangay |
+| [`vintage_wooden_drawer_01`](https://polyhaven.com/a/vintage_wooden_drawer_01) | James Ray Cock |
+| [`ornate_mirror_01`](https://polyhaven.com/a/ornate_mirror_01) | James Ray Cock |
+| [`wooden_broom`](https://polyhaven.com/a/wooden_broom) | Balen |
+| [`painted_wooden_nightstand`](https://polyhaven.com/a/painted_wooden_nightstand) | Kirill Sannikov |
+| [`brass_pot_01`](https://polyhaven.com/a/brass_pot_01) | Rico Cilliers |
+| [`hanging_picture_frame_01`](https://polyhaven.com/a/hanging_picture_frame_01) | James Ray Cock |
+| [`wooden_barrels_01`](https://polyhaven.com/a/wooden_barrels_01) | James Ray Cock |
+| [`handsaw_wood`](https://polyhaven.com/a/handsaw_wood) | Konrad Szałankiewicz |
+| [`wooden_bowl_01`](https://polyhaven.com/a/wooden_bowl_01) | Oliver Harries |
+| [`small_wooden_table_01`](https://polyhaven.com/a/small_wooden_table_01) | Ulan Cabanilla |
+
+Texturas `textures/c1_*`, compostas por `tools/fazenda_texturas.py` a partir de mapas 1K do Poly Haven (CC0). A pintura branca, o desenho do papel de parede e a distribuição do musgo são originais.
+
+| Fonte | Autoria | Usada em |
+| --- | --- | --- |
+| [`weathered_plank_siding`](https://polyhaven.com/a/weathered_plank_siding) | Dimitrios Savva | `c1_siding` |
+| [`wood_peeling_paint_weathered`](https://polyhaven.com/a/wood_peeling_paint_weathered) | Rob Tuytel, Dimitrios Savva | `c1_siding` (desenho do descascado) |
+| [`decrepit_wallpaper`](https://polyhaven.com/a/decrepit_wallpaper) | Rob Tuytel | `c1_paper_green`, `c1_paper_ochre` |
+| [`dark_wooden_planks`](https://polyhaven.com/a/dark_wooden_planks) | Amal Kumar | `c1_floor` |
+| [`grey_roof_01`](https://polyhaven.com/a/grey_roof_01) | Rob Tuytel | `c1_shingles` |
+| [`moss_wood`](https://polyhaven.com/a/moss_wood) | Rob Tuytel | `c1_shingles` (musgo) |
+
+Os 17 sons de `audio/fazenda/` são originais, sintetizados por `tools/gerar_audio_fazenda.py`, sem amostras de terceiros.

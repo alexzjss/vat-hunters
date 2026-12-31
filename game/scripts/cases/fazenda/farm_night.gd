@@ -53,7 +53,7 @@ const SHARE_EVERY := 0.5
 const TIMES := {"light": 4.0, "unlock": 2.0, "boards": 6.0, "coffin": 5.0, "rescue": 3.4, "feed": 0.5}
 const MARKED_SECONDS := 3.0
 
-## Arquivo, volume e tom; "/" é som do jogo. Mesma tabela da área de teste da B4.
+## Arquivo, volume e tom; "/" é som do jogo e "@", da Fazenda. Mesma tabela da área de teste da B4.
 const SOUNDS := {
 	&"slam": ["slam", 4.0, 1.0], &"creak": ["/creak", 0.0, 1.0], &"drag": ["drag", 2.0, 1.0], &"wood": ["/knock", -4.0, 1.2],
 	&"flame": ["breath_curious", -2.0, 1.5], &"voice": ["breath_afraid", 0.0, 0.8], &"hand": ["hand", 4.0, 1.0], &"touch": ["hand", -3.0, 0.8],
@@ -61,7 +61,8 @@ const SOUNDS := {
 	&"swing": ["swing", 4.0, 1.0], &"body": ["body", 5.0, 1.0], &"knock": ["knock", 6.0, 1.0], &"gust": ["gust", 6.0, 1.0],
 	&"bulb": ["bulb", -8.0, 1.0], &"grab": ["grab", 6.0, 1.0], &"salt": ["hurt_salt", 5.0, 1.0], &"iron": ["hurt_iron", 5.0, 1.0],
 	&"release": ["release", 6.0, 1.0], &"breath": ["breath_curious", 2.0, 0.9], &"nudge": ["/creak", -6.0, 0.8],
-	&"crack": ["bulb", 8.0, 0.5], &"boards": ["drag", 3.0, 0.7],
+	&"crack": ["@ice_crack", 6.0, 1.0], &"boards": ["@board_1", 1.0, 1.0], &"boards_off": ["@board_2", 3.0, 1.0], &"window": ["@window_burst", 5.0, 1.0],
+	&"shut": ["@window_shut", 0.0, 1.0], &"key": ["@key_turn", 0.0, 1.0], &"log": ["@log_on", 0.0, 1.0], &"out": ["@fire_out", 2.0, 1.0], &"barn": ["@barn_door", 3.0, 1.0],
 }
 const ENDING_SOUNDS := {&"sit_fire": &"chair", &"banish_dissolve": &"release"}
 const VOICES := ["breath_curious", "breath_irritated", "breath_furious", "breath_afraid"]
@@ -301,7 +302,7 @@ func _household(delta: float) -> void:
 		state.fuel = maxf(0.0, state.fuel - delta * ((1.0 if state.laid else EMBER_RATE) + WIND_RATE * wind))
 		if state.fuel <= 0.0:
 			state.lit = false
-			_cue(&"flame", Stage.HEARTH)
+			_cue(&"out", Stage.HEARTH)
 			_share()
 	stage.fire = state.lit
 	_watch_salt(delta)
@@ -372,6 +373,7 @@ func _siege(delta: float) -> void:
 		else:
 			state.open.append(id)
 			var w: Array = Map.WINDOWS[id]
+			_cue(&"window", Vector3(w[0], 0, w[1]))
 			_cue(&"gust", Vector3(w[0], 0, w[1]))
 	_share()
 
@@ -501,6 +503,11 @@ func act(what: String, id: String) -> bool:
 	return true
 
 
+## Ele está caçando ou à vista: a casa se cala.
+func busy_near() -> bool:
+	return sync.view.shown or sync.view.over
+
+
 func hold_begun(what: String) -> void:
 	if what == "rescue":
 		_rescuing = true
@@ -537,6 +544,7 @@ func _do(what: String, id: String) -> void:
 				return
 			state.wood[peer] = logs(peer) - 1
 			state.fuel = minf(FUEL_MOST, state.fuel + LOG_SECONDS)
+			_cue(&"log", Stage.HEARTH)
 			if what == "light":
 				state.lit = true
 				hunt.report(&"fire_lit", peer)
@@ -549,7 +557,7 @@ func _do(what: String, id: String) -> void:
 				return
 			state.boards[spot] = true
 			hunt.report(&"object_touched", peer)
-			_cue(&"wood", Vector3(8.6, 0, Map.GRAVES[spot]))
+			_cue(&"boards_off", Vector3(8.6, 0, Map.GRAVES[spot]))
 			if spot == case.grave_spot:
 				case.inv.puzzle.placed["corpse"] = [map.at(8.65, Map.GRAVES[spot], 0.02, Map.FLOOR), 0.0]
 				case.inv.push()
@@ -570,12 +578,12 @@ func _do(what: String, id: String) -> void:
 				return
 			state.unlocked = true
 			stage.set_door(stage.index.front, true)
-			_cue(&"creak", stage.doors[stage.index.front].at)
+			_cue(&"key", stage.doors[stage.index.front].at)
 		"pane":
 			if not id in state.open or not near.call(map.at(Map.WINDOWS[id][0], Map.WINDOWS[id][1], 0.0, Map.FLOOR)):
 				return
 			state.open.erase(id)
-			_cue(&"slam", Vector3(Map.WINDOWS[id][0], 0, Map.WINDOWS[id][1]))
+			_cue(&"shut", Vector3(Map.WINDOWS[id][0], 0, Map.WINDOWS[id][1]))
 	_share()
 
 
@@ -595,7 +603,7 @@ func use_door(peer: int, id: String) -> void:
 		hunt.release()
 	else:
 		stage.set_door(i, not door.open)
-		_cue(&"creak", door.at)
+		_cue(&"barn" if id == "barn" else &"creak", door.at)
 
 
 # --- armas ---
@@ -1150,7 +1158,7 @@ func _sound(file: String, at: Vector3, volume: float, pitch: float) -> void:
 	if not is_inside_tree():
 		return
 	if not _streams.has(file):
-		_streams[file] = Audio.clip("res://assets/audio/%s.ogg" % (file.trim_prefix("/") if file.begins_with("/") else "ghost/" + file))
+		_streams[file] = Audio.clip("res://assets/audio/%s.ogg" % (file.substr(1) if file.begins_with("/") else ("fazenda/" + file.substr(1) if file.begins_with("@") else "ghost/" + file)))
 	if _streams[file] == null:
 		return
 	var voice := AudioStreamPlayer3D.new()

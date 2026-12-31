@@ -359,3 +359,14 @@ computadores de verdade e WebRTC.
 | `farm_morning.gd`, `farm_night_texts.gd` | Manhãs, segunda tentativa e finais |
 
 Capturas: `tools/fazenda_capture.gd` e `tools/fazenda_night_capture.gd`.
+
+## 16. Versão final
+
+**Decisões do Alex em 31/12/2026:**
+
+| Tema | Decisão |
+|---|---|
+| Rostos | Próprios, no MakeHuman (CC0), com idade, roupa e postura de cada um. Zero crédito Tripo |
+| Casarão | Casa de fazenda decadente: tábuas de branco gasto descascando, telha de madeira com musgo, varanda funda; dentro, papel de parede manchado e móveis escuros |
+| Vozes | Murmúrio com legenda, um timbre por pessoa, pronto para trocar por gravação |
+| Ordem | Primeiro casarão, terreiro, celeiro e sons; ele avalia; depois vila e moradores |

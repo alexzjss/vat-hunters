@@ -12,6 +12,7 @@ const Campaign := preload("res://scripts/campaign/campaign.gd")
 const Night := preload("res://scripts/cases/fazenda/farm_night.gd")
 const NightTexts := preload("res://scripts/cases/fazenda/farm_night_texts.gd")
 const Morning := preload("res://scripts/cases/fazenda/farm_morning.gd")
+const Sounds := preload("res://scripts/cases/fazenda/farm_sounds.gd")
 const Props := preload("res://scripts/cases/fazenda/farm_props.gd")
 
 ## As respostas certas; o jogo não confere, só a noite e os finais usam.
@@ -81,6 +82,9 @@ func _ready() -> void:
 	morning.case = self
 	morning.run = run
 	add_child(morning)
+	var sounds := Sounds.new()
+	sounds.case = self
+	add_child(sounds)
 
 
 ## A casa como amanhece: portas no lugar, gelo só no covil.
@@ -396,7 +400,7 @@ func _chair() -> Node3D:
 
 
 func _stool() -> Node3D:
-	return _model("vila/wooden_stool_01", 0.45)
+	return Map.Dressing.aged(_model("vila/wooden_stool_01", 0.45))
 
 
 func _model(asset: String, tall: float) -> Node3D:

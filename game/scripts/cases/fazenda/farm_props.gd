@@ -109,10 +109,20 @@ func _wood() -> void:
 	crowbar = Node3D.new()
 	crowbar.position = Vector3(8.82, map.ground(8, -60) + 1.35, -60)
 	add_child(crowbar)
-	var iron := map._paint(Color("#59301f"), false, 0.5)
-	map._box(crowbar, Vector3(0.03, 0.75, 0.03), Vector3.ZERO, iron)
-	map._box(crowbar, Vector3(0.03, 0.03, 0.11), Vector3(0, 0.37, 0.05), iron)
-	map._box(crowbar, Vector3(0.05, 0.05, 0.3), Vector3(0.05, 0.1, 0), Art.skin("wood"))
+	var bar := Art.prop("fazenda/crowbar_01", 0.78)
+	crowbar.add_child(bar)
+	_upright(bar, 0.78)
+
+
+## Deixa em pé, contra a parede, o que o arquivo traz deitado.
+func _upright(model: Node3D, long: float) -> void:
+	var size := HeroModel.mesh_bounds(model).size
+	if size.x >= size.y and size.x >= size.z:
+		model.rotation.z = PI * 0.5
+	elif size.z >= size.y:
+		model.rotation.x = PI * 0.5
+	else:
+		model.position.y = -long * 0.5
 
 
 func _corpse() -> void:
@@ -185,13 +195,14 @@ func _lanterns() -> void:
 		var root := Node3D.new()
 		root.position = at
 		add_child(root)
-		map._box(root, Vector3(0.12, 0.03, 0.12), Vector3(0, -0.12, 0), Art.skin("metal"))
-		map._box(root, Vector3(0.12, 0.03, 0.12), Vector3(0, 0.12, 0), Art.skin("metal"))
+		var shell := Art.prop("fazenda/Lantern_01", 0.34)
+		shell.position.y = -0.12
+		root.add_child(shell)
 		var flame := map._paint(Color("#ffca85"), false, 0.4)
 		flame.emission_enabled = true
 		flame.emission = AMBER
 		flame.emission_energy_multiplier = 2.5
-		map._box(root, Vector3(0.05, 0.1, 0.05), Vector3.ZERO, flame)
+		map._box(root, Vector3(0.022, 0.06, 0.022), Vector3(0, 0.01, 0), flame)
 		var light := OmniLight3D.new()
 		light.light_color = AMBER
 		light.light_energy = 3.2
@@ -274,6 +285,10 @@ func set_fire(lit: bool, fuel: float) -> void:
 		_logs[i].visible = fuel > 25.0 * i
 	_flames.scale = Vector3.ONE * lerpf(0.45, 1.0, clampf(fuel / 60.0, 0.0, 1.0))
 	_glow.set_meta(&"power", lerpf(1.2, 5.0, clampf(fuel / 50.0, 0.0, 1.0)))
+
+
+func lit() -> bool:
+	return _flames.visible
 
 
 func _process(delta: float) -> void:
