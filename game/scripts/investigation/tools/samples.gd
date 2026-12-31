@@ -6,14 +6,24 @@ extends RefCounted
 const REAGENTS := ["salt", "silver", "iron", "fire"]
 const NAMES := {"salt": "sal", "silver": "prata", "iron": "ferro", "fire": "fogo"}
 
+## Testes que só este caso tem, como {"battery": "polos da pilha"}; declare nos dois.
+var extra: Dictionary = {}
 var key := "samples"
 var case: Node
 ## Caçador -> ponto colhido que está no frasco.
 var holding: Dictionary = {}
 
 
+func tests() -> Array:
+	return REAGENTS + extra.keys()
+
+
+func title(reagent: String) -> String:
+	return extra.get(reagent, NAMES.get(reagent, reagent))
+
+
 func use(peer: int, mode: String) -> void:
-	if mode in REAGENTS:
+	if mode in tests():
 		_test(peer, mode)
 	else:
 		_collect(peer)
