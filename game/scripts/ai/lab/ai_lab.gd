@@ -41,6 +41,8 @@ const SOUNDS := {
 	&"release": ["release", 6.0, 1.0], &"breath": ["breath_curious", 2.0, 0.9],
 	&"nudge": ["/creak", -6.0, 0.8],
 }
+## Cada parte do banimento com o seu som, no momento em que começa.
+const ENDING_SOUNDS := {&"banish_held": &"iron", &"banish_resist": &"rage", &"banish_dissolve": &"release"}
 ## Cor do bloco -> [textura, repetições por metro, clareamento].
 const LOOKS := {
 	"6d655aff": ["farm_plaster", 0.45, 0.3], "4e3f31ff": ["farm_wood", 0.6, 0.35], "7a5a3aff": ["farm_wood", 0.9, 0.3],
@@ -81,6 +83,7 @@ var _streams: Dictionary = {}
 var _materials: Dictionary = {}
 var _flicker := 0.0
 var _last_state := -1
+var _last_clip := &""
 var _voice_wait := 3.0
 var _step := 0
 var _dark_left := 0.0
@@ -518,15 +521,16 @@ func _draw_ghost(delta: float) -> void:
 				_play(&"grab", view.at)
 			Brain.State.HURT:
 				_play(&"iron" if view.clip == &"iron" else &"salt", view.at)
-			Brain.State.BANISH:
-				_play(&"release", view.at)
 	_last_state = view.state
+	if view.clip != _last_clip and view.state == Brain.State.BANISH and ENDING_SOUNDS.has(view.clip):
+		_play(ENDING_SOUNDS[view.clip], view.at)
+	_last_clip = view.clip
 	# A voz muda com o humor. Perto, ouve-se mesmo sem vê-lo.
 	_voice_wait -= delta
 	if _voice_wait <= 0.0 and not view.over:
 		_voice_wait = randf_range(5.0, 11.0)
 		var near: float = (view.at as Vector3).distance_to(me.at)
-		if view.state != Brain.State.AWAY and (view.shown and near < 14.0 or near < 5.0) and not view.state in [Brain.State.WARN, Brain.State.GRAB, Brain.State.HURT, Brain.State.ROAR]:
+		if view.state != Brain.State.AWAY and (view.shown and near < 14.0 or near < 5.0) and not view.state in [Brain.State.WARN, Brain.State.GRAB, Brain.State.HURT, Brain.State.ROAR, Brain.State.BANISH]:
 			_sound(VOICES[view.mood], view.at, 0.0 if view.shown else -9.0, 1.0)
 
 
