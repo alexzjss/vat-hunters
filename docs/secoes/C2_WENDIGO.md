@@ -1,84 +1,289 @@
-# C2 — Mina do Corvo (Wendigo)
+# C2 — O Homem que Voltou (Mina do Corvo)
 
-Situação: **em perguntas.** Nada de código ainda. Etapas: cartões, roteiro e esboço, versão em
-blocos, versão final; cada uma para na aprovação do Alex. *(proposta)* marca o que esta sessão
-sugeriu e ele ainda não aprovou. Complementa o [plano mestre](../PLANO_MUNDO_ABERTO.md) e parte de
+Situação: **cartões respondidos em 31/12/2026; roteiro e planta aguardando a aprovação do Alex.**
+Nada de código do jogo. *(proposta)* marca o que esta sessão escreveu para ligar as decisões, com
+o título. Os tempos se calibram jogando. Complementa o
+[plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
 [CASO_2_WENDIGO.md](../casos/CASO_2_WENDIGO.md).
 
 **Este arquivo entrega a história inteira.**
 
-## 1. Já decidido fora daqui
+## 1. A verdade
 
-- Lugar: serra nevada, centro (-330, -1510), raio 142 m, 2:41 de Restolho e 2:44 do Hospital.
-  A mina carrega ao entrar.
-- Fim em armadilha; modelo 3D mantido; 45 a 60 min; três noites; solo e dupla.
-- Wendigo: fome com memória de gente, hesita como o homem que foi, pavor de fogo. Movimentos só
-  dele: saltar entre copas, cair do galho, farejar calor, ficar de pé inteiro (uma vez por noite),
-  arrastar pelo tornozelo, hesitar olhando as mãos, encolher do fogo, chamar com voz imitada.
-- O caso não pode supor que é o segundo jogado. Ferramentas certas: EMF, câmera, gravador e
-  termômetro. Ultravioleta, kit de amostras e armadilhas de vigília só como caminho extra.
+Neste inverno, nove pessoas garimpam prata às escondidas numa mina velha da serra. Quatro
+descem e o teto cai atrás delas: Nora, o irmão mais velho Tomás, Davi e Anselmo. Em cima, a turma
+não chama socorro, porque seria entregar todos. Baltazar, o chefe, manda parar de cavar no 5º dia.
 
-## 2. Conflitos encontrados
+Embaixo, a comida acaba. No 9º dia, Davi propõe um sorteio de palitos. Ele corta os quatro, faz um
+talho no curto e tira primeiro: o polegar lhe diz qual evitar. O curto sai para Anselmo. Davi e
+Tomás comem, sabendo o que é. Nora se recusa. Tomás prometeu tirá-la dali e come para ter força de
+cavar.
 
-| Tema | Conflito | Situação |
+No 19º dia ele abre uma fresta. Davi sai primeiro, jurando voltar com ajuda. Chega ao acampamento
+corado e bem alimentado e diz que todos morreram, para ninguém descer e ver. Tomás espera por
+um socorro que não vem, e termina de mudar.
+
+**Agora**, duas semanas depois. Tomás alargou a fresta e caça. Guarda Nora no fundo da mina, atrás
+de uma pedra que só ele move, e lhe traz carne. Ela só aceita as latas que ele rouba do
+acampamento *(proposta)*. Há três noites, Lauro seguiu na mata a voz de Anselmo, que estava morto,
+e apareceu pendurado num pinheiro. Davi também está mudando.
+
+**A regra:** muda quem come gente sabendo que é gente. Compara-se três pessoas: Tomás comeu mais e
+mudou; Davi comeu e está mudando; Nora recusou e continua humana.
+
+## 2. Decisões do Alex
+
+| Tema | Decisão |
+|---|---|
+| História | **Nova.** Saem Elias Crane, a galeria lacrada e a VF-17. Do caso antigo ficam Nora viva na despensa e a imitação de vozes |
+| Premissa e época | Quatro entraram, um voltou 19 dias depois. Neste inverno |
+| Turma | Garimpo clandestino de prata, em barracões velhos remendados. Recebem mal, mas precisam da dupla |
+| O segredo | Davi deixou dois vivos, roubou o sorteio e está mudando |
+| Criatura | Tomás, irmão mais velho de Nora |
+| Davi | Gentil demais e com fome. Piora a cada falha; na 3ª noite há duas criaturas; vencer cedo o salva |
+| Moradores | Cinco; cada um tem um pedaço da verdade e não contou |
+| Nora | Dada como morta; as pistas dizem que não. Só se resgata à noite |
+| Dia | Rastrear na neve e nas copas; descer à mina até o bloqueio; reconstruir o sorteio; a conta da comida |
+| Armadilha | Explodir a galeria com dinamite **e** combustível: três cargas, fio e detonador |
+| Iscas | Um caçador, a voz de Nora, Davi (morre, e o final muda), carne |
+| Fogo e calor | Corpo quente e parado atrai; chama aberta espanta |
+| Solo | Nora aciona o detonador; sem ela, pavio lento e corrida |
+| Captura | Arrasto pelo tornozelo até a despensa, ao lado de Nora |
+| Covil | Um de três ramais da mina |
+| Vozes | Frase idêntica, sem vapor, vinda do alto; não responde |
+| Falhas | 1ª: Baltazar. 2ª: Davi come Inácio. 3ª: acampamento vazio e o chamado que se repete |
+| Quadro | Pergunta extra: quem ainda está vivo? "O caso" é a morte de Anselmo no sorteio |
+| Pistas falsas | O chefe matou por prata; Davi é a criatura; um urso; a prata como fraqueza |
+| Finais | Acertar o crime permite escolher o destino de Davi. Imagem final: Nora no banco |
+| Volta do caso | Beto, escondido na boca da mina |
+| Item | Pistola sinalizadora |
+| Lugar | Três alturas: acampamento, mata, boca da mina. Mina **contínua**, sem tela de carga: muda o plano mestre só para este prédio, com desempenho a medir |
+| Turma à noite | Trancada no refeitório, com o fogão aceso |
+| Frio | Só no corpo e no som; sem medidor nem dano |
+| Susto de dia | Neve que cai do galho; a batida repetida atrás da pedra; Davi parado atrás de você |
+
+## 3. Por que não é a Fazenda com outro monstro
+
+| Fazenda | Mina do Corvo |
+|---|---|
+| Crime de 12 anos, culpa antiga | Crime de semanas, e o culpado serve café para você |
+| Mortos e segredos | Alguém vivo para salvar |
+| Uma casa, defendida por dentro | Subida da mata ao fundo da mina; a dupla ataca |
+| Olha-se portas e janelas | Olha-se para cima |
+| Segurar o fogo até o fim | Montar, atrair e escolher a hora |
+| Ele quer entrar | Ele quer levar vocês para fora do grupo |
+
+## 4. Quem é quem *(detalhes: proposta)*
+
+| Pessoa | Hoje | Versão que conta | O que esconde | O que quebra a mentira |
+|---|---|---|---|---|
+| **Davi**, 34 | O que voltou; ajuda em tudo, não tira o olho do prato | "Os três morreram na queda. Comi couro de bota" | O sorteio, Tomás e Nora vivos | Peso, palitos, aliança de Anselmo na mochila |
+| **Baltazar**, 58 | Chefe; quer a dupla fora | "Cavamos até não dar mais" | Parou no 5º dia; guarda prata que é de todos | O caderno de turnos; a prata sob o assoalho |
+| **Zulmira**, 61 | Cozinheira | "Aqui não falta comida" | Somem latas desde que Davi voltou, e ela viu a aliança | A conta da despensa |
+| **Inácio**, 45 | Cuida dos doentes; perdeu o registro de enfermeiro | "Ele está ótimo, um milagre" | Davi voltou 4 kg mais pesado e está frio como a neve | A ficha com peso e temperatura |
+| **Beto**, 17 | O mais novo; chamou no rádio | "Não fui eu que chamei" | Ouviu voz no cano depois que Davi jurou que todos morreram | O rádio ainda quente; a dupla conhece a voz dele |
+
+**Ausentes:** Tomás (36) e Nora (27), Anselmo (50), Lauro (40). Humor inicial: Davi e Beto abertos,
+Zulmira desconfiada, Inácio e Baltazar fechados.
+
+## 5. O dia (25 a 35 min)
+
+A ordem é livre; esta é a que o lugar sugere.
+
+| Onde | O que se faz | Ferramenta ou atividade | Min |
+|---|---|---|---|
+| Refeitório | Ser mal recebido; nove ganchos de caneca, cinco em uso | Conversa | 3 |
+| Pinheiro do Lauro (A, B ou C) | Baixar o corpo pela corda e examiná-lo: garras a seis metros, tornozelo quebrado por um puxão | Exame, **câmera** no alto | 4 |
+| Mata | Pegadas que somem; segue-se por galho partido, neve caída e casca riscada, até um respiradouro | Rastro nas copas, **gravador** | 5 a 6 |
+| Despensa do acampamento | Contar latas e pratos e comparar com o que dizem | A conta da comida | 3 |
+| Alojamento e enfermaria | Mochila de Davi; ficha de peso; medir Davi e os outros | **EMF** na aliança, **termômetro** | 4 |
+| Galeria | Descer pela fresta; chão e escoramentos da futura armadilha | Exploração | 3 |
+| Câmara do sorteio | Repor os quatro lugares, palitos e lascas de canivete | Reconstrução | 4 a 5 |
+| A pedra e os canos | Três canos, um de cada ramal: em um deles alguém responde | Escuta, termômetro | 2 a 3 |
+| Encosta | Três respiradouros, um com neve derretida e latas raspadas com colher | Rastro, termômetro | 3 |
+
+**Ler é a menor parte:** quatro papéis curtos: caderno de turnos, ficha da enfermaria, folha da
+despensa e um bilhete de Tomás para Nora.
+
+**O sorteio.** As marcas mostram quem se sentou onde. Os palitos cabem nas mãos de cada um, o curto
+tem um talho, as lascas estão no lugar de Davi e a ordem no chão começa por ele. Recolocado tudo, só o
+primeiro a tirar podia escolher sabendo. O jogo não diz isso.
+
+**Viva ou imitada?** A imitação repete a frase com as mesmas pausas. No cano, Nora muda a resposta
+conforme as batidas. A diferença que se aprende aqui salva vidas à noite.
+
+**Se a dupla emperra** por uns 6 min, Beto cita pelo rádio um lugar não visitado.
+
+## 6. O quadro
+
+Cada pergunta tem ao menos dois caminhos, em lugares e métodos diferentes, só com EMF, câmera,
+gravador e termômetro. Em **negrito**, as certas.
+
+| Pergunta | Respostas | Provas que sustentam a certa |
 |---|---|---|
-| VF-17 | Plano: sem trama solta | **Sai por completo** (Alex) |
-| Nevasca que fecha a estrada | Plano: estrada livre; névoa à noite | A história não depende disso |
-| Fogueiras o atraem (caso antigo) | B4: pavor de fogo, fareja calor | Resolvido: corpo atrai, chama espanta |
-| "O que voltou também muda" | O Lobisomem (C6) tem velho e novo | Resolvido: só vira a segunda criatura se as noites falharem |
+| O que é? | **Alguém que comeu gente e mudou**; urso; fantasma; Davi | Garras no alto; fita com a voz do morto; roupa de Tomás rasgada por dentro na câmara |
+| Fraqueza | **Fogo**; prata; sal; ferro | Pegadas que param na borda de uma fogueira velha; a cabana intacta tem o fogão quente; outra porta com prata foi arrombada |
+| Covil | **Um dos três ramais**; os outros dois; a mata | Ar morno no respiradouro; cano que responde; latas raspadas |
+| Quem ainda está vivo? | **Nora**; Tomás; ninguém | Resposta no cano; latas raspadas com colher; carne intocada, visível na foto pelo respiradouro |
+| Quem condenou Anselmo? | **Davi**; Tomás; Baltazar; ninguém | Lugar das lascas; canivete dele; aliança na mochila |
+| Como? | **Sorteio com palito marcado**; na queda; numa briga | Reconstrução; talho no palito curto; ossos com corte de lâmina |
+| Por quê? | **Medo de ser o escolhido**; prata; ódio | Ordem do sorteio; Davi, quando confrontado; bilhete de Tomás |
 
-## 3. Decisões do Alex (31/12/2026)
+**Só dinamite não basta.** A fresta foi cavada à unha na rocha desabada: soterrar não o segura. Isso se vê
+na galeria e não é pergunta do quadro.
 
-| Tema | Decisão |
+### Pistas falsas
+
+- **O chefe matou por prata.** A prata escondida e as brigas são verdade. Ele roubava; não matou.
+- **Davi é a criatura.** Sua no gelo e some de madrugada. Estava à mesa quando levaram Lauro.
+- **O urso.** Existe, está morto, e foi comido também.
+- **A prata protege.** A cabana do minério ficou intacta por causa do fogão aceso.
+
+## 7. O que varia a cada campanha
+
+Ramal do covil; pinheiro do Lauro; lugar da aliança, do palito curto e das latas *(proposta)*;
+sobrenomes e o nome de Lauro, só em papéis, para as falas servirem a todas as campanhas.
+
+## 8. A noite (20 a 25 min)
+
+A ficha da B4 continua igual: 6 a 9 aparições, silêncio depois de cada susto forte, tudo com causa.
+
+| Ato | O que a dupla faz | O que ele faz | Passa quando |
+|---|---|---|---|
+| **1. Assombra** (6 a 8 min) | Sobe pela mata, busca dinamite no paiol e galões no gerador | Anda pelas copas, chama com vozes, deixa cair neve. Não ataca | Alguém entra na mina ou leva a dinamite |
+| **2. Persegue** (7 a 9 min) | Passa pela pedra aberta, acha o ramal, tira Nora | Desce, arrasta quem fica só. No máximo uma captura | Nora sai da mina, ou a primeira carga é posta |
+| **3. Confronta** (5 a 8 min) | Põe as cargas, estica o fio, encharca, atrai e dispara | Arranca carga ou fio, hesita na entrada; fica de pé inteiro, uma vez | Explosão |
+
+**Refúgio.** O refeitório é a única janela acesa da mata. Pela porta fala-se com a turma e pega-se o
+que cada um prometeu. A lenha dura uns 12 min *(proposta)*; depois eles pedem ajuda pelo rádio.
+
+**Davi solto** tira uma carga, esconde um galão e foge da luz, sem ferir. Deixa pegadas de bota. Pego
+no ato, pode ser trancado.
+
+### O que o dia muda
+
+| Descoberta | Efeito à noite |
 |---|---|
-| História | **Nova, do zero.** Saem Elias Crane, a galeria lacrada, a VF-17 e o varal antigo. Ficam Nora viva na despensa e a imitação de vozes |
-| Premissa | "O homem que voltou": quatro entraram na mina e um saiu 19 dias depois, corado e bem alimentado. A criatura é um dos que ele deixou |
-| Época | Neste inverno, há semanas |
-| Lugar | Acampamento de turma pequena: garimpo clandestino de prata. Chamar socorro seria entregar todos |
-| O que ele esconde | Deixou dois vivos lá dentro e jurou que todos morreram; roubou o sorteio de quem seria comido; também está mudando |
-| Criatura | O irmão mais velho de Nora. Prometeu tirá-la dali, comeu para ter força de cavar, ainda a protege e lhe leva carne |
-| Regra | Muda quem come gente sabendo que é gente. Nora recusou: está fraca, mas humana |
-| O que voltou | Gentil demais e com fome. Avança a cada falha; na 3ª noite há duas criaturas. Vencer cedo o salva |
-| Moradores | Cinco: ele, o chefe, a cozinheira, quem cuida dos doentes, o mais novo. Cada um tem um pedaço e não contou |
-| Nora de dia | Dada como morta; as pistas dizem que vive. Resgate só à noite, quando a criatura abre a passagem |
-| Chamado | O mais novo, escondido, com outra voz por baixo pedindo socorro, sempre idêntica |
-| Chegada | Mal recebidos, mas precisam da dupla |
-| Já aconteceu | Um corpo no alto de um pinheiro, a seis metros |
-| Atividades do dia | Rastrear na neve e nas copas; descer à mina até o bloqueio; reconstruir o sorteio; a conta da comida |
+| Covil certo | Uma corda já desce pelo respiradouro até o ramal; sem ela, procura-se nos três |
+| Fraqueza certa | Dois galões na boca da mina. Com "prata", há um saco de minério no lugar |
+| Quem está vivo | Um cobertor e uma lata no porta-malas: Nora anda mais depressa *(proposta)* |
+| Moradores convencidos | Baltazar dá a chave do paiol; Zulmira guarda lenha; Beto avisa pelo rádio; Inácio tranca Davi |
 
-### A noite e as falhas
+**Sem a chave,** o paiol se arromba com barulho. Nada depende do arsenal: dinamite, galões, fio,
+detonador e a pistola sinalizadora estão no local.
 
-| Tema | Decisão |
+### Captura
+
+Ele puxa pelo tornozelo; o preso vê a trilha passar e deixa sulcos. Acorda na despensa ao lado de
+Nora, que fala com ele. O parceiro segue os sulcos. No solo, Nora solta a corda e saem em silêncio; sem
+ela, corta-se num osso, com demora e ruído. Prazos e limites são os da B4: noite perdida com os dois
+presos ou na 3ª captura somada; no solo, na 2ª.
+
+**Voz da dupla:** ele não ouve o microfone. Repete o grito que o preso dá no jogo *(proposta)*.
+
+## 9. A armadilha
+
+Tempos *(proposta)*.
+
+| Passo | Dupla | Solo |
+|---|---|---|
+| 1. Pôr as cargas nos escoramentos | Três, 3 s cada | Duas, 3 s cada |
+| 2. Esticar o fio até o detonador | Um carrega o carretel, o outro protege | Igual, sozinho |
+| 3. Encharcar o chão | Dois galões | Um galão |
+| 4. Atrair | Qualquer isca | Qualquer isca |
+| 5. Disparar | Um na alavanca; quem atrai sai a tempo | **Nora** na alavanca, ao grito do jogador |
+
+**A hora certa.** Ele para na entrada, fareja, olha as mãos. Se a isca some, volta. Quando passa da
+segunda carga, é a hora. Cedo, só o queima, e uma carga tem de ser refeita. Tarde, pega a isca:
+ferida e capturada, não morta. Só dinamite, sem combustível, o enterra; ele cava e volta em uns 90 s.
+
+**Nora no solo.** Com uma prova mostrada (palitos, fita, foto do pinheiro), dispara ao grito. Sem
+nenhuma, demora uns 4 s. Se não foi salva, usa-se pavio de 20 s e a passagem lateral.
+
+| Isca | Vantagem | Custo |
+|---|---|---|
+| Caçador | Sempre disponível | Risco de captura |
+| Voz de Nora | Ele vem devagar e hesita mais tempo | Ela fica exposta |
+| Davi | Ele entra direto, sem hesitar | Davi morre; muda o final |
+| Carne | Ninguém se arrisca | Segura só uns 10 s: a hora é curta |
+
+**O fim.** Dentro do fogo ele para de lutar, olha as mãos uma última vez e chama Nora com a própria
+voz, a única que nunca tinha usado *(proposta)*.
+
+## 10. Falhas, derrota e volta
+
+| Quando | O que se perde | O que fica |
+|---|---|---|
+| 1ª falha | **Baltazar**, que saiu armado atrás da voz de Lauro | O caderno do 5º dia e a chave do paiol. A turma fala sem medo |
+| 2ª falha | **Inácio**, comido por Davi, que foge para a mina | A ficha de Davi, no chão da enfermaria |
+| 3ª falha | Todos: a mesa posta, ainda fumegando | No rádio, o chamado de Beto, idêntico, com a voz da dupla por baixo. X no mapa |
+
+**3ª noite, dois.** Davi é menor, usa o casaco e não domina as copas. Tomás o odeia: atraí-los juntos
+faz a galeria pegar os dois. Separado, cai com combustível e a pistola sinalizadora *(proposta)*.
+
+**Casos especiais** *(proposta)*: se Davi já morreu como isca numa noite perdida, a 2ª perda é Inácio
+levado por Tomás, e a 3ª noite tem uma criatura. Nora salva numa noite perdida fica no refeitório.
+Nora pode morrer: se for atingida duas vezes depois de resgatada.
+
+**Volta do caso:** acampamento morto; Beto, na boca da mina, ao lado de um fogo que não deixa apagar.
+Mesmo crime, novo sorteio.
+
+**Piso por noite** *(proposta)*: as cargas e galões da armadilha, um cartucho sinalizador e o isqueiro.
+
+## 11. Finais
+
+Imagem comum: amanhece âmbar, a mina fumega, Nora no banco de trás com o cobertor e o gorro do
+irmão. Recusa a comida; depois aceita. Se ela morreu, só o casaco vermelho no banco.
+
+| "Quem" no quadro | Final |
 |---|---|
-| Armadilha | **Explodir a galeria com ele dentro.** Dinamite e combustível: só dinamite o enterra, e ele volta |
-| Montagem | Três cargas nos escoramentos, fio e detonador de alavanca fora da galeria. Ele pode arrancar carga ou fio |
-| Disparo | Ele hesita na entrada e olha as mãos; a isca o segura até passar das cargas. Cedo só o fere; tarde pega a isca |
-| Iscas | Um caçador, a voz da Nora, o homem que voltou, carne do acampamento |
-| Fogo e calor | Corpo quente e parado atrai; chama aberta espanta, e ele espera no limite da luz |
-| Fraqueza falsa | Prata: a cabana com minério ficou intacta por causa do fogão aceso |
-| Solo | Nora aciona o detonador. Com uma prova mostrada a ela, dispara na hora; sem nenhuma, hesita uns segundos. Sem Nora: pavio lento e corrida |
-| Nora na dupla | Escolhe-se: ajuda como isca ou fica segura no Maverick |
-| Captura | Arrasto pelo tornozelo até a despensa, ao lado da Nora; o parceiro segue os sulcos |
-| Saída no solo | Nora solta e saem em silêncio. Sem ela, corta-se a corda num osso, com demora e ruído |
-| Três atos | 1: mata e copas, só chama. 2: arrasta, e a passagem aberta leva à Nora. 3: cargas e galeria |
-| Covil | Um de três na mina: casa de máquinas, estábulo das mulas, poço alagado |
-| Dia muda noite | Covil certo: corda no respiradouro. Fraqueza certa: combustível na boca da mina. Moradores ajudam. O que voltou pode ser trancado |
-| Vozes | Frase idêntica, sem vapor, vinda do alto; não responde a perguntas |
-| 1ª falha | O chefe. Fica o caderno que mostra que parou a busca |
-| 2ª falha | O que voltou come quem cuidava dele e foge para a mina |
-| 3ª falha | Acampamento vazio, mesa fumegando; o chamado do mais novo se repete no rádio, com a voz da dupla por baixo |
+| **Davi**, vivo | Os palitos na mesa, diante de todos. A dupla escolhe: entregá-lo à turma ou levá-lo para longe, com fome |
+| **Tomás ou ninguém** | O morto leva a culpa. Davi serve o café, sorrindo |
+| **Baltazar** | A turma o expulsa a pé na neve, e Davi fica |
+| Davi usado como isca | Não há escolha. A turma não agradece; Nora pergunta se ele sabia |
+| Davi mudou ou foi morto | A escolha some; os palitos só servem para limpar o nome de Tomás |
 
-### Quadro e item
+*(proposta)* O efeito aparece ao passar de novo: ganchos de caneca vazios, ou só um a mais.
 
-| Tema | Decisão |
+**Item: a pistola sinalizadora.** Dois tiros por noite, 1 casa na mochila *(proposta)*. Ilumina uma
+área e afasta quem teme fogo.
+
+## 12. O chamado *(falas: proposta)*
+
+Entre os chiados, por baixo: "Aqui… me ajuda. Eu não sinto as pernas." Sempre igual.
+
+| Vez | Fala | Bilhete no mapa |
+|---|---|---|
+| 1ª | "Tem alguém nesse canal? Fala baixo, por favor." "É da Mina do Corvo, na serra. Tem um homem pendurado num pinheiro, e ninguém subiu lá." "Não digam que fui eu." | Mina do Corvo, na serra. Homem no pinheiro |
+| 2ª | "Sou eu de novo. É a estrada da neve, entre Restolho e o hospital. Tem fumaça de chaminé." | Estrada da neve, entre Restolho e o hospital |
+| 3ª em diante | "Do lado de cima da estrada. Entrem de carro, senão ele não deixa ficar." | Entrada do lado de cima, fumaça |
+
+O chamado não cita outro caso, porque a ordem é sorteada.
+
+## 13. Planta *(proposta)*
+
+![Planta da mina, do acampamento e corte da noite](C2_planta.jpg)
+
+- **Fora:** círculo de 142 m de raio, da B1; do Maverick à boca da mina, uns 155 m em linha reta.
+- **Mina:** 108 m de ponta a ponta e 108 m entre os ramais laterais, na escala da superfície: cada
+  respiradouro fica em cima do seu ramal.
+- `tools/mina_planta.py` refaz o desenho a partir do relevo real.
+
+## 14. O que o caso pede às bases
+
+| Base | Pedido |
 |---|---|
-| Pergunta extra | Quem ainda está vivo? |
-| Quem, como, por quê | A morte do colega no sorteio (palito marcado) |
-| Pistas falsas | O chefe matou por prata; o que voltou é a criatura (estava à mesa quando levaram o do pinheiro); um urso, que também foi comido |
-| Item liberado | Pistola sinalizadora |
+| B1 | Três alturas no lugar do platô de 180 m; abertura no terreno para boca, saída lateral e respiradouros; entrada de carro até o acampamento; pinheiros do caso como pontos de apoio |
+| B2 | Chamado com segunda voz por baixo; estado de Baltazar, Inácio, Davi e Nora; dica de Beto; dois casos no mesmo mundo |
+| B3 | Dinamite, carretel, galão e detonador como objetos do caso; corpo que se baixa pela corda; alguém que se escolta |
+| B4 | Percurso pelas copas; arrasto; hesitação; vozes; **uma segunda criatura na 3ª noite** |
 
-## 4. Antes de escrever código *(técnico, informado pela sessão mestra)*
+**Antes de escrever código** (informado pela sessão mestra): um caso novo entra em `CASES`, no `main.gd`, e o
+mundo da campanha é a constante `WORLD`, hoje `farm_world.gd`. Combinar com a B2 e a C1 como dois
+casos convivem no mesmo mapa.
 
-- Um caso novo entra na lista `CASES` de `main.gd`; o mundo da campanha é a constante `WORLD`, hoje
-  `farm_world.gd`, montado pelo caso da Fazenda. **Combinar com a B2 e a C1** como dois casos
-  convivem no mesmo mapa antes de construir.
+## 15. Em aberto
+
+- Desempenho da mina contínua e da mata densa: não medido.
+- A aparência de Davi mudado: a sugestão é o mesmo modelo, menor e com o casaco dele, sem crédito Tripo.
+- Falas, papéis e fitas completos: depois do roteiro aprovado, em arquivo próprio, como na C1.
