@@ -322,6 +322,12 @@ func _mist() -> void:
 					returned = true
 					break
 			_check(returned, "a névoa não devolveu (direção %d, %.1f m/s)" % [i, speed])
+	var mist := NightMist.new()
+	mist.close(Vector3.ZERO, 32.0)
+	var far := Vector3(6000, 0, 0)
+	mist.rooms = [{"center": far, "radius": 40.0}]
+	_check(mist.density(far) == 0.0 and mist.turn(9, far, Vector3.RIGHT) == 0.0 and mist.hold_in(far) == far, "num interior longe do mapa não há névoa")
+	_check(mist.density(far + Vector3(60, 0, 0)) == 1.0, "fora dele há")
 	var open := NightMist.new()
 	_check(open.density(Vector3(999, 0, 0)) == 0.0 and open.hold_in(Vector3(999, 0, 0)).x == 999.0, "fora da caçada não há névoa")
 

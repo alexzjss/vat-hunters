@@ -12,6 +12,8 @@ const SIGHT := 2.0
 var center := Vector3.ZERO
 var radius := 100.0
 var active := false
+## Interiores montados longe do mapa ({center, radius}): lá dentro não há névoa.
+var rooms: Array = []
 var _turned := {}
 
 
@@ -27,9 +29,13 @@ func open() -> void:
 	_turned.clear()
 
 
+func indoors(at: Vector3) -> bool:
+	return rooms.any(func(room: Dictionary) -> bool: return at.distance_to(room.center) <= float(room.radius))
+
+
 ## 0 dentro do local, 1 com a vista fechada.
 func density(at: Vector3) -> float:
-	if not active:
+	if not active or indoors(at):
 		return 0.0
 	return smoothstep(0.0, FADE, _outside(at))
 
@@ -37,7 +43,7 @@ func density(at: Vector3) -> float:
 ## Vira quem está fundo na névoa e indo para fora. `heading` é para onde anda; devolve
 ## quanto girar em torno de Y (0 na maior parte do tempo).
 func turn(who: int, at: Vector3, heading: Vector3) -> float:
-	if not active:
+	if not active or indoors(at):
 		return 0.0
 	var out := _outside(at)
 	if out < FADE:
@@ -56,7 +62,7 @@ func turn(who: int, at: Vector3, heading: Vector3) -> float:
 func hold_in(at: Vector3) -> Vector3:
 	var limit := radius + FADE + DEEP + 4.0
 	var flat := (at - center) * Vector3(1, 0, 1)
-	if not active or flat.length() <= limit:
+	if not active or flat.length() <= limit or indoors(at):
 		return at
 	var held := center + flat.normalized() * limit
 	return Vector3(held.x, at.y, held.z)
