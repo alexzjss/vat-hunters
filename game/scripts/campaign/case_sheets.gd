@@ -8,7 +8,7 @@ extends RefCounted
 ##   sem achar nada; só vale a de um lugar ainda não visitado.
 ## - `mornings`: a fala do rádio na manhã depois da 1ª e da 2ª falha.
 ## - `defeat`: [[segundo, fala]] da cena do caso perdido; `knocks` são batidas, em segundos.
-## Áreas: o mundo devolve em `case_areas(id)`; a primeira é onde o dia se encerra.
+## Áreas: o mundo devolve em `case_place(id).areas`; a primeira é onde o dia se encerra.
 
 const SHEETS := {
 	"case_01_peao_sem_nome": {
