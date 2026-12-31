@@ -4,6 +4,7 @@ extends RefCounted
 
 const Interior := preload("res://shaders/car_interior.gdshader")
 const Seated := preload("res://scripts/cinematics/seated_hunter.gd")
+const Art := preload("res://scripts/world/art.gd")
 
 
 static func apply(car: Node3D, model: Node3D) -> void:
@@ -29,7 +30,7 @@ static func apply(car: Node3D, model: Node3D) -> void:
 			skin.set_shader_parameter("metal_channel", _channel(original.metallic_texture_channel))
 		for pair: Array in [["leather_tex", "h_leather"], ["vinyl_tex", "h_vinyl"], ["carpet_tex", "h_carpet"],
 				["fabric_tex", "h_fabric"], ["wood_tex", "wood"]]:
-			skin.set_shader_parameter(pair[0], load("res://assets/ui/car/%s.png" % pair[1]))
+			skin.set_shader_parameter(pair[0], Art.texture("res://assets/ui/car/%s.png" % pair[1]))
 		mesh.material_override = skin
 
 

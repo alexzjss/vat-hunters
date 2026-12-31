@@ -1,0 +1,52 @@
+{
+"region": "Vale de Alkor", "river_name": "Rio Remanso", "half": 2000,
+"places": [
+ {"id":"case_01_peao_sem_nome","name":"Fazenda Vale Frio","region":"vale","node":[-900,230],"center":[-1040,170],"radius":130},
+ {"id":"case_02_galeria_fechada","name":"Mina do Corvo","region":"serra","node":[-280,-1370],"center":[-330,-1510],"radius":142},
+ {"id":"case_03_hospital_alagado","name":"Hospital São Lázaro","region":"baixada","node":[840,-560],"center":[960,-650],"radius":122},
+ {"id":"case_04_porto_amaro","name":"Porto Amaro","region":"litoral","node":[1390,980],"center":[1530,1050],"radius":150},
+ {"id":"case_05_mulher_de_branco","name":"Remanso Fundo","region":"baixada","node":[-1130,1330],"center":[-1250,1420],"radius":145},
+ {"id":"case_06_lobisomem","name":"Barro Preto","region":"vale","node":[290,830],"center":[420,800],"radius":125},
+ {"id":"case_07_espantalho","name":"Vila Restolho","region":"vale","node":[-1220,-780],"center":[-1360,-840],"radius":116},
+ {"id":"posto","name":"Posto do Cruzamento","region":"vale","node":[0,0],"center":[22,62],"radius":60}
+],
+"reserved": [{"id":"vila_fazenda","name":"São Brás do Vau","case":"case_01_peao_sem_nome","center":[-470,330],"radius":90}],
+"lanes": [{"id":"entrada_fazenda","path":[[-900,230],[-928,218],[-975,196],[-1022,178]]},{"id":"rua_sao_bras","path":[[-456,256],[-459,300],[-466,350],[-472,412]]}],
+"tag_at": {"case_01_peao_sem_nome>case_05_mulher_de_branco":0.3,"posto>case_07_espantalho":0.32,"case_07_espantalho>case_02_galeria_fechada":0.35},
+"nodes": {"J":[190,1180]},
+"roads": [
+ {"from":"posto","to":"case_01_peao_sem_nome","surface":"dirt","via":[[-230,70],[-560,170]],"target":124},
+ {"from":"posto","to":"case_07_espantalho","surface":"dirt","via":[[-300,-210],[-650,-330],[-960,-680]],"target":150},
+ {"from":"posto","to":"case_03_hospital_alagado","surface":"asphalt","via":[[60,-230],[250,-340],[350,-130],[540,-60],[650,-270],[800,-330]],"target":122},
+ {"from":"posto","to":"case_06_lobisomem","surface":"dirt","via":[[60,240],[190,520]],"target":122},
+ {"from":"posto","to":"case_04_porto_amaro","surface":"asphalt","via":[[330,150],[760,340],[1090,620],[1230,850]],"target":145},
+ {"from":"case_01_peao_sem_nome","to":"case_07_espantalho","surface":"dirt","via":[[-800,60],[-960,-130],[-1200,-380],[-1160,-610]],"target":130},
+ {"from":"case_01_peao_sem_nome","to":"case_05_mulher_de_branco","surface":"dirt","via":[[-1040,560],[-1230,900]],"target":135},
+ {"from":"case_07_espantalho","to":"case_02_galeria_fechada","surface":"dirt","via":[[-1150,-1050],[-820,-1130],[-560,-1330]],"target":160},
+ {"from":"case_02_galeria_fechada","to":"case_03_hospital_alagado","surface":"asphalt","via":[[80,-1330],[380,-1220],[800,-1010]],"target":165},
+ {"from":"case_03_hospital_alagado","to":"case_04_porto_amaro","surface":"asphalt","via":[[880,-420],[1130,-330],[1320,60],[1420,520]],"target":150},
+ {"from":"case_05_mulher_de_branco","to":"J","surface":"dirt","via":[[-800,1220],[-350,1240]],"target":145},
+ {"from":"case_06_lobisomem","to":"J","surface":"dirt","via":[],"target":0},
+ {"from":"J","to":"case_04_porto_amaro","surface":"dirt","via":[[560,1230],[960,1180],[1230,1100]],"target":140}
+],
+"river": [[180,-1900],[230,-1600],[300,-1300],[350,-1000],[330,-640],[120,-420],[-180,-330],[-420,-60],[-660,230],[-690,620],[-720,1000],[-960,1330],[-1050,1560],[-640,1660],[-100,1560],[500,1600],[1000,1480],[1420,1540],[1800,1620]],
+"dam": {"at":[345,-880],"height":24},
+"mounds": [{"id":"cemiterio_fazenda","at":[-1130,176],"height":2.2,"radius":17}],
+"poi": [
+ {"id":"motel","flat":30,"name":"Motel Estrela-d'Alva","at":[900,560],"story":"A última hóspede pagou 9 noites e nunca saiu do quarto 6."},
+ {"id":"onibus","flat":16,"name":"Ônibus da Linha 14","at":[-560,-470],"story":"Tombou vazio. As malas dos passageiros estão arrumadas na mata."},
+ {"id":"torre","flat":12,"name":"Torre de Vigia 3","at":[-790,-1330],"story":"O vigia anotava uma luz que chegava 1 km mais perto por noite."},
+ {"id":"caverna","flat":16,"name":"Furna do Sal","at":[560,-1360],"story":"Alguém dormiu ali um inverno e contou os dias só até 40."},
+ {"id":"farol","flat":20,"name":"Farol do Amaro","at":[1650,520],"story":"O faroleiro apagou a luz de propósito, e escreveu por quê."},
+ {"id":"represa","name":"Represa Alkor","at":[345,-880],"story":"Há uma rua inteira sob a água, e um poste que ainda acende."},
+ {"id":"capela","flat":15,"name":"Capela da Curva","at":[-1330,700],"story":"Um ex-voto para cada batida na curva. O último tem data de amanhã."},
+ {"id":"colonia","flat":66,"name":"Colônia Santa Rita","at":[-330,1040],"story":"Doze casas, doze mesas postas. A escola tem treze carteiras."}
+],
+"pumps": [{"at":[1360,900],"name":"Porto Amaro"},{"at":[900,-520],"name":"São Lázaro"},{"at":[-1110,1250],"name":"Remanso"}],
+"fuel_on_foot": [[900,560],[-560,-470],[-790,-1330],[420,-930],[-1330,700],[-330,1040],[1480,40],[700,1310],[150,480],[-1390,-300]],
+"traps": [
+ {"road":0,"t":0.42,"kind":"mud"},{"road":1,"t":0.55,"kind":"mud"},{"road":3,"t":0.5,"kind":"mud"},
+ {"road":6,"t":0.6,"kind":"mud"},{"road":10,"t":0.45,"kind":"mud"},{"road":12,"t":0.5,"kind":"mud"},
+ {"road":7,"t":0.72,"kind":"snow"},{"road":8,"t":0.14,"kind":"snow"},{"road":8,"t":0.36,"kind":"snow"}
+]
+}
