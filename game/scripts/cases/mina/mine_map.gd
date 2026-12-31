@@ -308,8 +308,8 @@ func _plant() -> void:
 		body.add_child(holder)
 		_trees.append(Transform3D(Basis.IDENTITY, foot))
 	for pine: Vector2 in PINES:
-		# Secos: o corpo se vê de longe, e os sulcos também.
-		grove.call(pine, 17.0, Pines.KINDS)
+		# Cheio como os outros: só se vê o corpo de perto, olhando para cima (escolha do Alex).
+		grove.call(pine, 21.0, 1)
 	for i in range(900):
 		var p := Vector2(dice.randf_range(-138, 138), dice.randf_range(-52, 132))
 		var dense := 0.85 if p.y < 24.0 else 0.3

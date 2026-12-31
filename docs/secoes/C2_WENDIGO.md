@@ -1,7 +1,7 @@
 # C2 — O Homem que Voltou (Mina do Corvo)
 
 Situação: **roteiro e planta aprovados pelo Alex em 31/12/2026.** Falas
-aprovadas em [C2_FALAS.md](C2_FALAS.md). **O dia está pronto em blocos** e espera a avaliação dele (seção 16); a noite é a próxima.
+aprovadas em [C2_FALAS.md](C2_FALAS.md). **O dia em blocos foi aprovado em 31/12/2026** (seção 16). Em curso: a noite em blocos.
 Nada de código do jogo ainda. *(proposta)* marca o que esta sessão escreveu para ligar as decisões, com
 o título. Os tempos se calibram jogando. Complementa o
 [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
@@ -313,9 +313,10 @@ pelas copas; as quatro ferramentas; a descida à mina sem tela de carga; o sorte
 que só um responde; o respiradouro, as latas e a foto; o quadro; os três sustos raros; o anoitecer, com a
 pedra aberta.
 
-**Decidido ao construir** *(proposta)*:
+**Decidido ao construir** *(proposta, salvo onde indicado)*:
 
-- Lauro está num pinheiro seco: num pinheiro cheio, os galhos escondiam o corpo.
+- **Escolha do Alex:** Lauro num pinheiro cheio, visível só de perto e olhando para cima. A mina quase no breu
+  de dia, com duas lâmpadas, também foi aprovada.
 - Os pinheiros têm de 20 a 27 m, com a copa acima da cabeça, para se ver a mata por baixo.
 - A lata que sobra e a que falta aparecem como rodelas de pó na prateleira.
 - Duas lâmpadas do gerador na galeria; dali para dentro, só a lanterna.
