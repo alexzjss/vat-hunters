@@ -6,7 +6,7 @@ const Map := preload("res://scripts/cases/fazenda/farm_map.gd")
 const Texts := preload("res://scripts/cases/fazenda/farm_night_texts.gd")
 const Campaign := preload("res://scripts/campaign/campaign.gd")
 const Art := preload("res://scripts/world/art.gd")
-const FACES := {"norberto": ["sales", 1.74], "olivia": ["lurdes", 1.66], "teresa": ["nora", 1.68]}
+const FACES := {"norberto": ["c1_norberto", 1.72], "olivia": ["c1_olivia", 1.66], "teresa": ["c1_teresa", 1.68]}
 const HEAR := 7.0
 ## Junto do para-brisa, por fora: no vidro da porta a tecla seria a de entrar no carro.
 const RADIO_SEAT := Vector3(-1.05, -0.45, -1.35)

@@ -443,4 +443,9 @@ Texturas `textures/c1_*`, compostas por `tools/fazenda_texturas.py` a partir de 
 | [`grey_roof_01`](https://polyhaven.com/a/grey_roof_01) | Rob Tuytel | `c1_shingles` |
 | [`moss_wood`](https://polyhaven.com/a/moss_wood) | Rob Tuytel | `c1_shingles` (musgo) |
 
-Os 17 sons de `audio/fazenda/` são originais, sintetizados por `tools/gerar_audio_fazenda.py`, sem amostras de terceiros.
+Os 17 sons e as 36 sílabas de `audio/fazenda/` são originais, sintetizados por `tools/gerar_audio_fazenda.py`, sem amostras de terceiros.
+
+### Moradores de São Brás do Vau
+
+`models/townsfolk/c1_{cida,olivia,teresa,caio,norberto,simao,buyer}.glb`, gerados no Blender por `tools/gerar_moradores.py` (elenco `sao_bras`) com o MPFB 2.0.18 e o pacote **MakeHuman system assets** (corpo, peles, cabelos, roupas, chapéu e sapatos), **CC0 1.0**, da [MakeHuman Community](https://static.makehumancommunity.org/about/license.html), o mesmo dos outros moradores do jogo. O avental de Cida e a mão de Caio são alterações do projeto. Zero crédito Tripo.
+

@@ -112,6 +112,8 @@ func set_phase(phase: int, state: State) -> void:
 			case.set_phase(phase)
 	else:
 		_unmount()
+	if case == null and state.endings.has(FARM):
+		village.aftermath(state.endings[FARM])
 	# Cida conta pelo rádio, minutos depois, no que deu.
 	if phase == Campaign.Phase.ROAD and had and before == Campaign.Phase.DAWN and state.solved.has(FARM):
 		_news = NEWS_AFTER

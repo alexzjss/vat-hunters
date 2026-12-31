@@ -1,6 +1,6 @@
 """Gera moradores com MPFB (assets CC0 do MakeHuman).
-uso: python gerar_moradores.py <mpfb.zip> <pasta dos assets> <pasta de saída> [porto_amaro|barro_preto|remanso|vale]
-"porto_amaro" (padrão), "barro_preto", "remanso" (Remanso Fundo) e "vale" (a Nora)."""
+uso: python gerar_moradores.py <mpfb.zip> <pasta dos assets> <pasta de saída> [porto_amaro|barro_preto|remanso|vale|sao_bras]
+"porto_amaro" (padrão), "barro_preto", "remanso" (Remanso Fundo) e "vale" (a Nora) e "sao_bras" (a Fazenda)."""
 import os, sys
 import bpy, addon_utils
 
@@ -48,7 +48,21 @@ BARRO_PRETO = [
     ("curtume_cecilia", 0.0, 0.11, 0.50, "caucasian", "young_caucasian_female", "braid01", (0.20, 0.11, 0.05), "female_casualsuit01", (0.40, 0.18, 0.20), False, "shoes02"),
     ("curtume_nicanor", 1.0, 0.93, 0.42, "caucasian", "old_caucasian_male", "short04", (0.60, 0.58, 0.55), "male_casualsuit03", (0.13, 0.12, 0.11), False, "shoes03"),
 ]
-CASTS = {"porto_amaro": PEOPLE, "barro_preto": BARRO_PRETO, "remanso": REMANSO, "vale": VALE}
+# São Brás do Vau (Fazenda). Caio perdeu dois dedos da mão esquerda no castigo.
+SAO_BRAS = [
+    ("c1_cida", 0.0, 0.82, 0.68, "caucasian", "old_caucasian_female", "ponytail01", (0.27, 0.22, 0.19), "female_elegantsuit01", (0.27, 0.15, 0.11), False, "shoes01"),
+    ("c1_olivia", 0.0, 0.76, 0.34, "caucasian", "middleage_caucasian_female", "ponytail01", (0.50, 0.48, 0.46), "female_elegantsuit01", (0.10, 0.12, 0.17), False, "shoes02"),
+    ("c1_teresa", 0.0, 0.46, 0.40, "caucasian", "young_caucasian_female", "ponytail01", (0.10, 0.06, 0.04), "male_casualsuit05", (0.15, 0.17, 0.15), True, "shoes05"),
+    ("c1_caio", 1.0, 0.48, 0.48, "caucasian", "young_caucasian_male", "short02", (0.09, 0.06, 0.04), "male_worksuit01", (0.13, 0.17, 0.21), False, "shoes05"),
+    ("c1_norberto", 1.0, 0.86, 0.52, "caucasian", "old_caucasian_male", "short04", (0.58, 0.56, 0.52), "male_casualsuit05", (0.17, 0.12, 0.08), True, "shoes03"),
+    ("c1_simao", 1.0, 0.95, 0.36, "african", "old_african_male", "short01", (0.50, 0.49, 0.47), "male_elegantsuit01", (0.07, 0.065, 0.06), False, "shoes04"),
+    ("c1_buyer", 1.0, 0.68, 0.66, "caucasian", "middleage_caucasian_male", "short03", (0.20, 0.13, 0.08), "male_elegantsuit01", (0.20, 0.18, 0.15), False, "shoes04"),
+]
+# Falanges que faltam: os vértices recolhem para a junta e viram coto.
+STUMPS = {"c1_caio": ["LeftHandRing2", "LeftHandRing3", "LeftHandPinky2", "LeftHandPinky3"]}
+HATS = {"c1_norberto": ("fedora01", (0.12, 0.09, 0.06))}
+APRONS = {"c1_cida": (0.46, 0.43, 0.37)}
+CASTS = {"sao_bras": SAO_BRAS, "porto_amaro": PEOPLE, "barro_preto": BARRO_PRETO, "remanso": REMANSO, "vale": VALE}
 
 
 def asset(folder, name, ext="mhclo"):
@@ -94,6 +108,8 @@ for name, gender, age, weight, race, skin, hair, hair_color, suit, suit_color, j
              ("Hair", asset("hair", hair), hair_color),
              ("Clothes", asset("clothes", suit), suit_color),
              ("Clothes", asset("clothes", shoes), None)]
+    if name in HATS:
+        parts.append(("Clothes", asset("clothes", HATS[name][0]), HATS[name][1]))
     keep = {suit_color: jeans}
     for kind, path, color in parts:
         before = set(bpy.data.images)
@@ -113,6 +129,51 @@ for name, gender, age, weight, race, skin, hair, hair_color, suit, suit_color, j
             bpy.ops.object.shape_key_remove(all=True, apply_mix=True)
         for modifier in [m for m in obj.modifiers if m.type != "ARMATURE"]:
             bpy.ops.object.modifier_apply(modifier=modifier.name)
+    if name in APRONS:
+        # Avental: a frente da própria roupa, um dedo para fora, com os pesos dela.
+        dress = next(o for o in meshes if suit in o.name)
+        cloth = dress.copy()
+        cloth.data = dress.data.copy()
+        cloth.name = "Avental"
+        bpy.context.collection.objects.link(cloth)
+        import bmesh
+        shape = bmesh.new()
+        shape.from_mesh(cloth.data)
+        shape.normal_update()
+        tall = [v.co.z for v in body.data.vertices]
+        low, high = min(tall), max(tall)
+        span = high - low
+        side = 0.115 * span / 1.7
+        gone = [f for f in shape.faces if f.normal.y > -0.15 or not low + 0.36 * span < f.calc_center_median().z < low + 0.76 * span
+                or abs(f.calc_center_median().x) > side * (1.0 if f.calc_center_median().z > low + 0.6 * span else 1.65)]
+        bmesh.ops.delete(shape, geom=gone, context="FACES")
+        for vertex in shape.verts:
+            vertex.co += vertex.normal * 0.007 * span
+        shape.to_mesh(cloth.data)
+        shape.free()
+        linen = bpy.data.materials.new("Avental")
+        linen.use_nodes = True
+        node = linen.node_tree.nodes["Principled BSDF"]
+        node.inputs["Base Color"].default_value = (*APRONS[name], 1.0)
+        node.inputs["Roughness"].default_value = 0.95
+        linen.use_backface_culling = False
+        cloth.data.materials.clear()
+        cloth.data.materials.append(linen)
+        meshes.append(cloth)
+    for finger in ("Ring", "Pinky"):
+        names = [b for b in STUMPS.get(name, []) if finger in b]
+        if not names:
+            continue
+        joint = rig.matrix_world @ rig.data.bones["mixamorig:" + names[0]].head_local
+        for obj in meshes:
+            groups = {g.index for g in obj.vertex_groups if g.name.split(":")[-1] in names}
+            inverse = obj.matrix_world.inverted()
+            for vertex in obj.data.vertices:
+                share = sum(g.weight for g in vertex.groups if g.group in groups)
+                if share > 0.3:
+                    here = obj.matrix_world @ vertex.co
+                    # Ponta arredondada: guarda um oitavo da forma.
+                    vertex.co = inverse @ joint.lerp(here, 0.12)
     for image in bpy.data.images:
         side = 512 if any(w in image.name.lower() for w in ("normal", "ao", "eye", "shoe", "brow")) else 1024
         if image.size[0] > side:

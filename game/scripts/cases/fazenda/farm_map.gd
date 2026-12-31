@@ -9,6 +9,7 @@ const Art := preload("res://scripts/world/art.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const Folk := preload("res://scripts/creatures/townsfolk.gd")
 const Dressing := preload("res://scripts/cases/fazenda/farm_dressing.gd")
+const BuyerCar := preload("res://scripts/cases/fazenda/buyer_car.gd")
 const Trail := preload("res://scripts/investigation/trail.gd")
 
 ## Piso do térreo e do andar de cima, acima do terreno.
@@ -551,23 +552,22 @@ func _yard() -> void:
 
 func _buyer_car() -> void:
 	var root := Node3D.new()
-	root.position = Vector3(BUYER_CAR.x, ground(BUYER_CAR.x, BUYER_CAR.z), BUYER_CAR.z)
-	root.rotation.y = -PI * 0.5 - 0.45
+	# Assenta no barranco da porteira, com os pneus um pouco enterrados.
+	var up := World.normal_at(global_position.x + BUYER_CAR.x, global_position.z + BUYER_CAR.z)
+	var turn := Basis(Vector3.UP, -PI * 0.5 - 0.45)
+	root.transform = Transform3D(Basis(Quaternion(Vector3.UP, up)) * turn, Vector3(BUYER_CAR.x, ground(BUYER_CAR.x, BUYER_CAR.z) - 0.05, BUYER_CAR.z))
 	add_child(root)
 	buyer_car = root
-	var paint := _paint(Color("#6d2a22"), false, 0.35)
-	var ice := _paint(Color(0.88, 0.93, 0.97, 0.9), true, 0.4)
-	_box(root, Vector3(1.7, 0.55, 4.2), Vector3(0, 0.62, 0), paint, true)
-	_box(root, Vector3(1.5, 0.06, 1.9), Vector3(0, 1.42, 0.2), paint)
-	_box(root, Vector3(1.44, 0.5, 1.84), Vector3(0, 1.14, 0.2), ice, true)
-	for x: float in [-0.72, 0.72]:
-		for z: float in [-0.75, 1.15]:
-			_box(root, Vector3(0.06, 0.54, 0.08), Vector3(x, 1.15, z), paint)
-		for z: float in [-1.35, 1.35]:
-			var tyre := Art.prop("world/old_tyre", 0.62)
-			tyre.position = Vector3(x * 1.08, 0.31, z)
-			tyre.rotation.z = PI * 0.5
-			root.add_child(tyre)
+	root.add_child(BuyerCar.build())
+	for part: Array in [[Vector3(1.76, 0.65, 4.55), Vector3(0, 0.62, 0)], [Vector3(1.34, 0.46, 2.0), Vector3(0, 1.18, 0.3)]]:
+		var body := StaticBody3D.new()
+		var holder := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = part[0]
+		holder.shape = shape
+		body.position = part[1]
+		body.add_child(holder)
+		root.add_child(body)
 
 
 ## Rastro do comprador e do que o acompanhou.

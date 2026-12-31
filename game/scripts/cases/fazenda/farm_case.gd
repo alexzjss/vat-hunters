@@ -555,6 +555,7 @@ func _process(delta: float) -> void:
 	bay.visible = world.car.trunk_open > 0.05
 	_hang_board(bay)
 	hud.visible = run.scene == null and not run.menu.visible
+	village.careless = inv.found.has("teresa_sale")
 	map.eye.visible = _scare == "eye" and not inv.night
 
 
@@ -565,6 +566,43 @@ func _hang_board(bay: TrunkBay) -> void:
 		return
 	var inside := Basis(Vector3.RIGHT, Vector3.BACK, Vector3.DOWN).scaled(Vector3.ONE * LID_FIT)
 	bay.board.global_transform = lid.global_transform * Transform3D(inside, Vector3(0, -0.055, 0.48))
+
+
+## Cada pessoa tem as próprias sílabas; a frase cai no fim, e a pergunta sobe. Uma gravação
+## em voice/fazenda/<pessoa>_<número da fala>.ogg toma o lugar delas.
+func _murmur(resident: String, line: String) -> void:
+	var at: Vector3 = inv.talk.at(resident)
+	var spoken := Audio.clip("res://assets/audio/voice/fazenda/%s_%d.ogg" % [resident, absi(line.hash())])
+	if spoken != null:
+		var voice := Audio.spatial(self, spoken, 0.0, inv.talk.HEARING * 2.0, at, &"Voice")
+		voice.finished.connect(voice.queue_free)
+		voice.play()
+		return
+	var words := line.split(" ", false)
+	var when := 0.0
+	var total := mini(words.size(), 18)
+	for i in range(total):
+		var fall := 1.06 - 0.14 * i / maxf(1.0, total - 1.0)
+		if line.strip_edges().trim_suffix("”").ends_with("?") and i >= total - 2:
+			fall += 0.16
+		for k in range(clampi(words[i].length() / 4, 1, 3)):
+			var clip := Audio.clip("res://assets/audio/fazenda/voz_%s_%d.ogg" % [resident, 1 + absi(hash(words[i]) + k * 5) % 6])
+			if clip != null:
+				_syllable(clip, at, fall * (1.0 + 0.05 * sin(i * 2.3 + k)), when)
+			when += 0.135
+		when += 0.05
+		if words[i].right(1) in [",", ".", ";", ":", "…", "?"]:
+			when += 0.28
+
+
+func _syllable(clip: AudioStream, at: Vector3, pitch: float, wait: float) -> void:
+	get_tree().create_timer(wait).timeout.connect(func() -> void:
+		if not is_inside_tree():
+			return
+		var voice := Audio.spatial(self, clip, -5.0, inv.talk.HEARING * 1.6, at, &"Voice")
+		voice.pitch_scale = pitch
+		voice.finished.connect(voice.queue_free)
+		voice.play())
 
 
 ## O assunto que vira prova já aparece como fala; o aviso do dossiê a cobriria.

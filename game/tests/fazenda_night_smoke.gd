@@ -280,7 +280,13 @@ func _porch() -> void:
 	launcher.run.campaign.leave_dawn()
 	await steps(5)
 	check("de volta à estrada", world.case == null and launcher.run.campaign.phase == Campaign.Phase.ROAD)
-	check("Teresa voltou para casa", case == null or not is_instance_valid(case) or world.village.people.teresa.global_position.distance_to(world.village.global_position) < 90.0)
+	var v = world.village
+	check("contou: Teresa na venda, portas abertas", v.people.teresa.global_position.distance_to(v.at("venda", 1.9, 0.0, 0.3)) < 0.1 and not v.leaves.olivia.has_meta(&"wall"))
+	v.aftermath({"who": "teresa", "told": false, "dead": []})
+	check("mentiu: as portas se fecham", v.leaves.olivia.has_meta(&"wall") and not v.leaves.venda.has_meta(&"wall"))
+	v.aftermath({"who": "caio", "dead": ["norberto"]})
+	check("Caio foi levado", not v.people.caio.visible and not v.people.norberto.visible and v.leaves.oficina.visible)
+	v.aftermath({"who": "", "dead": []})
 	world._news = 0.05
 	check("Cida dá a notícia", await until(func() -> bool: return launcher.run.radio.speaking, 60))
 

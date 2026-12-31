@@ -369,13 +369,15 @@ Capturas: `tools/fazenda_capture.gd` e `tools/fazenda_night_capture.gd`.
 | Rostos | Próprios, no MakeHuman (CC0), com idade, roupa e postura de cada um. Zero crédito Tripo |
 | Casarão | Casa de fazenda decadente: tábuas de branco gasto descascando, telha de madeira com musgo, varanda funda; dentro, papel de parede manchado e móveis escuros |
 | Vozes | Murmúrio com legenda, um timbre por pessoa, pronto para trocar por gravação |
+| Primeira metade | Aprovada: seguir para a vila |
+| São Brás | Pobre e desbotada: madeira pintada de cores gastas, uma por morador, varandinhas, lenha e varal; portas todas abertas, luz âmbar dentro |
 | Ordem | Primeiro casarão, terreiro, celeiro e sons; ele avalia; depois vila e moradores |
 
 ### Primeira metade: casarão, terreiro e celeiro
 
 ![Casarão](C1_casarao.jpg)
 
-**Pronto, aguardando o Alex:** fachada de tábua branca descascando, venezianas, varanda com colunas e
+**Aprovado em 31/12/2026:** fachada de tábua branca descascando, venezianas, varanda com colunas e
 balaústres (alguns faltam), telha com musgo, chaminé; papel de parede verde e ocre, lambri, cortinas
 puídas, móveis escuros; celeiro vermelho com baias, feno e bancada; varal, cercas e cocho; os nomes
 riscados com o dedo na geada.
@@ -387,5 +389,27 @@ ainda: aqui não há saída de áudio.
 **Arte em** `farm_dressing.gd`; **sons em** `farm_sounds.gd`. Texturas: `tools/fazenda_texturas.py`;
 áudio: `tools/gerar_audio_fazenda.py`; capturas: `tools/fazenda_casa_capture.gd`.
 
-**Falta para a segunda metade:** vila, os seis moradores com rosto próprio, timbre de cada voz, o
-carro do comprador e a vila que muda depois do final.
+### Segunda metade: vila, moradores e carro
+
+![Vila](C1_vila.jpg)
+
+**Pronto, aguardando o Alex:**
+
+| Parte | O que mudou |
+|---|---|
+| Moradores | Seis rostos próprios, mais o comprador, com a postura de cada um: Cida seca as mãos no avental, Olívia ereta de mãos juntas, Simão curvo, Norberto de punhos fechados. Seguem quem chega com o olhar |
+| Caio | Sem dois dedos na mão esquerda |
+| Teresa | Esconde a mão esquerda; depois que fala da venda, distrai-se e mostra a palma, com a cicatriz da chave |
+| Vila | Uma cor gasta por morador, varandinhas, lenha, varal, fogões com chaminé, casas mobiliadas, luz âmbar |
+| Vozes | Seis sílabas por pessoa, no ritmo da legenda. Uma gravação em `audio/voice/fazenda/` toma o lugar |
+| Carro do comprador | Sedã dos anos 70, sujo, com gelo por dentro dos vidros |
+| Depois do caso | Contaram: Teresa na venda, com uma cadeira. Mentiram: cada um fecha a sua porta. Olívia, Norberto ou Caio, se levados, somem da vila. Na segunda tentativa, só Caio, na porta fechada |
+
+**Custo medido** em OpenGL Compatibility a 960 x 540, sem placa de vídeo: na vila e perto
+do carro, de 550 a 1.500 chamadas de desenho e de 1,1 a 3,5 milhões de triângulos por quadro. Não
+separei quanto disso é do caso e quanto é do mapa. Os 30 fps **não foram medidos**.
+
+**Arquivos novos:** `village_dressing.gd`, `villager_rig.gd`, `buyer_car.gd`; elenco `sao_bras` em
+`tools/gerar_moradores.py`; `tools/moradores_capture.gd`.
+
+**Fica para depois:** o jeito próprio de o parceiro bater na porta.
