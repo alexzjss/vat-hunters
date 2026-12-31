@@ -1,6 +1,6 @@
 # C3 — O Filho do Porão (Hospital São Lázaro)
 
-Situação: **roteiro e planta escritos em 31/12/2026, à espera da aprovação do Alex.** Ainda não há código.
+Situação: **roteiro e planta aprovados pelo Alex em 31/12/2026.** Falas em escrita, em [C3_FALAS.md](C3_FALAS.md). Ainda não há código.
 *(proposta)* marca o que esta sessão escreveu para ligar as decisões, com o título e os nomes novos. Os tempos
 se calibram jogando. Complementa o [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
 [CASO_3_RAWHEAD.md](../casos/CASO_3_RAWHEAD.md).
@@ -326,7 +326,7 @@ Por baixo da voz de Lia, três batidas num cano, sempre nas mesmas pausas.
 
 O chamado não cita outro caso, porque a ordem é sorteada.
 
-## 13. Planta *(à espera do Alex)*
+## 13. Planta *(aprovada)*
 
 ![Planta do hospital](C3_planta.jpg)
 
@@ -345,7 +345,7 @@ internação com o nome Miguel. Tudo por textura e malha simples, com zero créd
 
 ## 15. O que o caso pede às bases
 
-Ainda não pedido: vai depois da aprovação do roteiro.
+Pedidos enviados às bases em 31/12/2026, depois da aprovação do roteiro.
 
 | Base | Pedido |
 |---|---|
