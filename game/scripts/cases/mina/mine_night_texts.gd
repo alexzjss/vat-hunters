@@ -6,14 +6,14 @@ const ASIDES := {
 	"ready": "Falta ele.", "buried": "Ele já saiu disso uma vez.", "morning": "Acabou.",
 }
 
-## A imitação é sempre a mesma: palavras, pausas e tom.
+## A imitação é sempre a mesma: palavras, pausas e tom. [frase, de quem é a voz].
 const VOICES := {
-	&"voice_anselmo": ["“Aqui… me ajuda. Eu não sinto as pernas.”", 0.92],
-	&"voice_pine": ["“Achei ele. Vem ver.”", 1.0],
-	&"voice_davi": ["“Já comeu? Senta perto do fogão.”", 1.04],
-	&"voice_baltazar": ["“Dou café, dou combustível.”", 0.82],
-	&"voice_inacio": ["“Esperem lá fora.”", 0.93],
-	&"voice_shout": ["“Aqui embaixo!”", 1.0],
+	&"voice_anselmo": ["“Aqui… me ajuda. Eu não sinto as pernas.”", "anselmo"],
+	&"voice_pine": ["“Achei ele. Vem ver.”", "lauro"],
+	&"voice_davi": ["“Já comeu? Senta perto do fogão.”", "davi"],
+	&"voice_baltazar": ["“Dou café, dou combustível.”", "baltazar"],
+	&"voice_inacio": ["“Esperem lá fora.”", "inacio"],
+	&"voice_shout": ["“Aqui embaixo!”", "beto"],
 }
 const NORA := {
 	"arrive": "“Não corre. Ele ouve pé, não ouve voz baixa.”",

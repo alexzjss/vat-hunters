@@ -158,9 +158,33 @@ def tomas():
         save(f"breath_{i + 1}", room(air + 0.3 * unit(low) * curve(s, (0, 0), (2.0, 0.1), (2.3, 1), (s, 0)), 0.9, 0.22, 1700), 0.65)
 
 
+# pessoa -> [altura da voz em Hz, aspereza, ar, tamanho da garganta (1 = adulto médio)]
+PEOPLE = {"davi": (136, 0.03, 0.34, 1.02), "zulmira": (176, 0.14, 0.24, 1.08), "baltazar": (92, 0.24, 0.2, 0.9), "inacio": (118, 0.06, 0.5, 0.97),
+          "beto": (164, 0.05, 0.22, 1.08), "nora": (208, 0.08, 0.52, 1.15), "anselmo": (102, 0.16, 0.34, 0.93), "lauro": (112, 0.1, 0.18, 0.95), "tomas": (84, 0.2, 0.46, 0.92)}
+SOUNDS = [((700, 1200), "m"), ((420, 1950), "t"), ((320, 780), "n"), ((520, 1750), "r"), ((620, 1050), "b"), ((300, 2200), "s")]
+
+
+def voices():
+    """Sílabas abafadas, sem palavra: a frase nasce no jogo, com o ritmo da legenda."""
+    for who, (pitch, rough, air, size) in PEOPLE.items():
+        for i, ((f1, f2), start) in enumerate(SOUNDS):
+            n = 0.2 + 0.03 * (i % 3)
+            glide = pitch * np.interp(t(n), [0, 0.05, n], [0.94, 1.04, 0.9]) * drift(n, 14, 0.015 + rough * 0.1)
+            shape = [(f1 * size, 95, 1.0), (f2 * size, 130, 0.55), (2600 * size, 240, 0.22), (3500 * size, 320, 0.1)]
+            voice = throat(glottis(glide, rough) + air * 0.12 * noise(n)[: len(glide)], shape)
+            body = unit(voice) * curve(n, (0, 0), (0.035, 1), (n * 0.6, 0.8), (n, 0))
+            onset = {"m": unit(under(voice, 420)) * curve(n, (0, 0.8), (0.06, 0)), "n": unit(under(voice, 600)) * curve(n, (0, 0.8), (0.05, 0)),
+                     "t": unit(over(noise(n), 2500)) * curve(n, (0, 0.5), (0.02, 0)), "s": unit(over(noise(n), 4000)) * curve(n, (0, 0.35), (0.07, 0)),
+                     "b": unit(under(noise(n), 300)) * curve(n, (0, 0.9), (0.03, 0)), "r": body * 0.4 * (np.sin(2 * np.pi * 26 * t(n)) > 0) * curve(n, (0, 1), (0.08, 0))}[start]
+            # Abafada como quem fala do outro lado de um pano.
+            save(f"voz_{who}_{i + 1}", room(under(body + onset[: len(body)], 3200), 0.12, 0.12, 2400), 0.7)
+
+
+
 places()
 wild()
 below()
 hands()
 tomas()
+voices()
 print("OK", len(list(OUT.glob("*.ogg"))), "sons")

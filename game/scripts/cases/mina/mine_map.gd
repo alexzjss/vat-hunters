@@ -10,7 +10,7 @@ const Pines := preload("res://scripts/world/pines.gd")
 const Tunnels := preload("res://scripts/cases/mina/mine_tunnels.gd")
 const Dressing := preload("res://scripts/cases/mina/mine_dressing.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
-const Rig := preload("res://scripts/creatures/townsfolk_rig.gd")
+const Rig := preload("res://scripts/cases/mina/miner_rig.gd")
 const Folk := preload("res://scripts/creatures/townsfolk.gd")
 
 const MOUTH := Vector2(0, 38)
@@ -29,11 +29,11 @@ const BUILDINGS := {
 	"cabana": [-95.0, -62.0, Vector3(5, 2.7, 5), "m_board_gray"], "deposito": [82.0, -58.0, Vector3(4, 2.5, 4), "m_board"],
 	"paiol": [98.0, -76.0, Vector3(4, 2.5, 4), "stone"],
 }
-## Morador -> [modelo provisório, altura, prédio ou "", x, z, giro].
+## Morador -> [modelo, altura, prédio ou "", x, z, giro].
 const PEOPLE := {
-	"davi": ["bento", 1.78, "refeitorio", -3.2, -0.6, 0.0], "zulmira": ["zefa", 1.58, "refeitorio", 2.2, -2.4, 0.4],
-	"baltazar": ["baltazar", 1.76, "chefe", 1.0, -1.0, 0.1], "inacio": ["sales", 1.74, "enfermaria", 1.6, -1.0, 0.2],
-	"beto": ["nico", 1.68, "", 30.0, -69.0, 0.0],
+	"davi": ["davi", 1.78, "refeitorio", -3.2, -0.6, 0.0], "zulmira": ["zulmira", 1.58, "refeitorio", 2.2, -2.4, 0.4],
+	"baltazar": ["baltazar", 1.76, "chefe", 1.0, -1.0, 0.1], "inacio": ["inacio", 1.74, "enfermaria", 1.6, -1.0, 0.2],
+	"beto": ["beto", 1.68, "", 30.0, -69.0, 0.0],
 }
 
 var tunnels: Tunnels
@@ -68,7 +68,7 @@ func build() -> void:
 	_plant()
 	for id: String in PEOPLE:
 		_person(id)
-	lauro = _figure("moraes", 1.76)
+	lauro = _figure("lauro", 1.76)
 	add_child(lauro)
 	built_in = Time.get_ticks_msec() - began
 
@@ -521,7 +521,7 @@ func show_pantry(id: String, on: bool) -> void:
 	var b := Builder.new(_hoard)
 	b.reach = 60.0
 	# Couros e cobertores amassados, onde ele a pôs.
-	Dressing.tarp(b, c + Vector3(-0.7, 0.13, 0.3), c + Vector3(1.9, 0.11, 0.35), c + Vector3(1.8, 0.05, 1.5), c + Vector3(-0.6, 0.06, 1.4), 0.03, "m_blanket_gray", 501)
+	Dressing.tarp(b, c + Vector3(-0.7, 0.13, 0.3), c + Vector3(1.9, 0.11, 0.35), c + Vector3(1.8, 0.05, 1.5), c + Vector3(-0.6, 0.06, 1.4), 0.03, "m_tarp_ochre", 501)
 	Dressing.tarp(b, c + Vector3(0.2, 0.2, 0.2), c + Vector3(1.5, 0.17, 0.5), c + Vector3(1.3, 0.1, 1.2), c + Vector3(0.1, 0.12, 1.0), 0.02, "m_fur", 502)
 	Dressing.tube(b, 0.14, 0.03, c + Vector3(-0.4, 0.02, 0.2), "white", false)
 	b.rock(Vector3(0.2, 0.08, 0.14), c + Vector3(-0.4, 0.07, 0.2), 9, "paint_red", false)
@@ -539,10 +539,11 @@ func show_pantry(id: String, on: bool) -> void:
 
 func _figure(file: String, tall: float) -> Node3D:
 	var figure := Node3D.new()
-	var model := HeroModel.load_model("townsfolk/" + file)
+	var model := HeroModel.load_model("townsfolk/c2_" + file)
 	if model != null and HeroModel.fit(model, PI, Vector3.AXIS_Y, tall, Vector3.ZERO):
 		figure.add_child(model)
 		var rig := Rig.new()
+		rig.who = file.trim_suffix("_fim")
 		if rig.bind(model, figure, hash(file) % 7):
 			rig.animate(1.0, 0.0)
 			figure.set_meta(&"rig", rig)
@@ -581,4 +582,7 @@ func _process(delta: float) -> void:
 	for who: String in people:
 		var person: Node3D = people[who]
 		if person.has_meta(&"rig") and eye.global_position.distance_to(person.global_position) < 40.0:
+			# Segue com o olhar quem chega de frente; cada um encara à sua maneira.
+			var to := person.to_local(eye.global_position)
+			person.get_meta(&"rig").glance = atan2(-to.x, -to.z) if Vector2(to.x, to.z).length() < 5.0 and to.z < 0.4 else 0.0
 			person.get_meta(&"rig").animate(delta, 0.0)

@@ -159,6 +159,6 @@ func _shoot_fim() -> void:
 	case.notice_time = 0.0
 	await snap("fim_turma")
 	var car: Node3D = world.car
-	await stand(car.global_transform * Vector3(2.6, 0.1, -0.4), car.global_transform * Vector3(0.3, 0.7, 0.6))
+	await stand(car.global_transform * Vector3(1.9, 0.1, 0.4), car.global_transform * Vector3(0.36, 0.75, 0.75))
 	case.notice_time = 0.0
 	await snap("fim_nora")

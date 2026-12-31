@@ -5,7 +5,7 @@ extends Node3D
 const Map := preload("res://scripts/cases/mina/mine_map.gd")
 const Texts := preload("res://scripts/cases/mina/mine_night_texts.gd")
 const Campaign := preload("res://scripts/campaign/campaign.gd")
-const Walker := preload("res://scripts/cases/mina/mine_walker.gd")
+const ItemFx := preload("res://scripts/item_fx.gd")
 const Builder := preload("res://scripts/world/builder.gd")
 const Dressing := preload("res://scripts/cases/mina/mine_dressing.gd")
 
@@ -183,13 +183,27 @@ func finale() -> void:
 			(map.people[who] as Node3D).hide()
 	if end.get("davi", "") in ["isca", "mudado", "morto"] or "inacio" in dead():
 		(map.people.davi as Node3D).hide()
+	# Um tambor aceso diante da porta: ninguém quis mais ficar no escuro.
+	var drum := map.at("refeitorio", -0.9, 0.0, 8.3)
+	drum.y = map.World.height_at(drum.x, drum.z)
+	var fire := _piece(drum)
+	fire.prop("barrel_stove", Vector3.ZERO, 0.0, 0.95, Vector3(0.6, 0.95, 0.6))
+	fire.lamp(Vector3(0, 1.35, 0), Color("#ff9a4a"), 3.2, 7.5)
+	ItemFx.ritual_fire(fire.root, drum + Vector3.UP * 0.85, Vector2(0.18, 0.18))
 	# Nora no Maverick, ou só o casaco vermelho.
 	var car: Node3D = case.world.car
 	if end.get("nora", "") != "morta":
-		var nora := map._figure("nora", 1.5)
+		var nora := map._figure("nora_fim", 1.62)
 		car.add_child(nora)
-		Walker.sit(nora, 1.3)
-		nora.position = Vector3(0.36, -0.12, 0.75)
+		if nora.has_meta(&"rig"):
+			nora.get_meta(&"rig").seat = 1.45
+			nora.get_meta(&"rig").knee = 1.35
+			nora.get_meta(&"rig").animate(1.0, 0.0)
+		# O cobertor da turma, no colo.
+		var lap := Builder.new(nora)
+		Dressing.tarp(lap, Vector3(-0.3, 0.98, -0.1), Vector3(0.3, 0.98, -0.1), Vector3(0.34, 0.86, -0.62), Vector3(-0.34, 0.87, -0.62), -0.05, "m_blanket_gray", 77)
+		lap.finish()
+		nora.position = Vector3(0.36, -0.3, 0.75)
 		_added.append(nora)
 	else:
 		var coat := Node3D.new()

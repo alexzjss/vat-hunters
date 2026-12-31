@@ -100,6 +100,13 @@ func _shoot_inside() -> void:
 	await snap("in_alojamento")
 	await stand(map.at("enfermaria", -1.8, 0.03, -2.0), map.at("enfermaria", 2.0, 1.1, 1.5))
 	await snap("in_enfermaria")
+	for who: String in map.people:
+		var person: Node3D = map.people[who]
+		var eye: Vector3 = person.to_global(Vector3(0.45, 0.02, -1.35))
+		await stand(eye, person.to_global(Vector3(0, 1.45, 0)))
+		await steps(60)
+		case.notice_time = 0.0
+		await snap("gente_" + who)
 
 
 func _shoot_woods() -> void:

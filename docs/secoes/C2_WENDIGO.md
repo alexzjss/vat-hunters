@@ -401,7 +401,8 @@ WebRTC.
 
 ![Criatura](C2_criatura.jpg)
 
-**Pronto, aguardando o Alex:**
+**Aprovado em 31/12/2026**, com a criatura no ponto. Vozes: murmúrio com legenda, um timbre por pessoa, e ele
+imita com o mesmo timbre, mais lento.
 
 | Parte | O que mudou |
 |---|---|
@@ -425,3 +426,26 @@ Forward+, dois computadores, WebRTC. O dia em dupla não foi refeito depois da a
 
 **Arquivos:** `mine_dressing.gd`, `mine_rock.gd`, `mine_sounds.gd`, `wendigo_rags.gd`; `tools/animacoes/tomas.py` e
 `tools/gerar_audio_mina.py`; `game/tools/mina_rags.gd`.
+
+### Segunda metade: a gente
+
+![Elenco](C2_elenco.jpg)
+
+![No jogo](C2_gente.jpg)
+
+**Pronto, aguardando o Alex:**
+
+| Parte | O que mudou |
+|---|---|
+| Rostos | Sete próprios, no MakeHuman (CC0): os cinco moradores, Nora e Lauro. Casaco, gorro e cachecol moldados aqui |
+| Jeitos | Davi de mãos cruzadas, olhando nos olhos tempo demais; Baltazar de peito para fora; Zulmira de braços cruzados sobre o avental; Inácio curvo, sem encarar; Beto encolhido; Nora abraçada ao corpo |
+| Nora | Sentada na despensa; no fim, no banco do carro, com o cobertor e o gorro do irmão |
+| Vozes | Seis sílabas por pessoa, no ritmo da legenda: moradores, Nora, Lauro, Anselmo e Tomás. Ele imita com as mesmas sílabas, um terço mais devagar. Uma gravação em `audio/voice/mina/` toma o lugar |
+| Final | Um tambor aceso diante do refeitório ilumina a turma |
+
+**Testado:** o dia (três sorteios e dupla) e a noite (caçada, iscas, perdas e dupla). **Não testado:** vozes e sons
+ouvidos, uma pessoa jogando, 30 fps, Forward+, dois computadores, WebRTC.
+
+**Fica para depois:** as pegadas de Davi quando sabota, e a corda desenhada nos pulsos de quem está preso.
+
+**Arquivos:** `miner_rig.gd`; elenco `mina` e roupas em `tools/gerar_moradores.py`; `game/tools/mina_gente.gd`.

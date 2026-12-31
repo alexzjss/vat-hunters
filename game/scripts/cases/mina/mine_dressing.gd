@@ -420,11 +420,11 @@ static func inside(id: String, b: Builder, y: float, size: Vector3) -> void:
 			tube(b, 0.15, 0.3, Vector3(-1.95, y + 0.15, 1.2), "white", false, Vector3.ZERO, -1.0, 14)
 		"chefe":
 			tarp(b, Vector3(-3.6, y + 0.66, -2.0), Vector3(-2.6, y + 0.62, -2.0), Vector3(-2.5, y + 0.45, -0.5), Vector3(-3.6, y + 0.6, -0.5), 0.05, "m_blanket", 95)
-			b.box(Vector3(1.5, 1.0, 0.015), Vector3(-0.9, y + 1.65, back + 0.1), "paper", false)
+			b.box(Vector3(1.5, 1.0, 0.015), Vector3(-0.9, y + 1.65, back + 0.1), "m_linen", false)
 			for i in range(5):
-				b.box(Vector3(0.5 + 0.13 * (i % 3), 0.012, 0.01), Vector3(-1.0 + 0.1 * (i % 2), y + 1.35 + i * 0.14, back + 0.115), "tar", false, Vector3(0, 0, 0.5 * sin(i * 2.0)))
+				b.box(Vector3(0.5 + 0.13 * (i % 3), 0.006, 0.01), Vector3(-1.0 + 0.1 * (i % 2), y + 1.35 + i * 0.14, back + 0.115), "tar", false, Vector3(0, 0, 0.5 * sin(i * 2.0)))
 			b.prop("vila/vintage_oil_lamp", Vector3(0.25, y + 0.76, back + 0.75), 0.0, 0.4)
-			b.prop("vila/wooden_stool_01", Vector3(1.0, y, back + 1.85), 0.3, 0.5)
+			b.prop("vila/wooden_stool_01", Vector3(2.3, y, back + 1.7), 0.3, 0.5)
 			b.box(Vector3(0.6, 0.65, 0.55), Vector3(3.55, y + 0.33, -0.4), "paint_green")
 			tube(b, 0.05, 0.04, Vector3(3.23, y + 0.4, -0.4), "chrome", false, Vector3(0, 0, PI * 0.5))
 			b.prop("barrel_stove", Vector3(3.4, y, -2.3), 0.0, 0.9, Vector3(0.6, 0.9, 0.6))

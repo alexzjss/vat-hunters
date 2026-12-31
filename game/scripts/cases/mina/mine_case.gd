@@ -694,3 +694,55 @@ func _next_aside() -> String:
 		if not _said.has(id) and inv.found.get(id, 0) == multiplayer.get_unique_id():
 			return id
 	return ""
+
+
+# --- vozes ---
+
+## Cada pessoa tem as próprias sílabas; a frase cai no fim, e a pergunta sobe. Uma gravação
+## em voice/mina/<pessoa>_<número da fala>.ogg toma o lugar delas.
+func _murmur(resident: String, line: String) -> void:
+	say_as(resident, line, inv.talk.at(resident), 1.0, -5.0, inv.talk.HEARING * 1.6)
+
+
+## `slow` acima de 1 arrasta a frase: é assim que ele imita, com a voz certa e o tempo errado.
+func say_as(who: String, line: String, at: Vector3, slow: float, volume: float, reach: float) -> void:
+	var spoken := Audio.clip("res://assets/audio/voice/mina/%s_%d.ogg" % [who, absi(line.hash())])
+	if spoken != null:
+		_syllable(spoken, at, 1.0, 0.0, volume + 5.0, reach)
+		return
+	# A narração entre as falas não tem voz: só o que está entre aspas.
+	var words := PackedStringArray()
+	var open := false
+	for word in line.split(" ", false):
+		if word.begins_with("“"):
+			open = true
+		if open:
+			words.append(word)
+		if word.contains("”"):
+			open = false
+	if words.is_empty():
+		words = line.split(" ", false)
+	var when := 0.0
+	var total := mini(words.size(), 18)
+	for i in range(total):
+		var fall := 1.06 - 0.14 * i / maxf(1.0, total - 1.0)
+		if words[i].contains("?") or i + 1 < total and words[i + 1].contains("?"):
+			fall += 0.16
+		for k in range(clampi(words[i].length() / 4, 1, 3)):
+			var clip := Audio.clip("res://assets/audio/mina/voz_%s_%d.ogg" % [who, 1 + absi(hash(words[i]) + k * 5) % 6])
+			if clip != null:
+				_syllable(clip, at, fall * (1.0 + 0.05 * sin(i * 2.3 + k)) * (0.94 if slow > 1.0 else 1.0), when, volume, reach)
+			when += 0.135 * slow
+		when += 0.05 * slow
+		if words[i].right(1) in [",", ".", ";", ":", "…", "?", "”"]:
+			when += 0.28 * slow
+
+
+func _syllable(clip: AudioStream, at: Vector3, pitch: float, wait: float, volume: float, reach: float) -> void:
+	get_tree().create_timer(wait).timeout.connect(func() -> void:
+		if not is_inside_tree():
+			return
+		var voice := Audio.spatial(self, clip, volume, reach, at, &"Voice")
+		voice.pitch_scale = pitch
+		voice.finished.connect(voice.queue_free)
+		voice.play())

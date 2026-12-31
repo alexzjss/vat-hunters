@@ -1245,12 +1245,12 @@ func _line(text: String, at: Vector3) -> void:
 		return
 	case._show_notice(text)
 	case.notice_time = 2.4 + text.length() * 0.05
-	_babble(text, at, 1.1 if text.begins_with("Nora") else 0.95, -4.0)
-
-
-func _babble(text: String, at: Vector3, pitch: float, volume: float) -> void:
-	for i in range(mini(text.split(" ", false).size(), 14)):
-		ItemAudio.play_at(self, "talk_%d" % (1 + absi(hash(text) + i * 7) % 3), at, volume, 34.0, pitch * (1.0 + 0.06 * sin(i * 2.3)), i * 0.17)
+	if text == Texts.VOICES[&"voice_shout"][0]:
+		# O grito de quem está preso; é este timbre que ele repete depois.
+		case.say_as(Texts.VOICES[&"voice_shout"][1], text, at, 1.0, 0.0, 34.0)
+	for who: String in ["nora", "davi", "zulmira", "baltazar", "beto"]:
+		if text.to_lower().begins_with(who):
+			case.say_as(who, text, at, 1.0, -3.0, 34.0)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -1279,7 +1279,7 @@ func _imitate(kind: StringName, at: Vector3) -> void:
 		return
 	case._show_notice(entry[0])
 	case.notice_time = 5.0
-	_babble(entry[0], from, entry[1], 2.0)
+	case.say_as(entry[1], entry[0], from, 1.35, 3.0, 46.0)
 	get_tree().create_timer(5.2).timeout.connect(func() -> void:
 		if is_inside_tree() and not _stopped:
 			say("voice_solo" if hunt.hunters.size() < 2 else "voice"))
@@ -1356,7 +1356,7 @@ func _build_view() -> void:
 	_porch.omni_range = 9.0
 	door.add_child(_porch)
 	_porch.position = Vector3(0, 2.4, 1.1)
-	_nora_figure = map._figure("nora", 1.66)
+	_nora_figure = map._figure("nora", 1.62)
 	add_child(_nora_figure)
 	var layer := CanvasLayer.new()
 	layer.layer = 4
@@ -1412,7 +1412,7 @@ func _draw_creature(delta: float) -> void:
 				if is_inside_tree():
 					case._show_notice(Texts.LAST_WORD)
 					case.notice_time = 4.0
-					_babble(Texts.LAST_WORD, creature.global_position + Vector3.UP * 2.0, 0.86, 2.0))
+					case.say_as("tomas", Texts.LAST_WORD, creature.global_position + Vector3.UP * 2.0, 1.5, 6.0, 90.0))
 	_last_state = view.state
 	_voice_wait -= delta
 	if _voice_wait > 0.0 or view.over:
@@ -1458,9 +1458,9 @@ func _drag_people(delta: float) -> void:
 func _draw_walkers(delta: float) -> void:
 	var free: bool = state.nora in ["tied", "follow", "wait", "lever", "bait"]
 	# Sentada, encostada na parede; morta, deitada.
+	if _nora_figure.has_meta(&"rig"):
+		_nora_figure.get_meta(&"rig").seat = 1.5 if state.nora == "tied" else -1.0
 	_pose(_nora_figure, nora, free or state.nora == "dead", 0.0 if state.nora == "tied" else NORA_SPEED, delta, 0.8 if state.nora == "tied" else 0.0)
-	if state.nora == "tied":
-		Walker.sit(_nora_figure, 0.1)
 	if state.nora == "dead":
 		_nora_figure.rotation.x = -PI * 0.5
 	var davi_figure: Node3D = map.people.get("davi")
