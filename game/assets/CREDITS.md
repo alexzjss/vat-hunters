@@ -403,3 +403,15 @@ Modelos e texturas do [Poly Haven](https://polyhaven.com), sob [CC0 1.0](https:/
 | `textures/world_rustred_*.jpg` | [rusty_painted_metal](https://polyhaven.com/a/rusty_painted_metal) | Amal Kumar |
 
 Originais do VAT Hunters, sem fontes externas: relevo, estradas e rio (`game/tools/build_world.py`), construções, placas, ônibus, capim e carros da estrada (geometria no código) e o recorte de volante e tampa do Maverick, feito em execução.
+
+## Animações das criaturas (Quaternius, CC0)
+
+| Arquivo | Fonte |
+| --- | --- |
+| `models/animations/ghost.glb` (esqueleto e clipes, sem malha) | [Universal Animation Library](https://opengameart.org/content/universal-animation-library) e [Universal Animation Library 2](https://opengameart.org/content/universal-animation-library-2), edições Standard, de Quaternius, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
+Os movimentos foram passados para o esqueleto do fantasma e alterados com o Blender por `tools/animacoes/` (postura, ritmo, mãos, cabeça e contato do pé). Conferido na página da obra e no `License.txt` de cada pacote em 30/12/2026.
+
+## Sons e esqueletos das criaturas (originais do projeto)
+
+Os 22 sons de `audio/ghost/` foram sintetizados para o projeto por `tools/gerar_audio_fantasma.py`, sem amostras de terceiros. Os dedos e a mandíbula de Wendigo, Cabeça-Crua e Metamorfo, e os esqueletos das duas formas de Helena, foram feitos no Blender por `tools/animacoes/dedos.py` e `helena.py`, sem créditos do Tripo; os modelos seguem os termos do Tripo citados acima.
