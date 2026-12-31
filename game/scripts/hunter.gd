@@ -41,7 +41,7 @@ var chest_lamp := false:
 			lamp.position.y = -0.36 if value else -0.16
 var reviving := false
 ## "" livre · "dragged" sendo arrastado · "caged" preso · "hidden" num esconderijo ·
-## "memory" preso na lembrança (anda). Fora de "memory", a posição é ditada pelo host.
+## "memory" preso na lembrança (anda) · "seated" no carro. Fora de "memory", a posição é ditada pelo host.
 var captive := &""
 ## Peso nas duas mãos: devagar, sem correr nem usar itens.
 var burden := false
