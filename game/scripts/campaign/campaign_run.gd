@@ -287,12 +287,16 @@ func _everyone_left() -> bool:
 		return world.person(peer) != null and _area_of(campaign.active_case, peer) < 0)
 
 
-## As áreas do caso, a principal primeiro. Mundo sem `case_areas` tem uma só.
+## As áreas do caso, a principal primeiro: o próprio lugar e as de `areas` que não são ele.
 func _areas(case_id: String) -> Array:
-	if world.has_method(&"case_areas"):
-		return world.case_areas(case_id)
 	var place: Dictionary = world.case_place(case_id)
-	return [] if place.is_empty() else [place]
+	if place.is_empty():
+		return []
+	var out := [place]
+	for area: Dictionary in place.get("areas", []):
+		if (area.center as Vector3).distance_to(place.center) > 1.0:
+			out.append(area)
+	return out
 
 
 ## Em qual área do caso a pessoa está; -1 fora de todas. A 0 é a principal.

@@ -2,7 +2,7 @@ extends Node3D
 
 ## Terreno em blocos para jogar a campanha antes do mundo da B1: um posto, três lugares
 ## com o mesmo caso de mentira e um carro. Também mostra o que campaign_run.gd espera de
-## um mundo: case_place, case_areas, person, local_person, is_seated, region_at, set_phase,
+## um mundo: case_place (com `areas`), person, local_person, is_seated, region_at, set_phase,
 ## set_controls, add_person, remove_person, save_state, load_state, loss_line, hint,
 ## car_transform e show_car.
 
@@ -149,13 +149,10 @@ func _plant() -> void:
 # --- O que a campanha pergunta ---
 
 func case_place(id: String) -> Dictionary:
-	return PLACES.get(id, {})
+	return (PLACES[id] as Dictionary).merged({"areas": _areas(id)}) if PLACES.has(id) else {}
 
 
-## Todas as áreas do caso; a primeira é a principal.
-func case_areas(id: String) -> Array:
-	if not PLACES.has(id):
-		return []
+func _areas(id: String) -> Array:
 	return [PLACES[id], VILLAGE] if id == State.FIRST_CASE else [PLACES[id]]
 
 
@@ -244,7 +241,7 @@ func set_phase(phase: int, state: State) -> void:
 			_creature_rest = 14.0
 			_creature.visible = true
 			_leave_car()
-		elif not case_areas(state.active_case).any(func(area: Dictionary) -> bool: return car.position.distance_to(area.center) <= float(area.radius)):
+		elif not _areas(state.active_case).any(func(area: Dictionary) -> bool: return car.position.distance_to(area.center) <= float(area.radius)):
 			car.position = center + Vector3(4, 0, 16)
 		if phase == Campaign.Phase.DAWN:
 			_leave_car()

@@ -58,11 +58,10 @@ func _run() -> void:
 	run.campaign.advance_road(200.0)
 	_check(run.campaign.state.call_case == FARM, "chamado da Fazenda")
 	_check(run.offered() == "", "do posto não se começa")
-	if world.has_method(&"case_areas"):
-		var areas: Array = world.case_areas(FARM)
-		_check(areas.size() == 2, "a Fazenda tem duas áreas")
-		world.local_person().global_position = areas[1].center + Vector3.UP
-		_check(run.offered() == "enter_case", "começa pela vila")
+	var areas: Array = run._areas(FARM)
+	_check(areas.size() == 2, "a Fazenda tem duas áreas: %s" % [areas])
+	world.local_person().global_position = areas[1].center + Vector3.UP
+	_check(run.offered() == "enter_case", "começa pela vila")
 	world.bring_back(FARM)
 	await _frames(5)
 	_check(run.offered() == "enter_case", "ou pela fazenda")
