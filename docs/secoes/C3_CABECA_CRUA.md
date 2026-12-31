@@ -1,6 +1,6 @@
 # C3 — O Filho do Porão (Hospital São Lázaro)
 
-Situação: **roteiro e planta aprovados pelo Alex em 31/12/2026.** Falas aprovadas em [C3_FALAS.md](C3_FALAS.md). **O dia em blocos está pronto, à espera da aprovação dele** (seção 17).
+Situação: **roteiro e planta aprovados pelo Alex em 31/12/2026.** Falas aprovadas em [C3_FALAS.md](C3_FALAS.md). **O dia em blocos foi aprovado** (seção 17). A noite em blocos está em construção.
 *(proposta)* marca o que esta sessão escreveu para ligar as decisões, com o título e os nomes novos. Os tempos
 se calibram jogando. Complementa o [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
 [CASO_3_RAWHEAD.md](../casos/CASO_3_RAWHEAD.md).
