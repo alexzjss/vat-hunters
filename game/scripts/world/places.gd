@@ -16,6 +16,8 @@ var cans: Array[Dictionary] = []
 ## Coisas para pegar ou ler: {kind, place, index, at, node, taken}. kind: paper,
 ## supply ou keepsake.
 var finds: Array[Dictionary] = []
+## Um caso assumiu o lugar: o terreno abre as aberturas dele.
+signal handed_over(id: String)
 var _cases: Dictionary = {}
 
 
@@ -74,6 +76,7 @@ func _farm_gate() -> void:
 
 ## Tira o volume provisório de um caso, para a seção dele montar o definitivo.
 func hand_over(id: String) -> void:
+	handed_over.emit(id)
 	if _cases.has(id):
 		(_cases[id] as Node).queue_free()
 		_cases.erase(id)

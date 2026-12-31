@@ -2,7 +2,7 @@
 "region": "Vale de Alkor", "river_name": "Rio Remanso", "half": 2000,
 "places": [
  {"id":"case_01_peao_sem_nome","name":"Fazenda Vale Frio","region":"vale","node":[-900,230],"center":[-1040,170],"radius":130},
- {"id":"case_02_galeria_fechada","name":"Mina do Corvo","region":"serra","node":[-280,-1370],"center":[-330,-1510],"radius":142},
+ {"id":"case_02_galeria_fechada","name":"Mina do Corvo","region":"serra","node":[-280,-1370],"center":[-330,-1510],"radius":142,"park":[-306,-1396],"steps":[[-1458,175],[-1534,185],[-1652,200]]},
  {"id":"case_03_hospital_alagado","name":"Hospital São Lázaro","region":"baixada","node":[840,-560],"center":[960,-650],"radius":122},
  {"id":"case_04_porto_amaro","name":"Porto Amaro","region":"litoral","node":[1390,980],"center":[1530,1050],"radius":150},
  {"id":"case_05_mulher_de_branco","name":"Remanso Fundo","region":"baixada","node":[-1130,1330],"center":[-1250,1420],"radius":145},
@@ -11,7 +11,14 @@
  {"id":"posto","name":"Posto do Cruzamento","region":"vale","node":[0,0],"center":[22,62],"radius":60}
 ],
 "reserved": [{"id":"vila_fazenda","name":"São Brás do Vau","case":"case_01_peao_sem_nome","center":[-470,330],"radius":90}],
-"lanes": [{"id":"entrada_fazenda","path":[[-900,230],[-928,218],[-975,196],[-1022,178]]},{"id":"rua_sao_bras","path":[[-456,256],[-459,300],[-466,350],[-472,412]]}],
+"lanes": [{"id":"entrada_fazenda","path":[[-900,230],[-928,218],[-975,196],[-1022,178]]},{"id":"entrada_mina","path":[[-280,-1370],[-290,-1384],[-306,-1396]]},{"id":"rua_sao_bras","path":[[-456,256],[-459,300],[-466,350],[-472,412]]}],
+"holes": [
+ {"id":"boca_da_mina","case":"case_02_galeria_fechada","box":[-332,-1552,-328,-1546]},
+ {"id":"saida_lateral","case":"case_02_galeria_fechada","box":[-306,-1556,-302,-1552]},
+ {"id":"respiradouro_1","case":"case_02_galeria_fechada","box":[-378,-1632,-376,-1630]},
+ {"id":"respiradouro_2","case":"case_02_galeria_fechada","box":[-330,-1648,-328,-1646]},
+ {"id":"respiradouro_3","case":"case_02_galeria_fechada","box":[-284,-1632,-282,-1630]}
+],
 "tag_at": {"case_01_peao_sem_nome>case_05_mulher_de_branco":0.3,"posto>case_07_espantalho":0.32,"case_07_espantalho>case_02_galeria_fechada":0.35},
 "nodes": {"J":[190,1180]},
 "roads": [

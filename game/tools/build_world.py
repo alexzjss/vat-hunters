@@ -189,7 +189,10 @@ def build():
     for p in D["places"] + D["reserved"]:
         q = np.hypot(X - p["center"][0], Z - p["center"][1])
         flat = max(float(np.median(h[q < p["radius"]])), 3.0)
-        p["level"] = flat
+        if "steps" in p:
+            # Alturas de sul a norte, [z, altura], pedidas pelo caso.
+            z, y = np.array(sorted(p["steps"]), float).T
+            flat = np.interp(Z, z, y)
         h = h + (flat - h) * (1 - smooth(p["radius"] * .72, p["radius"] * 1.35, q)) * smooth(16, 45, dist)
     # Morrinhos pedidos pelos casos.
     for m in D.get("mounds", []):
@@ -282,9 +285,11 @@ def build():
     lanes = [{"path": curve(l["path"])} for l in D["lanes"]]
     lane_d = fine_distance(lanes, np.full((N, N), 1e6))
     forest *= smooth(5, 11, lane_d)
+    off_road = smooth(5, 9, road_d)
     road_d = np.minimum(road_d, 3.95 + np.maximum(lane_d - 2.4, 0))
     ground[..., 0] = np.clip(road_d * 10, 0, 255)
-    ground[..., 2] = snow * 255
+    # Na serra a entrada aparece pisada na neve.
+    ground[..., 2] = snow * (1 - 0.55 * (1 - smooth(2, 4.5, lane_d)) * off_road) * 255
     ground[..., 3] = forest * 255
     D["_ground"] = ground
     D["_water"] = level

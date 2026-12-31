@@ -139,6 +139,7 @@ automático dos testes).
 | B3 | `car.trunk_point`, `car.trunk_lid`, `car.open_trunk(on)`, `car.engine_on`, `mark_visited(id)` e os sinais `supply_found`, `paper_opened`, `keepsake_found`. Quem está sentado fica com `captive = &"seated"` |
 | B4 | Sinal `person_hit`; lâmpadas no grupo `ai_light` |
 | C1 a C7 | `places.hand_over(id)` tira o volume provisório do lugar. Rumores nos lugares de explorar ficam em `place_stories.gd` (`RUMORS`) |
+| C2 | Mina do Corvo com as alturas da planta (`steps` no `alkor.json`: 175 m no acampamento, 185 m no fim da mata, 200 m na encosta), vaga do carro em (-306, -1396) e entrada de terra. Aberturas em `holes`, para a boca, a saída lateral e os 3 respiradouros: ficam fechadas até `places.hand_over(id)`, que abre desenho e colisão. As medidas são múltiplas de 2 m. `World.height_at` continua devolvendo a encosta por cima do buraco; `World.in_hole(x, z)` diz se há abertura |
 | C1 | Morrinho do cemitério em (-1130, 176); porteira aberta em (-928, 218), que continua depois do `hand_over`; rua de terra da vila, de (-456, 256) a (-472, 412). As duas entradas ficam em `lanes`, no `alkor.json` |
 
 ## 5. Etapas

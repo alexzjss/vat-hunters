@@ -19,6 +19,8 @@ static func all() -> Array[Dictionary]:
 			var toward := (center - node) * Vector3(1, 0, 1)
 			# No posto o pátio é ao lado das bombas; nos casos, na entrada da área.
 			var park := node + toward.normalized() * (toward.length() - 11.0 if entry.id == STATION else minf(toward.length() * 0.5, 55.0))
+			if entry.has("park"):
+				park = Vector3(entry.park[0], 0, entry.park[1])
 			park.y = World.height_at(park.x, park.z)
 			_all.append({"id": entry.id, "name": entry.name, "center": center, "radius": float(entry.radius),
 				"areas": _areas(entry), "parking": Transform3D(Basis.looking_at(toward.normalized()), park), "region": entry.region})
