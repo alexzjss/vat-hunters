@@ -10,7 +10,8 @@ const Network := preload("res://scripts/network/network_manager.gd")
 const Run := preload("res://scripts/campaign/campaign_run.gd")
 const Campaign := preload("res://scripts/campaign/campaign.gd")
 const Sheets := preload("res://scripts/campaign/case_sheets.gd")
-const World := preload("res://scripts/cases/fazenda/farm_world.gd")
+const World := preload("res://scripts/cases/alkor_world.gd")
+const Guest := preload("res://scripts/cases/fazenda/farm_guest.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const Settings := preload("res://scripts/game_settings.gd")
 
@@ -74,10 +75,10 @@ func _build() -> void:
 
 func begin() -> void:
 	_build()
-	run.campaign.playable.assign([World.FARM])
-	var sheet := Sheets.sheet(World.FARM)
-	run.campaign.rewards[World.FARM] = sheet.get("reward", [])
-	run.campaign.supply_floor[World.FARM] = sheet.get("floor", {})
+	run.campaign.playable.assign([Guest.FARM])
+	var sheet := Sheets.sheet(Guest.FARM)
+	run.campaign.rewards[Guest.FARM] = sheet.get("reward", [])
+	run.campaign.supply_floor[Guest.FARM] = sheet.get("floor", {})
 	run.begin(Campaign.fresh(0))
 	if not _start.is_empty():
 		_skip_ahead()
@@ -94,7 +95,7 @@ func _skip_ahead() -> void:
 		world.car.place(Transform3D(Basis.looking_at(Vector3(-0.1, 0, 1).normalized()), at + Vector3(0, 0.15, 0)))
 		world.gather()
 	else:
-		world.send_back(World.FARM)
+		world.send_back(Guest.FARM)
 	run.campaign.enter_case()
 	if _start == "--noite":
 		run._finish_scene()
@@ -111,7 +112,7 @@ func _study() -> void:
 	inv.taken["key"] = true
 	inv.taken["key_mark"] = true
 	inv.trunk["key"] = true
-	var answers: Dictionary = world.FarmCase.ANSWERS.duplicate()
+	var answers: Dictionary = Guest.FarmCase.ANSWERS.duplicate()
 	answers.lair = world.case.lair
 	for question: String in answers:
 		inv.board.answers[question] = answers[question]

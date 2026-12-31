@@ -4,6 +4,7 @@
 ##   dupla: ... -- --host   e, em outro processo (sem --fixed-fps),   ... -- --join
 extends SceneTree
 
+const FARM := "case_01_peao_sem_nome"
 const Launcher := preload("res://scripts/cases/fazenda/farm_launcher.gd")
 const Case := preload("res://scripts/cases/fazenda/farm_case.gd")
 const Map := preload("res://scripts/cases/fazenda/farm_map.gd")
@@ -204,7 +205,7 @@ func _host() -> void:
 	run.campaign.state.call_at = 0.0
 	run.campaign.advance_road(5.0)
 	await steps(3)
-	check("chamado da Fazenda", run.campaign.state.call_case == world.FARM)
+	check("chamado da Fazenda", run.campaign.state.call_case == FARM)
 	# Começa pela vila, a primeira das duas áreas no caminho.
 	var line: Array = world.World.layout.lanes[1].path
 	world.car.place(Transform3D(Basis.looking_at(Vector3(0, 0, 1)), world.Locations.ground(line[0][0] - 1.0, line[0][1] + 8.0) + Vector3(0, 0.2, 0)))
@@ -237,7 +238,7 @@ func _host() -> void:
 func _short() -> void:
 	await talk("cida", ["owner", "night"])
 	check("o parceiro acha o sal", await until(func() -> bool: return case.inv.found.has("salt_sack"), 1500))
-	world.send_back(world.FARM)
+	world.send_back(FARM)
 	await steps(90)
 	await pack(["emf"])
 	await carry("stool", farm(-3.0, 4.6))
@@ -286,7 +287,7 @@ func _village() -> void:
 
 func _farm() -> void:
 	var m = case.map
-	world.send_back(world.FARM)
+	world.send_back(FARM)
 	await steps(40)
 	await examine("cross", case.inv.points.cross.at + Vector3(1.2, -0.55, 0.6))
 	await stand(m.at(18, 14, 0.1), m.at(20, 14, 1.5))
