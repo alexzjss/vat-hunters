@@ -3,6 +3,7 @@
 ##     --script res://tools/fazenda_capture.gd -- PASTA [nomes…]
 extends "res://tests/fazenda_day_smoke.gd"
 
+const FARM := "case_01_peao_sem_nome"
 var folder := ""
 var only: PackedStringArray
 
@@ -76,7 +77,7 @@ func talk_open(who: String) -> void:
 
 func _shoot_yard() -> void:
 	var m = case.map
-	world.send_back(world.FARM)
+	world.send_back(FARM)
 	await steps(30)
 	await stand(m.at(33, 13, 0.1), m.at(0, 0, 3.0))
 	await snap("fazenda_chegada")
@@ -123,7 +124,7 @@ func _shoot_inside() -> void:
 ## Fotos da instantânea, no tamanho da mão.
 func _shoot_photos() -> void:
 	var m = case.map
-	world.send_back(world.FARM)
+	world.send_back(FARM)
 	await steps(30)
 	await pack(["camera"])
 	case._scare = "eye" if "olho" in only else ""
@@ -146,7 +147,7 @@ func print_out(name: String, evidence: String) -> void:
 
 func _shoot_trail() -> void:
 	var m = case.map
-	world.send_back(world.FARM)
+	world.send_back(FARM)
 	await steps(20)
 	for i in range(2):
 		var a: Vector2 = Map.FLIGHT[4 + i]

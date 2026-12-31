@@ -217,7 +217,7 @@ func finale() -> void:
 	if _on:
 		return
 	_on = true
-	var end: Dictionary = run.campaign.state.endings.get(case.world.FARM, {})
+	var end: Dictionary = run.campaign.state.endings.get(case.guest.FARM, {})
 	var who := String(end.get("who", ""))
 	var lost: Array = end.get("dead", [])
 	_lines = Texts.scene(who, lost)
@@ -303,7 +303,7 @@ func _settled(told: bool) -> void:
 	if case.field.choosing():
 		case.field.close_list()
 		case._sync_cursor()
-	(run.campaign.state.endings.get_or_add(case.world.FARM, {}) as Dictionary)["told"] = told
+	(run.campaign.state.endings.get_or_add(case.guest.FARM, {}) as Dictionary)["told"] = told
 	var said := Texts.reply(told)
 	_speak(said[0], said[1])
 

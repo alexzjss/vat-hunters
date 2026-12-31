@@ -351,7 +351,8 @@ computadores de verdade e WebRTC.
 
 | Arquivo | O que faz |
 |---|---|
-| `farm_world.gd`, `farm_launcher.gd` | Montam o caso no mundo, sem mexer nas bases |
+| `farm_guest.gd`, `farm_launcher.gd` | Montam o caso no mundo, sem mexer nas bases |
+| `cases/alkor_world.gd`, `cases/case_guest.gd` | O mundo com a lista de casos hospedados e a base que cada caso estende |
 | `farm_case.gd`, `farm_texts.gd` | Regras do dia e textos aprovados |
 | `farm_map.gd`, `village_map.gd` | Lugares |
 | `farm_night.gd`, `farm_props.gd` | Regras e objetos da noite |
@@ -431,3 +432,13 @@ jogado: a troca do menu (B2) e a retirada do código da Fazenda
 antiga: `pilot_case.gd`, `ghost_ai.gd`, `salt_circle.gd`, `vale_frio.gd`, `farm_art.gd` e
 os testes que só serviam a ela. Ficam `farm.gd` e os arquivos ligados a ele, `pilot_ui.gd`
 e as cenas de `cinematics/`, usados pelo menu, pela investigação e pelos casos antigos.
+
+### Mundo com mais de um caso
+
+A pedido da C2, o `farm_world.gd` foi dividido: `cases/alkor_world.gd` recebe os casos e
+`farm_guest.gd` monta a Fazenda. Nada muda no jogo.
+
+**Intervalos longos sem susto.** Na versão publicada (build 167), um caçador de teste que só
+anda ficou até 414 s sem susto. Era defeito da base: a aparição que ninguém notava era
+tentada de novo, várias vezes. A B4 corrigiu, e depois de uma aparição perdida vem um susto
+audível. Em 4 rondas com a correção, o maior intervalo foi de 254 s. **A observar jogando.**

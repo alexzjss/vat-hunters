@@ -30,6 +30,8 @@ const LID_FIT := 0.82
 const BURIED := Vector3(0, -60, 0)
 
 var world: Node3D
+## O hóspede que monta os lugares do caso (`farm_guest.gd`).
+var guest: Node3D
 var run: Node
 var map: Map
 var village: Village
@@ -57,9 +59,9 @@ var _trunk_wanted := false
 func _ready() -> void:
 	Audio.ensure_buses()
 	_music_level = Audio.get_bus_linear(&"Music")
-	map = world.farm
-	village = world.village
-	props = world.props
+	map = guest.farm
+	village = guest.village
+	props = guest.props
 	hunters = world.hunters
 	local_hunter = hunters[multiplayer.get_unique_id()]
 	_draw_lots()
@@ -309,7 +311,7 @@ func _declare_road() -> void:
 	inv.points["key_mark"] = {"kind": "emf", "at": map.key.global_position}
 	inv.points["fence"] = {"kind": "noise", "at": map.at(84, 47, 1.2), "radius": 0.5, "strength": 0.9}
 	inv.points["agenda"] = {"kind": "paper", "at": map.suitcase.global_position + Vector3(0, 0.12, 0), "radius": 0.6, "evidence": "agenda"}
-	inv.points["cross"] = {"kind": "mark", "at": world.farm_cross(), "radius": 0.7, "evidence": "cross", "text": Texts.CATALOG.cross.text}
+	inv.points["cross"] = {"kind": "mark", "at": guest.farm_cross(), "radius": 0.7, "evidence": "cross", "text": Texts.CATALOG.cross.text}
 	Backpack.extra["key"] = {"name": "Chave de ferro", "model": func() -> Node3D: return map.key.duplicate()}
 	var grave: Vector3 = map.global_position + map.grave_at()
 	inv.points["grave_mark"] = {"kind": "photo", "at": grave + Vector3(0, 0.6, 0), "radius": 0.6}
