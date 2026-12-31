@@ -32,7 +32,11 @@ func _process_modification() -> void:
 	var skeleton := get_skeleton()
 	if _legs.size() < 2 or _hips < 0 or not skeleton.is_visible_in_tree():
 		return
-	var space := skeleton.get_world_3d().direct_space_state
+	# Ao fechar o caso, o corpo sai da cena um quadro antes de sumir.
+	var world := skeleton.get_world_3d()
+	if world == null:
+		return
+	var space := world.direct_space_state
 	var root := skeleton.get_parent_node_3d()
 	while root.get_parent_node_3d() != null and not root.has_meta(&"feet_root"):
 		root = root.get_parent_node_3d()
