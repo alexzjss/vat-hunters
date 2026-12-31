@@ -9,6 +9,7 @@ const Tunnels := preload("res://scripts/cases/mina/mine_tunnels.gd")
 const Folk := preload("res://scripts/creatures/townsfolk.gd")
 const Trail := preload("res://scripts/investigation/trail.gd")
 const Builder := preload("res://scripts/world/builder.gd")
+const Dressing := preload("res://scripts/cases/mina/mine_dressing.gd")
 const Night := preload("res://scripts/cases/mina/mine_night.gd")
 const NightTexts := preload("res://scripts/cases/mina/mine_night_texts.gd")
 const Morning := preload("res://scripts/cases/mina/mine_morning.gd")
@@ -327,15 +328,15 @@ func _thing(parts: Callable) -> Node3D:
 
 func _helmet() -> Node3D:
 	return _thing(func(b: Builder) -> void:
-		b.tube(0.15, 0.13, Vector3(0, 0.08, 0), "paint_yellow", false, Vector3.ZERO, 0.07, 16)
-		b.tube(0.19, 0.02, Vector3(0, 0.02, 0), "paint_yellow", false, Vector3.ZERO, -1.0, 16)
+		Dressing.tube(b, 0.15, 0.13, Vector3(0, 0.08, 0), "paint_yellow", false, Vector3.ZERO, 0.07, 16)
+		Dressing.tube(b, 0.19, 0.02, Vector3(0, 0.02, 0), "paint_yellow", false, Vector3.ZERO, -1.0, 16)
 		b.text("A.", Vector3(0, 0.08, 0.15), 0.0, 40, Color("#1c1712"), 0.002))
 
 
 func _canteen() -> Node3D:
 	return _thing(func(b: Builder) -> void:
-		b.tube(0.11, 0.07, Vector3(0, 0.12, 0), "paint_red", false, Vector3(PI * 0.5, 0, 0), -1.0, 18)
-		b.tube(0.03, 0.06, Vector3(0, 0.25, 0), "black", false, Vector3.ZERO, -1.0, 10)
+		Dressing.tube(b, 0.11, 0.07, Vector3(0, 0.12, 0), "paint_red", false, Vector3(PI * 0.5, 0, 0), -1.0, 18)
+		Dressing.tube(b, 0.03, 0.06, Vector3(0, 0.25, 0), "black", false, Vector3.ZERO, -1.0, 10)
 		b.text("N.", Vector3(0, 0.12, 0.04), 0.0, 40, Color("#e8dfc8"), 0.002))
 
 
@@ -359,7 +360,7 @@ func _furnish_chamber() -> void:
 	b.box(Vector3(0.45, 0.36, 0.4), tunnels.at(-1.6, 61.7, 0.19), "planks")
 	for i in range(9):
 		b.box(Vector3(0.05, 0.008, 0.012), tunnels.at(-1.25 + 0.05 * (i % 3), 61.55 + 0.09 * (i % 4), 0.015), "paint_cream", false, Vector3(0, i * 0.9, 0))
-	b.tube(0.08, 0.24, tunnels.at(0.0, 61.7, 0.12), "rust", false)
+	Dressing.tube(b, 0.08, 0.24, tunnels.at(0.0, 61.7, 0.12), "rust", false)
 	# Os quatro palitos, lado a lado; o curto tem o talho.
 	for i in range(4):
 		var long := 0.06 if i == 0 else 0.11
@@ -367,7 +368,7 @@ func _furnish_chamber() -> void:
 	b.box(Vector3(0.012, 0.01, 0.006), tunnels.at(-0.06, 61.2, 0.017), "black", false)
 	b.box(Vector3(1.0, 0.24, 0.7), tunnels.at(5.6, 58.2, 0.12), "cloth", false)
 	for i in range(5):
-		b.tube(0.025, 0.42, tunnels.at(5.4 + i * 0.09, 58.5, 0.28), "paint_cream", false, Vector3(PI * 0.5, 0.15 * i, 0), -1.0, 8)
+		Dressing.tube(b, 0.025, 0.42, tunnels.at(5.4 + i * 0.09, 58.5, 0.28), "paint_cream", false, Vector3(PI * 0.5, 0.15 * i, 0), -1.0, 8)
 	b.box(Vector3(0.8, 0.06, 0.6), tunnels.at(-6.2, 64.6, 0.04), "cloth", false, Vector3(0, 0.4, 0))
 	b.box(Vector3(0.9, 0.1, 1.8), tunnels.at(4.7, 63.6, 0.05), "cloth")
 	b.box(Vector3(0.14, 0.28, 0.3), tunnels.at(5.9, 63.4, 0.15), "tar", false)

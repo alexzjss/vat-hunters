@@ -64,6 +64,7 @@ func snap(name: String) -> void:
 	var eye: Vector3 = case.local_hunter.global_position
 	world.forest.look_from(eye, true)
 	world.undergrowth.look_from(eye, true)
+	launcher.Guest.Dressing.bounce(world.run.cycle.mist_tint())
 	world.guest_of(launcher.Guest.MINE).set("_shade", map.tunnels.depth_at(eye + Vector3.UP * 1.6))
 	RenderingServer.render_loop_enabled = true
 	for i in range(4):
@@ -82,6 +83,12 @@ func _shoot_camp() -> void:
 	await snap("camp_vala")
 	await stand(map.spot(34, -76, 0.1), map.spot(26, -71, 1.0))
 	await snap("camp_beto")
+	await stand(map.spot(-9, -109, 0.1), map.at("refeitorio", -1.0, 1.5, 4.5))
+	await snap("camp_frente")
+	await stand(map.spot(18, -84, 0.1), map.at("refeitorio", 6.0, 1.2, 0.0))
+	await snap("camp_lenha")
+	await stand(map.at("alojamento", 5.0, 0.1, 9.0), map.at("alojamento", -1.0, 1.4, 3.0))
+	await snap("camp_alojamento")
 
 
 func _shoot_inside() -> void:
@@ -104,11 +111,13 @@ func _shoot_woods() -> void:
 	await snap("mata_clareira")
 	await stand(map.spot(map.FIRE.x - 5, map.FIRE.y - 5, 0.1), map.spot(map.FIRE.x, map.FIRE.y, 0.2))
 	await snap("mata_fogueira")
+	await stand(map.spot(map.BEAR.x + 1.5, map.BEAR.y - 3.2, 0.1), map.spot(map.BEAR.x + 0.3, map.BEAR.y, 0.4))
+	await snap("mata_urso")
 
 
 func _shoot_mine() -> void:
 	var t = map.tunnels
-	await stand(map.spot(3, 21, 0.1), map.spot(0, 38, 1.5))
+	await stand(map.spot(4, 27, 0.1), map.spot(0, 38, 1.3))
 	await snap("mina_boca")
 	case.local_hunter.lamp.show()
 	await stand(t.at(0, 20, 0.05), t.at(0, 50, 1.2))
@@ -119,6 +128,16 @@ func _shoot_mine() -> void:
 	await snap("mina_camara")
 	await stand(t.at(0, 65.4, 0.05), t.at(0, 71, 1.3))
 	await snap("mina_pedra")
+	await stand(t.at(-41.5, 81.5, 0.05), t.at(-48.0, 87.0, 1.0))
+	await snap("mina_maquinas")
+	await stand(t.at(-49.0, 83.0, 0.05), t.at(-49.0, 87.0, 1.0))
+	await snap("mina_caldeira")
+	await stand(map.spot(0.6, 33.0, 0.1), t.at(0, 12, 2.5))
+	await snap("mina_entrada")
+	await stand(t.at(0.5, 97.0, 0.05), t.at(-1.0, 105.0, 0.7))
+	await snap("mina_estabulo")
+	await stand(t.at(42.0, 80.0, 0.05), t.at(50.0, 85.0, 0.3))
+	await snap("mina_poco")
 
 
 func _shoot_slope() -> void:

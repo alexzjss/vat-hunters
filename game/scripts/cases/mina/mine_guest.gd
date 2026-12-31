@@ -6,6 +6,7 @@ const Locations := preload("res://scripts/world/locations.gd")
 const MineMap := preload("res://scripts/cases/mina/mine_map.gd")
 const MineCase := preload("res://scripts/cases/mina/mine_case.gd")
 const Texts := preload("res://scripts/cases/mina/mine_texts.gd")
+const Dressing := preload("res://scripts/cases/mina/mine_dressing.gd")
 const NightTexts := preload("res://scripts/cases/mina/mine_night_texts.gd")
 ## Segundos de estrada até Beto dar a notícia.
 const NEWS_AFTER := 75.0
@@ -92,6 +93,7 @@ func _process(delta: float) -> void:
 	var eye := get_viewport().get_camera_3d()
 	if eye == null or mine == null or world.run == null or world.run.cycle == null:
 		return
+	Dressing.bounce(world.run.cycle.mist_tint())
 	var before := _shade
 	_shade = move_toward(_shade, mine.tunnels.depth_at(eye.global_position), delta * 1.6)
 	if _shade <= 0.0 and before <= 0.0:

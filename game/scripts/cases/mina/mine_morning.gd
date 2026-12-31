@@ -7,6 +7,7 @@ const Texts := preload("res://scripts/cases/mina/mine_night_texts.gd")
 const Campaign := preload("res://scripts/campaign/campaign.gd")
 const Walker := preload("res://scripts/cases/mina/mine_walker.gd")
 const Builder := preload("res://scripts/world/builder.gd")
+const Dressing := preload("res://scripts/cases/mina/mine_dressing.gd")
 
 var case: Node3D
 var run: Node
@@ -77,7 +78,7 @@ func _show_losses(gone: Array) -> void:
 		_shown.append("inacio")
 		var ward := _piece(map.at("enfermaria", 0, 0, 0))
 		for i in range(4):
-			ward.tube(0.018, 0.32, Vector3(0.1 + i * 0.13, 0.32 - (i % 2) * 0.05, -2.95), "cloth", false, Vector3(0, i * 0.8, PI * 0.5))
+			Dressing.tube(ward, 0.018, 0.32, Vector3(0.1 + i * 0.13, 0.32 - (i % 2) * 0.05, -2.95), "cloth", false, Vector3(0, i * 0.8, PI * 0.5))
 		ward.finish()
 		var from := map.at("enfermaria", 0.0, 0.0, -4.6)
 		for i in range(9):

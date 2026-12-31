@@ -5,6 +5,7 @@ extends Node3D
 
 const World := preload("res://scripts/world/world_data.gd")
 const Builder := preload("res://scripts/world/builder.gd")
+const Dressing := preload("res://scripts/cases/mina/mine_dressing.gd")
 const Art := preload("res://scripts/world/art.gd")
 
 const HIGH := 3.2
@@ -39,13 +40,14 @@ func build() -> void:
 		for x in range(r[0], r[1]):
 			for d in range(r[2], r[3]):
 				_cells[Vector2i(x, d)] = true
+	load("res://scripts/cases/mina/mine_rock.gd").load_skins()
 	var b := Builder.new(self)
 	b.reach = 260.0
 	for id: String in ROOMS:
 		var r: Array = ROOMS[id]
 		var size := Vector3(r[1] - r[0], 0.3, r[3] - r[2])
 		var middle := Vector3((r[0] + r[1]) * 0.5, -DEEP, -(r[2] + r[3]) * 0.5)
-		b.box(size, middle + Vector3(0, -0.15, 0), "dirt" if id != "pool" else "rubble")
+		b.box(size, middle + Vector3(0, -0.15, 0), "m_ground" if id != "pool" else "m_rock_wet")
 		if id in LAIRS:
 			_pierced_roof(b, r, vent_offset(id))
 		else:
@@ -58,10 +60,11 @@ func build() -> void:
 	_rubble(b)
 	_pipes(b)
 	_rooms(b)
+	_dress(b)
 	# Duas lâmpadas na fiação do gerador; daí para dentro, só a lanterna.
 	for d: float in [24.0, 43.0]:
 		b.lamp(Vector3(1.6, HIGH - 0.5 - DEEP, -d), Color("#ffb566"), 1.3, 8.0)
-		b.tube(0.05, 0.12, Vector3(1.6, HIGH - 0.4 - DEEP, -d), "glow:#d98f3f", false, Vector3.ZERO, -1.0, 8)
+		Dressing.tube(b, 0.05, 0.12, Vector3(1.6, HIGH - 0.4 - DEEP, -d), "glow:#d98f3f", false, Vector3.ZERO, -1.0, 8)
 	b.finish()
 	_stone()
 
@@ -104,6 +107,11 @@ func open_stone(open: bool) -> void:
 	stone.position.x = 3.4 if open else 0.0
 	stone.visible = not open
 	stone_wall.collision_layer = 0 if open else 1
+
+
+func _dress(b: Builder) -> void:
+	# Carregado aqui: mine_rock.gd também usa este script.
+	load("res://scripts/cases/mina/mine_rock.gd").dress(self, b)
 
 
 # --- peças ---
@@ -164,7 +172,7 @@ func _ramp(b: Builder, r: Array) -> void:
 	var wide: float = r[1] - r[0]
 	var middle := Vector3((r[0] + r[1]) * 0.5, (r[4] + r[5]) * 0.5, -(r[2] + r[3]) * 0.5)
 	var up := Basis.from_euler(tilt) * Vector3.UP
-	b.box(Vector3(wide, 0.3, long + 0.3), middle - up * 0.15, "dirt", true, tilt)
+	b.box(Vector3(wide, 0.3, long + 0.3), middle - up * 0.15, "m_earth", true, tilt)
 	# Teto só onde a encosta já o cobre; antes disso, muros até a altura do chão.
 	var covered := clampf(4.5 if r == RAMPS.mouth else 8.0, r[2], r[3])
 	if covered < r[3]:
@@ -178,7 +186,7 @@ func _ramp(b: Builder, r: Array) -> void:
 		var top: float = r[4] + 0.7
 		var low := lerpf(r[4], r[5], (covered - r[2]) / run) - 0.5
 		for side: float in [-1.0, 1.0]:
-			b.box(Vector3(0.5, top - low, covered - r[2] + 0.4), Vector3(middle.x + side * (wide * 0.5 + 0.25), (top + low) * 0.5, -(covered + r[2]) * 0.5), "rubble")
+			b.box(Vector3(0.5, top - low, covered - r[2] + 0.4), Vector3(middle.x + side * (wide * 0.5 + 0.25), (top + low) * 0.5, -(covered + r[2]) * 0.5), "m_rock")
 
 
 func _timber(b: Builder) -> void:
@@ -235,15 +243,13 @@ func _pipes(b: Builder) -> void:
 	for i in range(3):
 		var x := -1.2 + i * 1.2 + (-2.9 if i == 0 else (2.9 if i == 2 else 3.1))
 		pipes[LAIRS[i]] = at(x, 66.7, 1.35)
-		b.tube(0.09, 1.6, Vector3(x, -DEEP + 2.1, -66.75), "rust", false, Vector3.ZERO, -1.0, 10)
-		b.tube(0.12, 0.3, Vector3(x, -DEEP + 1.35, -66.65), "rust", false, Vector3(PI * 0.5, 0, 0), -1.0, 10)
+		Dressing.tube(b, 0.09, 1.6, Vector3(x, -DEEP + 2.1, -66.75), "rust", false, Vector3.ZERO, -1.0, 10)
+		Dressing.tube(b, 0.12, 0.3, Vector3(x, -DEEP + 1.35, -66.65), "rust", false, Vector3(PI * 0.5, 0, 0), -1.0, 10)
 		b.text(["I", "II", "III"][i], Vector3(x + 0.26, -DEEP + 1.5, -66.96), 0.0, 40, Color("#c9bda2"), 0.004)
 
 
 func _rooms(b: Builder) -> void:
 	# Casa de máquinas, estábulo e poço, vazios de dia; a despensa é montada à noite.
-	b.box(Vector3(3.0, 1.8, 1.6), Vector3(-49, -DEEP + 0.9, -86), "rust")
-	b.tube(0.9, 0.4, Vector3(-49, -DEEP + 1.4, -84.9), "rust", true, Vector3(PI * 0.5, 0, 0))
 	for x: float in [-4.6, -1.6, 1.6, 4.6]:
 		b.box(Vector3(0.14, 1.3, 3.4), Vector3(x, -DEEP + 0.65, -105.0), "planks")
 	b.box(Vector3(8.0, 0.12, 6.0), Vector3(48.5, -DEEP + 0.06, -84), "glass", false)

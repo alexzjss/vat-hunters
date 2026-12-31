@@ -5,6 +5,7 @@ extends Node3D
 const Map := preload("res://scripts/cases/mina/mine_map.gd")
 const Tunnels := preload("res://scripts/cases/mina/mine_tunnels.gd")
 const Builder := preload("res://scripts/world/builder.gd")
+const Dressing := preload("res://scripts/cases/mina/mine_dressing.gd")
 const Art := preload("res://scripts/world/art.gd")
 const ItemFx := preload("res://scripts/item_fx.gd")
 
@@ -26,7 +27,7 @@ func _ready() -> void:
 	for i in range(3):
 		_charges.append(_piece(t.at(2.5, Tunnels.TRAP_SUPPORTS[i], 1.1), func(b: Builder) -> void:
 			for k in range(3):
-				b.tube(0.03, 0.26, Vector3(-0.07, 0, -0.07 + k * 0.065), "paint_red", false, Vector3.ZERO, -1.0, 9)
+				Dressing.tube(b, 0.03, 0.26, Vector3(-0.07, 0, -0.07 + k * 0.065), "paint_red", false, Vector3.ZERO, -1.0, 9)
 			b.box(Vector3(0.03, 0.05, 0.24), Vector3(-0.1, 0, 0), "tar", false)))
 	_wire = _piece(t.at(0, 0), func(b: Builder) -> void:
 		b.box(Vector3(0.015, 0.015, 27.0), Vector3(2.35, 0.03, -35.5), "paint_yellow", false))
@@ -40,7 +41,7 @@ func _ready() -> void:
 			b.box(Vector3(0.015, 0.015, way.length()), ((pair[0] as Vector3) + pair[1]) * 0.5, "paint_yellow", false, Basis.looking_at(way.normalized()).get_euler()))
 	_box = _piece(lever_at(), func(b: Builder) -> void:
 		b.box(Vector3(0.42, 0.4, 0.34), Vector3(0, -0.45, 0), "wood")
-		b.tube(0.02, 0.3, Vector3(0, -0.12, 0), "chrome", false)
+		Dressing.tube(b, 0.02, 0.3, Vector3(0, -0.12, 0), "chrome", false)
 		b.box(Vector3(0.34, 0.04, 0.05), Vector3(0, 0.04, 0), "wood_dark", false))
 	for i in range(2):
 		var stain := ItemFx.gas_stains(self, t.at(-0.6 + i * 1.1, 32.0 + i * 8.0, 0.02), Vector2(1.9, 3.4))

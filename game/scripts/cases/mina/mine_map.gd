@@ -1,4 +1,4 @@
-## A Mina do Corvo em blocos: acampamento, mata alta e encosta. A origem é o centro do lugar no
+## A Mina do Corvo: acampamento, mata alta e encosta. A origem é o centro do lugar no
 ## mapa da B1; `spot(x, y)` usa as medidas da planta aprovada (x para leste, y para o norte).
 extends Node3D
 
@@ -8,6 +8,7 @@ const Art := preload("res://scripts/world/art.gd")
 const Forest := preload("res://scripts/world/forest.gd")
 const Pines := preload("res://scripts/world/pines.gd")
 const Tunnels := preload("res://scripts/cases/mina/mine_tunnels.gd")
+const Dressing := preload("res://scripts/cases/mina/mine_dressing.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const Rig := preload("res://scripts/creatures/townsfolk_rig.gd")
 const Folk := preload("res://scripts/creatures/townsfolk.gd")
@@ -23,9 +24,9 @@ const HUNG := 6.0
 const LOWERED := 1.15
 ## Prédio -> [x, y, tamanho, parede, gira de costas para o sul].
 const BUILDINGS := {
-	"refeitorio": [0.0, -94.0, Vector3(18, 3.2, 9), "planks"], "alojamento": [-42.0, -84.0, Vector3(12, 3.0, 7), "siding"],
-	"enfermaria": [-42.0, -112.0, Vector3(9, 3.0, 7), "siding_pale"], "chefe": [46.0, -88.0, Vector3(8, 3.0, 6), "planks"],
-	"cabana": [-95.0, -62.0, Vector3(5, 2.7, 5), "wood"], "deposito": [82.0, -58.0, Vector3(4, 2.5, 4), "planks"],
+	"refeitorio": [0.0, -94.0, Vector3(18, 3.2, 9), "m_board"], "alojamento": [-42.0, -84.0, Vector3(12, 3.0, 7), "m_board_gray"],
+	"enfermaria": [-42.0, -112.0, Vector3(9, 3.0, 7), "m_board_gray"], "chefe": [46.0, -88.0, Vector3(8, 3.0, 6), "m_board"],
+	"cabana": [-95.0, -62.0, Vector3(5, 2.7, 5), "m_board_gray"], "deposito": [82.0, -58.0, Vector3(4, 2.5, 4), "m_board"],
 	"paiol": [98.0, -76.0, Vector3(4, 2.5, 4), "stone"],
 }
 ## Morador -> [modelo provisório, altura, prédio ou "", x, z, giro].
@@ -73,18 +74,7 @@ func build() -> void:
 
 
 static func _load_skins() -> void:
-	if Art._skins.has("m_snow"):
-		return
-	var snow := StandardMaterial3D.new()
-	snow.albedo_color = Color("#c9d3dc")
-	snow.albedo_texture = Art.map("world_snow")
-	snow.normal_texture = Art.map("world_snow", "normal")
-	snow.normal_enabled = snow.normal_texture != null
-	snow.roughness = 0.85
-	snow.uv1_triplanar = true
-	snow.uv1_world_triplanar = true
-	snow.uv1_scale = Vector3.ONE / 3.0
-	Art._skins["m_snow"] = snow
+	Dressing.load_skins()
 
 
 ## Ponto da planta no mundo, na altura do chão.
@@ -128,7 +118,7 @@ func _building(id: String) -> void:
 	var b := Builder.new(self, Transform3D(Basis.IDENTITY, here - global_position))
 	b.reach = 420.0
 	var window := func(x: float) -> Dictionary: return {"x": x, "w": 0.9, "y": 1.0, "h": 0.9, "kind": "lit"}
-	var look := {"wall": entry[3], "roof": "iron", "rise": size.z * 0.22, "floor": "floor"}
+	var look := {"wall": entry[3], "roof": "m_zinc", "base": "m_base", "trim": "m_batten", "rise": size.z * 0.22, "floor": "floor"}
 	match id:
 		"refeitorio": look.front = [window.call(-6.0), {"x": -2.0, "w": 1.3, "y": 0.0, "h": 2.15, "kind": "open"}, window.call(2.0)]
 		"alojamento": look.front = [window.call(-3.6), {"x": 0.0, "w": 1.2, "y": 0.0, "h": 2.15, "kind": "open"}, window.call(3.6)]
@@ -146,13 +136,11 @@ func _building(id: String) -> void:
 		if hole.kind == "open":
 			places[id].door = float(hole.x) * (1.0 if look.has("front") else -1.0)
 			_step(b, float(hole.x) * (1.0 if look.has("front") else -1.0), size.z * 0.5, 1.0 if look.has("front") else -1.0, y)
-	# Neve encostada nas paredes e sobre o telhado.
-	for side: float in [-1.0, 1.0]:
-		b.box(Vector3(0.9, 1.1, size.z + 0.4), Vector3(side * (size.x * 0.5 + 0.85), y + 0.05, 0), "m_snow", true, Vector3(0, 0, side * -0.35))
-	b.roof(Vector2(size.x - 0.3, size.z - 0.3), size.z * 0.22, Vector3(0, y + size.y + 0.16, 0), "m_snow")
+	Dressing.outside(id, b, y, size, look)
 	# Forro: fecha a fresta entre a parede e a empena.
 	b.box(Vector3(size.x - 0.1, 0.06, size.z - 0.1), Vector3(0, y + size.y - 0.02, 0), "planks", false)
 	_fill(id, b, y, size)
+	Dressing.inside(id, b, y, size)
 	b.finish()
 
 
@@ -172,16 +160,18 @@ func _fill(id: String, b: Builder, y: float, size: Vector3) -> void:
 			for x: float in [-7.0, -3.4]:
 				b.box(Vector3(0.12, 0.74, 0.9), Vector3(x, y + 0.37, 0.8), "wood_dark")
 			for z: float in [-0.3, 1.9]:
-				b.prop("farm/painted_wooden_bench", Vector3(-6.0, y, z), 0.0, 1.7, Vector3(1.6, 0.5, 0.4))
+				b.box(Vector3(4.2, 0.06, 0.32), Vector3(-5.2, y + 0.46, z), "m_board")
+				for x: float in [-6.9, -3.5]:
+					b.box(Vector3(0.09, 0.44, 0.28), Vector3(x, y + 0.22, z), "m_batten", false)
 			b.box(Vector3(5.0, 0.12, 0.08), Vector3(-5.2, y + 1.62, back + 0.14), "wood_dark", false)
 			for i in range(9):
-				b.tube(0.05, 0.1, Vector3(-7.4 + i * 0.55, y + 1.48, back + 0.2), "white" if i < 5 else "paint_cream", false, Vector3.ZERO, -1.0, 9)
+				Dressing.tube(b, 0.05, 0.1, Vector3(-7.4 + i * 0.55, y + 1.48, back + 0.2), "white" if i < 5 else "paint_cream", false, Vector3.ZERO, -1.0, 9)
 			b.prop("barrel_stove", Vector3(2.4, y, back + 1.0), 0.0, 1.1, Vector3(0.7, 1.1, 0.7))
-			b.tube(0.09, 3.4, Vector3(2.4, y + 2.6, back + 0.85), "rust")
+			Dressing.stovepipe(b, Vector3(2.4, y + 1.0, back + 0.85), 4.2)
 			b.box(Vector3(1.6, 0.9, 0.6), Vector3(3.4, y + 0.45, 0.4), "wood_dark")
 			b.prop("vila/pot_enamel_01", Vector3(3.3, y + 0.9, 0.4), 0.4, 0.24)
-			b.lamp(Vector3(-3.5, y + 2.5, 0.4), Color("#ffb566"), 2.6, 8.0)
-			b.lamp(Vector3(6.6, y + 2.4, -0.4), Color("#ffb566"), 1.8, 5.0)
+			b.lamp(Vector3(-3.5, y + 2.5, 0.4), Color("#ffb566"), 3.9, 11.2)
+			b.lamp(Vector3(6.6, y + 2.4, -0.4), Color("#ffb566"), 2.7, 7.0)
 			# Prateleira baixa, com as marcas de pó de onde cada caixote ficava.
 			b.box(Vector3(3.8, 0.07, 0.75), Vector3(6.6, y + 0.52, back + 0.5), "planks")
 			b.box(Vector3(3.8, 0.07, 0.6), Vector3(6.6, y + 1.5, back + 0.4), "planks", false)
@@ -189,11 +179,11 @@ func _fill(id: String, b: Builder, y: float, size: Vector3) -> void:
 				b.box(Vector3(0.62, 0.006, 0.5), Vector3(5.45 + i * 1.15, y + 0.56, back + 0.5), "wood_dark", false)
 			# Nove rodelas sem lata.
 			for i in range(9):
-				b.tube(0.05, 0.006, Vector3(5.0 + (i % 5) * 0.16, y + 1.54, back + 0.28 + (i / 5) * 0.16), "wood_dark", false, Vector3.ZERO, -1.0, 12)
+				Dressing.tube(b, 0.05, 0.006, Vector3(5.0 + (i % 5) * 0.16, y + 1.54, back + 0.28 + (i / 5) * 0.16), "wood_dark", false, Vector3.ZERO, -1.0, 12)
 			for i in range(19):
-				b.tube(0.05, 0.06, Vector3(6.4 + (i % 10) * 0.15, y + 1.57, back + 0.28 + (i / 10) * 0.16), "rust", false, Vector3.ZERO, -1.0, 9)
+				Dressing.tube(b, 0.05, 0.06, Vector3(6.4 + (i % 10) * 0.15, y + 1.57, back + 0.28 + (i / 10) * 0.16), "rust", false, Vector3.ZERO, -1.0, 9)
 			for i in range(9):
-				b.tube(0.05, 0.12, Vector3(5.0 + i * 0.12, y + 1.6, back + 0.62), "paint_yellow", false, Vector3.ZERO, -1.0, 9)
+				Dressing.tube(b, 0.05, 0.12, Vector3(5.0 + i * 0.12, y + 1.6, back + 0.62), "paint_yellow", false, Vector3.ZERO, -1.0, 9)
 		"alojamento":
 			for i in range(4):
 				b.prop("vila/old_bed_frame", Vector3(-4.6 + i * 3.05, y, -2.2), 0.0, 2.0, Vector3(1.0, 0.6, 1.9))
@@ -204,19 +194,19 @@ func _fill(id: String, b: Builder, y: float, size: Vector3) -> void:
 			b.box(Vector3(0.7, 0.72, 0.5), Vector3(3.4, y + 0.36, 1.6), "wood_dark")
 			b.box(Vector3(0.5, 1.1, 0.12), Vector3(-5.6, y + 0.6, 1.4), "wood", false, Vector3(0.2, PI * 0.5, 0))
 			b.box(Vector3(0.13, 0.3, 0.3), Vector3(1.8, y + 0.15, -0.6), "tar", false)
-			b.lamp(Vector3(0, y + 2.3, 0), Color("#ffb566"), 2.2, 7.0)
+			b.lamp(Vector3(0, y + 2.3, 0), Color("#ffb566"), 3.3, 9.8)
 		"enfermaria":
 			b.prop("vila/old_bed_frame", Vector3(-2.8, y, 1.8), 0.0, 2.0, Vector3(1.0, 0.6, 1.9))
 			b.box(Vector3(1.5, 0.76, 0.7), Vector3(2.6, y + 0.38, 2.5), "wood_dark")
 			b.box(Vector3(0.4, 0.12, 0.4), Vector3(3.9, y + 0.06, -0.6), "white")
 			b.box(Vector3(0.1, 1.1, 0.1), Vector3(4.1, y + 0.55, -0.6), "chrome", false)
-			b.lamp(Vector3(0, y + 2.3, 0), Color("#ffd9a0"), 2.2, 6.5)
+			b.lamp(Vector3(0, y + 2.3, 0), Color("#ffd9a0"), 3.3, 9.1)
 		"chefe":
 			b.box(Vector3(1.8, 0.76, 0.8), Vector3(1.0, y + 0.38, back + 0.9), "wood_dark")
 			b.prop("vila/vintage_radio_transceiver", Vector3(1.6, y + 0.76, back + 0.8), PI, 0.35)
 			b.prop("vila/old_bed_frame", Vector3(-3.1, y, -1.4), 0.0, 2.0, Vector3(1.0, 0.6, 1.9))
 			b.box(Vector3(0.7, 0.02, 0.9), Vector3(3.2, y + 0.03, 1.6), "wood_dark", false)
-			b.lamp(Vector3(0, y + 2.3, 0), Color("#ffb566"), 2.2, 6.0)
+			b.lamp(Vector3(0, y + 2.3, 0), Color("#ffb566"), 3.3, 8.4)
 		"cabana":
 			b.prop("barrel_stove", Vector3(1.4, y, -1.4), 0.0, 1.0, Vector3(0.6, 1.0, 0.6))
 			b.lamp(Vector3(1.4, y + 0.8, -0.8), Color("#ff9a4a"), 1.4, 3.5)
@@ -234,22 +224,15 @@ func _yard() -> void:
 	var put := func(x: float, y: float, lift := 0.0) -> Vector3: return spot(x, y, lift) - global_position
 	# Gerador, galões e a cobertura de zinco.
 	b.box(Vector3(1.8, 1.1, 1.0), put.call(26, -72, 0.55), "paint_green")
-	b.box(Vector3(3.4, 0.08, 2.8), put.call(26, -72, 2.3), "iron", false, Vector3(0.08, 0, 0))
+	b.box(Vector3(3.4, 0.08, 2.8), put.call(26, -72, 2.3), "m_zinc_rust", false, Vector3(0.08, 0, 0))
 	for x: float in [24.5, 27.5]:
 		b.box(Vector3(0.12, 2.3, 0.12), put.call(x, -73.2, 1.15), "wood_dark")
 	for i in range(4):
 		b.prop("world/metal_jerrycan", put.call(23.0 + i * 0.42, -71.2), 0.3 * i, 0.45)
 	# Valas de neve entre as portas.
 	for path: Array in [[Vector2(-9.5, -99.5), Vector2(-34, -92)], [Vector2(-9.5, -101), Vector2(-36, -105)], [Vector2(9.5, -99.5), Vector2(41, -94)], [Vector2(9.5, -88), Vector2(22, -76)]]:
-		var from: Vector2 = path[0]
-		var to: Vector2 = path[1]
-		var way := (to - from).normalized()
-		var over := Vector2(-way.y, way.x)
-		var pieces := int(from.distance_to(to) / 3.0)
-		for i in range(pieces):
-			for side: float in [-1.0, 1.0]:
-				var p := from + way * (i * 3.0 + 1.5) + over * side * 1.5
-				b.box(Vector3(3.2, 1.1 + 0.25 * sin(i * 2.1 + side), 0.9), put.call(p.x, p.y, 0.3), "m_snow", true, Vector3(side * 0.12, atan2(way.y, way.x), 0))
+		Dressing.trench(b, path[0], path[1], put, int(absf(path[1].x) * 7.0))
+	Dressing.yard(b, put)
 	b.finish()
 
 
@@ -260,17 +243,26 @@ func _wild() -> void:
 	b.reach = 160.0
 	var fire := spot(FIRE.x, FIRE.y) - global_position
 	b.prop("vila/stone_fire_pit", fire, 0.0, 1.3)
-	b.tube(0.5, 0.05, fire + Vector3(0, 0.05, 0), "black", false)
+	Dressing.tube(b, 0.5, 0.05, fire + Vector3(0, 0.05, 0), "black", false)
 	var bear := spot(BEAR.x, BEAR.y) - global_position
-	b.rock(Vector3(2.3, 1.1, 1.3), bear + Vector3(0, 0.4, 0), 5, "tar")
-	b.rock(Vector3(0.7, 0.6, 0.7), bear + Vector3(1.3, 0.3, 0.2), 6, "tar", false)
-	b.box(Vector3(1.0, 0.1, 0.5), bear + Vector3(-0.1, 0.92, 0), "paint_red", false)
+	Dressing.bear(b, bear)
+	# Em volta da fogueira: dois troncos e a lenha que sobrou.
+	for i in range(2):
+		Dressing.tube(b, 0.17, 1.5, fire + Vector3(1.6 - 3.2 * i, 0.14, 0.5 * i), "m_batten", true, Vector3(PI * 0.5, 0.35 - 0.6 * i, 0), -1.0, 10)
+	for i in range(5):
+		Dressing.tube(b, 0.035, 0.6, fire + Vector3(0.12 * sin(i * 2.3), 0.1, 0.12 * cos(i * 2.3)), "tar", false, Vector3(1.3, i * 1.2, 0), -1.0, 7)
 	for id: String in Tunnels.LAIRS:
 		var c := vent(id) - global_position
 		for side: Vector3 in [Vector3(1.15, 0, 0), Vector3(-1.15, 0, 0), Vector3(0, 0, 1.15), Vector3(0, 0, -1.15)]:
-			b.box(Vector3(0.3, 1.3, 2.6) if side.x != 0.0 else Vector3(2.6, 1.3, 0.3), c + side + Vector3(0, -0.1, 0), "stone")
+			b.box(Vector3(0.3, 2.9, 2.6) if side.x != 0.0 else Vector3(2.6, 2.9, 0.3), c + side + Vector3(0, -0.9, 0), "m_base")
+			b.box(Vector3(0.36, 0.1, 2.7) if side.x != 0.0 else Vector3(2.7, 0.1, 0.36), c + side + Vector3(0, 0.56, 0), "m_batten", false)
 		for i in range(7):
 			b.box(Vector3(0.05, 0.05, 2.2), c + Vector3(-0.9 + i * 0.3, 0.5, 0), "rust", i % 3 == 0)
+		var n := Tunnels.LAIRS.find(id)
+		Dressing.bank(b, Vector2(c.x - 2.2, c.z + 1.35), Vector2(c.x + 2.2, c.z + 1.35), 1.7, 0.6, 400 + n, true)
+		Dressing.bank(b, Vector2(c.x + 1.35, c.z + 2.0), Vector2(c.x + 1.35, c.z - 2.0), 1.7, 0.7, 404 + n, true)
+		Dressing.bank(b, Vector2(c.x - 1.35, c.z - 2.0), Vector2(c.x - 1.35, c.z + 2.0), 1.7, 0.65, 408 + n, true)
+		Dressing.icicles(b, c + Vector3(-1.3, 0.5, 1.32), c + Vector3(1.3, 0.5, 1.32), 412 + n, 0.3)
 		b.block(Vector3(2.2, 0.1, 2.2), Transform3D(Basis.IDENTITY, c + Vector3(0, 0.46, 0)))
 	b.finish()
 	# De dia não se vê o fundo dos respiradouros; à noite a tampa sai.
@@ -396,7 +388,7 @@ func _hang() -> void:
 	var b := Builder.new(_moving)
 	b.reach = 120.0
 	var here := foot - global_position
-	b.tube(0.1, 2.2, here + Vector3(0, HUNG + 4.0, 0.7), "wood_dark", false, Vector3(PI * 0.5, 0, 0))
+	Dressing.tube(b, 0.1, 2.2, here + Vector3(0, HUNG + 4.0, 0.7), "wood_dark", false, Vector3(PI * 0.5, 0, 0))
 	# Quatro sulcos claros, de cima para baixo.
 	for i in range(4):
 		b.box(Vector3(0.035, 1.3, 0.05), here + Vector3(-0.2 + i * 0.13, HUNG, 0.27), "wood", false, Vector3(0, 0, 0.08))
@@ -438,8 +430,8 @@ func _overhead() -> void:
 		var foot := spot(best.x, best.y) - global_position
 		var turn := i * 1.7
 		var out := Vector3(cos(turn), 0, sin(turn))
-		b.tube(0.07, 0.9, foot + out * 0.6 + Vector3(0, 3.1, 0), "wood", false, Vector3(PI * 0.5, PI * 0.5 - turn, 0), 0.03)
-		b.tube(0.05, 1.7, foot + out * 1.2 + Vector3(0, 0.12, 0), "wood_dark", false, Vector3(PI * 0.5, turn, 0), 0.02)
+		Dressing.tube(b, 0.07, 0.9, foot + out * 0.6 + Vector3(0, 3.1, 0), "wood", false, Vector3(PI * 0.5, PI * 0.5 - turn, 0), 0.03)
+		Dressing.tube(b, 0.05, 1.7, foot + out * 1.2 + Vector3(0, 0.12, 0), "wood_dark", false, Vector3(PI * 0.5, turn, 0), 0.02)
 		b.rock(Vector3(1.2, 0.5, 1.0), foot + out * 1.5 + Vector3(0, 0.08, 0), 60 + i, "m_snow", false)
 		for k in range(3):
 			b.box(Vector3(0.03, 0.7, 0.04), foot + out * 0.31 + Vector3(0.09 * (k - 1), 2.6, 0), "wood", false, Vector3(0, -turn, 0.1))
@@ -452,9 +444,9 @@ func _warm_vent() -> void:
 	var b := Builder.new(_moving)
 	b.reach = 120.0
 	var up := World.normal_at(vent(lair).x, vent(lair).z)
-	b.tube(2.6, 0.08, c, "dirt", false, Vector3(asin(up.z), 0, -asin(up.x)), 2.3, 20)
+	Dressing.tube(b, 2.6, 0.08, c, "dirt", false, Vector3(asin(up.z), 0, -asin(up.x)), 2.3, 20)
 	for i in range(9):
-		b.tube(0.05, 0.11, cans_at() - global_position + Vector3(0.16 * (i % 3), 0.06, 0.15 * (i / 3)), "paint_yellow", false, Vector3(0.0 if i % 2 == 0 else 1.5, i, 0), -1.0, 10)
+		Dressing.tube(b, 0.05, 0.11, cans_at() - global_position + Vector3(0.16 * (i % 3), 0.06, 0.15 * (i / 3)), "paint_yellow", false, Vector3(0.0 if i % 2 == 0 else 1.5, i, 0), -1.0, 10)
 	b.finish()
 	# Prato de carne sem tocar e uma mão de luva, num ressalto: só a câmera pega.
 	var ledge := Builder.new(_moving)
@@ -529,13 +521,13 @@ func show_pantry(id: String, on: bool) -> void:
 	var b := Builder.new(_hoard)
 	b.reach = 60.0
 	b.box(Vector3(2.4, 0.1, 1.0), c + Vector3(0.6, 0.05, 0.9), "cloth", false)
-	b.tube(0.14, 0.03, c + Vector3(-0.4, 0.02, 0.2), "white", false)
+	Dressing.tube(b, 0.14, 0.03, c + Vector3(-0.4, 0.02, 0.2), "white", false)
 	b.rock(Vector3(0.2, 0.08, 0.14), c + Vector3(-0.4, 0.07, 0.2), 9, "paint_red", false)
 	for i in range(12):
-		b.tube(0.05, 0.11, c + Vector3(1.9 + 0.13 * (i % 4), 0.06, 0.6 - 0.14 * (i / 4)), "paint_yellow", false, Vector3(0.0 if i % 3 else 1.5, i, 0), -1.0, 10)
+		Dressing.tube(b, 0.05, 0.11, c + Vector3(1.9 + 0.13 * (i % 4), 0.06, 0.6 - 0.14 * (i / 4)), "paint_yellow", false, Vector3(0.0 if i % 3 else 1.5, i, 0), -1.0, 10)
 	for i in range(6):
-		b.tube(0.03, 0.4, c + Vector3(-2.4 + i * 0.12, 0.05, 0.5), "paint_cream", false, Vector3(PI * 0.5, 0.4 * i, 0), -1.0, 8)
-	b.tube(0.05, 1.4, c + Vector3(-1.6, 0.7, 0.45), "wood_dark")
+		Dressing.tube(b, 0.03, 0.4, c + Vector3(-2.4 + i * 0.12, 0.05, 0.5), "paint_cream", false, Vector3(PI * 0.5, 0.4 * i, 0), -1.0, 8)
+	Dressing.tube(b, 0.05, 1.4, c + Vector3(-1.6, 0.7, 0.45), "wood_dark")
 	# O pouco de lua que desce pelo respiro: acorda-se ali sem lanterna.
 	b.lamp(c + Vector3(0.3, 2.1, 0.8), Color("#8fa8cc"), 3.0, 7.0)
 	b.finish()
