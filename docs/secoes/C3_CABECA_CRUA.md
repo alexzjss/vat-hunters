@@ -409,9 +409,8 @@ não há criatura.
 triângulos por quadro. O pior caso é o corredor do térreo visto de ponta a ponta. O hospital leva cerca de 1 s para montar.
 
 **Testado:** `tests/hospital_day_smoke.gd`, em solo (`--parte=A` e `--parte=B`) e em dupla na rede local, com um dentro e o outro
-fora. Os testes do dia da Fazenda e da Mina continuam passando. O `campaign_smoke.gd` falha ("a partida acabou cedo: 8.5 s"), e
-falha igual na `main`; o `campaign_alkor_smoke.gd` ("e fecha a vista") falha igual antes do código do hospital. A B2 foi
-avisada. A abertura sem tela funciona com e sem o cache do editor. **Não testado:** uma pessoa jogando, ritmo, sons ouvidos, 30 fps, Forward+, dois computadores e WebRTC.
+fora. Os testes do dia da Fazenda e da Mina continuam passando. Os testes da campanha
+(`campaign_smoke.gd` e `campaign_alkor_smoke.gd`) também passam, já com a correção da B2, que mudou só os dois testes. A abertura sem tela funciona com e sem o cache do editor. **Não testado:** uma pessoa jogando, ritmo, sons ouvidos, 30 fps, Forward+, dois computadores e WebRTC.
 
 **Arquivos:** `scripts/cases/hospital/` (`ward_map`, `ward_rooms`, `ward_case`, `ward_game`, `ward_guest`, `ward_rig`, `ward_launcher`) e
 `tools/hospital_textos.py`, que gera os textos do jogo a partir de `C3_FALAS.md`. Capturas: `game/tools/hospital_capture.gd`.
