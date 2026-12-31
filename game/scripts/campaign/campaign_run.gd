@@ -464,8 +464,9 @@ func _build_hud() -> void:
 	_prompt = KeyPrompt.new()
 	holder.add_child(_prompt)
 	_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_prompt.offset_left = -95
-	_prompt.offset_right = 95
+	# À esquerda do meio: a tecla do mundo (E) fica no centro.
+	_prompt.offset_left = -270
+	_prompt.offset_right = -80
 	_prompt.offset_top = -92
 	_prompt.offset_bottom = -26
 	_prompt.hide()
