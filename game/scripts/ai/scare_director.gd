@@ -19,6 +19,8 @@ var used: Array[StringName] = []
 var past: Dictionary = {}
 var _places: Dictionary = {}
 var _behind := false
+## Tentativas seguidas que ninguém notou ou que a cena desfez.
+var misses := 0
 ## Registro para depuração e testes: {at, id, seen, strong}.
 var log_lines: Array[Dictionary] = []
 var clock := 0.0
@@ -36,6 +38,7 @@ func begin(of: Profile, seed_value: int, history: Dictionary) -> void:
 	act_clock = 0.0
 	seen = 0
 	seen_in_act = 0
+	misses = 0
 	seen_goal = rng.randi_range(profile.seen_min, profile.seen_max)
 	silence_left = 0.0
 	gap_left = rng.randf_range(profile.sign_gap.x, profile.sign_gap.y)
@@ -82,7 +85,9 @@ func choices(situation: StringName, act: int, mood: Profile.Mood) -> Array[Dicti
 	for scare in profile.scares:
 		if scare.id in used or not act in scare.acts:
 			continue
-		if not situation in scare.when and not (late and scare.seen and not &"hiding" in scare.when):
+		# Falhou em ser vista: o próximo é algo que se percebe sem olhar para ela.
+		var plain: bool = misses > 0 and not scare.seen
+		if not situation in scare.when and (&"hiding" in scare.when or situation == &"hiding" or not (late and scare.seen or plain)):
 			continue
 		# E não gasta o silêncio longo com algo em que ninguém a vê.
 		if late and scare.strong and not scare.seen:
@@ -92,6 +97,8 @@ func choices(situation: StringName, act: int, mood: Profile.Mood) -> Array[Dicti
 		var weight: float = taste.seen if scare.seen else (taste.props if scare.props else taste.sign)
 		if scare.seen and late:
 			weight *= 50.0
+		if plain:
+			weight *= 5000.0
 		# Um susto de outra noite pode voltar mudado, mas perde a vez para um novo.
 		if past.has(String(scare.id)):
 			weight *= 0.3
@@ -109,7 +116,14 @@ func fresh_place(scare: StringName, place: Vector3) -> bool:
 	return true
 
 
+## O susto não aconteceu para ninguém: não gasta nada, e tenta outro logo.
+func missed(wait: float) -> void:
+	misses += 1
+	gap_left = wait
+
+
 func done(scare: Dictionary, place: Vector3) -> void:
+	misses = 0
 	if scare.id != &"hunt" and scare.id != &"bluff":
 		used.append(scare.id)
 	(_places.get_or_add(String(scare.id), []) as Array).append([snappedf(place.x, 0.1), snappedf(place.z, 0.1)])

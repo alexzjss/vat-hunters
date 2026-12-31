@@ -11,6 +11,7 @@ const CELLS := 100
 const DETAIL := [[60.0, 100], [320.0, 50], [900.0, 25], [INF, 10]]
 const COLLIDE_WITHIN := 70.0
 
+var _skin: ShaderMaterial
 var _tiles: Array[MeshInstance3D] = []
 var _detail := PackedInt32Array()
 var _meshes: Dictionary = {}
@@ -18,6 +19,7 @@ var _bodies: Dictionary = {}
 
 
 func build() -> void:
+	World.holes.clear()
 	var image := Image.create_from_data(World.SIDE, World.SIDE, false, Image.FORMAT_RF, World.heights.to_byte_array())
 	var soil := Image.create_from_data(World.SIDE, World.SIDE, false, Image.FORMAT_RGBA8, World.ground)
 	var skin := ShaderMaterial.new()
@@ -28,6 +30,7 @@ func build() -> void:
 		skin.set_shader_parameter(entry[0] + "_tex", Art.map(entry[1]))
 		skin.set_shader_parameter(entry[0] + "_nor", Art.map(entry[1], "normal"))
 	skin.set_shader_parameter("snow_nor", Art.map("world_snow", "normal"))
+	_skin = skin
 	var marks := PackedVector4Array()
 	for trap: Dictionary in World.traps:
 		marks.append(Vector4(trap.at.x, trap.at.z, 1.0 if trap.kind == World.Surface.MUD else 2.0, 0))
@@ -52,6 +55,56 @@ func build() -> void:
 			add_child(tile)
 			_tiles.append(tile)
 			_detail.append(10)
+
+
+## Abre no chão, no desenho e na colisão, as aberturas de um caso (`holes` no alkor.json).
+func open_holes(id: String) -> void:
+	var boxes := PackedVector4Array()
+	for entry: Dictionary in World.layout.get("holes", []):
+		if entry.case == id:
+			var hole := Rect2(entry.box[0], entry.box[1], entry.box[2] - entry.box[0], entry.box[3] - entry.box[1])
+			if not World.holes.has(hole):
+				World.holes.append(hole)
+	for hole in World.holes:
+		boxes.append(Vector4(hole.position.x, hole.position.y, hole.end.x, hole.end.y))
+	_skin.set_shader_parameter("hole_count", mini(boxes.size(), 16))
+	boxes.resize(16)
+	_skin.set_shader_parameter("holes", boxes)
+	for tile: Vector2i in _bodies.keys():
+		if not _holes_in(tile).is_empty():
+			(_bodies[tile] as Node).queue_free()
+			_bodies[tile] = _body(tile)
+
+
+static func _holes_in(tile: Vector2i) -> Array[Rect2]:
+	var area := Rect2(Vector2(tile) * TILE - Vector2(World.HALF, World.HALF), Vector2(TILE, TILE))
+	return World.holes.filter(func(hole: Rect2) -> bool: return area.intersects(hole))
+
+
+## Com aberturas a colisão é a própria malha, sem os quadrados abertos.
+func _pierced(tile: Vector2i, holes: Array[Rect2]) -> StaticBody3D:
+	var faces := PackedVector3Array()
+	for z in range(CELLS):
+		for x in range(CELLS):
+			var corner := Vector2(tile) * TILE + Vector2(x, z) * World.STEP - Vector2(World.HALF, World.HALF)
+			if holes.any(func(hole: Rect2) -> bool: return hole.has_point(corner + Vector2.ONE * World.STEP * 0.5)):
+				continue
+			var i := (tile.y * CELLS + z) * World.SIDE + tile.x * CELLS + x
+			var a := Vector3(corner.x, World.heights[i], corner.y)
+			var b := Vector3(corner.x + World.STEP, World.heights[i + 1], corner.y)
+			var c := Vector3(corner.x, World.heights[i + World.SIDE], corner.y + World.STEP)
+			var d := Vector3(corner.x + World.STEP, World.heights[i + World.SIDE + 1], corner.y + World.STEP)
+			faces.append_array([a, b, c, b, d, c])
+	var shape := ConcavePolygonShape3D.new()
+	shape.set_faces(faces)
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var holder := CollisionShape3D.new()
+	holder.shape = shape
+	body.add_child(holder)
+	add_child(body)
+	return body
 
 
 ## Grade plana com saia; o shader dá a altura.
@@ -136,6 +189,9 @@ func has_ground(point: Vector3) -> bool:
 
 
 func _body(tile: Vector2i) -> StaticBody3D:
+	var holes := _holes_in(tile)
+	if not holes.is_empty():
+		return _pierced(tile, holes)
 	var data := PackedFloat32Array()
 	for z in range(CELLS + 1):
 		var first := (tile.y * CELLS + z) * World.SIDE + tile.x * CELLS

@@ -1,5 +1,5 @@
 """Gera moradores com MPFB (assets CC0 do MakeHuman).
-uso: python gerar_moradores.py <mpfb.zip> <pasta dos assets> <pasta de saída> [porto_amaro|barro_preto|remanso|vale|sao_bras]
+uso: python gerar_moradores.py <mpfb.zip> <pasta dos assets> <pasta de saída> [porto_amaro|barro_preto|remanso|vale|sao_bras|mina]
 "porto_amaro" (padrão), "barro_preto", "remanso" (Remanso Fundo) e "vale" (a Nora) e "sao_bras" (a Fazenda)."""
 import os, sys
 import bpy, addon_utils
@@ -58,11 +58,258 @@ SAO_BRAS = [
     ("c1_simao", 1.0, 0.95, 0.36, "african", "old_african_male", "short01", (0.50, 0.49, 0.47), "male_elegantsuit01", (0.07, 0.065, 0.06), False, "shoes04"),
     ("c1_buyer", 1.0, 0.68, 0.66, "caucasian", "middleage_caucasian_male", "short03", (0.20, 0.13, 0.08), "male_elegantsuit01", (0.20, 0.18, 0.15), False, "shoes04"),
 ]
+# Mina do Corvo. Casaco, gorro e cachecol são moldados aqui sobre a roupa (GEAR).
+MINA = [
+    ("c2_davi", 1.0, 0.52, 0.60, "caucasian", "young_caucasian_male", "short02", (0.16, 0.10, 0.06), "male_casualsuit05", (0.20, 0.15, 0.08), True, "shoes03"),
+    ("c2_baltazar", 1.0, 0.90, 0.74, "caucasian", "old_caucasian_male", "short03", (0.40, 0.38, 0.36), "male_worksuit01", (0.13, 0.13, 0.12), False, "shoes03"),
+    ("c2_zulmira", 0.0, 0.94, 0.72, "african", "old_african_female", "ponytail01", (0.32, 0.31, 0.30), "male_casualsuit05", (0.115, 0.075, 0.07), True, "shoes03"),
+    ("c2_inacio", 1.0, 0.66, 0.40, "caucasian", "middleage_caucasian_male", "short04", (0.22, 0.17, 0.12), "male_elegantsuit01", (0.24, 0.23, 0.21), False, "shoes04"),
+    ("c2_beto", 1.0, 0.30, 0.42, "asian", "young_asian_male", "short02", (0.05, 0.04, 0.03), "male_casualsuit04", (0.17, 0.08, 0.05), True, "shoes05"),
+    ("c2_nora", 0.0, 0.46, 0.30, "caucasian", "young_caucasian_female", "long01", (0.13, 0.08, 0.05), "male_casualsuit05", (0.24, 0.20, 0.17), True, "shoes05"),
+    # A mesma Nora na manhã do fim, com o gorro do irmão.
+    ("c2_nora_fim", 0.0, 0.46, 0.30, "caucasian", "young_caucasian_female", "long01", (0.13, 0.08, 0.05), "male_casualsuit05", (0.24, 0.20, 0.17), True, "shoes05"),
+    ("c2_lauro", 1.0, 0.62, 0.55, "african", "middleage_african_male", "short01", (0.05, 0.045, 0.04), "male_casualsuit05", (0.17, 0.12, 0.09), True, "shoes03"),
+]
+# nome -> {casaco: (cor, comprimento 0..1, abertura, gola), gorro: cor, cachecol: cor}
+GEAR = {
+    "c2_davi": {"coat": ((0.23, 0.17, 0.085), 0.62, 0.0, True), "scarf": (0.36, 0.33, 0.27)},
+    "c2_baltazar": {"coat": ((0.075, 0.08, 0.085), 0.85, 0.16, True), "beanie": (0.11, 0.10, 0.09)},
+    "c2_zulmira": {"scarf": (0.33, 0.10, 0.07), "beanie": (0.27, 0.24, 0.20)},
+    "c2_inacio": {"coat": ((0.27, 0.25, 0.21), 0.95, 0.22, False), "scarf": (0.10, 0.13, 0.15)},
+    "c2_beto": {"coat": ((0.20, 0.09, 0.05), 0.5, 0.0, True), "beanie": (0.30, 0.20, 0.05)},
+    "c2_nora": {"coat": ((0.36, 0.035, 0.03), 0.66, 0.14, True)},
+    "c2_nora_fim": {"coat": ((0.36, 0.035, 0.03), 0.66, 0.14, True), "beanie": (0.13, 0.17, 0.20)},
+    "c2_lauro": {"coat": ((0.12, 0.13, 0.10), 0.62, 0.1, True)},
+}
 # Falanges que faltam: os vértices recolhem para a junta e viram coto.
 STUMPS = {"c1_caio": ["LeftHandRing2", "LeftHandRing3", "LeftHandPinky2", "LeftHandPinky3"]}
 HATS = {"c1_norberto": ("fedora01", (0.12, 0.09, 0.06))}
-APRONS = {"c1_cida": (0.46, 0.43, 0.37)}
-CASTS = {"sao_bras": SAO_BRAS, "porto_amaro": PEOPLE, "barro_preto": BARRO_PRETO, "remanso": REMANSO, "vale": VALE}
+APRONS = {"c1_cida": (0.46, 0.43, 0.37), "c2_zulmira": (0.40, 0.37, 0.31)}
+CASTS = {"sao_bras": SAO_BRAS, "porto_amaro": PEOPLE, "barro_preto": BARRO_PRETO, "remanso": REMANSO, "vale": VALE, "mina": MINA}
+
+
+def weave(name, color, side=256, ribs=0):
+    """Lã ou lona própria: trama, encardido e, no gorro e no cachecol, canelado."""
+    import numpy as np
+    rng = np.random.default_rng(sum(map(ord, name)))
+    y, x = np.mgrid[0:side, 0:side]
+    dirt = np.zeros((side, side))
+    for cells, weight in ((4, 0.5), (11, 0.3), (37, 0.2)):
+        grid = rng.random((cells, cells))
+        axis = np.arange(side) * cells / side
+        low, part = axis.astype(int), axis % 1
+        high = (low + 1) % cells
+        dirt += weight * ((grid[low][:, low] * (1 - part) + grid[low][:, high] * part) * (1 - part[:, None]) + (grid[high][:, low] * (1 - part) + grid[high][:, high] * part) * part[:, None])
+    shade = (0.86 + 0.14 * ((x + y) % 4 < 2)) * (0.62 + 0.6 * dirt)
+    if ribs:
+        shade *= 0.7 + 0.3 * np.abs(np.sin(np.pi * x * ribs / side))
+    pixels = np.ones((side, side, 4), np.float32)
+    pixels[..., :3] = np.clip(np.array(color) * shade[..., None], 0, 1)
+    image = bpy.data.images.new(name, side, side)
+    image.pixels = pixels.ravel()
+    image.pack()
+    made = bpy.data.materials.new(name)
+    made.use_nodes = True
+    made.use_backface_culling = False
+    node = made.node_tree.nodes["Principled BSDF"]
+    node.inputs["Roughness"].default_value = 0.97
+    tex = made.node_tree.nodes.new("ShaderNodeTexImage")
+    tex.image = image
+    made.node_tree.links.new(tex.outputs["Color"], node.inputs["Base Color"])
+    return made
+
+
+def dressed(rig, meshes):
+    """Corpo e roupa numa malha só de consulta: pontos, faces, pesos por ponto e osso principal."""
+    points, faces, weights = [], [], []
+    for obj in meshes:
+        if any(w in obj.name.lower() for w in ("hair", "short", "long", "pony", "braid", "bob", "eye", "shoe")):
+            continue
+        names = {g.index: g.name for g in obj.vertex_groups if g.name.split(":")[-1] in {b.name.split(":")[-1] for b in rig.data.bones}}
+        first = len(points)
+        for v in obj.data.vertices:
+            points.append(obj.matrix_world @ v.co)
+            weights.append({names[g.group]: g.weight for g in v.groups if g.group in names and g.weight > 0.01})
+        faces += [tuple(first + i for i in p.vertices) for p in obj.data.polygons]
+    return points, faces, weights
+
+
+def sew(rig, name, points, faces, uvs, skin, weigh):
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata([tuple(p) for p in points], [], faces)
+    layer = mesh.uv_layers.new()
+    for loop in mesh.loops:
+        layer.data[loop.index].uv = uvs[loop.vertex_index]
+    for poly in mesh.polygons:
+        poly.use_smooth = True
+    mesh.materials.append(skin)
+    made = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(made)
+    made.parent = rig
+    made.matrix_parent_inverse = rig.matrix_world.inverted()
+    made.modifiers.new("Armature", "ARMATURE").object = rig
+    for i, p in enumerate(points):
+        for bone, share in weigh(p).items():
+            (made.vertex_groups.get(bone) or made.vertex_groups.new(name=bone)).add([i], share, "REPLACE")
+    return made
+
+
+def wrap(tree, start, end, turns, rows, slack, reach, front, gap, flare):
+    """Pano em volta de um eixo, por fora da roupa: vence os vãos e alisa."""
+    import math
+    import numpy as np
+    from mathutils import Vector
+    axis = (end - start).normalized()
+    side = axis.cross(Vector((0, 1, 0)) if abs(axis.y) < 0.8 else Vector((1, 0, 0))).normalized()
+    over = axis.cross(side)
+    ways = [side * math.cos(math.tau * i / turns) + over * math.sin(math.tau * i / turns) for i in range(turns)]
+    radius = np.zeros((rows + 1, turns))
+    for j in range(rows + 1):
+        middle = start.lerp(end, j / rows)
+        for i, way in enumerate(ways):
+            hit = tree.ray_cast(middle + way * reach, -way, reach)
+            radius[j, i] = reach - hit[3] if hit[0] else 0.0
+        if radius[j].max() == 0.0 and j:
+            radius[j] = radius[j - 1]
+    radius = np.max([np.roll(radius, k, 1) for k in range(-3, 4)], axis=0)
+    for _ in range(6):
+        pad = np.pad(radius, ((1, 1), (0, 0)), "edge")
+        radius = (radius * 2 + np.roll(radius, 1, 1) + np.roll(radius, -1, 1) + pad[:-2] + pad[2:]) / 6
+    if flare > 0.01:
+        # Abaixo do quadril o pano cai reto: não entra entre as pernas.
+        for j in range(int(rows * 0.5), rows + 1):
+            radius[j] = np.maximum(radius[j], radius[j - 1])
+    points, uvs, faces = [], [], []
+    for j in range(rows + 1):
+        v = j / rows
+        for i in range(turns + 1):
+            way = ways[i % turns]
+            fold = 0.005 * math.sin(i * math.tau / turns * 7 + v * 5) * v
+            hem = 0.35 if j in (0, rows) else 1.0
+            points.append(start.lerp(end, v) + way * (radius[j, i % turns] + slack * hem + flare * v * v + fold))
+            uvs.append((i / turns * 4, v * 3))
+    for j in range(rows):
+        for i in range(turns):
+            if front is not None and gap > 0 and (ways[i] + ways[(i + 1) % turns]).normalized().dot(front) > 1 - gap * (1.1 - 0.5 * j / rows):
+                continue
+            k = j * (turns + 1) + i
+            faces.append((k, k + 1, k + turns + 2, k + turns + 1))
+    return points, faces, uvs
+
+
+def winter(rig, body, meshes, gear, name):
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    points, faces, weights = dressed(rig, meshes)
+    whole = BVHTree.FromPolygons(points, faces)
+    main = [max(w, key=w.get).split(":")[-1] if w else "" for w in weights]
+    part = lambda *keys: BVHTree.FromPolygons(points, [f for f in faces if all(any(k in main[i] for k in keys) for i in f)])
+    bone = lambda b: rig.matrix_world @ rig.data.bones["mixamorig:" + b].head_local
+    tall = max(p.z for p in points) - min(p.z for p in points)
+    unit = tall / 1.7
+    front = Vector((0, -1, 0))
+
+    def near(p):
+        face = whole.find_nearest(p)[2]
+        total = {}
+        for i in faces[face]:
+            for b, w in weights[i].items():
+                total[b] = total.get(b, 0) + w
+        best = sorted(total.items(), key=lambda e: -e[1])[:4]
+        all_ = sum(w for _, w in best) or 1.0
+        return {b: w / all_ for b, w in best}
+
+    made = []
+    neck, hips = bone("Neck"), bone("Hips")
+    if "coat" in gear:
+        color, long, gap, collar = gear["coat"]
+        skin = weave(name + "_casaco", color)
+        trunk = part("Spine", "Hips", "Shoulder", "UpLeg", "Neck")
+        top = Vector((hips.x, neck.y, neck.z + 0.012 * unit))
+        foot = Vector((hips.x, hips.y, hips.z - 0.42 * long * unit))
+        made.append(sew(rig, "Casaco", *wrap(trunk, top, foot, 56, 34, 0.013 * unit, 0.5 * unit, front, gap, 0.02 * unit), skin, near))
+        for limb in ("Left", "Right"):
+            arm = part(limb + "Arm", limb + "ForeArm", limb + "Shoulder")
+            a, c, e = bone(limb + "Arm"), bone(limb + "ForeArm"), bone(limb + "Hand")
+            made.append(sew(rig, "Manga" + limb, *wrap(arm, a.lerp(c, -0.12), c, 26, 12, 0.012 * unit, 0.16 * unit, None, 0, 0), skin, near))
+            made.append(sew(rig, "Punho" + limb, *wrap(arm, c, c.lerp(e, 0.93), 26, 12, 0.012 * unit, 0.13 * unit, None, 0, 0.004 * unit), skin, near))
+        # Ombreira: a própria roupa, um dedo para fora, onde a manga encontra o corpo.
+        lift = [Vector((0, 0, 0)) for _ in points]
+        for f in faces:
+            n = (points[f[1]] - points[f[0]]).cross(points[f[2]] - points[f[0]])
+            for i in f:
+                lift[i] += n
+        crest = [f for f in faces if all(any(k in main[i] for k in ("Shoulder", "Arm", "Spine2")) for i in f)
+                 and all(points[i].z > neck.z - 0.27 * unit and points[i].z < neck.z + 0.02 * unit for i in f)
+                 and not (gap > 0 and points[f[0]].y < neck.y - 0.03 * unit and abs(points[f[0]].x) < 0.075 * unit)
+                 and all("ForeArm" not in main[i] for i in f)]
+        used = sorted({i for f in crest for i in f})
+        where = {old: new for new, old in enumerate(used)}
+        made.append(sew(rig, "Ombro", [points[i] + lift[i].normalized() * 0.0145 * unit for i in used], [tuple(where[i] for i in f) for f in crest],
+            [(points[i].x * 3 / unit, points[i].z * 3 / unit) for i in used], skin, near))
+        if collar:
+            # Gola em pé, da mesma lã.
+            made.append(sew(rig, "Gola", *wrap(part("Neck", "Head", "Shoulder", "Spine2"), neck + Vector((0, 0.0, 0.055 * unit)), neck - Vector((0, 0, 0.035 * unit)), 34, 6, 0.014 * unit, 0.2 * unit, front, max(gap, 0.05), 0.022 * unit), skin, near))
+    if "scarf" in gear:
+        import math
+        skin = weave(name + "_cachecol", gear["scarf"], ribs=24)
+        throat = part("Neck", "Head", "Spine2", "Shoulder")
+        rings, uvs, quads = [], [], []
+        turns, sides = 60, 10
+        for i in range(turns + 1):
+            a = math.tau * 2 * i / turns
+            way = Vector((math.cos(a), math.sin(a), 0))
+            at = neck + Vector((0, 0, 0.028 * unit * math.sin(a * 0.5) + -0.03 * unit))
+            hit = throat.ray_cast(at + way * 0.3 * unit, -way, 0.3 * unit)
+            r_ = (0.3 * unit - hit[3] if hit[0] else 0.07 * unit) + (0.034 if gear.get("coat", (0, 0, 0, False))[3] else 0.017) * unit + 0.006 * unit * (i / turns)
+            for k in range(sides):
+                b = math.tau * k / sides
+                rings.append(at + way * (r_ + math.cos(b) * 0.017 * unit) + Vector((0, 0, math.sin(b) * 0.034 * unit)))
+                uvs.append((k / sides, i / turns * 9))
+                if i:
+                    m = (i - 1) * sides
+                    quads.append((m + k, m + (k + 1) % sides, m + sides + (k + 1) % sides, m + sides + k))
+        made.append(sew(rig, "Cachecol", rings, quads, uvs, skin, lambda p: {"mixamorig:Neck": 0.6, "mixamorig:Spine2": 0.4}))
+    if "beanie" in gear:
+        import math
+        skin = weave(name + "_gorro", gear["beanie"], ribs=20)
+        top = max(p.z for p, m in zip(points, main) if "Head" in m)
+        skull = part("Head")
+        brow = top - 0.098 * unit
+        middle = Vector((0, sum(p.y for p, m in zip(points, main) if "Head" in m and p.z > brow) / max(1, sum(1 for p, m in zip(points, main) if "Head" in m and p.z > brow)), 0))
+        # O cabelo que não cabe no gorro sai.
+        import bmesh
+        for obj in meshes:
+            if any(w in obj.name.lower() for w in ("short", "long", "pony", "braid", "bob")):
+                shape = bmesh.new()
+                shape.from_mesh(obj.data)
+                inside = [v for v in shape.verts if (obj.matrix_world @ v.co).z > brow - 0.004 * unit
+                          or (obj.matrix_world @ v.co).z > brow - 0.06 * unit and (obj.matrix_world @ v.co).y < middle.y - 0.03 * unit]
+                bmesh.ops.delete(shape, geom=inside, context="VERTS")
+                shape.to_mesh(obj.data)
+                shape.free()
+        dome, uvs, quads = [], [], []
+        turns, rows = 36, 12
+        for j in range(rows + 1):
+            v = j / rows
+            # Dobra na barra, e folga no alto.
+            z = brow - 0.012 * unit + v * (top - brow + 0.02 * unit)
+            for i in range(turns):
+                a = math.tau * i / turns
+                way = Vector((math.cos(a), math.sin(a), 0))
+                at = Vector((middle.x, middle.y, min(z, top - 0.012 * unit)))
+                hit = skull.ray_cast(at + way * 0.2 * unit, -way, 0.2 * unit)
+                fat = 0.2 * unit - hit[3] if hit[0] else 0.0
+                puff = (0.022 if j < 3 else 0.015) * unit
+                close = math.sqrt(max(0.0, 1 - max(0.0, (v - 0.55) / 0.45) ** 2.4))
+                lift = -0.012 * unit * math.sin(a) if j < 3 else 0
+                dome.append(Vector((at.x, at.y, z + lift)) + way * max(0.002, (max(fat, 0.05 * unit) + puff) * close))
+                uvs.append((i / turns * 3, v * 2))
+                if j:
+                    m = (j - 1) * turns
+                    quads.append((m + i, m + (i + 1) % turns, m + turns + (i + 1) % turns, m + turns + i))
+        made.append(sew(rig, "Gorro", dome, quads, uvs, skin, lambda p: {"mixamorig:Head": 1.0}))
+    return made
 
 
 def asset(folder, name, ext="mhclo"):
@@ -160,6 +407,8 @@ for name, gender, age, weight, race, skin, hair, hair_color, suit, suit_color, j
         cloth.data.materials.clear()
         cloth.data.materials.append(linen)
         meshes.append(cloth)
+    if name in GEAR:
+        meshes += winter(rig, body, meshes, GEAR[name], name)
     for finger in ("Ring", "Pinky"):
         names = [b for b in STUMPS.get(name, []) if finger in b]
         if not names:
@@ -174,6 +423,18 @@ for name, gender, age, weight, race, skin, hair, hair_color, suit, suit_color, j
                     here = obj.matrix_world @ vertex.co
                     # Ponta arredondada: guarda um oitavo da forma.
                     vertex.co = inverse @ joint.lerp(here, 0.12)
+    if name in ("c2_zulmira", "c2_lauro"):
+        # A pele de fábrica puxa demais para o vermelho.
+        import numpy as np
+        for image in bpy.data.images:
+            if "african" in image.name.lower() and "diffuse" in image.name.lower():
+                flat = np.empty(len(image.pixels), np.float32)
+                image.pixels.foreach_get(flat)
+                flat = flat.reshape(-1, 4)
+                gray = flat[:, :3] @ np.array([0.34, 0.5, 0.16], np.float32)
+                flat[:, :3] = flat[:, :3] * 0.4 + gray[:, None] * np.array([1.2, 0.92, 0.74], np.float32) * 0.6
+                image.pixels.foreach_set(flat.ravel())
+                image.pack()
     for image in bpy.data.images:
         side = 512 if any(w in image.name.lower() for w in ("normal", "ao", "eye", "shoe", "brow")) else 1024
         if image.size[0] > side:
@@ -182,7 +443,7 @@ for name, gender, age, weight, race, skin, hair, hair_color, suit, suit_color, j
     # O MPFB exporta tudo como mistura alfa: a ordem de desenho quebra. Pele e
     # roupa ficam opacas; cabelo e sobrancelha, recortados.
     for material in bpy.data.materials:
-        if not material.use_nodes:
+        if not material.use_nodes or material.name.startswith("c2_"):
             continue
         tree = material.node_tree
         for node in [n for n in tree.nodes if n.type == "BSDF_PRINCIPLED"]:

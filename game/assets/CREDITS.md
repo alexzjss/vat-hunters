@@ -398,6 +398,7 @@ Originais do VAT Hunters, sem fontes externas: relevo, estradas e rio (`game/too
 | Arquivo | Fonte |
 | --- | --- |
 | `models/animations/ghost.glb` (esqueleto e clipes, sem malha) | [Universal Animation Library](https://opengameart.org/content/universal-animation-library) e [Universal Animation Library 2](https://opengameart.org/content/universal-animation-library-2), edições Standard, de Quaternius, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `models/animations/wendigo.glb` (esqueleto e clipes, sem malha) | [Universal Animation Library](https://opengameart.org/content/universal-animation-library) e [Universal Animation Library 2](https://opengameart.org/content/universal-animation-library-2), edições Standard, de Quaternius, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 Os movimentos foram passados para o esqueleto do fantasma e alterados com o Blender por `tools/animacoes/` (postura, ritmo, mãos, cabeça e contato do pé). Conferido na página da obra e no `License.txt` de cada pacote em 30/12/2026.
 
@@ -449,3 +450,6 @@ Os 17 sons e as 36 sílabas de `audio/fazenda/` são originais, sintetizados por
 
 `models/townsfolk/c1_{cida,olivia,teresa,caio,norberto,simao,buyer}.glb`, gerados no Blender por `tools/gerar_moradores.py` (elenco `sao_bras`) com o MPFB 2.0.18 e o pacote **MakeHuman system assets** (corpo, peles, cabelos, roupas, chapéu e sapatos), **CC0 1.0**, da [MakeHuman Community](https://static.makehumancommunity.org/about/license.html), o mesmo dos outros moradores do jogo. O avental de Cida e a mão de Caio são alterações do projeto. Zero crédito Tripo.
 
+Os 88 sons de `audio/mina/` (34 do lugar e da criatura, 54 sílabas de voz) foram sintetizados para o projeto por `tools/gerar_audio_mina.py`, sem amostras de terceiros. As peças de `creatures/wendigo_tomas.glb` e `creatures/wendigo_davi.glb` (camisa, casaco, cabelo, barba, correia e lanterna) foram geradas no Blender por `tools/animacoes/tomas.py`, com texturas próprias e sem créditos do Tripo.
+
+`models/townsfolk/c2_{davi,baltazar,zulmira,inacio,beto,nora,nora_fim,lauro}.glb`, gerados no Blender por `tools/gerar_moradores.py` (elenco `mina`) com o MPFB 2.0.18 e o pacote **MakeHuman system assets** (corpo, peles, cabelos, roupas e sapatos), **CC0 1.0**, da [MakeHuman Community](https://static.makehumancommunity.org/about/license.html). Casacos, golas, gorros, cachecóis e o avental são do projeto, com texturas próprias. Zero crédito Tripo.
