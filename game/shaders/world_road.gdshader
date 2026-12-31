@@ -1,6 +1,6 @@
 shader_type spatial;
 // Pista de perto. UV.x: metros a partir do eixo; UV.y: metros ao longo do trecho.
-// COLOR.r: 1 asfalto, 0 terra; COLOR.g: neve.
+// COLOR.r: 1 asfalto, 0 terra; COLOR.g: neve; COLOR.b: cruzamento, sem pintura nem trilhos.
 render_mode depth_draw_opaque;
 
 uniform sampler2D asphalt_tex : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -25,6 +25,8 @@ void fragment() {
 	float grit = noise(p * 5.0) * 0.6 + noise(p * 17.0) * 0.4;
 	float patches = noise(vec2(UV.x * 0.5, UV.y * 0.09));
 	float tracks = 1.0 - smoothstep(0.15, 0.55, abs(abs(x - 1.55) - 0.72));
+	float marked = 1.0 - COLOR.b;
+	tracks *= marked;
 	// Asfalto cinza gasto, com emendas, trincas, trilhas lisas e tinta falhada.
 	vec3 tar = texture(asphalt_tex, p * 0.22).rgb;
 	tar = vec3(dot(tar, vec3(0.333))) * vec3(0.36, 0.365, 0.38) * (0.75 + 0.45 * patches);
@@ -33,8 +35,8 @@ void fragment() {
 	float edge = 1.0 - smoothstep(0.05, 0.075, abs(x - 2.95));
 	float dash = step(fract(UV.y / 9.0), 0.42);
 	float centre = (1.0 - smoothstep(0.05, 0.07, x)) * dash;
-	tar = mix(tar, vec3(0.36, 0.35, 0.31), edge * worn * 0.85);
-	tar = mix(tar, vec3(0.42, 0.27, 0.05), centre * worn * 0.9);
+	tar = mix(tar, vec3(0.36, 0.35, 0.31), edge * worn * 0.85 * marked);
+	tar = mix(tar, vec3(0.42, 0.27, 0.05), centre * worn * 0.9 * marked);
 	float low = noise(p * vec2(0.33, 0.33) + 11.0) * 0.7 + noise(p * 1.4) * 0.3 + tracks * 0.05;
 	float puddle = smoothstep(0.79, 0.85, low);
 	float damp = smoothstep(0.58, 0.82, low);
@@ -43,9 +45,10 @@ void fragment() {
 	vec3 dirt = mix(texture(dirt_tex, p * 0.31).rgb, texture(dirt_tex, p * 0.083).rgb, 0.4);
 	dirt *= vec3(0.98, 0.86, 0.72);
 	float rut = 1.0 - smoothstep(0.2, 0.62, abs(x - 0.92 + 0.12 * (noise(vec2(UV.y * 0.2, 3.0)) - 0.5)));
+	rut *= mix(0.35, 1.0, marked);
 	dirt *= 1.0 - rut * 0.4 - damp * 0.18;
 	float strip = (1.0 - smoothstep(0.2, 0.62, x + (grit - 0.5) * 0.5)) * smoothstep(0.4, 0.6, noise(vec2(UV.y * 0.12, 9.0)));
-	dirt = mix(dirt, vec3(0.085, 0.095, 0.05) * (0.7 + grit), strip * 0.75);
+	dirt = mix(dirt, vec3(0.085, 0.095, 0.05) * (0.7 + grit), strip * 0.75 * marked);
 	float paved = step(0.5, COLOR.r);
 	vec3 color = mix(dirt, tar, paved);
 	float wet = puddle * mix(rut * 0.9, 0.8, paved);

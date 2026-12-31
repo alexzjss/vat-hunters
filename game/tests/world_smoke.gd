@@ -114,6 +114,11 @@ func _solo() -> void:
 	await steps(40)
 	check("chegou no posto", "posto" in entered)
 	_roads_clear()
+	world.bring_back("motel")
+	await steps(5)
+	check("começa perto do motel", world.car.global_position.distance_to(Locations.ground(900, 560)) < 350.0)
+	world.bring_back("posto")
+	await steps(40)
 	check("carro em pé no chão", absf(world.car.global_position.y - world.height_at(world.car.global_position.x, world.car.global_position.z)) < 0.25)
 
 	beside(1, Vector3(-1.5, 0, 0.1))

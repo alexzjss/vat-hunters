@@ -215,9 +215,17 @@ func position_of(peer: int) -> Vector3:
 ## e o começo da campanha, o anfitrião chama send_back.
 func bring_back(id: String) -> void:
 	var place := Locations.find(id)
-	if place.is_empty():
+	var at := Transform3D.IDENTITY
+	if not place.is_empty():
+		at = place.parking
+	else:
+		# Os lugares de explorar não têm pátio: a beira de estrada mais próxima.
+		for spot: Dictionary in World.layout.poi:
+			if spot.id == id:
+				var road := World.nearest_road(Locations.ground(spot.at[0], spot.at[1]))
+				at = Transform3D(Basis.looking_at(((road.along as Vector3) * Vector3(1, 0, 1)).normalized()), road.at)
+	if at == Transform3D.IDENTITY:
 		return
-	var at: Transform3D = place.parking
 	terrain.collide_around([at.origin] as Array[Vector3], true)
 	if DisplayServer.get_name() != "headless":
 		forest.look_from(at.origin, true)
