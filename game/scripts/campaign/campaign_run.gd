@@ -13,6 +13,7 @@ const MistVeil := preload("res://scripts/campaign/mist_veil.gd")
 const PhaseScene := preload("res://scripts/campaign/phase_scene.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const CabinView := preload("res://scripts/campaign/cabin_view.gd")
+const HuntLink := preload("res://scripts/campaign/hunt_link.gd")
 const Link := preload("res://scripts/campaign/investigation_link.gd")
 const Sheets := preload("res://scripts/campaign/case_sheets.gd")
 const CallBook := preload("res://scripts/campaign/call_book.gd")
@@ -39,6 +40,8 @@ var mist := NightMist.new()
 var veil: MistVeil
 ## A investigação do caso aberto (investigation_link.gd), quando houver.
 var link: Node
+## A caçada do caso aberto (hunt_link.gd), quando houver.
+var hunt: Node
 var _wind: AudioStreamPlayer
 var world: Node3D
 var scene: PhaseScene
@@ -88,6 +91,8 @@ func build(made_world: Node3D) -> void:
 		campaign.state.blobs.world = world.save_state()
 		if link != null:
 			link.store()
+		if hunt != null:
+			hunt.store()
 	campaign.phase_changed.connect(_on_phase)
 	campaign.synced.connect(func() -> void: _live = true)
 	campaign.call_heard.connect(func(case_id: String, index: int) -> void: radio.play_call(case_id, index, case_id in campaign.state.lost))
@@ -319,6 +324,21 @@ func use_investigation(inv: Node) -> void:
 	link.attach(inv, campaign)
 
 
+## O caso avisa, no anfitrião, que o diretor da caçada está pronto.
+func use_hunt(director: RefCounted) -> void:
+	drop_hunt()
+	hunt = HuntLink.new()
+	add_child(hunt)
+	hunt.attach(director, self)
+
+
+func drop_hunt() -> void:
+	if hunt != null:
+		remove_child(hunt)
+		hunt.queue_free()
+		hunt = null
+
+
 func drop_investigation() -> void:
 	if link != null:
 		remove_child(link)
@@ -407,6 +427,8 @@ func partner_joined(peer: int, was_here: bool) -> void:
 	if link != null:
 		link.join(peer, world.person(peer))
 	campaign.add_partner(peer, was_here)
+	if hunt != null:
+		hunt.party_changed()
 	notice("O parceiro entrou." if peer in campaign.peers else "O parceiro chegou. Ele entra quando amanhecer.")
 
 
@@ -415,6 +437,8 @@ func partner_gone(peer: int) -> void:
 	if link != null:
 		link.leave(peer)
 	world.remove_person(peer)
+	if hunt != null:
+		hunt.party_changed()
 	_votes.erase(peer)
 	notice("O parceiro saiu. Você segue sozinho; ele pode voltar com o mesmo código.")
 	if scene != null and _votes.has(1):

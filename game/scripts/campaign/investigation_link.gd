@@ -77,6 +77,20 @@ func conclusions() -> Dictionary:
 	return out
 
 
+## As provas achadas, no formato da caçada: {id, side, tool, place}, com a posição real.
+func evidence() -> Array:
+	var where := {}
+	for point: String in inv.points:
+		var id: String = inv.points[point].get("evidence", "")
+		if not id.is_empty():
+			where[id] = inv.spot(point)
+	var out := []
+	for id: String in inv.found:
+		var entry: Dictionary = inv.catalog.get(id, {})
+		out.append({"id": id, "side": entry.get("side", ""), "tool": entry.get("tool", ""), "place": where.get(id, entry.get("place", ""))})
+	return out
+
+
 func _count() -> void:
 	var late := 0
 	for id: String in inv.planted:
