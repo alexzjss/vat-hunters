@@ -8,13 +8,14 @@ const Save := preload("res://scripts/campaign/campaign_save.gd")
 const Campaign := preload("res://scripts/campaign/campaign.gd")
 const ALKOR := "res://scripts/cases/alkor_world.gd"
 const FARM := "case_01_peao_sem_nome"
+const MINE := "case_02_galeria_fechada"
 
 var _failed := false
 
 
 func _initialize() -> void:
 	Save.folder = "user://campaign_alkor_%d" % OS.get_process_id()
-	create_timer(100.0).timeout.connect(func() -> void: _check(false, "tempo esgotado"))
+	create_timer(200.0).timeout.connect(func() -> void: _check(false, "tempo esgotado"))
 	_run.call_deferred()
 
 
@@ -112,8 +113,9 @@ func _run() -> void:
 	game._continue_campaign()
 	await _frames(5)
 	_check(game.run != null and game.run.world.car_transform().origin.distance_to(where) < 3.0, "o carro volta onde estava")
+	await _next_case(game)
 	if not _failed:
-		print("ALKOR PASS: posto, duas áreas, dia, noite, névoa, perda e retomada")
+		print("ALKOR PASS: posto, duas áreas, dia, noite, névoa, perda, retomada e o caso seguinte")
 		quit(0)
 
 
@@ -155,3 +157,32 @@ func _duo(game: Node, hosting: bool) -> void:
 	if not _failed:
 		print("ALKOR DUO PASS (%s)" % ["anfitrião" if hosting else "convidado"])
 		quit(0)
+
+
+## Vencida a Fazenda, a mesma campanha chama e abre o Wendigo, e a pasta sabe dos dois.
+func _next_case(game: Node) -> void:
+	var run: Node = game.run
+	run.campaign.end_day()
+	run._finish_scene()
+	run.campaign.win_night({})
+	run._finish_scene()
+	run.campaign.leave_dawn()
+	await _frames(5)
+	_check(run.campaign.phase == Campaign.Phase.ROAD and run.world.case == null, "a Fazenda fecha")
+	run.campaign.advance_road(400.0)
+	_check(run.campaign.state.call_case == MINE and run.radio.speaking, "o rádio chama o caso seguinte: " + run.campaign.state.call_case)
+	run.world.bring_back(MINE)
+	await _frames(5)
+	_check(run.offered() == "enter_case", "dá para começar ao chegar")
+	run.campaign.enter_case()
+	run._finish_scene()
+	await _frames(5)
+	_check(run.world.case != null and run.link != null and run.campaign.phase == Campaign.Phase.DAY, "o dia do segundo caso")
+	game._leave_campaign()
+	await _frames(3)
+	var folder: Dictionary = game._folders()[0]
+	_check(folder.solved == [game._place_name(FARM)] and String(folder.where).begins_with(game._place_name(MINE)), "a pasta: %s" % folder)
+	print("pasta: ", folder.where, " / ", folder.solved)
+	game._continue_campaign()
+	await _frames(5)
+	_check(game.run != null and game.run.campaign.active_case == MINE and game.run.world.case != null, "e retoma no segundo caso")

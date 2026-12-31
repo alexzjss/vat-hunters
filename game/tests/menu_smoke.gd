@@ -75,8 +75,8 @@ func _run() -> void:
 		await process_frame
 	if game.run == null or game.run.campaign.state.hunter != 1 or not Save.occupied(0):
 		return _fail("Criar a campanha pelo mapa não abriu a partida.")
-	if game.run.campaign.playable != ["case_01_peao_sem_nome"] or game._folders()[0].where != "Na estrada":
-		return _fail("A campanha começa na estrada, só com a Fazenda.")
+	if game.run.campaign.playable != game.CASES or game.run.campaign.pick_case() != "case_01_peao_sem_nome" or game._folders()[0].where != "Na estrada":
+		return _fail("A campanha começa na estrada, e a Fazenda é o primeiro caso.")
 	if game._place_name("case_01_peao_sem_nome") != "Fazenda Vale Frio":
 		return _fail("Nome da Fazenda na pasta: %s" % game._place_name("case_01_peao_sem_nome"))
 	game._leave_campaign()
