@@ -4,6 +4,9 @@ extends RefCounted
 ## ditas quando a dupla demora. O bilhete guarda só o que já foi dito.
 ## O da Fazenda é o do roteiro aprovado (docs/secoes/C1_FAZENDA.md, seção 11).
 
+## `under` é uma segunda voz, por baixo dos chiados, sempre igual: {line, during, at}. Entra
+## na fala de número `during` de cada transmissão, `at` segundos depois de ela começar.
+
 const CALLS := {
 	"case_01_peao_sem_nome": {
 		"caller": "Cida, da venda",
@@ -54,6 +57,11 @@ static func note(case_id: String, heard: int, again := false) -> PackedStringArr
 ## O bilhete do chamado em curso, já com o texto da vez. Vazio sem chamado.
 static func note_for(state: RefCounted) -> PackedStringArray:
 	return note(state.call_case, state.call_heard, state.call_case in state.lost)
+
+
+## A segunda voz do chamado, ou {}.
+static func under(case_id: String, again := false) -> Dictionary:
+	return _call(case_id, again).get("under", {})
 
 
 ## As falas da transmissão de número `index`; depois da última referência, ela se repete.

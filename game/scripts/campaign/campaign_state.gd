@@ -39,6 +39,9 @@ var case_seed := 0
 var fallen := {}
 ## Como cada caso vencido terminou, nas palavras da seção dele ({caso: dicionário}).
 var endings := {}
+## O que o caso aberto precisa lembrar de uma noite para a outra, além das perdas (quem foi
+## salvo, quem fugiu), nas palavras da seção dele. Some quando o caso acaba.
+var facts := {}
 ## Quem se perdeu na última noite falha; vazio se já tinha morrido antes.
 var fresh_loss := ""
 ## Segundos de dia sem achar nada, e quantas vezes o rádio já ajudou neste caso.
@@ -56,7 +59,7 @@ func to_dict(with_blobs := true) -> Dictionary:
 		"solved": solved.duplicate(), "lost": lost.duplicate(), "unlocked_items": unlocked_items.duplicate(),
 		"resting_case": resting_case, "call_case": call_case, "call_heard": call_heard, "road_seconds": road_seconds,
 		"call_at": call_at, "next_repeat": next_repeat, "found": found, "found_at_dawn": found_at_dawn, "supplies": supplies.duplicate(),
-		"case_seed": case_seed, "fallen": fallen.duplicate(true), "endings": endings.duplicate(true), "fresh_loss": fresh_loss, "quiet": quiet, "nudges": nudges,
+		"case_seed": case_seed, "fallen": fallen.duplicate(true), "endings": endings.duplicate(true), "facts": facts.duplicate(true), "fresh_loss": fresh_loss, "quiet": quiet, "nudges": nudges,
 		"saved_at": saved_at,
 	}
 	if with_blobs:
