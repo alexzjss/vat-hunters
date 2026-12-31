@@ -48,7 +48,7 @@ func _run() -> void:
 	game.cinematics = false
 	root.add_child(game)
 	await _frames(2)
-	game._create_campaign(0, 0, false)
+	game._create_campaign(0, 1, false)
 	var run: Node = game.run
 	var world: Node3D = run.world
 	if not _check(world.get_script().resource_path == ALKOR and world.car != null, "o Vale de Alkor não abriu"):
@@ -62,6 +62,20 @@ func _run() -> void:
 	_check(areas.size() == 2, "a Fazenda tem duas áreas: %s" % [areas])
 	world.local_person().global_position = areas[1].center + Vector3.UP
 	_check(run.offered() == "enter_case", "começa pela vila")
+	# O caso aberto com o carro na vila deixa a dupla nela.
+	var before: Dictionary = run.campaign.state.to_dict()
+	world.car.place(Transform3D(Basis.IDENTITY, areas[1].center + Vector3.UP * 0.5))
+	run.campaign.enter_case()
+	run._on_skip()
+	await _frames(3)
+	_check(world.car_transform().origin.distance_to(areas[1].center) < 12.0, "começar pela vila não leva o carro à fazenda")
+	_check(world.brother_of(1) == 1, "o anfitrião é o caçador escolhido")
+	run.campaign.state = run.campaign.State.from_dict(before)
+	run.campaign.state.lost.assign([FARM])
+	await process_frame
+	await process_frame
+	_check(String(world.ui.map.notes.get(FARM, "")).contains("de novo"), "o caso perdido tem outro bilhete no mapa")
+	run.campaign.state.lost.clear()
 	world.bring_back(FARM)
 	await _frames(5)
 	_check(run.offered() == "enter_case", "ou pela fazenda")
@@ -76,6 +90,7 @@ func _run() -> void:
 	run._on_skip()
 	await _frames(3)
 	_check(not world.is_seated(1) and run.cycle.is_dark() and run.mist.active, "a noite começa fora do carro")
+	_check(world.hunters[1].lamp_power == 2.0, "a lanterna da noite tem o dobro da força")
 	_check(world.hunters[1].camera.is_current(), "a câmera volta para a pessoa")
 	# A pé, para fora, no fundo da névoa.
 	var me: Node3D = world.hunters[1]
