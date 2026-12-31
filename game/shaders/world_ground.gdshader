@@ -14,6 +14,8 @@ uniform sampler2D dirt_tex : source_color, repeat_enable, filter_linear_mipmap_a
 uniform sampler2D dirt_nor : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D snow_nor : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec4 traps[9];
+uniform vec4 holes[16];
+uniform int hole_count = 0;
 uniform float half_size = 2000.0;
 uniform float cell = 2.0;
 
@@ -56,6 +58,9 @@ vec3 twice(sampler2D tex, vec2 p, float broad) {
 }
 
 void fragment() {
+	for (int i = 0; i < hole_count; i++) {
+		if (all(greaterThan(world.xz, holes[i].xy)) && all(lessThan(world.xz, holes[i].zw))) discard;
+	}
 	vec4 g = texture(ground_map, (world.xz + half_size + cell * 0.5) / (2001.0 * cell));
 	vec2 p = world.xz;
 	float fine = grain(p * 1.7);
