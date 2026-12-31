@@ -24,7 +24,7 @@ sugeriu e ele ainda não aprovou. Complementa o [plano mestre](../PLANO_MUNDO_AB
 |---|---|---|
 | VF-17 | Plano: sem trama solta | **Sai por completo** (Alex) |
 | Nevasca que fecha a estrada | Plano: estrada livre; névoa à noite | A história não depende disso |
-| Fogueiras o atraem (caso antigo) | B4: pavor de fogo, fareja calor | A perguntar |
+| Fogueiras o atraem (caso antigo) | B4: pavor de fogo, fareja calor | Resolvido: corpo atrai, chama espanta |
 | "O que voltou também muda" | O Lobisomem (C6) tem velho e novo | Resolvido: só vira a segunda criatura se as noites falharem |
 
 ## 3. Decisões do Alex (31/12/2026)
@@ -45,3 +45,25 @@ sugeriu e ele ainda não aprovou. Complementa o [plano mestre](../PLANO_MUNDO_AB
 | Chegada | Mal recebidos, mas precisam da dupla |
 | Já aconteceu | Um corpo no alto de um pinheiro, a seis metros |
 | Atividades do dia | Rastrear na neve e nas copas; descer à mina até o bloqueio; reconstruir o sorteio; a conta da comida |
+
+### A noite e as falhas
+
+| Tema | Decisão |
+|---|---|
+| Armadilha | **Explodir a galeria com ele dentro.** Dinamite e combustível: só dinamite o enterra, e ele volta |
+| Montagem | Três cargas nos escoramentos, fio e detonador de alavanca fora da galeria. Ele pode arrancar carga ou fio |
+| Disparo | Ele hesita na entrada e olha as mãos; a isca o segura até passar das cargas. Cedo só o fere; tarde pega a isca |
+| Iscas | Um caçador, a voz da Nora, o homem que voltou, carne do acampamento |
+| Fogo e calor | Corpo quente e parado atrai; chama aberta espanta, e ele espera no limite da luz |
+| Fraqueza falsa | Prata: a cabana com minério ficou intacta por causa do fogão aceso |
+| Solo | Nora aciona o detonador. Com uma prova mostrada a ela, dispara na hora; sem nenhuma, hesita uns segundos. Sem Nora: pavio lento e corrida |
+| Nora na dupla | Escolhe-se: ajuda como isca ou fica segura no Maverick |
+| Captura | Arrasto pelo tornozelo até a despensa, ao lado da Nora; o parceiro segue os sulcos |
+| Saída no solo | Nora solta e saem em silêncio. Sem ela, corta-se a corda num osso, com demora e ruído |
+| Três atos | 1: mata e copas, só chama. 2: arrasta, e a passagem aberta leva à Nora. 3: cargas e galeria |
+| Covil | Um de três na mina: casa de máquinas, estábulo das mulas, poço alagado |
+| Dia muda noite | Covil certo: corda no respiradouro. Fraqueza certa: combustível na boca da mina. Moradores ajudam. O que voltou pode ser trancado |
+| Vozes | Frase idêntica, sem vapor, vinda do alto; não responde a perguntas |
+| 1ª falha | O chefe. Fica o caderno que mostra que parou a busca |
+| 2ª falha | O que voltou come quem cuidava dele e foge para a mina |
+| 3ª falha | Acampamento vazio, mesa fumegando; o chamado do mais novo se repete no rádio, com a voz da dupla por baixo |
