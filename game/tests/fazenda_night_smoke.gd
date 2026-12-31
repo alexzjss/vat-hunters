@@ -431,7 +431,7 @@ func _part_ronda() -> void:
 	# O sorteio varia: em sete rondas de 8 min houve de 3 a 5 sustos, e uma noite com
 	# investida pode não ter batida na porta.
 	check("houve sustos", night.hunt.scares.log_lines.size() >= 3)
-	check("bateu na porta ou investiu", int(log.cues.get(&"knock", 0)) >= 4 or log.wounds > 0)
+	check("bateu na porta ou investiu", int(log.cues.get(&"knock", 0)) >= 4 or night.hunt.scares.log_lines.any(func(line: Dictionary) -> bool: return line.id in [&"hunt", &"bluff"]))
 	check("posições sãs", bad == 0)
 	check("o corpo visível acompanha (%d)" % shown_out, shown_out <= 4)
 

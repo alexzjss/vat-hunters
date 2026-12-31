@@ -438,6 +438,7 @@ e as cenas de `cinematics/`, usados pelo menu, pela investigação e pelos casos
 A pedido da C2, o `farm_world.gd` foi dividido: `cases/alkor_world.gd` recebe os casos e
 `farm_guest.gd` monta a Fazenda. Nada muda no jogo.
 
-**A observar jogando:** com um caçador de teste andando pela casa sem investigar, o
-intervalo entre dois sustos chegou a uns 400 s em 2 de 7 rondas de 8 min. Pode ser silêncio
-demais; não mexi no ritmo.
+**Intervalos longos sem susto.** Na versão publicada (build 167), um caçador de teste que só
+anda ficou até 414 s sem susto. Era defeito da base: a aparição que ninguém notava era
+tentada de novo, várias vezes. A B4 corrigiu, e depois de uma aparição perdida vem um susto
+audível. Em 4 rondas com a correção, o maior intervalo foi de 254 s. **A observar jogando.**
