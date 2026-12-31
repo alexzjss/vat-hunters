@@ -279,9 +279,21 @@ O chamado não cita outro caso, porque a ordem é sorteada.
 | B3 | Dinamite, carretel, galão e detonador como objetos do caso; corpo que se baixa pela corda; alguém que se escolta |
 | B4 | Percurso pelas copas; arrasto; hesitação; vozes; **uma segunda criatura na 3ª noite** |
 
-**Antes de escrever código** (informado pela sessão mestra): um caso novo entra em `CASES`, no `main.gd`, e o
-mundo da campanha é a constante `WORLD`, hoje `farm_world.gd`. Combinar com a B2 e a C1 como dois
-casos convivem no mesmo mapa.
+### Combinado com as bases (31/12/2026)
+
+- **B1, pronto e junto aqui:** alturas 175, 185 e 200 m; terreno com cinco aberturas (`holes`), fechadas
+  até `places.hand_over("case_02_galeria_fechada")`; vaga do Maverick em (-306, -1396). Dentro da mina,
+  não usar `World.height_at` como chão; `World.in_hole(x, z)` diz onde há abertura. Portal, rampa e
+  paredes são daqui.
+- **B2, pronto e junto aqui:** segunda voz no campo `under` de `call_book.gd`; ficha em `case_sheets.gd`
+  (só a entrada deste caso é nossa); `campaign.set_fact` e `campaign.fact` guardam Nora e Davi entre noites;
+  dicas de Beto em `stuck`; o que o mundo lembra depois vai em `win_night({...})`.
+- **Mundo com dois casos:** um mundo genérico e um hóspede por caso, no lugar de `farm_world.gd`. A B2
+  aceita, desde que a interface e `world.case` continuem. Falta a resposta da C1.
+- **Pedir à B4:** um diretor só que controle duas criaturas na 3ª noite.
+- Só entrar em `CASES` depois do sim do Alex para publicar; até lá, lançador próprio. O trabalho das bases
+  vai à `main` junto com o caso. Os testes da Fazenda têm de continuar passando.
+- Medir chamadas de desenho e triângulos já nos blocos; o interior some quando não está à vista.
 
 ## 15. Em aberto
 
