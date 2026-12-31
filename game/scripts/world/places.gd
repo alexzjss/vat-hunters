@@ -18,6 +18,8 @@ var cans: Array[Dictionary] = []
 var finds: Array[Dictionary] = []
 ## Um caso assumiu o lugar: o terreno abre as aberturas dele.
 signal handed_over(id: String)
+## Pontos que os casos podem usar: nome -> Transform3D.
+var marks: Dictionary = {}
 var _cases: Dictionary = {}
 
 
@@ -695,6 +697,7 @@ func _poi_represa(b: Builder) -> void:
 	_table(b, spot + Vector3(1.4, y, -1.9), Vector3(1.6, 0.76, 0.8))
 	_paper("represa", 0, b, spot + Vector3(1.2, y + 0.795, -1.9), 0.2)
 	_paper("represa", 1, b, spot + Vector3(0.0, y + 1.5, -2.62), 0.0, true)
+	marks["represa_livro"] = b.root.global_transform * Transform3D(Basis.IDENTITY, spot + Vector3(1.75, y + 0.79, -1.68))
 	_supplies("represa", b, [spot + Vector3(1.9, y + 0.795, -2.0), spot + Vector3(-2.9, y, -2.2)])
 	_keepsake("represa", b, spot + Vector3(0.85, y + 0.795, -1.7))
 	# O poste que ainda acende, no meio do lago.

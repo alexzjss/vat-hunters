@@ -59,6 +59,7 @@ var terrain: Terrain
 var forest: Forest
 var undergrowth: Undergrowth
 var places: Places
+var water: Water
 var traffic: Traffic
 var encounters: Encounters
 var signs: Signs
@@ -114,6 +115,8 @@ func setup(peers: PackedInt32Array, start := Locations.STATION) -> bool:
 		part.build()
 		if part is Signs:
 			signs = part
+		elif part is Water:
+			water = part
 	places = Places.new()
 	places.handed_over.connect(terrain.open_holes)
 	add_child(places)
@@ -248,6 +251,18 @@ func _welcome(data: Dictionary, at: Transform3D) -> void:
 
 func height_at(x: float, z: float) -> float:
 	return World.height_at(x, z)
+
+
+## Muda o nível de uma bacia alagada neste computador; -INF esvazia. Cada caso chama nos
+## dois lados. O pátio do hospital é "patio_hospital".
+func set_pond(id: String, level: float) -> void:
+	water.set_level(id, level)
+
+
+## Um ponto reservado do mapa, como "represa_volante" (no chão, -Z para o rio abaixo) e
+## "represa_livro" (o tampo da mesa do operador).
+func mark(id: String) -> Transform3D:
+	return water.marks.get(id, places.marks.get(id, Transform3D.IDENTITY))
 
 
 func surface_at(x: float, z: float) -> World.Surface:

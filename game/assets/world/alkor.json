@@ -3,7 +3,7 @@
 "places": [
  {"id":"case_01_peao_sem_nome","name":"Fazenda Vale Frio","region":"vale","node":[-900,230],"center":[-1040,170],"radius":130},
  {"id":"case_02_galeria_fechada","name":"Mina do Corvo","region":"serra","node":[-280,-1370],"center":[-330,-1510],"radius":142,"park":[-306,-1396],"steps":[[-1458,175],[-1534,185],[-1652,200]]},
- {"id":"case_03_hospital_alagado","name":"Hospital São Lázaro","region":"baixada","node":[840,-560],"center":[960,-650],"radius":122},
+ {"id":"case_03_hospital_alagado","name":"Hospital São Lázaro","region":"baixada","node":[840,-560],"center":[960,-650],"radius":122,"park":[880,-619]},
  {"id":"case_04_porto_amaro","name":"Porto Amaro","region":"litoral","node":[1390,980],"center":[1530,1050],"radius":150},
  {"id":"case_05_mulher_de_branco","name":"Remanso Fundo","region":"baixada","node":[-1130,1330],"center":[-1250,1420],"radius":145},
  {"id":"case_06_lobisomem","name":"Barro Preto","region":"vale","node":[290,830],"center":[420,800],"radius":125},
@@ -11,7 +11,7 @@
  {"id":"posto","name":"Posto do Cruzamento","region":"vale","node":[0,0],"center":[22,62],"radius":60}
 ],
 "reserved": [{"id":"vila_fazenda","name":"São Brás do Vau","case":"case_01_peao_sem_nome","center":[-470,330],"radius":90}],
-"lanes": [{"id":"entrada_fazenda","path":[[-900,230],[-928,218],[-975,196],[-1022,178]]},{"id":"rua_sao_bras","path":[[-456,256],[-459,300],[-466,350],[-472,412]]},{"id":"entrada_mina","path":[[-280,-1370],[-290,-1384],[-306,-1396]]}],
+"lanes": [{"id":"entrada_fazenda","path":[[-900,230],[-928,218],[-975,196],[-1022,178]]},{"id":"rua_sao_bras","path":[[-456,256],[-459,300],[-466,350],[-472,412]]},{"id":"entrada_mina","path":[[-280,-1370],[-290,-1384],[-306,-1396]]},{"id":"entrada_hospital","path":[[838,-608],[858,-614],[880,-619]]},{"id":"descida_hospital","path":[[880,-619],[889,-619],[898,-624]]}],
 "holes": [
  {"id":"boca_da_mina","case":"case_02_galeria_fechada","box":[-332,-1552,-328,-1546]},
  {"id":"saida_lateral","case":"case_02_galeria_fechada","box":[-306,-1556,-302,-1552]},
@@ -38,6 +38,12 @@
 ],
 "river": [[180,-1900],[230,-1600],[300,-1300],[350,-1000],[330,-640],[120,-420],[-180,-330],[-420,-60],[-660,230],[-690,620],[-720,1000],[-960,1330],[-1050,1560],[-640,1660],[-100,1560],[500,1600],[1000,1480],[1420,1540],[1800,1620]],
 "dam": {"at":[345,-880],"height":24},
+"levels": [
+ {"id":"vaga_hospital","at":[880,-619],"radius":6},{"id":"capelinha_hospital","at":[897,-654],"radius":6},{"id":"galpao_hospital","at":[887,-641],"radius":7}
+],
+"ponds": [
+ {"id":"patio_hospital","level":40.7,"floor":40.0,"shape":[[924,-702],[960,-712],[1006,-710],[1034,-690],[1038,-650],[1030,-616],[990,-604],[946,-608],[920,-628],[916,-668]]}
+],
 "mounds": [{"id":"cemiterio_fazenda","at":[-1130,176],"height":2.2,"radius":17}],
 "poi": [
  {"id":"motel","flat":30,"name":"Motel Estrela-d'Alva","at":[900,560],"story":"A última hóspede pagou 9 noites e nunca saiu do quarto 6."},
