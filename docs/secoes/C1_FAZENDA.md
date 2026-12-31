@@ -1,7 +1,7 @@
 # C1 — A Noite em que Ninguém Abriu (Fazenda Vale Frio)
 
 Situação: **roteiro e planta aprovados pelo Alex em 30/12/2026; o dia está jogável em blocos,
-e o Alex mandou seguir; a noite também está jogável em blocos, aguardando aprovação** (seção 15). Nada disso está na `main`. *(proposta)* marca o que esta sessão escreveu
+e a noite também; o Alex aprovou a versão em blocos em 31/12/2026 e pediu a final** (seção 15). Nada disso está na `main`. *(proposta)* marca o que esta sessão escreveu
 para ligar as decisões; ele aprovou junto, e os tempos se calibram jogando. Complementa o
 [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
 [CASO_1_FAZENDA.md](../casos/CASO_1_FAZENDA.md).
@@ -323,11 +323,10 @@ chave, corpo, mala e nomes; o quadro; a tarde que cai com as provas; os dois sus
 | Falhas | Norberto na soleira e o caderno; Olívia em casa e a carta; Teresa conta a verdade; derrota; segunda tentativa com Caio e o rádio de Cida |
 | Finais | Todos os da seção 10, a escolha de contar ou guardar, e a notícia no rádio 75 s depois, na estrada |
 
-**Decidido por esta sessão ao construir**, para o Alex confirmar:
+**Confirmado pelo Alex em 31/12/2026:** o isqueiro na mochila, os dois lampiões e só Caio no final da
+segunda tentativa. **Decidido por esta sessão ao construir**, ainda sem resposta dele:
 
-- O isqueiro precisa estar na mochila de quem acende a lareira. Ele está sempre no porta-malas.
 - A pilha do celeiro não acaba (3 achas por viagem, 30 s cada): sem isso daria para ficar sem saída.
-- Caio e Norberto, se ajudaram, também deixam um lampião aceso, na cozinha e na varanda.
 - Perto da lareira acesa ele para a caçada por 3 s e vai embora, até o 2º ato.
 - A chave e o corpo atraem: quem os leva é o alvo preferido.
 - Na captura que perde a noite, o agarrão aparece inteiro antes de amanhecer.
@@ -336,8 +335,7 @@ chave, corpo, mala e nomes; o quadro; a tarde que cai com as provas; os dois sus
 **Diferenças do dia, já aceitas:** duas portas a mais no térreo ("Pode ficar"). A janela estreita ao
 lado da porta e a cicatriz fotografável sem limite de tempo ainda esperam a opinião dele.
 
-**Ainda falta:** o final de quem vence na segunda tentativa, com Teresa já morta (hoje só Caio aparece);
-a vila não muda depois do final (portas fechadas, ou Teresa na venda); o parceiro
+**Ainda falta:** a vila não muda depois do final (portas fechadas, ou Teresa na venda); o parceiro
 não tem um jeito próprio de bater na porta; o sal de Norberto é entregue, mas seu uso é dos casos
 seguintes.
 

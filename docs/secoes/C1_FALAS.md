@@ -478,6 +478,10 @@ punhado que estava na mão dele, sem bilhete.
 **Derrota.** Na cena do Maverick vazio, o rádio chama: "É a Cida. A Teresa foi aí. Vocês viram a
 Teresa?" Chiado. "Alguém?" Três batidas, uma pausa, uma batida.
 
+**Vencer na segunda tentativa** (aprovado em 31/12/2026). Só Caio vem à varanda, qualquer que seja a
+resposta do quadro: "Agora não tem mais ninguém para perguntar." Rádio: "Enterraram o patrão com
+eles. O Caio fechou a porta."
+
 **Quando o chamado volta:**
 
 | Vez | Fala | Bilhete |
