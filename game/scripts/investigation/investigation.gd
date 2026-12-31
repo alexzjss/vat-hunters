@@ -83,17 +83,17 @@ var samples := SamplesTool.new()
 var vigil := VigilTool.new()
 ## Posição da criatura no anfitrião; Vector3.INF quando não há.
 var creature_at := Vector3.INF
+## A dica de lugar depois de um tempo parado; a campanha usa o rádio do carro.
+var auto_hint := true
 var _quiet := 0.0
 ## Tempo mínimo entre dois usos de ferramenta do mesmo caçador.
 var _cooldown: Dictionary = {}
 
 
 func setup(hunter_nodes: Dictionary, items: Array) -> void:
-	hunters = hunter_nodes
+	hunters = hunter_nodes.duplicate()
 	for peer: int in hunters:
-		bags[peer] = {}
-		film[peer] = FILM_PER_DAY
-		vials[peer] = VIALS_PER_DAY
+		_equip(peer)
 	for item: String in items:
 		trunk[item] = true
 	for id: String in points:
@@ -102,6 +102,42 @@ func setup(hunter_nodes: Dictionary, items: Array) -> void:
 	for part: RefCounted in _parts():
 		part.set(&"case", self)
 	puzzle.reset()
+
+
+func _equip(peer: int) -> void:
+	bags[peer] = {}
+	film[peer] = FILM_PER_DAY
+	vials[peer] = VIALS_PER_DAY
+
+
+## O parceiro entrou no meio. Chame nos dois computadores, com o nó já na cena.
+func add_hunter(peer: int, node: Node3D) -> void:
+	hunters[peer] = node
+	if not bags.has(peer):
+		_equip(peer)
+	push()
+
+
+## O parceiro saiu: a mochila dele volta ao porta-malas e o que fazia se solta.
+## Chame nos dois computadores, de preferência antes de liberar o nó.
+func remove_hunter(peer: int) -> void:
+	if not hunters.has(peer):
+		return
+	if is_instance_valid(hunters[peer]):
+		puzzle.let_fall(peer)
+	for part: Dictionary in [puzzle.carried, talk.speaking]:
+		for id: String in part.keys():
+			if part[id] == peer:
+				part.erase(id)
+	if recorder.holder == peer:
+		recorder.holder = 0
+		recorder.left = 0.0
+	for item: String in bags[peer]:
+		trunk[item] = true
+	for table: Dictionary in [hunters, bags, film, vials, packing, samples.holding, ultraviolet.on, _cooldown]:
+		table.erase(peer)
+	push()
+	state_changed.emit()
 
 
 func _parts() -> Array:
@@ -124,7 +160,7 @@ func _physics_process(delta: float) -> void:
 	vigil.tick()
 	_visit_places()
 	_quiet += delta
-	if _quiet >= HINT_AFTER and not night:
+	if _quiet >= HINT_AFTER and auto_hint and not night:
 		_quiet = 0.0
 		_hint()
 

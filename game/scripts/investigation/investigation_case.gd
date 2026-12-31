@@ -144,6 +144,8 @@ func _team_lost() -> bool:
 
 func _on_state() -> void:
 	for id: int in peer_ids:
+		if not inv.bags.has(id):
+			continue
 		loadout[id] = inv.bags[id].keys().map(func(item: String) -> int: return Backpack.info(item).slot) \
 			.filter(func(slot: int) -> bool: return slot > 0)
 		var hunter: Hunter = hunters[id]
