@@ -6,7 +6,7 @@ extends SceneTree
 const MainScene := preload("res://scenes/main.tscn")
 const Save := preload("res://scripts/campaign/campaign_save.gd")
 const Campaign := preload("res://scripts/campaign/campaign.gd")
-const ALKOR := "res://scripts/cases/fazenda/farm_world.gd"
+const ALKOR := "res://scripts/cases/alkor_world.gd"
 const FARM := "case_01_peao_sem_nome"
 
 var _failed := false
