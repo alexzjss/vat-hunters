@@ -50,6 +50,8 @@ var look_center := 0.0
 var look_limit := 0.0
 ## Fração da luz da lanterna durante uma falha; quem ilumina multiplica por isto.
 var lamp_fault := 1.0
+## Força da lanterna; a campanha dobra na noite quase breu.
+var lamp_power := 1.0
 var _blackout := 0.0
 var _warning := 0.0
 var _seat: Node3D

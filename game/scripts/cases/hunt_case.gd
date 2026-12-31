@@ -295,7 +295,7 @@ func _process(delta: float) -> void:
 	music_chase.volume_db = -10.0 + linear_to_db(maxf(0.0001, _chase_mix * score))
 	for hunter: Hunter in hunters.values():
 		var power := Atmosphere.flicker(Time.get_ticks_msec() / 1000.0, hunter.head.global_position.distance_to(threat),
-			outcome == 0 and not hunter.downed) * (Hunter.CHEST_POWER if hunter.chest_lamp else 1.0) * hunter.lamp_fault
+			outcome == 0 and not hunter.downed) * (Hunter.CHEST_POWER if hunter.chest_lamp else 1.0) * hunter.lamp_fault * hunter.lamp_power
 		hunter.lamp.light_energy = Hunter.FLASHLIGHT_ENERGY * power
 		hunter.lamp.light_volumetric_fog_energy = Hunter.FLASHLIGHT_FOG_ENERGY * power
 		hunter.lamp_beam.set_shader_parameter(&"strength", Hunter.FLASHLIGHT_BEAM_OPACITY * power)
