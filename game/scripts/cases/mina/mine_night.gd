@@ -12,6 +12,7 @@ const MineCaptivity := preload("res://scripts/cases/mina/mine_captivity.gd")
 const Walker := preload("res://scripts/cases/mina/mine_walker.gd")
 const Trap := preload("res://scripts/cases/mina/mine_trap.gd")
 const Texts := preload("res://scripts/cases/mina/mine_night_texts.gd")
+const Rags := preload("res://scripts/cases/mina/wendigo_rags.gd")
 const Wendigo := preload("res://scripts/cases/mina/wendigo_profile.gd")
 const Sync := preload("res://scripts/ai/hunt_sync.gd")
 const Brain := preload("res://scripts/ai/creature_brain.gd")
@@ -61,17 +62,18 @@ const SHARE_EVERY := 0.5
 const WALK_EVERY := 1.0 / 12.0
 const TIMES := {"force": 5.0, "charge": 3.0, "soak": 3.0, "wire": 2.0, "plug": 1.5, "untie": 3.0, "rescue": 3.4, "descend": 1.5, "pit": 2.0, "fuse": 1.5}
 
-## Arquivo, volume e tom; "/" é som do jogo e "@", da Fazenda.
+## Arquivo, volume, tom e, se houver, quantas variações. "#" é som da mina; "/", do jogo; "@", da Fazenda.
 const SOUNDS := {
-	&"snow": ["@board_1", -8.0, 0.55], &"branch": ["@board_2", 0.0, 1.3], &"roof": ["step_2", 6.0, 0.7], &"breath": ["breath_curious", 4.0, 0.7],
-	&"claws": ["drag", 4.0, 1.5], &"beam": ["/creak", 6.0, 0.75], &"hesitate": ["breath_afraid", 4.0, 0.65], &"afraid": ["breath_afraid", 5.0, 0.8],
-	&"rage": ["scream", 6.0, 0.72], &"warn": ["warn", 4.0, 0.85], &"swing": ["swing", 4.0, 0.85], &"nudge": ["breath_curious", 0.0, 0.8],
-	&"grab": ["grab", 6.0, 0.85], &"body": ["/knock", 2.0, 0.9], &"bulb": ["bulb", -8.0, 1.0], &"hand": ["hand", 4.0, 0.8], &"touch": ["hand", -3.0, 0.7],
-	&"fire": ["hurt_salt", 5.0, 0.75], &"salt": ["hurt_salt", 5.0, 0.8], &"iron": ["hurt_iron", 5.0, 0.8], &"release": ["release", 6.0, 0.8],
-	&"creak": ["/creak", 0.0, 1.0], &"force": ["slam", 4.0, 0.8], &"take": ["/creak", -8.0, 1.6], &"set": ["/iron", -4.0, 0.8], &"pour": ["@fire_out", -4.0, 1.4],
-	&"click": ["/iron", 0.0, 1.5], &"boom": ["/shotgun", 12.0, 0.32], &"rocks": ["drag", 9.0, 0.5], &"hiss": ["@fire_out", 0.0, 2.0], &"untie": ["drag", -8.0, 1.8],
+	&"snow": ["#snow_fall", 0.0, 1.0, 3], &"branch": ["#branch", 2.0, 1.0, 2], &"roof": ["#roof_steps", 4.0, 1.0], &"breath": ["#breath", 4.0, 1.0, 3],
+	&"claws": ["#claws", 4.0, 1.0], &"beam": ["#beam", 7.0, 1.0, 3], &"hesitate": ["#sniff", 5.0, 1.0], &"afraid": ["#whimper", 5.0, 1.0],
+	&"rage": ["#rage", 6.0, 1.0], &"warn": ["warn", 4.0, 0.85], &"swing": ["swing", 4.0, 0.85], &"nudge": ["#sniff", 0.0, 0.95],
+	&"grab": ["#rage", 5.0, 1.25], &"body": ["/knock", 2.0, 0.9], &"bulb": ["bulb", -8.0, 1.0], &"hand": ["hand", 4.0, 0.8], &"touch": ["hand", -3.0, 0.7],
+	&"fire": ["#whimper", 7.0, 1.2], &"salt": ["#whimper", 6.0, 1.1], &"iron": ["#whimper", 6.0, 1.1], &"release": ["release", 6.0, 0.8],
+	&"creak": ["#rope", 2.0, 0.9], &"force": ["slam", 4.0, 0.8], &"take": ["#wire", -2.0, 1.0], &"set": ["#charge_set", 0.0, 1.0], &"pour": ["#pour", 0.0, 1.0],
+	&"click": ["#plunger", 4.0, 1.0], &"boom": ["#explosion", 14.0, 1.0], &"rocks": ["#rockfall", 9.0, 0.9], &"hiss": ["#fuse", 2.0, 1.0], &"untie": ["#rope", -2.0, 1.1],
+	&"haul": ["#dragging", 6.0, 1.0],
 }
-const MOODS := ["breath_curious", "breath_irritated", "breath_furious", "breath_afraid"]
+const MOODS := ["breath_1", "breath_2", "breath_3", "breath_2"]
 
 var case: Node3D
 var run: Node
@@ -524,7 +526,7 @@ func _blast() -> void:
 	var soaked: bool = state.soak >= soak_needed()
 	var power := charges_set() >= charges_needed()
 	var full := lured and inside and beams >= 2 and power
-	_boom.rpc(full)
+	_boom.rpc(full, full and soaked)
 	for prey in hunt.hunters:
 		if prey.free and Stage.below(prey.at) and Stage.depth(prey.at) > 14.0 and Stage.depth(prey.at) < 57.0:
 			prey.health = maxi(5, int(prey.health) - 60)
@@ -576,10 +578,15 @@ func _win() -> void:
 
 
 @rpc("authority", "call_local", "reliable")
-func _boom(full: bool) -> void:
-	trap.explode(full)
+func _boom(full: bool, over := false) -> void:
+	trap.explode(full, over)
 	_heard(&"boom", map.tunnels.at(0, 30, 1.0))
 	_heard(&"rocks", map.tunnels.at(0, 40, 1.0))
+	var near: float = 1.0 - clampf(case.local_hunter.global_position.distance_to(map.tunnels.global_position) / 120.0, 0.0, 1.0)
+	var camera: Camera3D = case.local_hunter.camera
+	create_tween().tween_method(func(left: float) -> void:
+		camera.h_offset = left * near * 0.09 * sin(left * 71.0)
+		camera.v_offset = left * near * 0.11 * sin(left * 97.0), 1.0, 0.0, 1.8 if full else 0.8)
 	if case.local_hunter.global_position.distance_to(map.tunnels.global_position) < 40.0:
 		_flash_veil(Color(1.0, 0.72, 0.4, 0.75), 0.9)
 
@@ -1119,6 +1126,7 @@ func _on_event(kind: StringName, peer: int, value: int) -> void:
 				hunter.drag_yaw = sync.view.yaw
 				hunter.set_captive(&"dragged")
 				_drag_time = 0.0
+				_heard(&"haul", hunter.global_position)
 			if mine:
 				case.drop_hands()
 				_fade(1.0, 1.2, MineCaptivity.DRAG_SECONDS - 1.3)
@@ -1298,6 +1306,10 @@ func _process(delta: float) -> void:
 	case.inv.creature_mood = sync.view.mood
 
 
+func busy_near() -> bool:
+	return sync.view.shown or sync.view.over
+
+
 func rescue_share() -> float:
 	for peer: int in sync.view.held:
 		if peer != _me:
@@ -1319,10 +1331,14 @@ func _build_view() -> void:
 		made.append(body)
 	creature = made[0]
 	davi_beast = made[1]
+	for i in range(2):
+		if made[i].clips.skeleton != null:
+			made[i]._skins.append_array(Rags.wear(made[i].clips.skeleton, "creatures/" + ["wendigo_tomas", "wendigo_davi"][i]))
 	creature.stepped.connect(func(at: Vector3) -> void:
 		_step = (_step + 1) % 3
 		if not _clip in MineBrain.ALOFT and at.distance_to(case.local_hunter.global_position) < 18.0:
-			_sound("step_%d" % (_step + 1), at, 2.0 if sync.view.shown else -8.0, 0.8))
+			var file := "step_%d" % (_step + 1) if at.y < map.tunnels.global_position.y - 2.0 or not map.inside(at).is_empty() else "#snow_step_%d" % (_step + 1)
+			_sound(file, at, 3.0 if sync.view.shown else -8.0, 0.8))
 	_grooves = Node3D.new()
 	add_child(_grooves)
 	# De noite a porta do refeitório está trancada, com a luz por cima.
@@ -1405,7 +1421,7 @@ func _draw_creature(delta: float) -> void:
 	var near: float = (view.at as Vector3).distance_to(case.local_hunter.global_position)
 	if view.state != Brain.State.AWAY and (view.shown and near < 16.0 or near < 5.0) \
 			and not view.state in [Brain.State.WARN, Brain.State.GRAB, Brain.State.HURT, Brain.State.ROAR, Brain.State.BANISH]:
-		_sound(MOODS[view.mood], view.at, 0.0 if view.shown else -9.0, 0.75)
+		_sound("#" + MOODS[view.mood], view.at, 0.0 if view.shown else -9.0, 1.0)
 
 
 func _draw_davi_beast(delta: float) -> void:
@@ -1538,22 +1554,26 @@ func _heard(kind: StringName, at: Vector3) -> void:
 	if kind == &"warn":
 		# O ar puxado dura exatamente o aviso.
 		pitch = 2.0 / maxf(hunt.profile.warning[sync.view.act - 1], 0.5)
-	_sound(SOUNDS[kind][0], at, SOUNDS[kind][1], pitch)
+	var file: String = SOUNDS[kind][0]
+	if SOUNDS[kind].size() > 3:
+		file += "_%d" % randi_range(1, SOUNDS[kind][3])
+	_sound(file, at, SOUNDS[kind][1], pitch)
 
 
 func _sound(file: String, at: Vector3, volume: float, pitch: float) -> void:
 	if not is_inside_tree():
 		return
 	if not _streams.has(file):
-		_streams[file] = Audio.clip("res://assets/audio/%s.ogg" % (file.substr(1) if file.begins_with("/") else ("fazenda/" + file.substr(1) if file.begins_with("@") else "ghost/" + file)))
+		_streams[file] = Audio.clip("res://assets/audio/%s.ogg" % (file.substr(1) if file.begins_with("/") else "mina/" + file.substr(1) if file.begins_with("#") else ("fazenda/" + file.substr(1) if file.begins_with("@") else "ghost/" + file)))
 	if _streams[file] == null:
 		return
 	var voice := AudioStreamPlayer3D.new()
 	voice.stream = _streams[file]
 	voice.volume_db = volume
 	voice.pitch_scale = pitch * randf_range(0.96, 1.04)
-	voice.unit_size = 6.0
-	voice.max_distance = 60.0
+	# A explosão se ouve do acampamento inteiro.
+	voice.unit_size = 26.0 if file == "#explosion" else 6.0
+	voice.max_distance = 320.0 if file == "#explosion" else 60.0
 	voice.bus = &"SFX"
 	add_child(voice)
 	voice.global_position = at + Vector3.UP

@@ -520,7 +520,9 @@ func show_pantry(id: String, on: bool) -> void:
 	var c := tunnels.at((r[0] + r[1]) * 0.5, (r[2] + r[3]) * 0.5 - 4.0) - global_position
 	var b := Builder.new(_hoard)
 	b.reach = 60.0
-	b.box(Vector3(2.4, 0.1, 1.0), c + Vector3(0.6, 0.05, 0.9), "cloth", false)
+	# Couros e cobertores amassados, onde ele a pôs.
+	Dressing.tarp(b, c + Vector3(-0.7, 0.13, 0.3), c + Vector3(1.9, 0.11, 0.35), c + Vector3(1.8, 0.05, 1.5), c + Vector3(-0.6, 0.06, 1.4), 0.03, "m_blanket_gray", 501)
+	Dressing.tarp(b, c + Vector3(0.2, 0.2, 0.2), c + Vector3(1.5, 0.17, 0.5), c + Vector3(1.3, 0.1, 1.2), c + Vector3(0.1, 0.12, 1.0), 0.02, "m_fur", 502)
 	Dressing.tube(b, 0.14, 0.03, c + Vector3(-0.4, 0.02, 0.2), "white", false)
 	b.rock(Vector3(0.2, 0.08, 0.14), c + Vector3(-0.4, 0.07, 0.2), 9, "paint_red", false)
 	for i in range(12):

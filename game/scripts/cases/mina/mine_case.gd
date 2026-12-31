@@ -12,6 +12,7 @@ const Builder := preload("res://scripts/world/builder.gd")
 const Dressing := preload("res://scripts/cases/mina/mine_dressing.gd")
 const Night := preload("res://scripts/cases/mina/mine_night.gd")
 const NightTexts := preload("res://scripts/cases/mina/mine_night_texts.gd")
+const Sounds := preload("res://scripts/cases/mina/mine_sounds.gd")
 const Morning := preload("res://scripts/cases/mina/mine_morning.gd")
 
 ## As respostas certas; o jogo não confere, só a noite e os finais usam.
@@ -71,6 +72,9 @@ func _settled() -> void:
 	morning.case = self
 	morning.run = run
 	add_child(morning)
+	var sounds := Sounds.new()
+	sounds.case = self
+	add_child(sounds)
 
 
 func dead() -> Array:

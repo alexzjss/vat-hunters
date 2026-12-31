@@ -394,3 +394,34 @@ WebRTC.
 | Criatura | O mesmo modelo com marcas de Tomás: camisa de lã em trapos, restos de cabelo e barba com gelo, lanterna de mineiro quebrada. Zero crédito Tripo |
 | Ordem | Primeiro acampamento, mata, mina, criatura e sons; ele avalia; depois rostos, vozes, posturas e finais |
 | Arrasto e sinais | Lanterna falhando em clarões; um sinal por minuto, mais ou menos |
+
+### Primeira metade: lugar, criatura e sons
+
+![Lugar](C2_lugar.jpg)
+
+![Criatura](C2_criatura.jpg)
+
+**Pronto, aguardando o Alex:**
+
+| Parte | O que mudou |
+|---|---|
+| Acampamento | Tábua com ripas, remendos de zinco e lona, plástico nas janelas, neve que o vento amontoou, pingentes de gelo, chaminés com fumaça, postes e fios do gerador, lenha, varal, trenós, o carro da turma sob a capa. Dentro, camas usadas, fogões, panelas, armário, varal, mapa |
+| Mata | Ursa magra e meio coberta; troncos em volta da fogueira; respiros com moldura, gelo e neve |
+| Mina | Rocha irregular, cascalho, escoras, vagonete, gelo, o veio de prata, tocos de vela; caldeira, baias e poço congelado nos três ramais; a boca com trilho, rejeito e barranco |
+| Tomás | Camisa de lã em trapos, cabelo ralo, barba com gelo e lanterna de mineiro torta |
+| Davi mudado | O mesmo corpo, menor, com casaco comprido de lona |
+| Explosão | Clarão, pedras no ar, fumaça até de manhã, tremor. A galeria só desaba no fim |
+| Sons | 34 próprios: vento nos pinheiros, ar da mina, goteira, gerador, respiros, neve que cai, galho, telhado, viga, garras, arrasto, explosão e a garganta dele |
+
+Na câmara há uma camisa dele rasgada nas costas, e ele ainda veste outra: são duas camadas. O texto da
+prova não mudou.
+
+**Medido** em OpenGL Compatibility a 960 x 540, sem placa de vídeo: de 329 a 1.753 chamadas de desenho e de 0,7 a
+2,8 milhões de triângulos por quadro, contando o mapa.
+
+**Testado:** o dia (três sorteios), a noite (caçada, iscas, perdas e dupla), a Fazenda de dia, a campanha e a
+abertura sem cache. **Não testado:** sons ouvidos (aqui não há saída de áudio), uma pessoa jogando, 30 fps,
+Forward+, dois computadores, WebRTC. O dia em dupla não foi refeito depois da arte.
+
+**Arquivos:** `mine_dressing.gd`, `mine_rock.gd`, `mine_sounds.gd`, `wendigo_rags.gd`; `tools/animacoes/tomas.py` e
+`tools/gerar_audio_mina.py`; `game/tools/mina_rags.gd`.

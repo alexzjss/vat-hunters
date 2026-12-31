@@ -450,3 +450,4 @@ Os 17 sons e as 36 sílabas de `audio/fazenda/` são originais, sintetizados por
 
 `models/townsfolk/c1_{cida,olivia,teresa,caio,norberto,simao,buyer}.glb`, gerados no Blender por `tools/gerar_moradores.py` (elenco `sao_bras`) com o MPFB 2.0.18 e o pacote **MakeHuman system assets** (corpo, peles, cabelos, roupas, chapéu e sapatos), **CC0 1.0**, da [MakeHuman Community](https://static.makehumancommunity.org/about/license.html), o mesmo dos outros moradores do jogo. O avental de Cida e a mão de Caio são alterações do projeto. Zero crédito Tripo.
 
+Os 34 sons de `audio/mina/` foram sintetizados para o projeto por `tools/gerar_audio_mina.py`, sem amostras de terceiros. As peças de `creatures/wendigo_tomas.glb` e `creatures/wendigo_davi.glb` (camisa, casaco, cabelo, barba, correia e lanterna) foram geradas no Blender por `tools/animacoes/tomas.py`, com texturas próprias e sem créditos do Tripo.

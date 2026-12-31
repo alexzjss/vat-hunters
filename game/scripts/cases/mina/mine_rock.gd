@@ -131,9 +131,10 @@ static func _gallery(b: Builder, y: float) -> void:
 	# Fio da turma, preso às vigas.
 	for i in range(Tunnels.SUPPORTS.size() - 1):
 		Dressing.wire(b, Vector3(1.75, y + Tunnels.HIGH - 0.3, -float(Tunnels.SUPPORTS[i])), Vector3(1.75, y + Tunnels.HIGH - 0.3, -float(Tunnels.SUPPORTS[i + 1])), 0.12)
-	cart(b, Vector3(0, y, -46.2), 0.0, true)
+	# Fora do trilho: quem corre e ele passam pelo meio.
+	cart(b, Vector3(-2.1, y, -46.2), 0.12, true)
 	for i in range(3):
-		b.rock(Vector3(0.45, 0.35, 0.4), Vector3(-1.9 + i * 0.35, y + 0.12, -47.6 - 0.2 * i), 140 + i, "m_rock", false)
+		b.rock(Vector3(0.45, 0.35, 0.4), Vector3(-2.4 + i * 0.35, y + 0.12, -47.6 - 0.2 * i), 140 + i, "m_rock", false)
 	# Gelo que entra pela rampa.
 	for i in range(7):
 		var x := -2.6 + i * 0.85

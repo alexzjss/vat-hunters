@@ -141,9 +141,9 @@ func _shoot_fim() -> void:
 	var at := func(x: float, d: float, lift := 0.05) -> Vector3: return stage.to_world(stage.mine(x, d)) + Vector3.UP * lift
 	if case.local_hunter.captive != &"":
 		await steps(900)
-	await stand(map.spot(3.0, 22.0, 0.1), map.spot(0, 38, 1.0))
-	night._boom.rpc(true)
-	await steps(45)
+	await stand(map.spot(1.2, 25.0, 0.1), map.spot(0, 38, 2.2))
+	night._boom.rpc(true, true)
+	await steps(48)
 	await snap("noite_explosao")
 	night.state.nora = "car"
 	night._win()

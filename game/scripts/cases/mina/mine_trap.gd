@@ -107,7 +107,7 @@ func draw(state: Dictionary, needed: int) -> void:
 
 
 ## Clarão, pedra e fumaça; cheio, a galeria inteira arde.
-func explode(full: bool) -> void:
+func explode(full: bool, over := false) -> void:
 	var t := map.tunnels
 	_glow.light_energy = 14.0 if full else 6.0
 	create_tween().tween_property(_glow, "light_energy", 2.6 if full else 0.0, 1.4)
@@ -116,4 +116,53 @@ func explode(full: bool) -> void:
 			ItemFx.puff(self, t.at(-1.8 + k * 1.8, d, 1.0), Color(0.35, 0.3, 0.27, 0.6), 1.3, 26, Vector3(0, 1.2, 2.0), 4.0)
 		if full:
 			ItemFx.ritual_fire(self, t.at(0, d, 0.02), Vector2(2.2, 2.0))
-	ItemFx.puff(self, t.global_position + Vector3(0, 1.0, 1.0), Color(0.4, 0.36, 0.33, 0.6), 1.6, 40, Vector3(0, 1.5, 4.0), 5.0)
+	_burst(full, over)
+
+
+## O que se vê de fora: o clarão na boca, pedra voando e a mina que fumega até de manhã.
+func _burst(full: bool, over: bool) -> void:
+	var mouth := map.tunnels.global_position + Vector3(0, 1.0, 0.6)
+	ItemFx.puff(self, mouth, Color(0.4, 0.36, 0.33, 0.6), 1.6, 40, Vector3(0, 1.5, 4.0), 5.0)
+	if not full:
+		return
+	var flash := OmniLight3D.new()
+	flash.light_color = Color("#ffae5a")
+	flash.light_energy = 22.0
+	flash.omni_range = 46.0
+	add_child(flash)
+	flash.global_position = mouth + Vector3(0, 1.0, 3.0)
+	var fade := create_tween()
+	fade.tween_property(flash, "light_energy", 5.0, 0.35)
+	fade.tween_property(flash, "light_energy", 1.4, 2.6)
+	for i in range(5):
+		ItemFx.puff(self, mouth + Vector3(0, 0.3 * i, 0.6 * i), Color(1.0, 0.55 - 0.05 * i, 0.18, 0.75), 1.5 + 0.35 * i, 26, Vector3(0, 2.5 + i, 7.0 + i), 1.1 + 0.2 * i)
+		ItemFx.puff(self, mouth + Vector3(0, 0.6 * i, 0.4 * i), Color(0.17, 0.15, 0.14, 0.7), 2.2 + 0.5 * i, 30, Vector3(0.4, 2.2 + 0.5 * i, 2.5), 6.0)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 41
+	for i in range(18):
+		var fat := dice.randf_range(0.14, 0.5)
+		var stone := _piece(mouth, func(b: Builder) -> void:
+			b.rock(Vector3(fat * 1.3, fat, fat), Vector3.ZERO, i, "m_rock", false))
+		var land := mouth + Vector3(dice.randf_range(-9, 9), 0, dice.randf_range(4, 19))
+		land.y = map.World.height_at(land.x, land.z) + fat * 0.2
+		var high := dice.randf_range(3.0, 8.0)
+		var time := dice.randf_range(1.1, 2.1)
+		var spin := Vector3(dice.randf_range(-7, 7), dice.randf_range(-7, 7), 0)
+		create_tween().tween_method(func(v: float) -> void:
+			stone.global_position = mouth.lerp(land, v) + Vector3(0, high * 4.0 * v * (1.0 - v), 0)
+			stone.rotation = spin * v, 0.0, 1.0, time)
+	# A galeria só vem abaixo no fim: se ele sobrevive, é preciso passar de novo.
+	var pile: Node3D = null if not over else _piece(map.tunnels.global_position, func(b: Builder) -> void:
+		for i in range(16):
+			b.rock(Vector3(2.4, 1.6, 2.0) * dice.randf_range(0.6, 1.1), Vector3(dice.randf_range(-2.2, 2.2), -Tunnels.DEEP + 0.4 + 0.55 * (i / 5), -20.0 - dice.randf_range(0.0, 3.5)), 20 + i, "m_rock"))
+	if pile != null:
+		pile.hide()
+		create_tween().tween_callback(pile.show).set_delay(0.3)
+	var plume := Builder.new(self)
+	Dressing.smoke(plume, mouth + Vector3(0, 1.2, 1.0) - global_position)
+	var smoke := plume.root.get_child(plume.root.get_child_count() - 1) as CPUParticles3D
+	smoke.amount = 34
+	smoke.scale_amount_min = 2.0
+	smoke.scale_amount_max = 3.6
+	smoke.preprocess = 0.0
+
