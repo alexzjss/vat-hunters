@@ -287,12 +287,20 @@ func _everyone_left() -> bool:
 		return world.person(peer) != null and _area_of(campaign.active_case, peer) < 0)
 
 
+## As áreas do caso, a principal primeiro. Mundo sem `case_areas` tem uma só.
+func _areas(case_id: String) -> Array:
+	if world.has_method(&"case_areas"):
+		return world.case_areas(case_id)
+	var place: Dictionary = world.case_place(case_id)
+	return [] if place.is_empty() else [place]
+
+
 ## Em qual área do caso a pessoa está; -1 fora de todas. A 0 é a principal.
 func _area_of(case_id: String, peer: int) -> int:
 	var body: Node3D = world.person(peer)
 	if body == null:
 		return -1
-	var areas: Array = world.case_areas(case_id)
+	var areas: Array = _areas(case_id)
 	for i in range(areas.size()):
 		if body.global_position.distance_to(areas[i].center) <= float(areas[i].radius):
 			return i
@@ -323,7 +331,7 @@ func _on_stuck() -> void:
 		return world.person(peer) != null and world.person(peer).global_position.distance_to(at) < RADIO_REACH)
 	if not near:
 		return
-	var line := Sheets.nudge(world.stuck_lines(campaign.active_case), link.visited() if link != null else world.visited_places())
+	var line := Sheets.nudge(Sheets.sheet(campaign.active_case).get("stuck", []), link.visited() if link != null else [])
 	campaign.nudged()
 	if not line.is_empty():
 		var caller := CallBook.caller(campaign.active_case)
@@ -462,7 +470,7 @@ func _refresh_note() -> void:
 		child.queue_free()
 	var state := campaign.state
 	var body := UI.stack(inset, 7)
-	var lines := CallBook.note(state.call_case, state.call_heard, state.call_case in state.lost)
+	var lines := CallBook.note_for(state)
 	if lines.is_empty():
 		UI.label(body, "Nada anotado.", 19, UI.FADED_INK)
 	for line in lines:

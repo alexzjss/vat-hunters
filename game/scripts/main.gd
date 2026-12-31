@@ -12,7 +12,8 @@ const CampaignRun := preload("res://scripts/campaign/campaign_run.gd")
 const CampaignRules := preload("res://scripts/campaign/campaign.gd")
 const CampaignSave := preload("res://scripts/campaign/campaign_save.gd")
 const CampaignState := preload("res://scripts/campaign/campaign_state.gd")
-const AlkorWorld := preload("res://scripts/campaign/alkor_world.gd")
+## O Vale de Alkor (B1), carregado por caminho enquanto não estiver na main.
+const ALKOR := "res://scripts/world/campaign_world.gd"
 const CaseSheets := preload("res://scripts/campaign/case_sheets.gd")
 const TestGround := preload("res://scripts/campaign/test_ground.gd")
 const ContentWarning := preload("res://scripts/campaign/content_warning.gd")
@@ -440,7 +441,7 @@ func _build_run() -> void:
 	# No ar antes de montar: os nós perguntam quem é o anfitrião.
 	add_child(run)
 	# `-- --campanha --alkor`: o mundo da B1 no lugar do terreno de teste, quando ele existir.
-	run.build(AlkorWorld.new() if alkor and AlkorWorld.available() else TestGround.new())
+	run.build((load(ALKOR) as GDScript).new() if alkor and ResourceLoader.exists(ALKOR) else TestGround.new())
 	run.leave_requested.connect(_leave_campaign, CONNECT_DEFERRED)
 	run.frequency_requested.connect(func(local: bool) -> void:
 		if local:

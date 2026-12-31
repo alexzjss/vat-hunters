@@ -6,7 +6,7 @@ extends SceneTree
 const MainScene := preload("res://scenes/main.tscn")
 const Save := preload("res://scripts/campaign/campaign_save.gd")
 const Campaign := preload("res://scripts/campaign/campaign.gd")
-const Alkor := preload("res://scripts/campaign/alkor_world.gd")
+const ALKOR := "res://scripts/world/campaign_world.gd"
 const FARM := "case_01_peao_sem_nome"
 
 var _failed := false
@@ -39,7 +39,7 @@ func _frames(count: int) -> void:
 
 
 func _run() -> void:
-	if not Alkor.available():
+	if not ResourceLoader.exists(ALKOR):
 		print("ALKOR SKIP: o mundo da B1 ainda não está aqui")
 		return quit(0)
 	var game: Node = MainScene.instantiate()
@@ -51,23 +51,24 @@ func _run() -> void:
 	game._create_campaign(0, 0, false)
 	var run: Node = game.run
 	var world: Node3D = run.world
-	if not _check(world is Alkor and not world._failed, "o Vale de Alkor não abriu"):
+	if not _check(world.get_script().resource_path == ALKOR and world.car != null, "o Vale de Alkor não abriu"):
 		return
 	await _frames(10)
 	_check(world.case_place("posto").center.distance_to(world.car_transform().origin) < 80.0, "começa no posto")
 	run.campaign.advance_road(200.0)
 	_check(run.campaign.state.call_case == FARM, "chamado da Fazenda")
 	_check(run.offered() == "", "do posto não se começa")
-	var areas: Array = world.case_areas(FARM)
-	_check(areas.size() == 2, "a Fazenda tem duas áreas")
-	world.local_person().global_position = areas[1].center + Vector3.UP
-	_check(run.offered() == "enter_case", "começa pela vila")
-	world.open.bring_back(FARM)
+	if world.has_method(&"case_areas"):
+		var areas: Array = world.case_areas(FARM)
+		_check(areas.size() == 2, "a Fazenda tem duas áreas")
+		world.local_person().global_position = areas[1].center + Vector3.UP
+		_check(run.offered() == "enter_case", "começa pela vila")
+	world.bring_back(FARM)
 	await _frames(5)
 	_check(run.offered() == "enter_case", "ou pela fazenda")
 	run.campaign.enter_case()
 	run._on_skip()
-	world.open.ask("sit", 0)
+	world.ask("sit", 0)
 	await _frames(3)
 	_check(world.is_seated(1) and run.offered() == "end_day", "no carro, na fazenda, encerra-se o dia")
 	run.campaign.end_day()
@@ -76,11 +77,11 @@ func _run() -> void:
 	run._on_skip()
 	await _frames(3)
 	_check(not world.is_seated(1) and run.cycle.is_dark() and run.mist.active, "a noite começa fora do carro")
-	_check(world.open.hunters[1].camera.is_current(), "a câmera volta para a pessoa")
+	_check(world.hunters[1].camera.is_current(), "a câmera volta para a pessoa")
 	# A pé, para fora, no fundo da névoa.
-	var me: Node3D = world.open.hunters[1]
+	var me: Node3D = world.hunters[1]
 	var out: Vector3 = run.mist.center + Vector3(run.mist.radius + 45.0, 0, 0)
-	me.global_position = Vector3(out.x, world.open.height_at(out.x, out.z) + 1.0, out.z)
+	me.global_position = Vector3(out.x, world.height_at(out.x, out.z) + 1.0, out.z)
 	me.velocity = Vector3(4, 0, 0)
 	var yaw := me.rotation.y
 	world._physics_process(0.016)

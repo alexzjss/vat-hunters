@@ -51,6 +51,11 @@ static func note(case_id: String, heard: int, again := false) -> PackedStringArr
 	return PackedStringArray((call.note as Array) + (call.note_hints as Array).slice(0, heard - 1))
 
 
+## O bilhete do chamado em curso, já com o texto da vez. Vazio sem chamado.
+static func note_for(state: RefCounted) -> PackedStringArray:
+	return note(state.call_case, state.call_heard, state.call_case in state.lost)
+
+
 ## As falas da transmissão de número `index`; depois da última referência, ela se repete.
 static func broadcast(case_id: String, index: int, again := false) -> Array:
 	var call := _call(case_id, again)
