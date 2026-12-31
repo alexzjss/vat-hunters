@@ -67,6 +67,9 @@ func _init() -> void:
 	]
 	guarded = [Room.QUARTO]
 	lair = Vector3(19.5, 0, -4.2)
+	# Encostado na parede, longe de móvel, armário e porta.
+	body_spots = [Vector3(-5.3, 0, -1.0), Vector3(5.3, 0, 1.0), Vector3(-5.3, 0, 4.3), Vector3(12.8, 0, -4.9),
+		Vector3(17, 0, 3.3), Vector3(21.2, 0, -2.4)]
 	var points: Array[Vector3] = []
 	for room in rooms:
 		var center: Vector2 = (room.rect as Rect2).get_center()

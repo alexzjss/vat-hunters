@@ -125,7 +125,7 @@ func _rescue(delta: float) -> bool:
 		if (prey.at as Vector3).distance_to(one.body) < 1.2:
 			director.captivity.hold(prey, true)
 			if watches:
-				var down: Vector3 = (one.body as Vector3) - prey.at
+				var down: Vector3 = (one.body as Vector3) - prey.at - Vector3(0, 1.1, 0)
 				prey.ahead = (prey.ahead as Vector3).lerp(down.normalized(), minf(1.0, 4.0 * delta)).normalized()
 			prey.moving = false
 			prey.noise = 0.0
