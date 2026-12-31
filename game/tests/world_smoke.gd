@@ -6,6 +6,7 @@ extends SceneTree
 const World := preload("res://scripts/world/world_data.gd")
 const Locations := preload("res://scripts/world/locations.gd")
 const OpenWorld := preload("res://scripts/world/open_world.gd")
+const Builder := preload("res://scripts/world/builder.gd")
 const Pilot := preload("res://scripts/car/road_pilot.gd")
 const Catalog := preload("res://scripts/cases/case_catalog.gd")
 const Fuel := preload("res://scripts/car/car_fuel.gd")
@@ -59,6 +60,26 @@ func until(test: Callable, seconds: float) -> bool:
 			return false
 		await physics_frame
 	return true
+
+
+## Todo triângulo das peças convexas olha para fora, como no cilindro do Godot.
+func _shapes_face_out() -> void:
+	var made := Builder.new(world)
+	made.tube(0.5, 2.0, Vector3.ZERO, "rust")
+	var tube := made.finish()
+	var mesh := (tube.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	check("tubo virado para fora", _turned_in(mesh) == 0 and _turned_in(CylinderMesh.new()) == 0)
+	tube.queue_free()
+
+
+func _turned_in(mesh: Mesh) -> int:
+	var faces := mesh.get_faces()
+	var bad := 0
+	for i in range(0, faces.size(), 3):
+		var front := (faces[i + 2] - faces[i]).cross(faces[i + 1] - faces[i])
+		if front.length() > 0.000001 and front.dot(faces[i] + faces[i + 1] + faces[i + 2]) < 0.0:
+			bad += 1
+	return bad
 
 
 ## A Mina do Corvo: alturas da planta e aberturas que só existem depois que o caso assume.
@@ -153,6 +174,7 @@ func _solo() -> void:
 	await steps(40)
 	check("chegou no posto", "posto" in entered)
 	_roads_clear()
+	_shapes_face_out()
 	_mouse_once()
 	await _mine_ground()
 	world.bring_back("motel")
