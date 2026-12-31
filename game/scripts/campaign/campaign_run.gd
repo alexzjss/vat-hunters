@@ -49,6 +49,7 @@ var menu: Control
 var solo: bool:
 	get: return campaign.peers.size() < 2
 var _votes := {}
+var _radios: Array[Vector3] = []
 var _hud: CanvasLayer
 var _prompt: KeyPrompt
 var _hint: Label
@@ -125,6 +126,7 @@ func _on_phase(phase: int) -> void:
 	match phase:
 		Campaign.Phase.ROAD:
 			mist.rooms = []
+			_radios = []
 			cycle.hour = campaign.road_hour()
 		Campaign.Phase.DAY:
 			_hour_goal = campaign.day_hour()
@@ -341,6 +343,11 @@ func use_rooms(rooms: Array) -> void:
 	mist.rooms = rooms
 
 
+## Outros rádios do caso, além do carro, onde quem emperra também ouve a dica (anfitrião).
+func use_radios(places: Array[Vector3]) -> void:
+	_radios = places
+
+
 func drop_hunt() -> void:
 	if hunt != null:
 		remove_child(hunt)
@@ -359,9 +366,11 @@ func drop_investigation() -> void:
 func _on_stuck() -> void:
 	if radio.speaking or scene != null:
 		return
-	var at: Vector3 = world.car_transform().origin
+	var sets: Array[Vector3] = [world.car_transform().origin]
+	sets.append_array(_radios)
 	var near := campaign.peers.any(func(peer: int) -> bool:
-		return world.person(peer) != null and world.person(peer).global_position.distance_to(at) < RADIO_REACH)
+		return world.person(peer) != null and sets.any(func(at: Vector3) -> bool:
+			return world.person(peer).global_position.distance_to(at) < RADIO_REACH))
 	if not near:
 		return
 	var line := Sheets.nudge(Sheets.sheet(campaign.active_case).get("stuck", []), link.visited() if link != null else [])

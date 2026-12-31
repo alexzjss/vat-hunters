@@ -369,6 +369,13 @@ func _cycle() -> void:
 	run.campaign.state.quiet = Campaign.STUCK_SECONDS
 	run.campaign.advance_day(0.0)
 	_check(run.campaign.state.nudges == 0, "longe do carro ninguém ouve o rádio")
+	run.use_radios([world.local_person().global_position + Vector3(5, 0, 0)] as Array[Vector3])
+	run.campaign.advance_day(0.0)
+	_check(run.campaign.state.nudges == 1, "o rádio do caso também serve")
+	run.use_radios([] as Array[Vector3])
+	run.radio.clear()
+	run.campaign.state.nudges = 0
+	run.campaign.state.quiet = Campaign.STUCK_SECONDS
 	world.local_person().position = world.car.position
 	run.campaign.advance_day(0.0)
 	_check(run.campaign.state.nudges == 1 and run.campaign.state.quiet == 0.0, "perto do carro o rádio ajuda e o tempo recomeça")
