@@ -425,7 +425,9 @@ O Alex aprovou a versão final pelas imagens e pelos testes, sem jogar. Resposta
   lareira acesa até o ato 2; carregar a chave ou o corpo o atrai; na segunda tentativa,
   Cida espera junto ao carro.
 
-**Na branch, à espera do ok:** a troca do menu (B2) e a retirada do código da Fazenda
+**Publicado com o ok do Alex**, dado em duas respostas separadas ("Publicar agora" e
+"Confirmo os dois", para tirar os casos antigos e apagar o progresso), sem ninguém ter
+jogado: a troca do menu (B2) e a retirada do código da Fazenda
 antiga: `pilot_case.gd`, `ghost_ai.gd`, `salt_circle.gd`, `vale_frio.gd`, `farm_art.gd` e
 os testes que só serviam a ela. Ficam `farm.gd` e os arquivos ligados a ele, `pilot_ui.gd`
 e as cenas de `cinematics/`, usados pelo menu, pela investigação e pelos casos antigos.
