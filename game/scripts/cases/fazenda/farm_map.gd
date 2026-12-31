@@ -51,6 +51,8 @@ const KEY_SPOTS: Array[Vector3] = [Vector3(52.6, 0, 5.2), Vector3(75.5, 0, 28.4)
 var doors: Dictionary = {}
 var panes: Dictionary = {}
 var frost: Dictionary = {}
+## Móveis soltos, que a criatura arrasta.
+var movers: Array[Node3D] = []
 var trail: Trail
 var key: Node3D
 var suitcase: Node3D
@@ -66,6 +68,7 @@ func _ready() -> void:
 	_house()
 	_porch()
 	_furnish()
+	_movers()
 	_barn()
 	_lodge()
 	_cemetery()
@@ -408,6 +411,21 @@ func _furnish() -> void:
 	b.prop("vintage_day_bed", Vector3(5.9, UPPER, 6.6), 0.0, 0.8, Vector3(1.0, 0.5, 1.9))
 	b.box(Vector3(1.0, 0.72, 0.5), Vector3(-0.4, UPPER + 0.36, 5.0), "wood")
 	b.finish()
+
+
+## Poucos e leves: cadeiras, um banco e um barril, fora do lote dos móveis fixos.
+func _movers() -> void:
+	for entry: Array in [["painted_wooden_chair_01", 0.95, -6.4, -4.0, 1.6, false], ["painted_wooden_chair_01", 0.95, 6.3, -2.2, -2.4, false],
+			["vila/wooden_stool_01", 0.45, -6.5, 1.0, 0.4, false], ["painted_wooden_chair_01", 0.95, 6.4, 7.3, -0.8, false],
+			["painted_wooden_chair_01", 0.95, 6.3, -7.3, -0.8, true], ["vila/wooden_stool_01", 0.45, 0.4, 2.2, 0.2, true], ["world/barrel_03", 0.95, 7.6, -56.0, 0.0, false]]:
+		var piece := Art.prop(entry[0], entry[1])
+		if entry[0] == "painted_wooden_chair_01":
+			worn(piece)
+		add_child(piece)
+		var y: float = UPPER if entry[5] else (FLOOR if entry[3] > -20.0 else ground(entry[2], entry[3]) + 0.04)
+		piece.position = Vector3(entry[2], y, entry[3])
+		piece.rotation.y = entry[4]
+		movers.append(piece)
 
 
 ## Madeira escura no lugar da pintura branca do modelo.

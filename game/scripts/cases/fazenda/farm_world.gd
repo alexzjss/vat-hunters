@@ -7,15 +7,21 @@ const FarmMap := preload("res://scripts/cases/fazenda/farm_map.gd")
 const VillageMap := preload("res://scripts/cases/fazenda/village_map.gd")
 const FarmCase := preload("res://scripts/cases/fazenda/farm_case.gd")
 const Texts := preload("res://scripts/cases/fazenda/farm_texts.gd")
+const NightTexts := preload("res://scripts/cases/fazenda/farm_night_texts.gd")
+const Props := preload("res://scripts/cases/fazenda/farm_props.gd")
 const Equipment := preload("res://scripts/equipment_view.gd")
 const Folk := preload("res://scripts/creatures/townsfolk.gd")
 const Builder := preload("res://scripts/world/builder.gd")
 const FARM := "case_01_peao_sem_nome"
 const CROSS_X := -520.0
+## Segundos de estrada até Cida dar a notícia.
+const NEWS_AFTER := 75.0
 
 var farm: FarmMap
 var village: VillageMap
 var case: FarmCase
+var props: Props
+var _news := 0.0
 var _cross := Vector3.ZERO
 
 
@@ -34,6 +40,10 @@ func _ready() -> void:
 	village.position = areas[1].center
 	add_child(village)
 	farm.add_figures()
+	props = Props.new()
+	props.name = "Props"
+	farm.add_child(props)
+	props.build(farm)
 	_build_cross()
 	seats.camera.cull_mask &= ~Folk.PHOTO_LAYER
 
@@ -63,47 +73,59 @@ func farm_cross() -> Vector3:
 	return _cross
 
 
-## Igual ao da B1, com os lugares de item que a mochila da B3 usa.
+## O que a mochila da B3 usa, antes de o caçador entrar em cena.
+func _outfit(hunter: Hunter) -> void:
+	hunter.equipment_slots = Equipment.ITEM_ASSETS.size()
+	hunter.flare_enabled = true
+
+
+func _embody(peer: int) -> void:
+	super(peer)
+	if peer == _me:
+		(hunters[peer] as Hunter).camera.cull_mask &= ~Folk.PHOTO_LAYER
+
+
 func add_person(peer: int) -> void:
 	if hunters.has(peer):
 		return
-	var number := 1 if peer == 1 else 2
-	var hunter := Hunter.new()
-	hunter.name = "Hunter%d" % peer
-	hunter.is_local = peer == _me
-	hunter.avatar_asset = "characters/hunter_%d" % number
-	hunter.equipment_slots = Equipment.ITEM_ASSETS.size()
-	hunter.flare_enabled = true
-	hunters[peer] = hunter
-	fallen[peer] = false
-	peer_ids.append(peer)
-	add_child(hunter)
-	if hunter.is_local:
-		hunter.equipment_view.hide()
-		hunter.camera.cull_mask &= ~Folk.PHOTO_LAYER
-	seats.add_rider(peer, number)
-	_stand(peer, peer_ids.size() - 1)
-	if multiplayer.is_server() and peer != _me:
-		_welcome.rpc_id(peer, save_state(), car.global_transform)
-		_broadcast()
-	_remount()
+	super(peer)
+	if case != null:
+		case.welcome(peer)
 
 
 func remove_person(peer: int) -> void:
-	# A rede avisa a saída no meio da leitura dos pacotes: trocar nós aí derruba o jogo.
+	if case != null:
+		case.farewell(peer)
 	super(peer)
-	_remount.call_deferred()
 
 
 # --- o caso dentro do mundo ---
 
 ## Aberto de dia, à noite e no amanhecer; some na estrada.
 func set_phase(phase: int, state: State) -> void:
+	var before := _phase
+	var had := case != null
 	super(phase, state)
 	if state.active_case == FARM and phase != Campaign.Phase.ROAD:
 		_mount()
+		if case != null:
+			case.set_phase(phase)
 	else:
 		_unmount()
+	# Cida conta pelo rádio, minutos depois, no que deu.
+	if phase == Campaign.Phase.ROAD and had and before == Campaign.Phase.DAWN and state.solved.has(FARM):
+		_news = NEWS_AFTER
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if _news <= 0.0 or run == null or run.radio == null or run.radio.speaking:
+		return
+	_news -= delta
+	if _news <= 0.0:
+		var line := NightTexts.radio(run.campaign.state.endings.get(FARM, {}))
+		if not line.is_empty():
+			run.radio.say("Cida, da venda", line, "", hash("Cida, da venda"))
 
 
 func _mount() -> void:
@@ -127,16 +149,6 @@ func _unmount() -> void:
 	remove_child(case)
 	case.queue_free()
 	case = null
-
-
-## Alguém entrou ou saiu no meio: a investigação é refeita a partir do que estava salvo.
-func _remount() -> void:
-	if case == null:
-		return
-	if multiplayer.is_server():
-		run.link.store()
-	_unmount()
-	_mount()
 
 
 # --- o que a campanha pergunta ---

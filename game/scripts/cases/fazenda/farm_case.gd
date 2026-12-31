@@ -9,6 +9,10 @@ const Village := preload("res://scripts/cases/fazenda/village_map.gd")
 const Art := preload("res://scripts/world/art.gd")
 const Folk := preload("res://scripts/creatures/townsfolk.gd")
 const Campaign := preload("res://scripts/campaign/campaign.gd")
+const Night := preload("res://scripts/cases/fazenda/farm_night.gd")
+const NightTexts := preload("res://scripts/cases/fazenda/farm_night_texts.gd")
+const Morning := preload("res://scripts/cases/fazenda/farm_morning.gd")
+const Props := preload("res://scripts/cases/fazenda/farm_props.gd")
 
 ## As respostas certas; o jogo não confere, só a noite e os finais usam.
 const ANSWERS := {"creature": "ghost", "weakness": "receive", "lair": "", "extra": "porch", "who": "teresa", "how": "locked_out", "why": "save_caio"}
@@ -21,11 +25,17 @@ const EMF_PROOFS := {"porch_mark": "porch_emf", "grave_mark": "grave"}
 const HOUSE_COLD := 2.0
 ## A cortiça (1,42 m) cabe no forro da tampa (1,16 m).
 const LID_FIT := 0.82
+## O corpo, enquanto está sob as tábuas.
+const BURIED := Vector3(0, -60, 0)
 
 var world: Node3D
 var run: Node
 var map: Map
 var village: Village
+var props: Props
+## A caçada em curso (farm_night.gd), só à noite.
+var night: Night
+var morning: Morning
 ## O que mudou nesta campanha, igual nos dois computadores.
 var lair := "office"
 var grave_spot := 0
@@ -48,6 +58,7 @@ func _ready() -> void:
 	_music_level = Audio.get_bus_linear(&"Music")
 	map = world.farm
 	village = world.village
+	props = world.props
 	hunters = world.hunters
 	local_hunter = hunters[multiplayer.get_unique_id()]
 	_draw_lots()
@@ -65,9 +76,86 @@ func _ready() -> void:
 	_build_trunk()
 	_build_hud()
 	_after_ready()
+	_reset_house()
+	morning = Morning.new()
+	morning.case = self
+	morning.run = run
+	add_child(morning)
+
+
+## A casa como amanhece: portas no lugar, gelo só no covil.
+func _reset_house() -> void:
 	for id: String in map.doors:
-		if id != "barn" and id != "front":
-			map.set_door(id, Map.DOORS[id][3], true)
+		map.set_door(id, Map.DOORS[id][3], true)
+	for id: String in Map.LAIRS:
+		map.frost[id].visible = id == lair
+	props.thaw_seals(false)
+	props.set_fire(false, 0.0)
+	props.finale(false)
+
+
+## A campanha mudou de fase (nos dois computadores).
+func set_phase(phase: int) -> void:
+	if night != null and phase != Campaign.Phase.NIGHT:
+		# Só na fila: o aviso pode vir do meio do quadro da própria noite.
+		night.stop()
+		night.queue_free()
+		night = null
+	local_hunter.can_sneak = phase == Campaign.Phase.NIGHT
+	match phase:
+		Campaign.Phase.DAY:
+			_reset_house()
+			_bury()
+			morning.apply_losses()
+			morning.show_bodies(true)
+		Campaign.Phase.NIGHT:
+			morning.apply_losses()
+			morning.show_bodies(false)
+			if night == null:
+				_bury()
+				night = Night.new()
+				night.case = self
+				night.run = run
+				add_child(night)
+		Campaign.Phase.DAWN:
+			_bury()
+			if run.campaign.state.dawn == "victory":
+				map.set_door("front", true, true)
+				props.set_fire(true, 60.0)
+				props.finale(true)
+				morning.finale()
+
+
+## O corpo volta para baixo da varanda até alguém abrir as tábuas certas.
+func _bury() -> void:
+	if multiplayer.is_server():
+		inv.puzzle.carried.erase("corpse")
+		inv.puzzle.placed["corpse"] = [BURIED, 0.0]
+		inv.push()
+
+
+## Como o caso terminou, para a campanha lembrar.
+func ending() -> Dictionary:
+	return {"who": inv.conclusion("who"), "dead": run.campaign.fallen(run.campaign.active_case).duplicate(), "told": false}
+
+
+## O parceiro chegou ou saiu no meio, sem refazer o caso.
+func welcome(peer: int) -> void:
+	peer_ids.append(peer)
+	health[peer] = 100
+	supplies[peer] = night.state.ammo if night != null else [0, 0, 0, 0]
+	loadout[peer] = []
+	cooldown[peer] = 0.0
+
+
+func farewell(peer: int) -> void:
+	if night != null:
+		night.part(peer)
+	var i := peer_ids.find(peer)
+	if i >= 0:
+		peer_ids.remove_at(i)
+	for table: Dictionary in [health, supplies, loadout, cooldown]:
+		table.erase(peer)
 
 
 ## Sorteio da campanha: a mesma semente nos dois lados.
@@ -143,12 +231,26 @@ func _declare() -> void:
 	_declare_house()
 	_declare_porch()
 	_declare_kitchen()
+	_declare_night()
 	inv.places = {
 		"venda": _spot(village.at("venda", 0, 0, 0), 6.0), "capela": _spot(village.at("capela", 0, 0, 0), 7.0),
 		"oficina": _spot(village.at("oficina", 0, 0, 0), 7.0), "olivia": _spot(village.at("olivia", 0, 0, 0), 5.5),
 		"norberto": _spot(village.at("norberto", 0, 0, 0), 5.0), "porteira": _spot(map.at(94, 45), 14.0),
 		"cozinha": _spot(map.middle("kitchen"), 3.0), "cemiterio": _spot(map.at(-90, 6), 14.0), "alojamento": _spot(map.at(38, 60), 8.0),
+		# O andar de cima não se mede no plano: quem confere é _watch_upstairs().
+		"andar": _spot(Vector3(0, -900, 0), 0.0),
 	}
+
+
+## O que a noite acrescenta: provas dela, o pé de cabra e o corpo.
+func _declare_night() -> void:
+	for id: String in NightTexts.CATALOG:
+		inv.catalog[id] = NightTexts.CATALOG[id].duplicate(true)
+	Backpack.extra["crowbar"] = {"name": "Pé de cabra", "cells": Backpack.LINE_2, "model": func() -> Node3D: return props.crowbar.duplicate()}
+	inv.points["crowbar"] = {"kind": "mark", "at": props.crowbar.global_position, "node": props.crowbar, "radius": 0.6, "item": "crowbar", "needs": {"night": true},
+		"text": "Um pé de cabra, com o cabo enrolado em pano."}
+	# A folha só sai de debaixo da terra quando abrem o caixão.
+	inv.points["pact"] = {"kind": "paper", "at": Vector3(0, -900, 0), "radius": 0.45, "evidence": "pact"}
 
 
 func _spot(at: Vector3, radius: float) -> Dictionary:
@@ -218,7 +320,7 @@ func _declare_house() -> void:
 		if id in ["barn", "kitchen_out"]:
 			continue
 		var entry: Array = Map.DOORS[id]
-		var cold := id in _lair_doors()
+		var cold := id in lair_doors()
 		var point := {"kind": "heat", "at": map.doors[id].at + Vector3.UP * 1.05, "radius": 0.6, "celsius": -9.0 if cold else HOUSE_COLD}
 		if cold:
 			point["evidence"] = "lair_door"
@@ -241,8 +343,12 @@ func _declare_house() -> void:
 	inv.points["tape_lair"] = {"kind": "voice", "at": map.middle(lair, 1.0), "radius": 3.4, "evidence": "tape_lair", "line": Texts.TAPES[lair]}
 
 
-func _lair_doors() -> Array:
-	return {"bedroom": ["bedroom_door"], "office": ["office_hall", "office_sala"], "dining": ["dining_hall", "kitchen_dining"]}[lair]
+func lair_doors() -> Array:
+	return doors_of(lair)
+
+
+static func doors_of(room: String) -> Array:
+	return {"bedroom": ["bedroom_door"], "office": ["office_hall", "office_sala"], "dining": ["dining_hall", "kitchen_dining"]}[room]
 
 
 func _declare_porch() -> void:
@@ -269,6 +375,8 @@ func _declare_kitchen() -> void:
 		"mug": _piece(_mug(), "kitchen", Vector2(-3.2, 2.15), 0.5, 0.0, map.at(-6.3, 7.5, 0.9, y), 0.0),
 		"stool": _piece(_stool(), "hall", Vector2(6.1, -0.95), 0.0, 0.0, map.at(-2.3, 5.6, 0.0, y), 0.4),
 	}
+	inv.puzzle.pieces["corpse"] = {"node": props.corpse, "scene": "corpse", "heavy": true, "height": 0.25}
+	props.corpse.position = BURIED
 	inv.puzzle.pieces.mug["height"] = 0.08
 	inv.puzzle.pieces.mug["turn"] = 180.0
 	inv.puzzle.pieces.stool["turn"] = 180.0
@@ -339,12 +447,18 @@ func leave() -> void:
 		hunter.working = false
 	world.car.open_trunk(false)
 	inv.puzzle.carried.clear()
+	if night != null:
+		night.stop()
+	morning.leave()
+	local_hunter.can_sneak = false
+	_reset_house()
 
 
 ## A tabela da mochila é estática: guardar nela algo deste caso trava o jogo ao fechar.
 func _exit_tree() -> void:
 	super()
 	Backpack.extra.erase("key")
+	Backpack.extra.erase("crowbar")
 
 
 # --- o que as provas mudam ---
@@ -354,13 +468,19 @@ func _on_proof(id: String, _peer: int) -> void:
 		return
 	var talk := inv.talk
 	for who: String in Texts.OPENS:
+		if not talk.residents.has(who):
+			continue
 		for topic: String in Texts.OPENS[who]:
 			if id in Texts.OPENS[who][topic]:
 				_unlock(who, topic)
 	for who: String in Texts.HELP_AFTER:
+		if not talk.residents.has(who):
+			continue
 		for topic: String in Texts.HELP_AFTER[who]:
 			if talk.residents[who].topics[topic].get("evidence", "") == id:
 				_unlock(who, "help")
+	if id in ["olivia_letter", "stool"] and talk.residents.has("teresa") and talk.residents.teresa.topics.has("truth"):
+		_unlock("teresa", "truth")
 	if id == "key" and inv.taken.has("key"):
 		inv.taken["key_mark"] = true
 	if id == "porch_photo" and _scare == "eye" and not _scare_done:
@@ -391,7 +511,7 @@ func _has_overlay() -> bool:
 
 ## O [E] é da investigação, e não do carro.
 func wants_key() -> bool:
-	return bench != null and (not target().is_empty() or not _hold.is_empty() or _has_overlay())
+	return bench != null and (night != null and night.holds_me() or not target().is_empty() or not _hold.is_empty() or _has_overlay())
 
 
 func _seated() -> bool:
@@ -399,7 +519,7 @@ func _seated() -> bool:
 
 
 func _threat_position() -> Vector3:
-	return Vector3(0, -500, 0)
+	return night.threat() if night != null else Vector3(0, -500, 0)
 
 
 ## Poses e passos são do mundo da B1; aqui só a investigação e a tela.
@@ -461,7 +581,71 @@ func _someone_at_trunk() -> bool:
 
 func _update_case(delta: float) -> void:
 	_read_marks(delta)
-	_comment()
+	if night == null:
+		_comment()
+	if multiplayer.is_server() and not inv.visited.has("andar") and hunters.values().any(func(hunter: Node3D) -> bool:
+			return map.room_at(hunter.global_position) in ["bedroom", "corridor", "girl"]):
+		inv.visited["andar"] = true
+		inv.push()
+
+
+# --- a noite ---
+
+func _case_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
+	if night != null and kind == ACT_ATTACK:
+		night.attack(id, slot, aim)
+
+
+func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
+	if kind == ACT_RELOAD:
+		if night != null and slot == Night.SHOTGUN and slot in loadout.get(id, []):
+			night.reload(id)
+		return
+	super(id, kind, slot, aim)
+
+
+func drop_hands() -> void:
+	_set_aiming(false)
+	_select_kit(0)
+
+
+func _tag() -> String:
+	if night != null and bench.mode.is_empty():
+		if kit == Night.SALT:
+			return "%d punhados" % night.state.ammo[Night.HANDFULS]
+		var logs := night.logs(multiplayer.get_unique_id())
+		if kit == 0 and logs > 0:
+			return "%d achas" % logs if logs > 1 else "1 acha"
+	return super()
+
+
+func _case_prompt() -> String:
+	var now := target()
+	if now.is_empty():
+		return ""
+	return "Segure [E]" if _seconds(now) > 0.0 else "[E]"
+
+
+## Quanto se segura [E] neste gesto.
+func _seconds(now: Dictionary) -> float:
+	return float(HOLDS.get(now.do, night.need(now.do, now.id) if night != null else 0.0))
+
+
+func _case_progress() -> float:
+	return night.rescue_share() if night != null and _hold.get("do", "") == "rescue" else super()
+
+
+func _interact() -> void:
+	var now := target()
+	if now.is_empty():
+		return
+	var seconds := _seconds(now)
+	if seconds > 0.0:
+		_hold = {"do": now.do, "id": now.id, "time": 0.0, "need": seconds}
+		if night != null:
+			night.hold_begun(now.do)
+		return
+	act(now.do, now.id)
 
 
 ## O ponteiro no fim da escala, ou parado onde devia mexer, também é prova.
@@ -517,10 +701,17 @@ func _say(id: String) -> void:
 # --- portas e o que o gelo prende ---
 
 func target() -> Dictionary:
-	if _seated():
+	if _seated() or run.scene != null:
 		return {}
+	var burdened := inv.puzzle.held(multiplayer.get_unique_id()) == "corpse"
+	if night != null and (local_hunter.captive == &"" or local_hunter.captive == &"hidden") and bench.mode.is_empty():
+		var thing := night.target(local_hunter.head.global_position, -local_hunter.head.global_basis.z)
+		if not thing.is_empty():
+			return thing
+	if morning.waiting() and local_hunter.global_position.distance_to(village.people.teresa.global_position) < 3.0:
+		return {"do": "answer", "id": "teresa"}
 	var now := super()
-	if not now.is_empty():
+	if not now.is_empty() or burdened:
 		return now
 	if local_hunter.downed or local_hunter.captive != &"" or not bench.mode.is_empty() or not _talking.is_empty():
 		return {}
@@ -542,13 +733,17 @@ func target() -> Dictionary:
 			best = id
 	if not best.is_empty():
 		return {"do": "door", "id": best}
-	if inv.sees(origin, direction, map.frost.grave.global_position, 2.6, 0.8):
+	if night == null and inv.sees(origin, direction, map.frost.grave.global_position, 2.6, 0.8):
 		return {"do": "frozen", "id": "grave"}
 	return {}
 
 
 func act(what: String, id: String) -> void:
+	if night != null and night.act(what, id):
+		return
 	match what:
+		"answer":
+			morning.open_choice()
 		"door":
 			_ask_door.rpc_id(1, id)
 		"frozen":
@@ -574,6 +769,12 @@ func _ask_door(id: String) -> void:
 	var peer := multiplayer.get_remote_sender_id()
 	peer = 1 if peer == 0 else peer
 	if (hunters[peer] as Node3D).global_position.distance_to(map.doors[id].at) > LEAF + 1.5:
+		return
+	if night != null:
+		night.use_door(peer, id)
+		return
+	if run.campaign.phase == Campaign.Phase.DAWN:
+		_set_door.rpc(id, not map.doors[id].open)
 		return
 	if id == "barn":
 		_notify(peer, "O gelo solda a porta ao batente. Não cede.")

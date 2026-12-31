@@ -331,7 +331,7 @@ func _farm() -> void:
 	await carry("stool", farm(-3.0, 4.6))
 	await examine("stool", farm(4.9, -0.4))
 	await measure("armchair", "armchair", farm(3.0, -3.0))
-	for id: String in case._lair_doors():
+	for id: String in case.lair_doors():
 		if not case.inv.found.has("lair_door"):
 			var d: Array = Map.DOORS[id]
 			var from := farm(d[0], -0.2 if d[1] < 0 else 0.0, d[4])
@@ -395,7 +395,7 @@ func _village_again() -> void:
 	await talk("olivia", ["confess", "hook", "husband", "daughter"], ["stool"])
 	await talk("norberto", ["boards"], ["porch_photo"])
 	await talk("simao", ["stones", "cross"], ["grave"])
-	var missing: Array = case.inv.catalog.keys().filter(func(id: String) -> bool: return not case.inv.found.has(id) and not id.begins_with("help_"))
+	var missing: Array = case.inv.catalog.keys().filter(func(id: String) -> bool: return not case.inv.found.has(id) and not id.begins_with("help_") and not case.inv.catalog[id].get("optional", false))
 	check("todas as provas do dia se acham (faltam %s)" % [missing], missing.is_empty())
 	check("a tarde caiu com as provas (%.1f h)" % launcher.run.campaign.day_hour(), launcher.run.campaign.day_hour() > 17.0)
 
