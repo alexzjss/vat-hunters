@@ -322,6 +322,12 @@ func _mist() -> void:
 					returned = true
 					break
 			_check(returned, "a névoa não devolveu (direção %d, %.1f m/s)" % [i, speed])
+	var mist := NightMist.new()
+	mist.close(Vector3.ZERO, 32.0)
+	var far := Vector3(6000, 0, 0)
+	mist.rooms = [{"center": far, "radius": 40.0}]
+	_check(mist.density(far) == 0.0 and mist.turn(9, far, Vector3.RIGHT) == 0.0 and mist.hold_in(far) == far, "num interior longe do mapa não há névoa")
+	_check(mist.density(far + Vector3(60, 0, 0)) == 1.0, "fora dele há")
 	var open := NightMist.new()
 	_check(open.density(Vector3(999, 0, 0)) == 0.0 and open.hold_in(Vector3(999, 0, 0)).x == 999.0, "fora da caçada não há névoa")
 
@@ -363,6 +369,13 @@ func _cycle() -> void:
 	run.campaign.state.quiet = Campaign.STUCK_SECONDS
 	run.campaign.advance_day(0.0)
 	_check(run.campaign.state.nudges == 0, "longe do carro ninguém ouve o rádio")
+	run.use_radios([world.local_person().global_position + Vector3(5, 0, 0)] as Array[Vector3])
+	run.campaign.advance_day(0.0)
+	_check(run.campaign.state.nudges == 1, "o rádio do caso também serve")
+	run.use_radios([] as Array[Vector3])
+	run.radio.clear()
+	run.campaign.state.nudges = 0
+	run.campaign.state.quiet = Campaign.STUCK_SECONDS
 	world.local_person().position = world.car.position
 	run.campaign.advance_day(0.0)
 	_check(run.campaign.state.nudges == 1 and run.campaign.state.quiet == 0.0, "perto do carro o rádio ajuda e o tempo recomeça")

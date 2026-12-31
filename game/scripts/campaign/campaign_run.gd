@@ -49,6 +49,7 @@ var menu: Control
 var solo: bool:
 	get: return campaign.peers.size() < 2
 var _votes := {}
+var _radios: Array[Vector3] = []
 var _hud: CanvasLayer
 var _prompt: KeyPrompt
 var _hint: Label
@@ -124,6 +125,8 @@ func _on_phase(phase: int) -> void:
 	world.set_phase(phase, state)
 	match phase:
 		Campaign.Phase.ROAD:
+			mist.rooms = []
+			_radios = []
 			cycle.hour = campaign.road_hour()
 		Campaign.Phase.DAY:
 			_hour_goal = campaign.day_hour()
@@ -268,14 +271,16 @@ func _process(delta: float) -> void:
 					campaign.leave_dawn()
 	var me: Node3D = world.local_person()
 	if me != null:
-		cycle.region = world.region_at(me.global_position)
+		# Num interior longe do mapa, o tempo lá fora é o do lugar do caso.
+		var inside := mist.indoors(me.global_position)
+		cycle.region = world.region_at(world.case_place(campaign.active_case).center if inside else me.global_position)
 		# Numa passagem quem olha está no carro, não onde a pessoa ficou.
 		cycle.mist = mist.density(world.car_transform().origin if scene != null and scene.view != null else me.global_position)
 		NightMist.muffle(cycle.mist)
 		veil.follow(me.global_position, cycle.mist if scene == null else 0.0, cycle.mist_tint(), delta)
 		# O vento sobe quando a luz cai e some dentro da névoa.
 		var gust := -17.0 if cycle.is_dark() else -25.0
-		_wind.volume_db = move_toward(_wind.volume_db, lerpf(gust, -60.0, cycle.mist), delta * 14.0)
+		_wind.volume_db = move_toward(_wind.volume_db, -46.0 if inside else lerpf(gust, -60.0, cycle.mist), delta * 14.0)
 	_update_prompt(delta)
 	if _notice_left > 0.0:
 		_notice_left -= delta
@@ -289,7 +294,7 @@ func _exit_tree() -> void:
 
 func _everyone_left() -> bool:
 	return campaign.peers.all(func(peer: int) -> bool:
-		return world.person(peer) != null and _area_of(campaign.active_case, peer) < 0)
+		return world.person(peer) != null and _area_of(campaign.active_case, peer) < 0 and not mist.indoors(world.person(peer).global_position))
 
 
 ## As áreas do caso, a principal primeiro: o próprio lugar e as de `areas` que não são ele.
@@ -332,6 +337,17 @@ func use_hunt(director: RefCounted) -> void:
 	hunt.attach(director, self)
 
 
+## O caso avisa, nos dois computadores, dos interiores que montou longe do mapa, em
+## [{center, radius}]: quem está neles continua no caso, sem névoa. Vale até a estrada.
+func use_rooms(rooms: Array) -> void:
+	mist.rooms = rooms
+
+
+## Outros rádios do caso, além do carro, onde quem emperra também ouve a dica (anfitrião).
+func use_radios(places: Array[Vector3]) -> void:
+	_radios = places
+
+
 func drop_hunt() -> void:
 	if hunt != null:
 		remove_child(hunt)
@@ -350,9 +366,11 @@ func drop_investigation() -> void:
 func _on_stuck() -> void:
 	if radio.speaking or scene != null:
 		return
-	var at: Vector3 = world.car_transform().origin
+	var sets: Array[Vector3] = [world.car_transform().origin]
+	sets.append_array(_radios)
 	var near := campaign.peers.any(func(peer: int) -> bool:
-		return world.person(peer) != null and world.person(peer).global_position.distance_to(at) < RADIO_REACH)
+		return world.person(peer) != null and sets.any(func(at: Vector3) -> bool:
+			return world.person(peer).global_position.distance_to(at) < RADIO_REACH))
 	if not near:
 		return
 	var line := Sheets.nudge(Sheets.sheet(campaign.active_case).get("stuck", []), link.visited() if link != null else [])
