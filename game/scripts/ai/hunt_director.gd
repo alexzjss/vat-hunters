@@ -51,6 +51,8 @@ var scares := ScareDirector.new()
 var acts := ScareActs.new()
 var brain := Brain.new()
 var captivity := Captivity.new()
+## Outras criaturas da noite, postas com join().
+var others: Array[Brain] = []
 var rng := RandomNumberGenerator.new()
 ## Preenchido pelo caso: {id, at, ahead, lit, noise, hidden, moving, searching, touching, health, free}.
 var hunters: Array[Dictionary] = []
@@ -123,7 +125,7 @@ func setup(of: Profile, place: Stage, seed_value: int) -> void:
 		# Ninguém viu: não gastou nada, e ele tenta outra coisa daqui a pouco.
 		if not witnessed:
 			_waiting = {}
-			scares.gap_left = rng.randf_range(8.0, 20.0))
+			scares.missed(rng.randf_range(8.0, 20.0)))
 	# Durante a caçada, passar pelo esconderijo gasta o susto correspondente.
 	brain.passed.connect(func(_spot: int, touched: bool) -> void:
 		var id := &"hand_on_door" if touched else &"pass_by_gap"
@@ -162,6 +164,7 @@ func begin(which: int, _conclusions: Dictionary = {}, evidence: Array = []) -> v
 	hunt_wait = rng.randf_range(FIRST_HUNT.x, FIRST_HUNT.y)
 	brain.act = 1
 	brain.at = stage.lair
+	others.clear()
 	act_changed.emit(1)
 
 
@@ -203,22 +206,28 @@ func report(what: StringName, _peer := 0, _at := Vector3.ZERO) -> void:
 
 ## Sal ou ferro acertou. Devolve false se ela não estava ao alcance.
 func ward(item: StringName, from: Vector3, reach: float) -> bool:
-	if not brain.shown or brain.at.distance_to(from) > reach or not stage.clear(from, brain.at):
-		return false
-	brain.repel(item)
-	scares.hush()
-	return true
+	var hurt := false
+	for one: Brain in [brain] + others:
+		if one.shown and one.at.distance_to(from) <= reach and stage.clear(from, one.at):
+			one.repel(item)
+			hurt = true
+	if hurt:
+		scares.hush()
+	return hurt
 
 
 ## O flash da câmera. Congela por 2 s e depois irrita.
 func flash(from: Vector3, ahead: Vector3) -> bool:
-	var toward := brain.at - from
-	if not brain.shown or toward.length() > FLASH_REACH or brain.state in [Brain.State.BANISH, Brain.State.GRAB] \
-			or ahead.angle_to(Vector3(toward.x, 0, toward.z)) > deg_to_rad(FLASH_ANGLE) or not stage.clear(from, brain.at, false, true):
-		return false
-	brain.freeze(FLASH_SECONDS)
-	brain.anger = minf(1.0, brain.anger + FLASH_ANGER)
-	return true
+	var caught := false
+	for one: Brain in [brain] + others:
+		var toward := one.at - from
+		if not one.shown or toward.length() > FLASH_REACH or one.state in [Brain.State.BANISH, Brain.State.GRAB] \
+				or ahead.angle_to(Vector3(toward.x, 0, toward.z)) > deg_to_rad(FLASH_ANGLE) or not stage.clear(from, one.at, false, true):
+			continue
+		one.freeze(FLASH_SECONDS)
+		one.anger = minf(1.0, one.anger + FLASH_ANGER)
+		caught = true
+	return caught
 
 
 ## Alguém saiu ou voltou no meio da noite. O caso já atualizou "hunters".
@@ -267,8 +276,9 @@ func _advance(to: int) -> void:
 
 func tick(delta: float) -> void:
 	if over:
-		if brain.state in [Brain.State.BANISH, Brain.State.GRAB]:
-			brain.tick(delta, hunters)
+		for one: Brain in [brain] + others:
+			if one.state in [Brain.State.BANISH, Brain.State.GRAB]:
+				one.tick(delta, hunters)
 		return
 	clock += delta
 	act_clock += delta
@@ -289,6 +299,9 @@ func tick(delta: float) -> void:
 	acts.preys = hunters
 	acts.at = brain.at
 	brain.tick(delta, hunters)
+	for one in others:
+		one.act = act
+		one.tick(delta, hunters)
 	if brain.busy() or scares.quiet() or brain.mood() == Profile.Mood.AFRAID:
 		return
 	if _try_hunt():
@@ -423,7 +436,8 @@ func _run_late(delta: float) -> void:
 
 
 func _try_hunt() -> bool:
-	if act == 1 or truce or hunt_wait > 0.0 or captivity.someone_inside() or not scares.may_be_seen(act):
+	if act == 1 or truce or hunt_wait > 0.0 or captivity.someone_inside() or not scares.may_be_seen(act) \
+			or others.any(func(one: Brain) -> bool: return one.hunting()):
 		return false
 	var prey := _favorite()
 	if prey.is_empty() or prey.hidden >= 0:
@@ -517,7 +531,7 @@ func _on_arrived() -> void:
 	# A cena mudou enquanto ela vinha? Então o plano não vale mais.
 	var plan := acts.plan(last, prey)
 	if plan.is_empty():
-		scares.gap_left = 4.0
+		scares.missed(4.0)
 		return
 	plan = job.plan
 	# No confronto ele às vezes deixa que o vejam mexer no lugar.
@@ -541,18 +555,41 @@ func _on_arrived() -> void:
 		brain.show(plan.show)
 
 
-func _on_struck(peer: int) -> void:
+## Outra criatura na mesma noite. Chamar depois de begin(). O diretor só a move e conta
+## os golpes e capturas dela; quando ela aparece ou investe é o caso que decide, com
+## may_join() e hunt(). A pose dela o caso manda pela rede.
+func join(of: Profile, at: Vector3, other := Brain.new()) -> Brain:
+	other.profile = of
+	other.stage = stage
+	other.habits = habits
+	other.rng.seed = rng.randi()
+	other.at = at
+	other.act = act
+	other.sounded.connect(func(kind: StringName, where: Vector3) -> void: cue.emit(kind, where))
+	other.struck.connect(_on_struck.bind(other))
+	other.hunt_over.connect(_on_hunt_over)
+	others.append(other)
+	return other
+
+
+## Uma investe de cada vez, e ninguém investe com alguém preso.
+func may_join() -> bool:
+	return act > 1 and not (over or truce or captivity.someone_inside() or brain.busy() \
+		or others.any(func(one: Brain) -> bool: return one.hunting()))
+
+
+func _on_struck(peer: int, by := brain) -> void:
 	for prey in hunters:
 		if prey.id != peer:
 			continue
 		if prey.health <= profile.capture_health and captures_in_act < profile.captures_per_act[act - 1]:
 			captures_in_act += 1
-			brain.grab(prey.at - brain.at)
+			by.grab(prey.at - by.at)
 			captured.emit(peer)
 			captivity.take(prey, hunters)
 		else:
 			# Sem captura disponível neste ato, o golpe fere mas não derruba.
-			prey.health = maxi(prey.health - profile.hit_damage, 5)
+			prey.health = maxi(prey.health - by.profile.hit_damage, 5)
 			wounded.emit(peer, prey.health)
 
 
