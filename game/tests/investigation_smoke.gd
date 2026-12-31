@@ -337,7 +337,25 @@ func _requests() -> void:
 	me.captive = &"hidden"
 	inv.request(&"drop", {"item": "uv"})
 	check(inv.has_item(1, "uv"), "escondido não mexe em item")
+	me.captive = &"seated"
+	inv.request(&"mark", {"id": "lure", "word": 0, "on": true})
+	inv.request(&"drop", {"item": "uv"})
+	check(not inv.marks.get("lure", {}).is_empty() and inv.has_item(1, "uv"), "sentado só grifa")
 	me.captive = &""
+	# Parceiro entra e sai no meio.
+	var mate: Node3D = me.get_script().new()
+	mate.position = me.position
+	root.add_child(mate)
+	inv.add_hunter(7, mate)
+	check(inv.film[7] == inv.FILM_PER_DAY and inv.give_item(7, "crowbar"), "parceiro entra no meio")
+	inv.puzzle.pieces["guest"] = {"node": body, "heavy": true}
+	inv.puzzle.carried["guest"] = 7
+	inv.remove_hunter(7)
+	check(inv.trunk.has("crowbar") and not inv.bags.has(7) and inv.puzzle.carried.is_empty(), "ao sair, a mochila vai ao porta-malas")
+	inv.trunk.erase("crowbar")
+	inv.puzzle.pieces.erase("guest")
+	inv.puzzle.placed.erase("guest")
+	mate.free()
 	var kept := inv.stock()
 	inv.film[1] = 0
 	inv.set_stock(kept)

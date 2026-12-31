@@ -144,6 +144,8 @@ func _team_lost() -> bool:
 
 func _on_state() -> void:
 	for id: int in peer_ids:
+		if not inv.bags.has(id):
+			continue
 		loadout[id] = inv.bags[id].keys().map(func(item: String) -> int: return Backpack.info(item).slot) \
 			.filter(func(slot: int) -> bool: return slot > 0)
 		var hunter: Hunter = hunters[id]
@@ -184,7 +186,9 @@ func _on_found(id: String, _peer: int) -> void:
 	hud.flag_clue()
 	if hud.reader.visible or not bench.mode.is_empty():
 		return
-	_show_notice("No dossiê: %s" % inv.catalog[id].title)
+	# Fala e fita já estão na tela; o aviso as cobriria.
+	if not inv.catalog[id].get("tool", "") in ["talk", "recorder"]:
+		_show_notice("No dossiê: %s" % inv.catalog[id].title)
 
 
 ## Papéis, fotos, fitas e falas recolhidas. O jogo não liga nada por ninguém.
