@@ -1,6 +1,7 @@
 # C2 — O Homem que Voltou (Mina do Corvo)
 
-Situação: **roteiro e planta aprovados pelo Alex em 31/12/2026.** Próximo: falas e versão em blocos.
+Situação: **roteiro e planta aprovados pelo Alex em 31/12/2026.** Falas em [C2_FALAS.md](C2_FALAS.md),
+aguardando a aprovação dele. Depois, a versão em blocos.
 Nada de código do jogo ainda. *(proposta)* marca o que esta sessão escreveu para ligar as decisões, com
 o título. Os tempos se calibram jogando. Complementa o
 [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
@@ -122,7 +123,7 @@ gravador e termômetro. Em **negrito**, as certas.
 | Pergunta | Respostas | Provas que sustentam a certa |
 |---|---|---|
 | O que é? | **Alguém que comeu gente e mudou**; urso; fantasma; Davi | Garras no alto; fita com a voz do morto; roupa de Tomás rasgada por dentro na câmara |
-| Fraqueza | **Fogo**; prata; sal; ferro | Pegadas que param na borda de uma fogueira velha; a cabana intacta tem o fogão quente; outra porta com prata foi arrombada |
+| Fraqueza | **Fogo**; prata; soterrar | Pegadas que param na borda de uma fogueira velha; a cabana intacta tem o fogão quente; outra porta com prata foi arrombada |
 | Covil | **Um dos três ramais**; os outros dois; a mata | Ar morno no respiradouro; cano que responde; latas raspadas |
 | Quem ainda está vivo? | **Nora**; Tomás; ninguém | Resposta no cano; latas raspadas com colher; carne intocada, visível na foto pelo respiradouro |
 | Quem condenou Anselmo? | **Davi**; Tomás; Baltazar; ninguém | Lugar das lascas; canivete dele; aliança na mochila |
