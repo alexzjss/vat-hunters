@@ -14,6 +14,7 @@ const FARM := "case_01_peao_sem_nome"
 var run: Run
 var world: World
 var failures := 0
+var _seen := {}
 
 
 func _process(_delta: float) -> bool:
@@ -64,10 +65,18 @@ func _initialize() -> void:
 	quit(mini(failures, 1))
 
 
-## O convidado precisa de tempo para ver cada fase.
-func _pace(duo: bool) -> void:
+## Em dupla o anfitrião só segue quando o convidado confirma que viu a fase.
+func _pace(duo: bool, stage: String) -> void:
 	if duo:
-		await create_timer(1.2).timeout
+		check("convidado confirma: " + stage, await until(func() -> bool: return _seen.has(stage), 40))
+
+
+func _hear(_peer: int, bytes: PackedByteArray) -> void:
+	_seen[bytes.get_string_from_utf8()] = true
+
+
+func _confirm(stage: String) -> void:
+	(root.multiplayer as SceneMultiplayer).send_bytes(stage.to_utf8_buffer(), 1, MultiplayerPeer.TRANSFER_MODE_RELIABLE)
 
 
 func _host(duo: bool) -> void:
@@ -91,11 +100,12 @@ func _host(duo: bool) -> void:
 		var peer := ENetMultiplayerPeer.new()
 		peer.create_server(PORT, 1)
 		root.multiplayer.multiplayer_peer = peer
+		(root.multiplayer as SceneMultiplayer).peer_packet.connect(_hear)
 		world.fuel.left = 222.0
 		world.mark_visited("farol")
 		check("parceiro conecta", await until(func() -> bool: return root.multiplayer.get_peers().size() == 1, 20))
 		var other := root.multiplayer.get_peers()[0]
-		await create_timer(2.0).timeout
+		await _pace(true, "mundo montado")
 		run.partner_joined(other, false)
 		await steps(20)
 		check("parceiro no mundo", world.person(other) != null and world.hunters.size() == 2)
@@ -116,18 +126,18 @@ func _host(duo: bool) -> void:
 	world.send_back(FARM)
 	await steps(3)
 	check("controles de volta", not world.busy and (world.local_person() as Node).captive == &"")
-	await _pace(duo)
+	await _pace(duo, "dia")
 	world.hunters[1].global_position = world.car.global_transform * Vector3(-1.5, 0.3, 0.1)
 	await steps(3)
 	world.ask("sit", 0)
 	await steps(5)
 	check("sentado para encerrar o dia", world.is_seated(1) and (duo or run.offered() == "end_day"))
 	check("quem senta vai com o carro", world.person(1).global_position.distance_to(world.car.global_position) < 1.5)
-	await _pace(duo)
+	await _pace(duo, "sentado")
 	run.campaign.end_day()
 	await steps(5)
 	check("noite, e todos fora do carro", run.campaign.phase == Campaign.Phase.NIGHT and not world.is_seated(1))
-	await _pace(duo)
+	await _pace(duo, "noite")
 	world.show_car(false)
 	check("some na passagem", not world.car.visible and not world.local_person().visible)
 	world.show_car(true)
@@ -154,7 +164,7 @@ func _host(duo: bool) -> void:
 	run._finish_scene()
 	if duo:
 		var other: int = world.hunters.keys().filter(func(id: int) -> bool: return id != 1)[0]
-		await create_timer(2.0).timeout
+		await _pace(true, "amanhecer")
 		run.partner_gone(other)
 		await steps(5)
 		check("parceiro saiu e o mundo segue", world.hunters.size() == 1 and world.peer_ids.size() == 1)
@@ -174,13 +184,20 @@ func _guest() -> void:
 	check("procura o anfitrião", await _connect(peer))
 	build()
 	world.add_person(1)
+	_confirm("mundo montado")
 	check("recebe o mundo", await until(func() -> bool: return world.fuel.left < 223.0, 20))
 	check("lugares visitados", world.visited.has("farol"))
 	check("mesmo carro", await until(func() -> bool: return Locations.at(world.car.global_position).get("id") == FARM, 3))
-	check("vê o dia", await until(func() -> bool: return run.campaign.state != null and run.campaign.phase == Campaign.Phase.DAY, 15))
-	check("vê o anfitrião sentar", await until(func() -> bool: return world.is_seated(1), 15))
-	check("vê a noite", await until(func() -> bool: return run.campaign.phase == Campaign.Phase.NIGHT and not world.is_seated(1), 15))
-	check("vê o amanhecer", await until(func() -> bool: return run.campaign.phase == Campaign.Phase.DAWN, 15))
+	check("vê o dia", await until(func() -> bool: return run.campaign.state != null and run.campaign.phase == Campaign.Phase.DAY, 40))
+	_confirm("dia")
+	check("vê o anfitrião sentar", await until(func() -> bool: return world.is_seated(1), 40))
+	_confirm("sentado")
+	check("vê a noite", await until(func() -> bool: return run.campaign.phase == Campaign.Phase.NIGHT and not world.is_seated(1), 40))
+	_confirm("noite")
+	check("vê o amanhecer", await until(func() -> bool: return run.campaign.phase == Campaign.Phase.DAWN, 40))
+	_confirm("amanhecer")
+	# O aviso precisa sair antes de o processo fechar.
+	await create_timer(0.5).timeout
 
 
 func _connect(peer: ENetMultiplayerPeer) -> bool:
