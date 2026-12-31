@@ -37,7 +37,7 @@ func _run() -> void:
 	await steps(20)
 	world = launcher.world
 	case = world.case
-	map = world.mine
+	map = world.guest_of(launcher.Guest.MINE).mine
 	for id: String in case.Texts.ASIDES:
 		case._said[id] = true
 	case.notice_time = 0.0
@@ -64,7 +64,7 @@ func snap(name: String) -> void:
 	var eye: Vector3 = case.local_hunter.global_position
 	world.forest.look_from(eye, true)
 	world.undergrowth.look_from(eye, true)
-	world.set("_shade", map.tunnels.depth_at(eye + Vector3.UP * 1.6))
+	world.guest_of(launcher.Guest.MINE).set("_shade", map.tunnels.depth_at(eye + Vector3.UP * 1.6))
 	RenderingServer.render_loop_enabled = true
 	for i in range(4):
 		await process_frame

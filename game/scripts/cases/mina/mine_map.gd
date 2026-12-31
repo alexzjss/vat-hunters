@@ -14,6 +14,8 @@ const Folk := preload("res://scripts/creatures/townsfolk.gd")
 
 const MOUTH := Vector2(0, 38)
 const PINES := [Vector2(-62, -8), Vector2(18, 6), Vector2(78, -20)]
+## Onde o rastro no chão acaba, por pinheiro; longe da boca da mina.
+const CLEARINGS := [Vector2(-54, 26), Vector2(-26, 24), Vector2(80, 16)]
 const FIRE := Vector2(48, 6)
 const BEAR := Vector2(-100, 14)
 ## Altura em que Lauro está pendurado e em que fica depois de baixado.
@@ -336,7 +338,7 @@ func _plant() -> void:
 
 
 func _reserved(p: Vector2) -> bool:
-	for entry: Array in [[Vector2(0, 38), 13.0], [Vector2(26, 34), 8.0], [FIRE, 6.0], [BEAR, 5.0], [Vector2(-95, -62), 9.0], [Vector2(82, -58), 8.0], [Vector2(98, -76), 7.0],
+	for entry: Array in [[Vector2(0, 38), 13.0], [Vector2(26, 34), 8.0], [CLEARINGS[0], 4.5], [CLEARINGS[1], 4.5], [CLEARINGS[2], 4.5], [FIRE, 6.0], [BEAR, 5.0], [Vector2(-95, -62), 9.0], [Vector2(82, -58), 8.0], [Vector2(98, -76), 7.0],
 			[Vector2(-47, 121), 6.0], [Vector2(1, 137), 5.0], [Vector2(47, 121), 6.0]]:
 		if p.distance_to(entry[0]) < entry[1]:
 			return true
@@ -356,9 +358,7 @@ func tree_count() -> int:
 
 ## Onde o rastro no chão acaba.
 func clearing() -> Vector2:
-	var from: Vector2 = PINES[pine_spot]
-	var to := vent(lair)
-	return from.lerp(Vector2(to.x - global_position.x, global_position.z - to.z), 0.3)
+	return CLEARINGS[pine_spot]
 
 
 # --- o que muda a cada campanha ---

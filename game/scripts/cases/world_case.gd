@@ -13,6 +13,8 @@ const EMF_SETTLE := 1.2
 const EMF_NEAR := 1.7
 
 var world: Node3D
+## O hóspede do caso (case_guest.gd), dono dos lugares.
+var guest: Node3D
 var run: Node
 var _trunk_wanted := false
 var _said: Dictionary = {}

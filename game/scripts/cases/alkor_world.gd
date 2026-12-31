@@ -9,6 +9,7 @@ const Equipment := preload("res://scripts/equipment_view.gd")
 const Folk := preload("res://scripts/creatures/townsfolk.gd")
 const GUESTS: Array[Script] = [
 	preload("res://scripts/cases/fazenda/farm_guest.gd"),
+	preload("res://scripts/cases/mina/mine_guest.gd"),
 ]
 
 var guests: Array[Guest] = []

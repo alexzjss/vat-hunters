@@ -18,6 +18,8 @@ var world: Node3D
 var me := 1
 var failures := 0
 var role := "solo"
+## --seed=N repete um sorteio.
+var dice := 0
 
 
 func _initialize() -> void:
@@ -119,6 +121,8 @@ func measure(id: String, from: Vector3) -> void:
 
 
 func shoot(id: String, from: Vector3) -> void:
+	# Entre dois usos de ferramenta há um intervalo mínimo.
+	await steps(20)
 	await hold("camera")
 	await stand(from, case.inv.spot(id))
 	case._set_aiming(true)
@@ -192,14 +196,14 @@ func _run() -> void:
 	launcher.name = "Mina"
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--seed="):
-			seed(int(argument.get_slice("=", 1)))
+			dice = int(argument.get_slice("=", 1))
 	root.add_child(launcher)
 	check("o mundo abriu", await until(func() -> bool: return launcher.run != null, 6000))
 	if launcher.run == null:
 		quit(1)
 		return
 	world = launcher.world
-	map = world.mine
+	map = world.guest_of(Launcher.Guest.MINE).mine
 	me = root.multiplayer.get_unique_id()
 	if role == "join":
 		await _guest()
@@ -221,11 +225,13 @@ func _host() -> void:
 	run.campaign.state.call_at = 0.0
 	run.campaign.advance_road(5.0)
 	await steps(3)
-	check("chamado da Mina", run.campaign.state.call_case == world.MINE)
-	world.send_back(world.MINE)
+	check("chamado da Mina", run.campaign.state.call_case == Launcher.Guest.MINE)
+	world.send_back(Launcher.Guest.MINE)
 	await steps(2 if role == "solo" else 40)
 	world.gather()
 	await steps(20 if role == "solo" else 90)
+	if dice > 0:
+		run.campaign._rng.seed = dice
 	check("o acampamento oferece começar", run.offered() == "enter_case")
 	run.campaign.enter_case()
 	await steps(3)
@@ -233,6 +239,7 @@ func _host() -> void:
 	await steps(10)
 	case = world.case
 	check("caso aberto de dia", case != null and case.bench != null)
+	print("sorteio: covil %s, pinheiro %d, aliança %d" % [case.lair, case.pine_spot, case.ring_spot])
 	if case == null:
 		return
 	check("Baltazar fechado, Davi aberto", case.inv.talk.moods.get("baltazar", 0) == 2 and case.inv.talk.moods.get("davi", 0) == 0)

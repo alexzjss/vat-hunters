@@ -9,7 +9,8 @@ const Network := preload("res://scripts/network/network_manager.gd")
 const Run := preload("res://scripts/campaign/campaign_run.gd")
 const Campaign := preload("res://scripts/campaign/campaign.gd")
 const Sheets := preload("res://scripts/campaign/case_sheets.gd")
-const World := preload("res://scripts/cases/mina/mine_world.gd")
+const World := preload("res://scripts/cases/alkor_world.gd")
+const Guest := preload("res://scripts/cases/mina/mine_guest.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const Settings := preload("res://scripts/game_settings.gd")
 
@@ -70,10 +71,10 @@ func _build() -> void:
 
 func begin() -> void:
 	_build()
-	run.campaign.playable.assign([World.MINE])
-	var sheet := Sheets.sheet(World.MINE)
-	run.campaign.rewards[World.MINE] = sheet.get("reward", [])
-	run.campaign.supply_floor[World.MINE] = sheet.get("floor", {})
+	run.campaign.playable.assign([Guest.MINE])
+	var sheet := Sheets.sheet(Guest.MINE)
+	run.campaign.rewards[Guest.MINE] = sheet.get("reward", [])
+	run.campaign.supply_floor[Guest.MINE] = sheet.get("floor", {})
 	run.begin(Campaign.fresh(0))
 	if not _start.is_empty():
 		_skip_ahead()
@@ -84,7 +85,7 @@ func _skip_ahead() -> void:
 	run.campaign.state.call_at = 0.0
 	run.campaign.advance_road(0.1)
 	run.radio.clear()
-	world.send_back(World.MINE)
+	world.send_back(Guest.MINE)
 	run.campaign.enter_case()
 
 

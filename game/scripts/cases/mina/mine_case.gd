@@ -39,7 +39,7 @@ var _hanging := 0.0
 # --- montagem ---
 
 func _prepare() -> void:
-	map = world.mine
+	map = guest.mine
 	tunnels = map.tunnels
 	var rng := RandomNumberGenerator.new()
 	rng.seed = run.campaign.state.case_seed + 202
