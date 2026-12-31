@@ -165,6 +165,8 @@ func _join() -> void:
 	await _connect()
 	await _until("não voltou para a noite", _phase(Campaign.Phase.NIGHT))
 	await _until("quem caiu na noite volta jogando", func() -> bool: return game.multiplayer.get_unique_id() in game.run.campaign.peers)
+	# Fica um instante: o anfitrião confere a cada quadro que ele entrou.
+	await create_timer(0.6).timeout
 	game._leave_campaign()
 	await create_timer(2.0).timeout
 	await _connect()

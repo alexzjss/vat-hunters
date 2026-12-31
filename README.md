@@ -72,6 +72,7 @@ Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL altern
 - IA das criaturas: 40 noites simuladas com `res://tests/ai_night_smoke.gd` (um processo) e captura e resgate em rede com `res://tests/ai_duo_smoke.gd` (`-- --host` e `-- --join`).
 - Campanha do mundo novo (ainda atrás da chave): `godot --path game -- --campanha` abre o menu com as três pastas e o terreno de teste em blocos.
   - Um processo: `godot --headless --path game --fixed-fps 60 --script res://tests/campaign_smoke.gd`.
+  - No Vale de Alkor, quando o mundo da B1 estiver na árvore: `-- --campanha --alkor` e `res://tests/campaign_alkor_smoke.gd`.
   - Dupla por ENet: `res://tests/campaign_duo_smoke.gd`, com `-- --host` e depois `-- --join`.
   - Volta pela internet com o mesmo código: `res://tests/campaign_rejoin_smoke.gd` (precisa da extensão WebRTC e do Worker; ver o cabeçalho).
 - Menu (placas, objetos 3D no carro, teclado): `godot --headless --path game --script res://tests/menu_smoke.gd`.

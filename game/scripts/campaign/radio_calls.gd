@@ -57,11 +57,11 @@ func _ready() -> void:
 
 
 ## Uma transmissão do chamado de um caso.
-func play_call(case_id: String, index: int) -> void:
-	var lines := CallBook.broadcast(case_id, index)
-	var caller: String = (CallBook.CALLS.get(case_id, {}) as Dictionary).get("caller", "Rádio")
+func play_call(case_id: String, index: int, again := false) -> void:
+	var lines := CallBook.broadcast(case_id, index, again)
+	var caller := CallBook.caller(case_id)
 	for i in range(lines.size()):
-		say(caller, lines[i], VOICES + "%s_%d_%d.ogg" % [case_id, index, i], hash(caller))
+		say(caller, lines[i], VOICES + "%s_%s%d_%d.ogg" % [case_id, "volta_" if again else "", index, i], hash(caller))
 
 
 ## Qualquer fala. `who` vazio é pensamento: só a legenda, sem rádio.

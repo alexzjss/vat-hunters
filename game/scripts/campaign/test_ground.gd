@@ -2,7 +2,7 @@ extends Node3D
 
 ## Terreno em blocos para jogar a campanha antes do mundo da B1: um posto, três lugares
 ## com o mesmo caso de mentira e um carro. Também mostra o que campaign_run.gd espera de
-## um mundo: case_place, person, local_person, is_seated, region_at, set_phase,
+## um mundo: case_place (com `areas`), person, local_person, is_seated, region_at, set_phase,
 ## set_controls, add_person, remove_person, save_state, load_state, loss_line, hint,
 ## car_transform e show_car.
 
@@ -14,7 +14,9 @@ const PLACES := {
 	"case_06_lobisomem": {"name": "Barro Preto", "center": Vector3(90, 0, 100), "radius": 32.0, "region": "serra"},
 	"case_04_porto_amaro": {"name": "Porto Amaro", "center": Vector3(100, 0, -110), "radius": 32.0, "region": "litoral"},
 }
-const REWARDS := {"case_01_peao_sem_nome": "item_da_fazenda", "case_06_lobisomem": "item_de_barro_preto", "case_04_porto_amaro": "item_de_porto_amaro"}
+const REWARDS := {"case_04_porto_amaro": ["item_de_porto_amaro"]}
+## A Fazenda tem duas áreas: começa na vila ou nela, e o dia só acaba nela.
+const VILLAGE := {"name": "São Brás do Vau", "center": Vector3(-58, 0, -24), "radius": 20.0}
 const CLUES := 5
 const SHELLS := 6
 const SHELL_FLOOR := 2
@@ -53,6 +55,9 @@ func _ready() -> void:
 		road.look_at_from_position(road.position, place.center + Vector3.UP * 0.02)
 	_block(Vector3(12, 1.8, 8), Vector3(9, 3.6, 7), Color("#8c7a63"), self)
 	_sign("POSTO DO CRUZAMENTO", Vector3(12, 5, 8))
+	for spot: Vector3 in [Vector3(-8, 1.6, -6), Vector3(3, 1.5, -8), Vector3(9, 1.7, 2)]:
+		_block(VILLAGE.center + spot, Vector3(6, spot.y * 2.0, 5), Color("#7d6a58"), self)
+	_sign("SÃO BRÁS DO VAU", VILLAGE.center + Vector3(0, 5, -8))
 	_plant()
 	for id: String in PLACES:
 		_build_site(id)
@@ -129,6 +134,7 @@ func _plant() -> void:
 		for place: Dictionary in PLACES.values():
 			var center: Vector3 = place.center
 			clear = clear and Vector2(at.x - center.x, at.z - center.z).length() > 25.0
+			clear = clear and Vector2(at.x - VILLAGE.center.x, at.z - VILLAGE.center.z).length() > 19.0
 			clear = clear and Geometry2D.get_closest_point_to_segment(Vector2(at.x, at.z), Vector2.ZERO, Vector2(center.x, center.z)).distance_to(Vector2(at.x, at.z)) > 7.0
 		if clear:
 			spots.append(at)
@@ -143,7 +149,11 @@ func _plant() -> void:
 # --- O que a campanha pergunta ---
 
 func case_place(id: String) -> Dictionary:
-	return PLACES.get(id, {})
+	return (PLACES[id] as Dictionary).merged({"areas": _areas(id)}) if PLACES.has(id) else {}
+
+
+func _areas(id: String) -> Array:
+	return [PLACES[id], VILLAGE] if id == State.FIRST_CASE else [PLACES[id]]
 
 
 func person(peer: int) -> Node3D:
@@ -231,7 +241,7 @@ func set_phase(phase: int, state: State) -> void:
 			_creature_rest = 14.0
 			_creature.visible = true
 			_leave_car()
-		elif car.position.distance_to(center) > float(PLACES[state.active_case].radius):
+		elif not _areas(state.active_case).any(func(area: Dictionary) -> bool: return car.position.distance_to(area.center) <= float(area.radius)):
 			car.position = center + Vector3(4, 0, 16)
 		if phase == Campaign.Phase.DAWN:
 			_leave_car()
