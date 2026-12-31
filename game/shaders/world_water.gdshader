@@ -28,7 +28,7 @@ void fragment() {
 	float foam = (1.0 - smoothstep(0.0, 0.35, deep)) * smoothstep(0.45, 0.62, a.x);
 	ALBEDO = mix(vec3(0.05, 0.062, 0.055), vec3(0.012, 0.02, 0.024), smoothstep(0.1, 1.8, deep)) + foam * 0.12;
 	ALPHA = smoothstep(0.0, 0.7, deep) * 0.95;
-	ROUGHNESS = 0.07 + foam * 0.5;
+	ROUGHNESS = 0.17 + foam * 0.5;
 	SPECULAR = 0.55;
 	METALLIC = 0.0;
 }
