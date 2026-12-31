@@ -367,7 +367,11 @@ Pedidos enviados às bases em 31/12/2026, depois da aprovação do roteiro.
 **Medir cedo** (aviso da B4): cada encontro custa de 60 a 120 s de silêncio. Com 5 a 7 rodadas, a noite pode passar dos
 25 min ou perder rodadas.
 
-**Pendente com a B1:** se o mapa aguenta um jogador tão longe, e qual o melhor ponto para o interior.
+**Onde fica o interior** (B1): embaixo do próprio hospital, piso mais baixo em y = -40, x e z perto de (960, -650), a até
+50 m do centro. Fora das bordas do mapa ou muito fundo, não: o parceiro congela na tela ou a campanha acha que ele saiu.
+Lá embaixo não usar `height_at`, `surface_at`, `water_level_at` nem `region_at`; fechar teto e paredes, sem janela para o
+vazio; mover a pessoa no computador dela, com corte escuro. A posição exata e a dupla em rede **não foram ensaiadas**: é o
+primeiro teste dos blocos.
 
 ## 16. Em aberto
 
