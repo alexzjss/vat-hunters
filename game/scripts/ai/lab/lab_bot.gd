@@ -101,7 +101,7 @@ func tick(delta: float) -> void:
 	prey.moving = speed > 0.3
 	prey.noise = 16.0 if speed > 5.0 else (6.0 if speed > 0.3 else 0.0)
 	if speed > 0.3 and not (watches and brain.state == Director.Brain.State.WARN):
-		prey.ahead = (prey.ahead as Vector3).slerp(moved.normalized(), minf(1.0, 8.0 * delta)).normalized() \
+		prey.ahead = (prey.ahead as Vector3).lerp(moved.normalized(), minf(1.0, 8.0 * delta)).normalized() \
 			if (prey.ahead as Vector3).dot(moved.normalized()) > -0.95 else moved.normalized()
 	elif prey.searching:
 		# Revista olhando para o cômodo, de um lado ao outro.
