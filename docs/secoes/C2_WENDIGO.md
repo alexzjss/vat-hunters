@@ -383,3 +383,14 @@ WebRTC.
 **Arquivos:** `mine_night.gd` junta tudo; `mine_hunt.gd`, `mine_brain.gd`, `mine_captivity.gd`, `mine_acts.gd`,
 `mine_stage.gd` e `wendigo_profile.gd` são a criatura; `mine_trap.gd`, `mine_walker.gd`, `mine_morning.gd` e
 `mine_night_texts.gd`, o resto. Capturas: `game/tools/mina_night_capture.gd`.
+
+## 18. Versão final
+
+**Decisões do Alex em 31/12/2026:**
+
+| Tema | Decisão |
+|---|---|
+| Acampamento | Tábua escurecida, zinco enferrujado, lona nos buracos, plástico nas janelas; neve no telhado, fuligem na chaminé |
+| Criatura | O mesmo modelo com marcas de Tomás: camisa de lã em trapos, restos de cabelo e barba com gelo, lanterna de mineiro quebrada. Zero crédito Tripo |
+| Ordem | Primeiro acampamento, mata, mina, criatura e sons; ele avalia; depois rostos, vozes, posturas e finais |
+| Arrasto e sinais | Lanterna falhando em clarões; um sinal por minuto, mais ou menos |
