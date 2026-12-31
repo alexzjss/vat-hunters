@@ -100,7 +100,7 @@ func _grow(cell: Vector2i) -> void:
 		var turn := dice.randf() * TAU
 		var luck := dice.randf()
 		var road := World.road_distance(at.x, at.y)
-		if road < 4.0 or World.on_floor(at.x, at.y) or luck < World.forest_at(at.x, at.y) * 0.85 or World.snow_at(at.x, at.y) > 0.35:
+		if road < 4.0 or World.on_floor(at.x, at.y) or World.in_hole(at.x, at.y) or luck < World.forest_at(at.x, at.y) * 0.85 or World.snow_at(at.x, at.y) > 0.35:
 			continue
 		var h := World.height_at(at.x, at.y)
 		if h < 0.8 or World.normal_at(at.x, at.y).y < 0.82:
@@ -133,7 +133,7 @@ func _grow(cell: Vector2i) -> void:
 				chance = thing[3]
 			if luck > chance / ceilf(maxf(thing[1], thing[2])) or World.road_distance(at.x, at.y) < (4.6 if size < 1.3 else 6.5):
 				continue
-			if World.surface_at(at.x, at.y) == World.Surface.WATER or World.cleared(at.x, at.y):
+			if World.surface_at(at.x, at.y) == World.Surface.WATER or World.cleared(at.x, at.y) or World.in_hole(at.x, at.y):
 				continue
 			var mesh: Mesh = kinds[pick][0]
 			var tall: float = mesh.get_aabb().size.y * size

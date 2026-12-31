@@ -12,7 +12,7 @@ const CampaignSave := preload("res://scripts/campaign/campaign_save.gd")
 const CampaignState := preload("res://scripts/campaign/campaign_state.gd")
 const Locations := preload("res://scripts/world/locations.gd")
 ## O Vale de Alkor com os casos novos dentro; só é lido ao abrir uma campanha.
-const WORLD := "res://scripts/cases/fazenda/farm_world.gd"
+const WORLD := "res://scripts/cases/alkor_world.gd"
 ## Os casos que já existem no mundo novo.
 const CASES: Array[String] = ["case_01_peao_sem_nome"]
 const CaseSheets := preload("res://scripts/campaign/case_sheets.gd")

@@ -81,6 +81,18 @@ static func height_at(x: float, z: float) -> float:
 	return d + (c - d) * (1.0 - u) + (b - d) * (1.0 - v)
 
 
+## Aberturas no chão já liberadas, em metros (x, z). Cada caso abre as suas ao montar o
+## lugar; até lá o terreno fica inteiro. As medidas são pares: o chão tem 2 m por ponto.
+static var holes: Array[Rect2] = []
+
+
+static func in_hole(x: float, z: float) -> bool:
+	for hole in holes:
+		if hole.has_point(Vector2(x, z)):
+			return true
+	return false
+
+
 static func normal_at(x: float, z: float) -> Vector3:
 	return Vector3(height_at(x - 1.0, z) - height_at(x + 1.0, z), 2.0, height_at(x, z - 1.0) - height_at(x, z + 1.0)).normalized()
 

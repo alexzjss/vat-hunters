@@ -4,6 +4,7 @@ extends Node3D
 ## e um poste com uma seta de metal para cada opção.
 
 const Sign := preload("res://scripts/ui/road_sign.gd")
+const Art := preload("res://scripts/world/art.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 
 const ARROW := Vector2(1.55, 0.3)
@@ -83,7 +84,7 @@ func _build_billboard(at: Vector3, eye: Vector3, ground: Callable) -> void:
 	quad.size = size
 	face.mesh = quad
 	var skin := StandardMaterial3D.new()
-	skin.albedo_texture = load("res://assets/ui/car/logo.png")
+	skin.albedo_texture = Art.texture("res://assets/ui/car/logo.png")
 	skin.roughness = 0.55
 	skin.metallic = 0.15
 	skin.emission_enabled = true

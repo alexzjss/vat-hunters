@@ -115,6 +115,7 @@ func setup(peers: PackedInt32Array, start := Locations.STATION) -> bool:
 		if part is Signs:
 			signs = part
 	places = Places.new()
+	places.handed_over.connect(terrain.open_holes)
 	add_child(places)
 	places.build()
 	traffic = Traffic.new()

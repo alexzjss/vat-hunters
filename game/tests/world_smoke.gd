@@ -6,6 +6,7 @@ extends SceneTree
 const World := preload("res://scripts/world/world_data.gd")
 const Locations := preload("res://scripts/world/locations.gd")
 const OpenWorld := preload("res://scripts/world/open_world.gd")
+const Builder := preload("res://scripts/world/builder.gd")
 const Pilot := preload("res://scripts/car/road_pilot.gd")
 const Catalog := preload("res://scripts/cases/case_catalog.gd")
 const Fuel := preload("res://scripts/car/car_fuel.gd")
@@ -59,6 +60,49 @@ func until(test: Callable, seconds: float) -> bool:
 			return false
 		await physics_frame
 	return true
+
+
+## Todo triângulo das peças convexas olha para fora, como no cilindro do Godot.
+func _shapes_face_out() -> void:
+	var made := Builder.new(world)
+	made.tube(0.5, 2.0, Vector3.ZERO, "rust")
+	var tube := made.finish()
+	var mesh := (tube.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	check("tubo virado para fora", _turned_in(mesh) == 0 and _turned_in(CylinderMesh.new()) == 0)
+	tube.queue_free()
+
+
+func _turned_in(mesh: Mesh) -> int:
+	var faces := mesh.get_faces()
+	var bad := 0
+	for i in range(0, faces.size(), 3):
+		var front := (faces[i + 2] - faces[i]).cross(faces[i + 1] - faces[i])
+		if front.length() > 0.000001 and front.dot(faces[i] + faces[i + 1] + faces[i + 2]) < 0.0:
+			bad += 1
+	return bad
+
+
+## A Mina do Corvo: alturas da planta e aberturas que só existem depois que o caso assume.
+func _mine_ground() -> void:
+	const MINE := "case_02_galeria_fechada"
+	check("três alturas da mina", absf(World.height_at(-330, -1450) - 175.0) < 1.0 and absf(World.height_at(-330, -1534) - 185.0) < 1.0 and World.height_at(-330, -1650) > 194.0)
+	var spots: Array[Vector2] = [Vector2(-330, -1549), Vector2(-304, -1554), Vector2(-377, -1631), Vector2(-329, -1647), Vector2(-283, -1631)]
+	# O carro vai para o meio da área: longe de todos o jogo descarrega a colisão.
+	world.bring_back(MINE)
+	world.car.place(Transform3D(Basis.IDENTITY, Vector3(-350, World.height_at(-350, -1590) + 0.3, -1590)))
+	await steps(40)
+	check("chão inteiro antes do caso", spots.all(func(at: Vector2) -> bool: return _ground_under(at)))
+	world.places.hand_over(MINE)
+	await steps(3)
+	check("aberturas da mina", spots.all(func(at: Vector2) -> bool: return not _ground_under(at)))
+	check("chão firme em volta", spots.all(func(at: Vector2) -> bool: return _ground_under(at + Vector2(3.4, 0)) and _ground_under(at + Vector2(0, 4.4))))
+
+
+func _ground_under(at: Vector2) -> bool:
+	var top := World.height_at(at.x, at.y)
+	var ray := PhysicsRayQueryParameters3D.create(Vector3(at.x, top + 6.0, at.y), Vector3(at.x, top - 6.0, at.y), 1)
+	var hit := world.get_world_3d().direct_space_state.intersect_ray(ray)
+	return not hit.is_empty() and absf(hit.position.y - top) < 0.1
 
 
 ## O mundo não gira de novo quem está a pé: isso é do próprio caçador.
@@ -130,7 +174,9 @@ func _solo() -> void:
 	await steps(40)
 	check("chegou no posto", "posto" in entered)
 	_roads_clear()
+	_shapes_face_out()
 	_mouse_once()
+	await _mine_ground()
 	world.bring_back("motel")
 	await steps(5)
 	check("começa perto do motel", world.car.global_position.distance_to(Locations.ground(900, 560)) < 350.0)

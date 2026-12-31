@@ -4,6 +4,7 @@ extends SubViewportContainer
 ## os dois do lado de fora e a câmera parada. Só na partida o carro sai.
 
 const Farm := preload("res://scripts/farm.gd")
+const Art := preload("res://scripts/world/art.gd")
 const Atmosphere := preload("res://scripts/farm_atmosphere.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const Seated := preload("res://scripts/cinematics/seated_hunter.gd")
@@ -435,7 +436,7 @@ func _build_pebbles(world: Node3D) -> void:
 	stone.radial_segments = 5
 	stone.rings = 2
 	var rock := _flat(Color("#5a4d43"), 0.85)
-	rock.albedo_texture = load("res://assets/ui/car/h_carpet.png")
+	rock.albedo_texture = Art.texture("res://assets/ui/car/h_carpet.png")
 	rock.uv1_triplanar = true
 	stone.material = rock
 	var all: Array = []
@@ -721,7 +722,7 @@ func _plane(world: Node3D, size: Vector2, at: Vector3, material: Material) -> vo
 
 func _build_ground(world: Node3D) -> void:
 	_scrolled.append(Scenery.ground(world))
-	var road := _shader(RoadShader, {"gravel": load("res://assets/textures/gravel_normal.jpg")})
+	var road := _shader(RoadShader, {"gravel": Art.texture("res://assets/textures/gravel_normal.jpg")})
 	_scrolled.append(road)
 	_plane(world, Vector2(7.4, 420), Vector3(0, 0, -170), road)
 
