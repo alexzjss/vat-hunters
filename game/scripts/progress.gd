@@ -41,5 +41,11 @@ static func mark_travelled(case_id: String) -> void:
 	config.save(path)
 
 
+## A campanha não aproveita o progresso dos casos antigos.
+static func erase() -> void:
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
+
+
 static func solved(case_id: String) -> bool:
 	return not summary(case_id).is_empty()

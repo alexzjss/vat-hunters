@@ -309,7 +309,7 @@ func _until(condition: Callable, what: String, frames := 1500) -> bool:
 ## O jogo de verdade: cria, dirige, investiga, perde, sai, retoma e vence.
 func _cycle() -> void:
 	game = MainScene.instantiate() as Main
-	game.campaign_mode = true
+	game.test_ground = true
 	game.cinematics = false
 	root.add_child(game)
 	await _frames(3)

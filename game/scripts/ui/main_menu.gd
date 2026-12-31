@@ -19,6 +19,7 @@ const Departure := preload("res://scripts/cinematics/departure.gd")
 const SCREENS := {"map": Vector2i(1280, 720), "radio": Radio.PIXELS, "options": Options.PIXELS}
 
 const DEFAULT_STATUS := "Quando o parceiro entrar, o anfitrião escolhe o caso."
+const CAMPAIGN_STATUS := "Quando o parceiro entrar, o anfitrião escolhe a campanha."
 
 signal case_chosen(index: int)
 signal continue_requested
@@ -58,6 +59,7 @@ var departure: Node
 var _on_the_road := false
 var _screens := {}
 var _fade: ColorRect
+var _loading: ColorRect
 
 
 func build(cases: Array, worker_url: String) -> void:
@@ -93,7 +95,7 @@ func build(cases: Array, worker_url: String) -> void:
 	radio.hide()
 	_screens.radio.add_child(radio)
 	radio.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	radio.build(worker_url, DEFAULT_STATUS)
+	radio.build(worker_url, CAMPAIGN_STATUS if campaign else DEFAULT_STATUS)
 	radio.host_online_requested.connect(func() -> void: host_online_requested.emit())
 	radio.join_online_requested.connect(func() -> void: join_online_requested.emit())
 	radio.host_lan_requested.connect(func() -> void: host_lan_requested.emit())
@@ -224,8 +226,24 @@ func cancel_departure() -> void:
 			_show_backdrop()
 
 
+## Tudo escuro com um aviso, enquanto o mundo monta.
+func show_loading() -> void:
+	if _loading == null:
+		_loading = ColorRect.new()
+		_loading.color = Color.BLACK
+		_root.add_child(_loading)
+		_loading.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var line := Sign.text(_loading, "A caminho do Vale de Alkor…", 24, Sign.AMBER)
+		line.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		line.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_loading.show()
+
+
 ## Do lado de fora, com o outdoor e as setas.
 func show_title() -> void:
+	if _loading != null:
+		_loading.hide()
 	cancel_departure()
 	board.hide()
 	folders.hide()
@@ -265,7 +283,7 @@ func open_radio() -> void:
 	board.hide()
 	folders.hide()
 	_options.hide()
-	status.text = DEFAULT_STATUS
+	status.text = CAMPAIGN_STATUS if campaign else DEFAULT_STATUS
 	_go("radio")
 	radio.open()
 

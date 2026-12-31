@@ -41,7 +41,7 @@ func _until(what: String, condition: Callable, seconds := 40.0) -> void:
 
 func _run() -> void:
 	game = MainScene.instantiate() as Main
-	game.campaign_mode = true
+	game.test_ground = true
 	game.cinematics = false
 	root.add_child(game)
 	await process_frame

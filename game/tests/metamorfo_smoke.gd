@@ -64,6 +64,7 @@ func _run() -> void:
 	var hosting := "--host" in args
 	var joining := "--join" in args
 	game = MainScene.instantiate()
+	game.campaign_mode = false
 	root.add_child(game)
 	await process_frame
 	game._select_case(3)

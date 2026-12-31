@@ -67,6 +67,7 @@ func _hold(until: Callable, what: String) -> bool:
 
 func _run() -> void:
 	game = MainScene.instantiate() as Main
+	game.campaign_mode = false
 	root.add_child(game)
 	game.cinematics = false
 	await process_frame

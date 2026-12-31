@@ -42,7 +42,7 @@ func build() -> void:
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
 		frame.add_theme_constant_override("margin_" + side, 34)
-	var column := UI.stack(frame, 18)
+	var column := UI.stack(frame, 50)
 	_title = UI.label(column, "", 26, UI.INK, true)
 	_row = UI.row(column, 22)
 	_row.size_flags_vertical = Control.SIZE_EXPAND_FILL

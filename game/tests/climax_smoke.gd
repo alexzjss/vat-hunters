@@ -32,6 +32,7 @@ func _aim(at: Vector3) -> Vector3:
 
 func _run() -> void:
 	var game: Node = load("res://scenes/main.tscn").instantiate()
+	game.campaign_mode = false
 	root.add_child(game)
 	await _frames(5)
 	game._start_case_instance(PackedInt32Array([1]), "case_01_peao_sem_nome", 4, 1)
