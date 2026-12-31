@@ -1,4 +1,5 @@
-## O caso da Mina do Corvo, "O Homem que Voltou", de dia. Roteiro: docs/secoes/C2_WENDIGO.md.
+## O caso da Mina do Corvo, "O Homem que Voltou". A noite é de mine_night.gd e as manhãs, de
+## mine_morning.gd. Roteiro: docs/secoes/C2_WENDIGO.md.
 ## Textos: mine_texts.gd, gerado de docs/secoes/C2_FALAS.md.
 extends "res://scripts/cases/world_case.gd"
 
@@ -8,6 +9,9 @@ const Tunnels := preload("res://scripts/cases/mina/mine_tunnels.gd")
 const Folk := preload("res://scripts/creatures/townsfolk.gd")
 const Trail := preload("res://scripts/investigation/trail.gd")
 const Builder := preload("res://scripts/world/builder.gd")
+const Night := preload("res://scripts/cases/mina/mine_night.gd")
+const NightTexts := preload("res://scripts/cases/mina/mine_night_texts.gd")
+const Morning := preload("res://scripts/cases/mina/mine_morning.gd")
 
 ## As respostas certas; o jogo não confere, só a noite e os finais usam.
 const ANSWERS := {"creature": "wendigo", "weakness": "fire", "lair": "", "extra": "nora", "who": "davi", "how": "marked_lot", "why": "fear"}
@@ -22,6 +26,9 @@ const SCARES := ["snow", "echo", "davi"]
 var map: Map
 var tunnels: Tunnels
 var trail: Trail
+## A caçada em curso, só à noite.
+var night: Night
+var morning: Morning
 ## O que mudou nesta campanha, igual nos dois computadores.
 var lair := "engine"
 var pine_spot := 0
@@ -39,6 +46,8 @@ var _hanging := 0.0
 # --- montagem ---
 
 func _prepare() -> void:
+	Backpack.extra["flares"] = {"name": "Sinalizadores", "slot": Equipment.FLARE_SLOT, "asset": "flare", "cells": Backpack.ONE}
+	Backpack.extra["flaregun"] = {"name": "Pistola sinalizadora", "slot": Equipment.FLARE_GUN_SLOT, "asset": "flare_gun", "cells": Backpack.CORNER}
 	map = guest.mine
 	tunnels = map.tunnels
 	var rng := RandomNumberGenerator.new()
@@ -57,6 +66,19 @@ func _prepare() -> void:
 
 func _settled() -> void:
 	_lay_trail()
+	morning = Morning.new()
+	morning.case = self
+	morning.run = run
+	add_child(morning)
+
+
+func dead() -> Array:
+	return run.campaign.fallen(run.campaign.active_case)
+
+
+## Como o caso terminou, para a campanha lembrar.
+func ending() -> Dictionary:
+	return {"who": inv.conclusion("who"), "dead": dead().duplicate(), "fate": ""}
 
 
 func case_title() -> String:
@@ -68,7 +90,7 @@ func case_location() -> String:
 
 
 func trunk_items() -> Array:
-	return ["emf", "camera", "recorder", "thermometer", "shotgun", "lighter"]
+	return ["emf", "camera", "recorder", "thermometer", "shotgun", "flares", "lighter"]
 
 
 func _daylight(at: Vector3) -> float:
@@ -89,10 +111,65 @@ func set_phase(phase: int) -> void:
 	local_hunter.can_sneak = phase == Campaign.Phase.NIGHT
 	tunnels.open_stone(phase == Campaign.Phase.NIGHT)
 	map.lids.visible = phase != Campaign.Phase.NIGHT
+	if night != null and phase != Campaign.Phase.NIGHT:
+		# Só na fila: o aviso pode vir do meio do quadro da própria noite.
+		night.stop()
+		night.queue_free()
+		night = null
+	match phase:
+		Campaign.Phase.DAY:
+			morning.apply_losses()
+		Campaign.Phase.NIGHT:
+			morning.apply_losses()
+			# À noite a turma está trancada no refeitório.
+			for who: String in map.people:
+				(map.people[who] as Node3D).hide()
+			if night == null:
+				night = Night.new()
+				night.case = self
+				night.run = run
+				add_child(night)
+		Campaign.Phase.DAWN:
+			if run.campaign.state.dawn == "victory":
+				for who: String in map.people:
+					(map.people[who] as Node3D).show()
+				morning.finale()
+			elif run.campaign.state.dawn == "failed" and "inacio" in dead() and run.campaign.fact("davi", "") != "isca":
+				run.campaign.set_fact("davi", "mudado")
+
+
+func welcome(peer: int) -> void:
+	super(peer)
+	if night != null:
+		supplies[peer] = night.state.ammo
+
+
+func farewell(peer: int) -> void:
+	if night != null:
+		night.part(peer)
+	super(peer)
+
+
+func wants_key() -> bool:
+	return bench != null and night != null and night.holds_me() or super()
+
+
+func _threat_position() -> Vector3:
+	return night.threat() if night != null else super()
+
+
+func _exit_tree() -> void:
+	super()
+	# A tabela da mochila é estática: não fica nada deste caso nela.
+	for item: String in ["flares", "flaregun"]:
+		Backpack.extra.erase(item)
 
 
 func leave() -> void:
 	super()
+	if night != null:
+		night.stop()
+	morning.leave()
 	tunnels.open_stone(false)
 	for who: String in map.people:
 		map.send_home(who)
@@ -102,6 +179,8 @@ func leave() -> void:
 
 func _declare() -> void:
 	inv.extra_question = "Quem ainda está vivo?"
+	for id: String in NightTexts.CATALOG:
+		inv.catalog[id] = NightTexts.CATALOG[id].duplicate(true)
 	inv.cards = Texts.CARDS.duplicate()
 	for id: String in Texts.CATALOG:
 		var entry: Dictionary = Texts.CATALOG[id].duplicate(true)
@@ -347,6 +426,12 @@ func _on_proof(id: String, _peer: int) -> void:
 func target() -> Dictionary:
 	if _seated() or run.scene != null:
 		return {}
+	if night != null and local_hunter.captive in [&"", &"hidden", &"caged"] and bench.mode.is_empty():
+		var thing := night.target(local_hunter.head.global_position, -local_hunter.head.global_basis.z)
+		if not thing.is_empty():
+			return thing
+	if morning.waiting() and local_hunter.global_position.distance_to(map.people.davi.global_position) < 4.0:
+		return {"do": "fate", "id": "davi"}
 	if local_hunter.downed or local_hunter.captive != &"" or not bench.mode.is_empty() or not _talking.is_empty() \
 			or not inv.puzzle.held(multiplayer.get_unique_id()).is_empty():
 		return super()
@@ -361,24 +446,68 @@ func target() -> Dictionary:
 				return {"do": "knock", "id": id}
 		if inv.sees(origin, direction, tunnels.at(0, Tunnels.STONE_D - 1.2, 1.4), 2.4, 1.1) and not inv.night:
 			return {"do": "knock", "id": "stone"}
-	return super()
+	var now := super()
+	if now.is_empty() and night != null and night.shout_ready():
+		return {"do": "shout", "id": ""}
+	return now
 
 
 func _case_prompt() -> String:
 	var now := target()
-	return "Segure [E]" if GESTURES.has(now.get("do", "")) else super()
+	if now.is_empty():
+		return ""
+	return "Segure [E]" if _seconds(now) > 0.0 else "[E]"
+
+
+## Quanto se segura [E] neste gesto.
+func _seconds(now: Dictionary) -> float:
+	return float(GESTURES.get(now.do, HOLDS.get(now.do, night.need(now.do, now.id) if night != null else 0.0)))
+
+
+func _case_progress() -> float:
+	return night.rescue_share() if night != null and _hold.get("do", "") == "rescue" else super()
+
+
+func _case_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
+	if night != null and kind == ACT_ATTACK:
+		night.attack(id, slot, aim)
+
+
+func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
+	if kind == ACT_RELOAD:
+		if night != null and slot == Night.SHOTGUN and slot in loadout.get(id, []):
+			night.reload(id)
+		return
+	super(id, kind, slot, aim)
+
+
+func _tag() -> String:
+	if night != null and bench.mode.is_empty():
+		match kit:
+			Night.FLARE: return "%d sinalizadores" % night.state.ammo[Night.FLARES]
+			Night.FLARE_GUN: return "%d tiros" % night.state.ammo[Night.SIGNALS]
+			0: return night.tag()
+	return super()
 
 
 func _interact() -> void:
 	var now := target()
-	if GESTURES.has(now.get("do", "")):
-		_hold = {"do": now.do, "id": now.id, "time": 0.0, "need": GESTURES[now.do]}
+	if now.is_empty():
 		return
-	super()
+	var seconds := _seconds(now)
+	if seconds > 0.0:
+		_hold = {"do": now.do, "id": now.id, "time": 0.0, "need": seconds}
+		if night != null:
+			night.hold_begun(now.do)
+		return
+	act(now.do, now.id)
 
 
 func act(what: String, id: String) -> void:
+	if night != null and night.act(what, id):
+		return
 	match what:
+		"fate": morning.open_choice()
 		"lower": _ask_lower.rpc_id(1)
 		"knock":
 			_knock_wait = ANSWER_AFTER * 3.0

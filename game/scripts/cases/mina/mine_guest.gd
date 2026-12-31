@@ -6,12 +6,16 @@ const Locations := preload("res://scripts/world/locations.gd")
 const MineMap := preload("res://scripts/cases/mina/mine_map.gd")
 const MineCase := preload("res://scripts/cases/mina/mine_case.gd")
 const Texts := preload("res://scripts/cases/mina/mine_texts.gd")
+const NightTexts := preload("res://scripts/cases/mina/mine_night_texts.gd")
+## Segundos de estrada até Beto dar a notícia.
+const NEWS_AFTER := 75.0
 const MINE := "case_02_galeria_fechada"
 ## Quanto da luz de fora sobra no fundo da mina, de dia.
 const UNDERGROUND := 0.09
 
 var mine: MineMap
 var _shade := 0.0
+var _news := 0.0
 
 
 func _init() -> void:
@@ -29,13 +33,28 @@ func build() -> void:
 	mine.arrange(0, "engine")
 
 
-func set_phase(phase: int, _before: int, state: State) -> void:
+func set_phase(phase: int, before: int, state: State) -> void:
+	var had := case != null
 	if is_open(phase, state):
 		_mount()
 		if case != null:
 			case.set_phase(phase)
 	else:
 		_unmount()
+	if phase == Campaign.Phase.ROAD and had and before == Campaign.Phase.DAWN and state.solved.has(MINE):
+		_news = NEWS_AFTER
+
+
+## Beto conta pelo rádio, minutos depois, no que deu.
+func _tell_news(delta: float) -> void:
+	var run: Node = world.run
+	if _news <= 0.0 or run == null or run.radio == null or run.radio.speaking:
+		return
+	_news -= delta
+	if _news <= 0.0:
+		var line := NightTexts.radio(run.campaign.state.endings.get(MINE, {}))
+		if not line.is_empty():
+			run.radio.say("Beto", line, "", hash("Beto"))
 
 
 func _mount() -> void:
@@ -69,6 +88,7 @@ func stuck_lines() -> Array:
 ## Embaixo da terra a luz do dia não chega. O ambiente é da B2 (day_cycle.gd): aqui só se baixa
 ## o que ela calculou, enquanto a câmera está na mina.
 func _process(delta: float) -> void:
+	_tell_news(delta)
 	var eye := get_viewport().get_camera_3d()
 	if eye == null or mine == null or world.run == null or world.run.cycle == null:
 		return

@@ -28,6 +28,8 @@ var stone_wall: StaticBody3D
 ## Bocas dos três canos na câmara, por ramal.
 var pipes: Dictionary = {}
 var marks: Node3D
+## Paredes no plano, [Vector2, Vector2] em (x, d), para a criatura.
+var edges: Array = []
 var _cells: Dictionary = {}
 
 
@@ -134,6 +136,8 @@ func _walls(b: Builder) -> void:
 					continue
 				var length: int = list[i] - start + 1
 				var half := start + length * 0.5
+				var wall := line + (1.0 if side.x + side.y > 0 else 0.0)
+				edges.append([Vector2(wall, start), Vector2(wall, start + length)] if side.x != 0 else [Vector2(start, wall), Vector2(start + length, wall)])
 				if side.x != 0:
 					b.box(Vector3(0.5, HIGH, length), Vector3(line + (1.25 if side.x > 0 else -0.25), HIGH * 0.5 - DEEP, -half), "cliff")
 				else:

@@ -1,0 +1,227 @@
+## O que a noite deixa: quem se perdeu, as provas no lugar da pessoa, a segunda tentativa e o
+## final no acampamento. Filho do caso, igual nos dois computadores.
+extends Node3D
+
+const Map := preload("res://scripts/cases/mina/mine_map.gd")
+const Texts := preload("res://scripts/cases/mina/mine_night_texts.gd")
+const Campaign := preload("res://scripts/campaign/campaign.gd")
+const Builder := preload("res://scripts/world/builder.gd")
+
+var case: Node3D
+var run: Node
+var map: Map
+var _lines: Array = []
+var _wait := 1.5
+var _on := false
+var _asking := false
+var _asked := false
+var _answered := false
+var _glad := false
+var _added: Array[Node3D] = []
+
+
+func _ready() -> void:
+	name = "Morning"
+	map = case.map
+
+
+func dead() -> Array:
+	return run.campaign.fallen(run.campaign.active_case)
+
+
+## A dupla já perdeu este caso uma vez: só Beto ficou.
+func again() -> bool:
+	return "acampamento" in dead() and run.campaign.state.dawn != "lost"
+
+
+func apply_losses() -> void:
+	var gone := dead()
+	var talk: RefCounted = case.inv.talk
+	if again():
+		for who: String in ["davi", "zulmira", "baltazar", "inacio"]:
+			_remove(who)
+		talk.residents.beto.greeting = Texts.BETO_AGAIN
+		var beto: Node3D = map.people.beto
+		beto.global_position = map.spot(-5.0, 30.5)
+		beto.global_rotation.y = PI
+		_mark_fire(map.spot(-6.6, 29.0))
+	else:
+		if "baltazar" in gone:
+			_remove("baltazar")
+		if "inacio" in gone:
+			_remove("inacio")
+			_remove("davi")
+		elif String(run.campaign.fact("davi", "")) == "isca":
+			_remove("davi")
+		if not gone.is_empty():
+			var which := 1 if "inacio" in gone else 0
+			for who: String in Texts.MORNINGS:
+				if talk.residents.has(who) and Texts.MORNINGS[who][which] != "":
+					talk.residents[who].greeting = Texts.MORNINGS[who][which]
+	if case.multiplayer.is_server():
+		_plant(gone)
+
+
+func _remove(who: String) -> void:
+	(map.people[who] as Node3D).hide()
+	for id: String in case.inv.points:
+		if case.inv.points[id].get("node") == map.people[who]:
+			# Quem não está não se mede.
+			case.inv.points[id].erase("node")
+			case.inv.points[id]["at"] = Vector3(0, -900, 0)
+	var person: Dictionary = case.inv.talk.residents.get(who, {})
+	if person.is_empty():
+		return
+	for list: String in ["topics", "proofs"]:
+		for id: String in person[list]:
+			var proof: String = person[list][id].get("evidence", "")
+			if case.inv.catalog.has(proof) and not case.inv.found.has(proof):
+				case.inv.catalog[proof]["optional"] = true
+	if who == "davi" and not case.inv.found.has("davi_cold"):
+		case.inv.catalog.davi_cold["optional"] = true
+	case.inv.talk.residents.erase(who)
+
+
+func _plant(gone: Array) -> void:
+	if "baltazar" in gone or again():
+		_add("fifth_day", {"kind": "paper", "at": map.at("chefe", 0.6, 0.82, -2.1), "radius": 0.45, "evidence": "fifth_day"})
+		_add("paiol_key", {"kind": "mark", "at": map.at("chefe", -3.8, 1.5, 0.4), "radius": 0.5, "evidence": "paiol_key", "text": Texts.LOSSES.paiol_key.text})
+	if "inacio" in gone or again():
+		_add("gnawed_rope", {"kind": "mark", "at": map.at("enfermaria", 0.3, 0.3, -2.9), "radius": 0.6, "evidence": "gnawed_rope", "text": Texts.LOSSES.gnawed_rope.text})
+		_add("changed_trail", {"kind": "mark", "at": map.at("enfermaria", 0.0, 0.0, -6.5), "radius": 0.9, "evidence": "changed_trail", "text": Texts.LOSSES.changed_trail.text})
+	case.inv.push()
+
+
+func _add(id: String, point: Dictionary) -> void:
+	if not case.inv.planted.has(id):
+		case.inv.plant(id, Texts.LOSSES[id].duplicate(true), point)
+
+
+func _mark_fire(at: Vector3) -> void:
+	if not _added.is_empty():
+		return
+	var root := Node3D.new()
+	add_child(root)
+	root.global_position = at
+	_added.append(root)
+	var b := Builder.new(root)
+	b.prop("vila/stone_fire_pit", Vector3.ZERO, 0.0, 1.1)
+	b.lamp(Vector3(0, 0.6, 0), Color("#ff9a4a"), 2.4, 7.0)
+	b.finish()
+
+
+# --- o final ---
+
+func finale() -> void:
+	if _on:
+		return
+	_on = true
+	var end: Dictionary = run.campaign.state.endings.get(case.guest.MINE, {})
+	_lines = Texts.scene(end)
+	_asking = Texts.has_choice(end)
+	var spots := {"zulmira": Vector2(-1.4, 6.8), "davi": Vector2(0.3, 7.2), "baltazar": Vector2(-3.0, 7.4), "beto": Vector2(-4.4, 7.0)}
+	for who: String in spots:
+		var person: Node3D = map.people[who]
+		person.global_position = map.at("refeitorio", spots[who].x, 0.0, spots[who].y)
+		person.global_position.y = map.World.height_at(person.global_position.x, person.global_position.z)
+		person.global_rotation.y = PI
+	for who: String in dead():
+		if map.people.has(who):
+			(map.people[who] as Node3D).hide()
+	if end.get("davi", "") in ["isca", "mudado", "morto"] or "inacio" in dead():
+		(map.people.davi as Node3D).hide()
+	# Nora no Maverick, ou só o casaco vermelho.
+	var car: Node3D = case.world.car
+	if end.get("nora", "") != "morta":
+		var nora := map._figure("nora", 1.5)
+		car.add_child(nora)
+		nora.position = Vector3(0.36, -0.12, 0.75)
+		_added.append(nora)
+	else:
+		var coat := Node3D.new()
+		car.add_child(coat)
+		var b := Builder.new(coat)
+		b.box(Vector3(0.5, 0.12, 0.4), Vector3(0.36, 0.35, 0.75), "paint_red", false)
+		b.finish()
+		_added.append(coat)
+
+
+func _physics_process(delta: float) -> void:
+	if not _on or run.scene != null:
+		return
+	var here: Vector3 = case.local_hunter.global_position
+	if not _glad:
+		_glad = true
+		case._show_notice("“%s”" % Texts.ASIDES.morning)
+	if not case.multiplayer.is_server():
+		return
+	var stand := map.at("refeitorio", -1.0, 0.0, 9.0)
+	if not case.hunters.values().any(func(hunter: Node3D) -> bool: return hunter.global_position.distance_to(stand) < 9.0) and here.distance_to(stand) > 9.0:
+		return
+	_wait -= delta
+	if _wait > 0.0:
+		return
+	if not _lines.is_empty():
+		var line: Array = _lines.pop_front()
+		_speak.rpc(line[0], line[1])
+		_wait = 2.2 + String(line[1]).length() * 0.06
+	elif _asking and not _asked:
+		_asked = true
+		_ask.rpc()
+
+
+@rpc("authority", "call_local", "reliable")
+func _speak(who: String, line: String) -> void:
+	var shown: String = "Nora: " if who == "nora" else (case.Texts.RESIDENTS[who].name + ": " if not who.is_empty() else "")
+	case._show_notice(shown + line)
+	case.notice_time = 2.2 + line.length() * 0.06
+	if case.inv.talk.residents.has(who):
+		case._murmur(who, line)
+
+
+@rpc("authority", "call_local", "reliable")
+func _ask() -> void:
+	_asked = true
+	open_choice()
+
+
+func waiting() -> bool:
+	return _asked and not _answered
+
+
+func open_choice() -> void:
+	if not waiting():
+		return
+	case.field.choose("O que fazer com Davi?", Texts.CHOICES, func(fate: String) -> void:
+		_choose.rpc_id(1, fate)
+		case._sync_cursor())
+	case._sync_cursor()
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _choose(fate: String) -> void:
+	if not case.multiplayer.is_server() or _answered or not fate in ["deliver", "away"]:
+		return
+	_decide.rpc(fate)
+	run.campaign.save()
+
+
+@rpc("authority", "call_local", "reliable")
+func _decide(fate: String) -> void:
+	_answered = true
+	if case.field.choosing():
+		case.field.close_list()
+		case._sync_cursor()
+	(run.campaign.state.endings.get_or_add(case.guest.MINE, {}) as Dictionary)["fate"] = fate
+	var said := Texts.reply(fate)
+	_speak(said[0], said[1])
+
+
+func leave() -> void:
+	for node in _added:
+		if is_instance_valid(node):
+			node.queue_free()
+	_added.clear()
+	for who: String in map.people:
+		(map.people[who] as Node3D).show()
+		map.send_home(who)

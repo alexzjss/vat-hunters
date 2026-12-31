@@ -49,6 +49,7 @@ var built_in := 0
 var lair := "engine"
 var _trees: Array[Transform3D] = []
 var _moving: Node3D
+var _hoard: Node3D
 
 
 func build() -> void:
@@ -140,9 +141,10 @@ func _building(id: String) -> void:
 	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2.ZERO]:
 		high = maxf(high, b.ground(corner.x * size.x * 0.5, corner.y * size.z * 0.5))
 	var y := high + 0.09
-	places[id] = {"pose": Transform3D(Basis.IDENTITY, here), "floor": y, "size": size}
+	places[id] = {"pose": Transform3D(Basis.IDENTITY, here), "floor": y, "size": size, "door": INF, "way": 1.0 if look.has("front") else -1.0}
 	for hole: Dictionary in (look.get("front", []) as Array) + (look.get("back", []) as Array):
 		if hole.kind == "open":
+			places[id].door = float(hole.x) * (1.0 if look.has("front") else -1.0)
 			_step(b, float(hole.x) * (1.0 if look.has("front") else -1.0), size.z * 0.5, 1.0 if look.has("front") else -1.0, y)
 	# Neve encostada nas paredes e sobre o telhado.
 	for side: float in [-1.0, 1.0]:
@@ -511,6 +513,30 @@ func cans_at() -> Vector3:
 func set_layer(root: Node, layer: int) -> void:
 	for node: Node in root.find_children("*", "VisualInstance3D", true, false):
 		(node as VisualInstance3D).layers = layer
+
+
+## O que ele juntou na despensa: pratos, latas, corda. Só existe à noite.
+func show_pantry(id: String, on: bool) -> void:
+	if _hoard != null:
+		_hoard.queue_free()
+		_hoard = null
+	if not on:
+		return
+	_hoard = Node3D.new()
+	add_child(_hoard)
+	var r: Array = Tunnels.ROOMS[id]
+	var c := tunnels.at((r[0] + r[1]) * 0.5, (r[2] + r[3]) * 0.5 - 4.0) - global_position
+	var b := Builder.new(_hoard)
+	b.reach = 60.0
+	b.box(Vector3(2.4, 0.1, 1.0), c + Vector3(0.6, 0.05, 0.9), "cloth", false)
+	b.tube(0.14, 0.03, c + Vector3(-0.4, 0.02, 0.2), "white", false)
+	b.rock(Vector3(0.2, 0.08, 0.14), c + Vector3(-0.4, 0.07, 0.2), 9, "paint_red", false)
+	for i in range(12):
+		b.tube(0.05, 0.11, c + Vector3(1.9 + 0.13 * (i % 4), 0.06, 0.6 - 0.14 * (i / 4)), "paint_yellow", false, Vector3(0.0 if i % 3 else 1.5, i, 0), -1.0, 10)
+	for i in range(6):
+		b.tube(0.03, 0.4, c + Vector3(-2.4 + i * 0.12, 0.05, 0.5), "paint_cream", false, Vector3(PI * 0.5, 0.4 * i, 0), -1.0, 8)
+	b.tube(0.05, 1.4, c + Vector3(-1.6, 0.7, 0.45), "wood_dark")
+	b.finish()
 
 
 # --- gente ---
