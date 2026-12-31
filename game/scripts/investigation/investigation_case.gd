@@ -186,7 +186,9 @@ func _on_found(id: String, _peer: int) -> void:
 	hud.flag_clue()
 	if hud.reader.visible or not bench.mode.is_empty():
 		return
-	_show_notice("No dossiê: %s" % inv.catalog[id].title)
+	# Fala e fita já estão na tela; o aviso as cobriria.
+	if not inv.catalog[id].get("tool", "") in ["talk", "recorder"]:
+		_show_notice("No dossiê: %s" % inv.catalog[id].title)
 
 
 ## Papéis, fotos, fitas e falas recolhidas. O jogo não liga nada por ninguém.

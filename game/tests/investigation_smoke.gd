@@ -337,6 +337,10 @@ func _requests() -> void:
 	me.captive = &"hidden"
 	inv.request(&"drop", {"item": "uv"})
 	check(inv.has_item(1, "uv"), "escondido não mexe em item")
+	me.captive = &"seated"
+	inv.request(&"mark", {"id": "lure", "word": 0, "on": true})
+	inv.request(&"drop", {"item": "uv"})
+	check(not inv.marks.get("lure", {}).is_empty() and inv.has_item(1, "uv"), "sentado só grifa")
 	me.captive = &""
 	# Parceiro entra e sai no meio.
 	var mate: Node3D = me.get_script().new()

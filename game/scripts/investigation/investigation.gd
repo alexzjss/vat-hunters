@@ -312,7 +312,10 @@ func _ask(action: StringName, data: Dictionary) -> void:
 
 
 func _handle(peer: int, action: StringName, data: Dictionary) -> void:
-	if not hunters.has(peer) or (hunters[peer] as Node3D).get(&"downed") or not String(captive(peer)).is_empty():
+	if not hunters.has(peer) or (hunters[peer] as Node3D).get(&"downed"):
+		return
+	# No banco do carro só se grifa o dossiê; preso, nada.
+	if captive(peer) != &"" and not (captive(peer) == &"seated" and action == &"mark"):
 		return
 	# Com um peso nas mãos só dá para pô-lo no chão.
 	if puzzle.burdened(peer) and action != &"scene":
