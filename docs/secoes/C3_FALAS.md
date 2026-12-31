@@ -232,7 +232,7 @@ A canção muda com a partida: no solo, “hoje vem um moço”; em dupla, “ho
 | Pedido no bolso | Pé da escada | exame | “É só ver o gerador, meu bem, pela escada do fundo.” Assinado: D. | Dalva |
 | Foto da âncora | Pé da escada | câmera | Um braço segura o morto por trás. No antebraço, uma âncora. | Amadeu, um corpo feito de vários, alguém vivo |
 | Faixa queimada | Pé da escada | olhar de perto | Um fio solto encostou aqui. Há pele presa no pano, e não é de Couto. | corrente elétrica, fogo |
-| Pegadas molhadas | Térreo | rastro | Pés descalços, de dois tamanhos. Fundas: quem passou pesa muito. Vão de um ralo a outro. | um corpo feito de vários, alguém vivo |
+| Pegadas molhadas | Ala infantil | rastro | Pés descalços, de dois tamanhos. Fundas: quem passou pesa muito. Vão de um ralo a outro. | um corpo feito de vários, alguém vivo |
 | Ralos com carga | Térreo | EMF | O ponteiro treme junto ao ralo, longe de qualquer fio. | corrente elétrica, um fantasma |
 | Cano abafado | Canos | escuta | Dois cômodos devolvem eco. Um devolve um som surdo, de sala com cortina e tapete. | o cômodo sorteado |
 | Cano morno | Canos | termômetro | 24 graus. Os outros dois marcam 9. | o cômodo sorteado |

@@ -49,6 +49,32 @@ const CALLS := {
 		"note": ["Mina do Corvo, na serra", "Homem no pinheiro"],
 		"note_hints": ["Estrada da neve, entre Restolho e o hospital", "Entrada do lado de cima, fumaça"],
 	},
+	# docs/secoes/C3_CABECA_CRUA.md, seção 12; a volta é de C3_FALAS.md, seção 9.
+	"case_03_hospital_alagado": {
+		"caller": "Lia",
+		"lines": [
+			"“Oi. Esse é o rádio do seu Amadeu, mas ele foi buscar pão.”",
+			"“A gente está morando no hospital, o São Lázaro, porque a nossa casa ficou embaixo d'água.”",
+			"“Tem um moço de pé lá no fundo. Ele perdeu na estátua. Vocês querem brincar também?”",
+		],
+		"hints": [
+			"“É a Lia. Sobe a estrada de asfalto do posto. Tem uma bomba de gasolina antes.”",
+			"“É do lado de baixo da estrada. O quintal virou lagoa, mas tem tábua. Não pisa forte, que ele escuta.”",
+		],
+		"under": {"line": "(três batidas num cano)", "during": 2, "at": 1.2},
+		"note": ["Hospital São Lázaro", "Moço de pé na água"],
+		"note_hints": ["Asfalto, depois da bomba", "Lado de baixo, passarela de tábua"],
+		"again": {
+			"lines": [
+				"“Oi. É a Lia, de novo. Mudaram a gente de lugar, mas ele fala na pia também.”",
+				"“O seu Amadeu está lá na tábua. Ele não entra, só espera.”",
+			],
+			"hints": ["“É a Lia. Falem com o seu Amadeu.”"],
+			"under": {"line": "(três batidas num cano)", "during": 0, "at": 1.2},
+			"note": ["Hospital São Lázaro, de novo", "Falar com Amadeu"],
+			"note_hints": ["Na passarela"],
+		},
+	},
 }
 
 
