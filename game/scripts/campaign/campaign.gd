@@ -89,9 +89,22 @@ static func fresh(hunter: int, carried := {}) -> State:
 func begin(with: State, save_slot := -1) -> void:
 	state = with
 	slot = save_slot
+	_leave_missing_case()
 	save()
 	state_changed.emit()
 	phase_changed.emit(phase)
+
+
+## Uma pasta salva num caso que esta versão não tem volta para a estrada.
+func _leave_missing_case() -> void:
+	if not state.call_case.is_empty() and not state.call_case in playable:
+		state.call_case = ""
+		state.call_heard = 0
+	if state.active_case.is_empty() or state.active_case in playable:
+		return
+	state.phase = Phase.ROAD
+	state.dawn = ""
+	_close_case()
 
 
 func has_authority() -> bool:
@@ -275,6 +288,11 @@ func leave_dawn() -> void:
 		return
 	if state.dawn == "victory" and state.resting_case != "":
 		state.resting_case = ""
+	_close_case()
+	_go(Phase.ROAD)
+
+
+func _close_case() -> void:
 	state.memories.erase(state.active_case)
 	state.blobs.erase("investigation")
 	state.active_case = ""
@@ -283,7 +301,6 @@ func leave_dawn() -> void:
 	state.found_at_dawn = 0.0
 	state.road_seconds = 0.0
 	state.call_at = _rng.randf_range(CALL_GAP.x, CALL_GAP.y)
-	_go(Phase.ROAD)
 
 
 ## Quem ou o que se perdeu num caso, em qualquer tentativa.

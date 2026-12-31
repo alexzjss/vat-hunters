@@ -120,6 +120,23 @@ func _run() -> void:
 	await wait()
 	if inv.board.pieces.new_string.distance_to(Vector2(0.7, 0.85)) > 0.02:
 		return fail("arrastar a prova: %s" % inv.board.pieces.new_string)
+	# Clique parado na beira não desloca; arraste entre dois quadros vale.
+	var rest: Vector2 = inv.board.pieces.new_string
+	await point_at(board_spot(rest + Vector2(0.05, 0.03)))
+	press("defend")
+	await process_frame
+	await process_frame
+	press("defend", false)
+	await wait()
+	if not inv.board.pieces.new_string.is_equal_approx(rest):
+		return fail("clique na beira moveu a prova: %s" % inv.board.pieces.new_string)
+	await point_at(board_spot(rest))
+	press("defend")
+	point_at(board_spot(Vector2(0.4, 0.85)))
+	press("defend", false)
+	await wait()
+	if inv.board.pieces.new_string.distance_to(Vector2(0.4, 0.85)) > 0.02:
+		return fail("arraste rápido: %s" % inv.board.pieces.new_string)
 	await tap("ui_cancel")
 	if case.bench.mode != "" or case.pause_menu.visible:
 		return fail("Esc devia fechar só o quadro")

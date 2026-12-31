@@ -58,6 +58,7 @@ func _wait(frames: int) -> void:
 
 func _run() -> void:
 	game = MainScene.instantiate() as Main
+	game.campaign_mode = false
 	root.add_child(game)
 	await process_frame
 	game._select_case(2)

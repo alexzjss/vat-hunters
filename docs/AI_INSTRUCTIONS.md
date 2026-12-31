@@ -157,11 +157,11 @@ Antes de commitar, sempre:
 
 1. `godot4 --headless --path game --quit` (boot headless), com e sem cache.
 2. **Smoke test ENet co-op:** `godot4 --headless --path game --script
-   res://tests/pilot_smoke.gd -- --host` em um processo e sem `--host` em
-   outro (o host primeiro); adicionar `--loss` para a rota de derrota.
-   **Nunca** coloque `pkill -f pilot_smoke` no mesmo comando que inicia o
+   res://tests/fazenda_night_smoke.gd -- --host` em um processo e `-- --join` em
+   outro (o host primeiro); a derrota é `-- --perda`, em solo.
+   **Nunca** coloque `pkill -f fazenda_night_smoke` no mesmo comando que inicia o
    teste — o pkill casa com a própria cmdline do shell e o mata.
-3. **Smoke test Solo:** `res://tests/solo_smoke.gd` roda em um processo só.
+3. **Smoke test Solo:** `res://tests/fazenda_day_smoke.gd` e `fazenda_night_smoke.gd -- --rito` rodam em um processo só.
 4. **WebRTC:** verificar o handshake/código de sala quando mudar `signaling/`
    (`npm --prefix signaling run check`).
 5. **Performance Forward+:** alvo **30 FPS no máximo de detalhe**, com opções

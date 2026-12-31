@@ -1,8 +1,6 @@
 extends Node
 
 const Network := preload("res://scripts/network/network_manager.gd")
-const Pilot := preload("res://scripts/pilot_case.gd")
-const PilotScene := preload("res://scenes/pilot_case.tscn")
 const CaseCatalog := preload("res://scripts/cases/case_catalog.gd")
 const MainMenu := preload("res://scripts/ui/main_menu.gd")
 const Audio := preload("res://scripts/case_audio.gd")
@@ -12,8 +10,11 @@ const CampaignRun := preload("res://scripts/campaign/campaign_run.gd")
 const CampaignRules := preload("res://scripts/campaign/campaign.gd")
 const CampaignSave := preload("res://scripts/campaign/campaign_save.gd")
 const CampaignState := preload("res://scripts/campaign/campaign_state.gd")
-## O Vale de Alkor (B1), carregado por caminho enquanto não estiver na main.
-const ALKOR := "res://scripts/world/campaign_world.gd"
+const Locations := preload("res://scripts/world/locations.gd")
+## O Vale de Alkor com os casos novos dentro; só é lido ao abrir uma campanha.
+const WORLD := "res://scripts/cases/fazenda/farm_world.gd"
+## Os casos que já existem no mundo novo.
+const CASES: Array[String] = ["case_01_peao_sem_nome"]
 const CaseSheets := preload("res://scripts/campaign/case_sheets.gd")
 const TestGround := preload("res://scripts/campaign/test_ground.gd")
 const ContentWarning := preload("res://scripts/campaign/content_warning.gd")
@@ -27,16 +28,18 @@ var worker: LineEdit
 var code: LineEdit
 var status: Label
 var room: LineEdit
-var selected_case := Pilot.CASE_ID
+var selected_case: String = CaseCatalog.CASES[0].id
 ## O parceiro ligado no rádio; 0 enquanto se joga sozinho.
 var partner := 0
 ## Semente fixa para testes; -1 sorteia a cada caçada.
 var fixed_seed := -1
 ## Partida e chegada animadas; os testes de jogo desligam a partida.
 var cinematics := true
-## O mundo aberto fica atrás de `-- --campanha` até a Fazenda nova ser aprovada.
-var campaign_mode := false
-var alkor := false
+## O jogo é a campanha. Só os testes desligam, para abrir os casos antigos que ainda não
+## foram refeitos: o código deles fica até o caso novo ser aprovado.
+var campaign_mode := true
+## Só os testes: o terreno em blocos no lugar do Vale de Alkor.
+var test_ground := false
 var run: CampaignRun
 ## Campanha escolhida, à espera do fim da partida: {state, slot}.
 var _pending := {}
@@ -53,8 +56,6 @@ var _case_recorded := false
 
 
 func _ready() -> void:
-	alkor = alkor or "--alkor" in OS.get_cmdline_user_args()
-	campaign_mode = campaign_mode or "--campanha" in OS.get_cmdline_user_args()
 	Audio.load_settings()
 	Settings.load_settings(get_tree().root)
 	network = Network.new()
@@ -67,6 +68,7 @@ func _ready() -> void:
 	network.session_lost.connect(_return_to_lobby)
 	network.partner_left.connect(_on_partner_left)
 	if campaign_mode:
+		Progress.erase()
 		network.status_changed.connect(func(message: String) -> void:
 			if run != null:
 				run.notice(message))
@@ -134,6 +136,7 @@ func _on_pair_ready(other: int) -> void:
 		return
 	partner = other
 	if run != null:
+		network.wait_for_loading(other, true)
 		_join_campaign.rpc_id(other)
 		return
 	if campaign_mode:
@@ -201,8 +204,8 @@ func _launch() -> void:
 	else:
 		var pair := PackedInt32Array([1, partner])
 		var seed_value := _roll_seed()
-		_start_case.rpc_id(partner, pair, selected_case, seed_value, _short_trip)
-		_start_case(pair, selected_case, seed_value, _short_trip)
+		_start_case.rpc_id(partner, pair, selected_case, seed_value)
+		_start_case(pair, selected_case, seed_value)
 
 
 ## Pular a viagem: sozinho basta segurar; em dupla, os dois precisam.
@@ -239,10 +242,10 @@ func _roll_seed() -> int:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _start_case(pair: PackedInt32Array, case_id := Pilot.CASE_ID, seed_value := 0, short := false) -> void:
+func _start_case(pair: PackedInt32Array, case_id: String = CaseCatalog.CASES[0].id, seed_value := 0) -> void:
 	if pilot != null or pair.size() != 2 or not multiplayer.get_unique_id() in pair:
 		return
-	_start_case_instance(pair, case_id, seed_value, short)
+	_start_case_instance(pair, case_id, seed_value)
 
 
 func _start_solo() -> void:
@@ -251,19 +254,15 @@ func _start_solo() -> void:
 	partner = 0
 	_departing = false
 	network.stop()
-	_start_case_instance(PackedInt32Array([multiplayer.get_unique_id()]), selected_case, _roll_seed(), Progress.travelled(selected_case))
+	_start_case_instance(PackedInt32Array([multiplayer.get_unique_id()]), selected_case, _roll_seed())
 
 
-func _start_case_instance(pair: PackedInt32Array, case_id: String, seed_value: int, short := false) -> void:
+func _start_case_instance(pair: PackedInt32Array, case_id: String, seed_value: int) -> void:
 	var entry := CaseCatalog.definition(case_id)
 	pilot = (load(entry.scene) as PackedScene).instantiate()
 	pilot.peer_ids = pair
 	# Todos os casos sorteiam pela semente.
 	pilot.case_seed = seed_value
-	# A chegada e a volta filmadas existem, por enquanto, só na fazenda.
-	if pilot is Pilot:
-		pilot.short_arrival = short
-		pilot.solved_before = Progress.solved(entry.id)
 	# Casos com cena de estrada própria.
 	if "intro" in pilot:
 		pilot.intro = cinematics
@@ -282,14 +281,10 @@ func _start_case_instance(pair: PackedInt32Array, case_id: String, seed_value: i
 func _process(delta: float) -> void:
 	if pilot == null or _case_recorded:
 		return
-	# A chegada não conta no tempo.
-	if not (pilot is Pilot and pilot.arrival != null):
-		_case_seconds += delta
+	_case_seconds += delta
 	for id: int in pilot.health:
 		if pilot.health[id] == 0 and _case_health.get(id, 100) > 0:
 			_case_falls += 1
-			if pilot is Pilot:
-				pilot.falls = _case_falls
 		_case_health[id] = pilot.health[id]
 	if pilot.outcome == 1:
 		_case_recorded = true
@@ -297,8 +292,6 @@ func _process(delta: float) -> void:
 		var falls := _case_falls
 		if pilot.peer_ids.size() == 1 and not pilot.second_wind:
 			falls += 1
-		if pilot is Pilot:
-			pilot.falls = falls
 		Progress.record(_case_id, _case_seconds, falls)
 
 
@@ -350,7 +343,8 @@ func _folders() -> Array[Dictionary]:
 
 
 func _place_name(case_id: String) -> String:
-	return (TestGround.PLACES.get(case_id, {}) as Dictionary).get("name", CaseCatalog.definition(case_id).location)
+	var place: Dictionary = TestGround.PLACES.get(case_id, {}) if test_ground else Locations.find(case_id)
+	return place.get("name", CaseCatalog.definition(case_id).location)
 
 
 func _open_folders() -> void:
@@ -419,29 +413,43 @@ func _launch_campaign() -> void:
 	_departing = false
 	if _pending.is_empty():
 		return
+	await _show_loading()
+	# Na espera, o parceiro pode ter caído e a volta ao menu desfeito a escolha.
+	if _pending.is_empty() or run != null:
+		return
 	var state: CampaignState = _pending.state
 	var slot: int = _pending.slot
 	_pending = {}
 	if partner != 0:
 		network.persistent = true
+		# Os dois montam o mundo ao mesmo tempo.
+		network.wait_for_loading(partner, true)
+		_join_campaign.rpc_id(partner)
+		network.flush()
 	_left_in = ""
 	_build_run()
-	run.campaign.playable.assign(TestGround.PLACES.keys())
-	for case_id: String in TestGround.PLACES:
+	run.campaign.playable.assign(TestGround.PLACES.keys() if test_ground else CASES)
+	for case_id in run.campaign.playable:
 		var sheet := CaseSheets.sheet(case_id)
-		run.campaign.rewards[case_id] = sheet.get("reward", TestGround.REWARDS.get(case_id, []))
-		run.campaign.supply_floor[case_id] = sheet.get("floor", {"cartuchos": TestGround.SHELL_FLOOR})
+		run.campaign.rewards[case_id] = sheet.get("reward", TestGround.REWARDS.get(case_id, []) if test_ground else [])
+		run.campaign.supply_floor[case_id] = sheet.get("floor", {"cartuchos": TestGround.SHELL_FLOOR} if test_ground else {})
 	run.begin(state, slot)
-	if partner != 0:
-		_join_campaign.rpc_id(partner)
+
+
+## O mundo leva alguns segundos para montar e a tela para: antes, um aviso no escuro.
+func _show_loading() -> void:
+	if not cinematics or DisplayServer.get_name() == "headless":
+		return
+	lobby.show_loading()
+	for i in range(2):
+		await get_tree().process_frame
 
 
 func _build_run() -> void:
 	run = CampaignRun.new()
 	# No ar antes de montar: os nós perguntam quem é o anfitrião.
 	add_child(run)
-	# `-- --campanha --alkor`: o mundo da B1 no lugar do terreno de teste, quando ele existir.
-	run.build((load(ALKOR) as GDScript).new() if alkor and ResourceLoader.exists(ALKOR) else TestGround.new())
+	run.build(TestGround.new() if test_ground else (load(WORLD) as GDScript).new())
 	run.leave_requested.connect(_leave_campaign, CONNECT_DEFERRED)
 	run.frequency_requested.connect(func(local: bool) -> void:
 		if local:
@@ -459,7 +467,12 @@ func _join_campaign() -> void:
 		return
 	partner = multiplayer.get_remote_sender_id()
 	_departing = false
+	network.wait_for_loading(partner, true)
+	await _show_loading()
+	if run != null or partner == 0:
+		return
 	_build_run()
+	run.campaign.synced.connect(func() -> void: network.wait_for_loading(1, false))
 	run.world.add_person(partner)
 	_campaign_ready.rpc_id(partner)
 
@@ -469,6 +482,7 @@ func _join_campaign() -> void:
 func _campaign_ready() -> void:
 	if run == null or not multiplayer.is_server() or multiplayer.get_remote_sender_id() != partner:
 		return
+	network.wait_for_loading(partner, false)
 	run.partner_joined(partner, _left_in == _night_key())
 
 

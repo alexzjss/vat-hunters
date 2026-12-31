@@ -44,6 +44,8 @@ var _held_turns := -1
 var _piece := ""
 var _string_from := ""
 var _dragged := false
+## Onde a prova foi clicada; o arraste conta daqui.
+var _pressed_at := Vector2.ZERO
 var _object: Node3D
 var _spinning := false
 var _send_wait := 0.0
@@ -315,6 +317,7 @@ func _handle_board(event: InputEvent) -> bool:
 	elif event.is_action_pressed("defend"):
 		_piece = bay.board.piece_at(at)
 		_dragged = false
+		_pressed_at = at
 		if not _piece.is_empty():
 			inv.request(&"board", {"do": "hold", "piece": _piece})
 			ItemAudio.play(self, "board_card", -8.0)
@@ -340,7 +343,8 @@ func drop_piece(at: Vector2) -> void:
 	if _piece.is_empty():
 		return
 	var key: String = bay.board.question_at(at)
-	if key.is_empty() and _dragged:
+	# Um arraste rápido cabe entre dois quadros desenhados.
+	if key.is_empty() and (_dragged or at.distance_to(_pressed_at) > 0.02):
 		inv.request(&"board", {"do": "move", "piece": _piece, "x": at.x, "y": at.y})
 		ItemAudio.play(self, "board_pin", -5.0)
 	else:
@@ -443,7 +447,7 @@ func _draw_board(delta: float) -> void:
 	var at := board_point()
 	_send_wait -= delta
 	if not _piece.is_empty():
-		if at.distance_to(inv.board.pieces.get(_piece, at)) > 0.02:
+		if at.distance_to(_pressed_at) > 0.02:
 			_dragged = true
 		if _dragged:
 			bay.board.float_card(_piece, at)

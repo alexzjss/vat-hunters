@@ -26,12 +26,16 @@ func _finalize() -> void:
 
 func _run() -> void:
 	game = MainScene.instantiate() as Main
+	game.campaign_mode = false
 	root.add_child(game)
 	game.fixed_seed = 0
 	game.cinematics = false
 	var cases: Array = game.CaseCatalog.CASES
 	for index in range(cases.size()):
 		var id: String = cases[index].id
+		# Os refeitos no mundo aberto têm os próprios testes.
+		if not cases[index].has("scene"):
+			continue
 		if not await _defeat(index, id):
 			return
 		if not await _victory(index, id):

@@ -1,12 +1,12 @@
-## A campanha dentro do Vale de Alkor (mundo da B1), em um processo. Sem o mundo na
-## árvore o teste avisa e passa.
+## A campanha no Vale de Alkor com a Fazenda, como o jogo abre pelo menu.
 ##   godot4 --headless --path game --fixed-fps 60 --script res://tests/campaign_alkor_smoke.gd
+##   dupla, sem --fixed-fps: ... -- --host   e, em outro processo,   ... -- --join
 extends SceneTree
 
 const MainScene := preload("res://scenes/main.tscn")
 const Save := preload("res://scripts/campaign/campaign_save.gd")
 const Campaign := preload("res://scripts/campaign/campaign.gd")
-const ALKOR := "res://scripts/world/campaign_world.gd"
+const ALKOR := "res://scripts/cases/fazenda/farm_world.gd"
 const FARM := "case_01_peao_sem_nome"
 
 var _failed := false
@@ -39,15 +39,14 @@ func _frames(count: int) -> void:
 
 
 func _run() -> void:
-	if not ResourceLoader.exists(ALKOR):
-		print("ALKOR SKIP: o mundo da B1 ainda não está aqui")
-		return quit(0)
 	var game: Node = MainScene.instantiate()
-	game.campaign_mode = true
-	game.alkor = true
 	game.cinematics = false
 	root.add_child(game)
 	await _frames(2)
+	var args := OS.get_cmdline_user_args()
+	if "--host" in args or "--join" in args:
+		await _duo(game, "--host" in args)
+		return
 	game._create_campaign(0, 1, false)
 	var run: Node = game.run
 	var world: Node3D = run.world
@@ -115,4 +114,44 @@ func _run() -> void:
 	_check(game.run != null and game.run.world.car_transform().origin.distance_to(where) < 3.0, "o carro volta onde estava")
 	if not _failed:
 		print("ALKOR PASS: posto, duas áreas, dia, noite, névoa, perda e retomada")
+		quit(0)
+
+
+func _until(what: String, condition: Callable, seconds := 45.0) -> bool:
+	var limit := Time.get_ticks_msec() + int(seconds * 1000)
+	while not _failed and not condition.call():
+		if Time.get_ticks_msec() > limit:
+			return _check(false, what)
+		await physics_frame
+	return not _failed
+
+
+## Os dois pelo menu: as pastas, o mesmo vale, o chamado e o caso aberto nos dois lados.
+func _duo(game: Node, hosting: bool) -> void:
+	if hosting:
+		game.network.host_lan()
+	else:
+		game.network.join_lan("127.0.0.1")
+	await _until("as pastas não abriram", func() -> bool: return game.partner != 0 and game.lobby.folders.visible)
+	if hosting:
+		await create_timer(0.5).timeout
+		game._create_campaign(0, 1, false)
+		await _until("o convidado não entrou", func() -> bool: return game.run.campaign.peers.size() == 2)
+	await _until("a campanha não abriu", func() -> bool: return game.run != null and game.run.world.hunters.size() == 2)
+	if _failed:
+		return
+	var run: Node = game.run
+	_check(run.world.get_script().resource_path == ALKOR, "os dois no Vale de Alkor")
+	if hosting:
+		run.campaign.advance_road(200.0)
+		await create_timer(1.0).timeout
+		run.campaign.enter_case()
+	await _until("o caso não abriu", func() -> bool: return run.world.case != null and run.campaign.active_case == FARM)
+	_check(run.campaign.phase == Campaign.Phase.DAY and run.link != null, "o dia da Fazenda, com a investigação ligada")
+	if hosting:
+		await _until("o convidado não terminou", func() -> bool: return game.partner == 0)
+	else:
+		await create_timer(1.0).timeout
+	if not _failed:
+		print("ALKOR DUO PASS (%s)" % ["anfitrião" if hosting else "convidado"])
 		quit(0)

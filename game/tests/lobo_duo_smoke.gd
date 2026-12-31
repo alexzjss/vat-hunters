@@ -64,6 +64,7 @@ func _partner() -> int:
 
 func _run() -> void:
 	game = MainScene.instantiate() as Main
+	game.campaign_mode = false
 	root.add_child(game)
 	game.cinematics = false
 	game.fixed_seed = 7

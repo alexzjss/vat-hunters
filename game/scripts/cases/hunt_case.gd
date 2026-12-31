@@ -1,6 +1,6 @@
 ## Base comum das caçadas novas: caçadores, poses, dano, resgate, maleta, HUD,
 ## áudio e tela final. Autoridade no anfitrião; cada caso estende e preenche os
-## métodos marcados como ganchos. O Caso 1 continua em pilot_case.gd.
+## métodos marcados como ganchos.
 extends Node3D
 
 signal leave_requested

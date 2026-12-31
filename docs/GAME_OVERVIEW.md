@@ -210,6 +210,10 @@ elemento como existente, adaptação ou novo recurso:
    atualização, se a ordem pode variar, como o caso reage com um derrubado e
    se ambos chegam ao mesmo desfecho. Inclua caminhos de vitória e derrota.
 
+> A Fazenda antiga (`pilot_case.gd`, `ghost_ai.gd`, `salt_circle.gd`, `vale_frio.gd` e os testes
+> dela) saiu do código com a chegada do mundo aberto. O caso atual está em
+> [docs/secoes/C1_FAZENDA.md](secoes/C1_FAZENDA.md) e em `game/scripts/cases/fazenda/`.
+
 | Área de implementação | Onde consultar |
 | --- | --- |
 | Lobby, conexão e retorno | `game/scripts/main.gd`, `game/scripts/network/network_manager.gd` |

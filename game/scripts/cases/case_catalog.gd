@@ -1,6 +1,5 @@
 extends RefCounted
 
-const Pilot := preload("res://scripts/pilot_case.gd")
 const Wendigo := preload("res://scripts/cases/wendigo_case.gd")
 const Hospital := preload("res://scripts/cases/hospital_case.gd")
 const Shapeshifter := preload("res://scripts/cases/shapeshifter_case.gd")
@@ -12,10 +11,10 @@ const Vila := preload("res://scripts/cases/vila_case.gd")
 ## A cena precisa ter `peer_ids`, `leave_requested`, `outcome` e `health`.
 const CASES := [
 	{
-		"id": Pilot.CASE_ID,
-		"title": Pilot.CASE_TITLE,
-		"location": Pilot.CASE_LOCATION,
-		"scene": "res://scenes/pilot_case.tscn",
+		# Refeito no mundo aberto (`cases/fazenda/`): sem cena própria, só a ficha.
+		"id": "case_01_peao_sem_nome",
+		"title": "O Peão Sem Nome",
+		"location": "Fazenda Vale Frio",
 		"briefing": "Outra fazenda isolada. Outra noite de geada. Descubram quem ele era, como morreu e em qual cova está. Comecem pelo casarão.",
 		# Ficha no mapa rodoviário: posição (0 a 1), foto e o texto sem spoiler no formato do caso
 		# ("manchete", "bilhete" ou "radio"). "clipping" é o recorte colado depois de resolvido.
