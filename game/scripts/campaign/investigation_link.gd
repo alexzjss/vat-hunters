@@ -17,6 +17,8 @@ func attach(investigation: Node, to: Campaign) -> void:
 	inv = investigation
 	campaign = to
 	name = "InvestigationLink"
+	# Quem emperra ouve o rádio do carro (campaign.stuck), não a dica solta da B3.
+	inv.auto_hint = false
 	if not campaign.has_authority():
 		return
 	var saved: Variant = campaign.state.blobs.get(BLOB)
@@ -89,7 +91,13 @@ func _on_phase(phase: int) -> void:
 		Campaign.Phase.DAY: inv.set_night(false)
 
 
-func _physics_process(_delta: float) -> void:
-	# Quem emperra ouve o rádio do carro (campaign.stuck), não a dica solta da B3.
-	if inv != null:
-		inv._quiet = 0.0
+
+## O parceiro entrou ou saiu no meio (anfitrião; a B3 repassa o estado).
+func join(peer: int, body: Node3D) -> void:
+	if body != null and not inv.hunters.has(peer):
+		inv.add_hunter(peer, body)
+
+
+## Antes de o corpo sair de cena: a mochila dele volta ao porta-malas.
+func leave(peer: int) -> void:
+	inv.remove_hunter(peer)

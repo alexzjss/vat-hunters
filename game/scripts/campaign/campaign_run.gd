@@ -392,12 +392,16 @@ func _on_holds(holds: Dictionary) -> void:
 
 func partner_joined(peer: int, was_here: bool) -> void:
 	world.add_person(peer)
+	if link != null:
+		link.join(peer, world.person(peer))
 	campaign.add_partner(peer, was_here)
 	notice("O parceiro entrou." if peer in campaign.peers else "O parceiro chegou. Ele entra quando amanhecer.")
 
 
 func partner_gone(peer: int) -> void:
 	campaign.remove_partner(peer)
+	if link != null:
+		link.leave(peer)
 	world.remove_person(peer)
 	_votes.erase(peer)
 	notice("O parceiro saiu. Você segue sozinho; ele pode voltar com o mesmo código.")

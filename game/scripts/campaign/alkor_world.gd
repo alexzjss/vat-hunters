@@ -184,7 +184,13 @@ func _annotate(state: State) -> void:
 # --- A névoa que devolve ---
 
 func _physics_process(_delta: float) -> void:
-	if _failed or run == null or not run.mist.active or run.campaign.in_transition:
+	if _failed or run == null:
+		return
+	# No quase breu a lanterna vale o dobro (esboço aprovado).
+	for hunter: Node3D in open.hunters.values():
+		hunter.lamp_power = 2.0 if run.cycle.is_dark() else 1.0
+		hunter.lamp.light_energy = hunter.FLASHLIGHT_ENERGY * hunter.lamp_power * hunter.lamp_fault
+	if not run.mist.active or run.campaign.in_transition:
 		return
 	var me := multiplayer.get_unique_id()
 	var seat: int = open.seats.seat_of(me)

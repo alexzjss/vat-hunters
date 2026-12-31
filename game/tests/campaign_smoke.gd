@@ -193,6 +193,14 @@ func _board() -> void:
 	root.add_child(link)
 	link.attach(back, campaign)
 	_check(back.found.has("a") and back.found.has("perda") and back.film_spare == 2, "o quadro volta do arquivo")
+	var second := Hunter.new()
+	root.add_child(second)
+	built.append(second)
+	link.join(555, second)
+	back.trunk.erase("camera")
+	back.bags[555]["camera"] = {"x": 0, "y": 0, "r": 0}
+	link.leave(555)
+	_check(back.trunk.has("camera") and not back.bags.has(555) and not back.auto_hint, "quem sai deixa a mochila no porta-malas")
 	_check(link.conclusions().has("creature"), "as respostas do quadro saem para a caçada")
 	var pair: Dictionary = back.save_state()
 	pair.bags[777] = {"camera": {"x": 0, "y": 0, "r": 0}}
