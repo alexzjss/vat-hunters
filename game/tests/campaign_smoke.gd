@@ -505,7 +505,7 @@ func _departure() -> void:
 		var stage: Control = game.lobby._backdrop
 		var other: Node3D = stage._outdoors[1].holder if stage._outdoors.size() == 2 else null
 		var before := 0.0
-		for i in range(1200):
+		while before < 60.0:
 			if game.lobby.departure == null or game.lobby.departure._ended:
 				break
 			before = game.lobby.departure.elapsed
