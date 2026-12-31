@@ -413,3 +413,18 @@ separei quanto disso é do caso e quanto é do mapa. Os 30 fps **não foram medi
 `tools/gerar_moradores.py`; `tools/moradores_capture.gd`.
 
 **Fica para depois:** o jeito próprio de o parceiro bater na porta.
+
+### Aprovação final
+
+O Alex aprovou a versão final pelas imagens e pelos testes, sem jogar. Respostas:
+
+- **Publicação:** seguir o plano. O mundo aberto vira o jogo, só com a Fazenda; os 6
+  casos antigos saem do menu e o progresso antigo é apagado. Tudo é preparado na branch
+  e o envio à `main` ainda pede o ok dele.
+- **Detalhes da noite, mantidos:** a lenha do celeiro não acaba; o fantasma não passa da
+  lareira acesa até o ato 2; carregar a chave ou o corpo o atrai; na segunda tentativa,
+  Cida espera junto ao carro.
+
+**Falta para publicar:** a troca do menu (B2, `main.gd`), a retirada do código exclusivo
+da Fazenda antiga (depois da troca, porque `main.gd` ainda o usa; `farm.gd` fica, por
+causa do menu e do Wendigo antigo) e uma nova rodada de testes.
