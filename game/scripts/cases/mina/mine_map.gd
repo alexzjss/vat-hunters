@@ -536,6 +536,8 @@ func show_pantry(id: String, on: bool) -> void:
 	for i in range(6):
 		b.tube(0.03, 0.4, c + Vector3(-2.4 + i * 0.12, 0.05, 0.5), "paint_cream", false, Vector3(PI * 0.5, 0.4 * i, 0), -1.0, 8)
 	b.tube(0.05, 1.4, c + Vector3(-1.6, 0.7, 0.45), "wood_dark")
+	# O pouco de lua que desce pelo respiro: acorda-se ali sem lanterna.
+	b.lamp(c + Vector3(0.3, 2.1, 0.8), Color("#8fa8cc"), 3.0, 7.0)
 	b.finish()
 
 

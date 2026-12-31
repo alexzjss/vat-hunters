@@ -97,6 +97,8 @@ func drops_ahead(prey: Dictionary) -> Dictionary:
 	var tree := _tree(prey, 8.0, 13.0, true) if _outside(prey) else Vector3.INF
 	if not tree.is_finite():
 		return {}
+	# Fora da saia de galhos, que chega a quatro metros do tronco.
+	tree += _look(tree, prey.at) * 3.2
 	return {"go": tree, "show": {"clip": &"drop", "seconds": 2.6, "sure": true, "face": _look(tree, prey.at)}}
 
 
@@ -105,7 +107,7 @@ func stands_tall(prey: Dictionary) -> Dictionary:
 	var tree := _tree(prey, 15.0, 22.0, true) if _outside(prey) else Vector3.INF
 	if not tree.is_finite():
 		return {}
-	var spot := tree + (_look(tree, prey.at).cross(Vector3.UP)) * 1.6
+	var spot := tree + _look(tree, prey.at).cross(Vector3.UP) * 4.4 + _look(tree, prey.at) * 1.2
 	return {"go": spot, "show": {"clip": &"tall", "seconds": 7.5, "hold": 6.0, "face": _look(spot, prey.at)}}
 
 

@@ -34,6 +34,8 @@ const LEVER_NONE := "“Não me pede isso.” Ela põe a mão na alavanca, sem f
 
 const DOOR := ["Zulmira: “Quem é? Diz uma coisa que não seja sopa.”", "Baltazar: “Ainda tem lenha para meia hora. Mentira. Para dez minutos.”"]
 const DOOR_ALONE := ["Zulmira: “Quem é? Diz uma coisa que não seja sopa.”"]
+const STOVE_OUT := "Beto, no rádio: “O fogão apagou. Alguém traz fogo. Por favor.”"
+const STOVE_LIT := "Zulmira: “Agora sim. Não deixo apagar de novo.”"
 const ROOF := "Beto, no rádio: “Telhado. Agora. No telhado.”"
 const DAVI_CAUGHT := "Davi: “Eu só queria que ninguém descesse. Está todo mundo tão bem.”"
 const DAVI_COMES := "Davi: “Claro. Eu ajudo. Vocês já comeram?”"

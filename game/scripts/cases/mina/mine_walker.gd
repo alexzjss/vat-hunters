@@ -36,3 +36,12 @@ func face(to: Vector3) -> void:
 	var way := to - at
 	if Vector2(way.x, way.z).length() > 0.05:
 		yaw = atan2(-way.x, -way.z)
+
+
+## Senta uma figura do mapa; `bend` dobra o joelho. Vale até o próximo passo da animação dela.
+static func sit(figure: Node3D, bend: float) -> void:
+	if not figure.has_meta(&"rig"):
+		return
+	for limb: String in ["Left", "Right"]:
+		figure.get_meta(&"rig")._turn(limb + "UpLeg", Quaternion(Vector3.RIGHT, 1.5))
+		figure.get_meta(&"rig")._turn(limb + "Leg", Quaternion(Vector3.RIGHT, -bend))

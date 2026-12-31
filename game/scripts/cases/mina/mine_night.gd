@@ -24,6 +24,7 @@ const Audio := preload("res://scripts/case_audio.gd")
 const ItemAudio := preload("res://scripts/item_audio.gd")
 const ItemFx := preload("res://scripts/item_fx.gd")
 const Art := preload("res://scripts/world/art.gd")
+const Builder := preload("res://scripts/world/builder.gd")
 
 const SHOTGUN := 2
 const FLARE := 9
@@ -40,6 +41,9 @@ const GUN_ANGLE := 8.0
 const FLARE_BURN := 40.0
 const GUN_BURN := 25.0
 const PIT_BURN := 90.0
+## O fogão da turma aquece a porta do refeitório: refúgio enquanto houver lenha.
+const REFUGE := 4.2
+const FEED := 360.0
 
 const STOVE := 720.0
 const STOVE_MORE := 360.0
@@ -51,6 +55,8 @@ const NORA_SLOW := 4.0
 const NORA_QUICK := 0.4
 const FUSE := 20.0
 const BURIED := 90.0
+## Quem só passa pela galeria não é isca: é preciso parar ali.
+const STILL := 2.0
 const SHARE_EVERY := 0.5
 const WALK_EVERY := 1.0 / 12.0
 const TIMES := {"force": 5.0, "charge": 3.0, "soak": 3.0, "wire": 2.0, "plug": 1.5, "untie": 3.0, "rescue": 3.4, "descend": 1.5, "pit": 2.0, "fuse": 1.5}
@@ -89,10 +95,13 @@ var _animators: Dictionary = {}
 var _streams: Dictionary = {}
 var _last_at: Dictionary = {}
 var _pace: Dictionary = {}
+var _still: Dictionary = {}
 var _said: Dictionary = {}
 var _fires: Array[Dictionary] = []
 var _veil: ColorRect
 var _grooves: Node3D
+var _porch: OmniLight3D
+var _warm: Dictionary = {}
 var _nora_figure: Node3D
 var _rescuing := false
 var _share_wait := 0.0
@@ -222,6 +231,10 @@ func stop() -> void:
 		if hunter.captive in [&"caged", &"hidden", &"dragged", &"gone"]:
 			hunter.set_captive(&"")
 			hunter.look_limit = 0.0
+		elif not case.world.is_seated(peer):
+			# A passagem do amanhecer troca o estado antes de a noite acabar: a pose do arrasto fica.
+			hunter.set_captive(hunter.captive)
+			hunter.look_limit = 0.0
 	map.show_pantry(case.lair, false)
 	if map.people.has("davi"):
 		(map.people.davi as Node3D).show()
@@ -278,7 +291,9 @@ func _feel(delta: float) -> void:
 		var ahead := -hunter.global_basis.z
 		prey.ahead = Vector3(ahead.x, 0, ahead.z).normalized()
 		prey.lit = hunter.lamp.visible and prey.free
+		prey.tilt = hunter.head.rotation.x
 		prey.moving = pace > 0.4
+		_still[prey.id] = 0.0 if prey.moving else float(_still.get(prey.id, 0.0)) + delta
 		prey.noise = 16.0 if pace > 5.0 else (6.0 if pace > 2.2 else 0.0)
 		prey.searching = prey.free and not prey.moving and stage.room_of(prey.at) >= 0 and Engine.get_physics_frames() % 1200 < 700
 		prey.touching = 0 if stage.room_name(prey.at) == case.lair else -1
@@ -291,7 +306,7 @@ func _household(delta: float) -> void:
 	for prey in hunt.hunters:
 		if prey.free and Stage.below(prey.at):
 			hunt.report(&"mine_entered", prey.id)
-	state.stove = maxf(0.0, state.stove - delta)
+	_tick_stove(delta)
 	if state.fuse >= 0.0:
 		state.fuse -= delta
 		if state.fuse < 0.0:
@@ -306,6 +321,28 @@ func _household(delta: float) -> void:
 	_tick_nora(delta)
 	_tick_davi(delta)
 	_tick_bait()
+
+
+func _tick_stove(delta: float) -> void:
+	var was: float = state.stove
+	state.stove = maxf(0.0, was - delta)
+	if state.stove > 0.0:
+		if _warm.is_empty() or float(_warm.left) <= 0.0:
+			var porch := map.at("refeitorio", -2.0, 0.0, 6.0)
+			_warm = {"at": stage.to_stage(porch), "left": 4.0, "reach": REFUGE}
+			stage.flames.append(_warm)
+			_share()
+		_warm.left = 4.0
+	elif was > 0.0:
+		_warm.left = 0.0
+		_radio.rpc(Texts.STOVE_OUT)
+		_share()
+
+
+@rpc("authority", "call_local", "reliable")
+func _radio(text: String) -> void:
+	case._show_notice(text)
+	case.notice_time = 5.0
 
 
 # --- Nora e Davi ---
@@ -380,6 +417,7 @@ func _tick_davi(delta: float) -> void:
 				if _davi_wait < -5.0:
 					state.charges[_davi_goal] = false
 					state.wire = mini(state.wire, 0)
+					state.mouth = maxi(0, int(state.mouth) - 1)
 					_cue(&"take", davi.at)
 					state.davi = "flee"
 					_share()
@@ -426,7 +464,7 @@ func bait() -> Dictionary:
 	if state.meat:
 		return {"kind": &"meat", "peer": 0, "at": stage.mine(0.6, 25.0)}
 	for prey in hunt.hunters:
-		if prey.free and Stage.in_gallery(prey.at) and Stage.depth(prey.at) < 30.0:
+		if prey.free and Stage.in_gallery(prey.at) and Stage.depth(prey.at) < 30.0 and _still.get(prey.id, 0.0) > STILL:
 			return {"kind": &"hunter", "peer": prey.id, "at": prey.at}
 	return {}
 
@@ -597,7 +635,9 @@ func _offers() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var t := map.tunnels
 	for peer: int in sync.view.held:
-		if peer != _me and sync.view.held[peer][0] == Captivity.Phase.MEMORY:
+		# O resgate só conta de perto: de longe, nem se oferece.
+		if peer != _me and sync.view.held[peer][0] == Captivity.Phase.MEMORY \
+				and stage.to_stage(case.local_hunter.global_position).distance_to(sync.view.held[peer][2]) < Captivity.RESCUE_REACH - 0.1:
 			out.append({"do": "rescue", "id": str(peer), "at": stage.to_world(sync.view.held[peer][2]) + Vector3.UP * 0.5, "radius": 0.9})
 	var paiol := map.at("paiol", 0.0, 1.0, 2.1)
 	if not state.paiol:
@@ -877,6 +917,10 @@ func _davi_order(peer: int, who: Dictionary) -> void:
 
 
 func _at_door(peer: int) -> void:
+	if state.stove <= 0.0 and case.inv.has_item(peer, "lighter"):
+		state.stove = FEED
+		_line.rpc(Texts.STOVE_LIT, map.at("refeitorio", -2.0, 1.2, 4.6))
+		return
 	# Nora ficou ali dentro: quem bate pode chamá-la.
 	if state.nora == "mess" and _said.has("door"):
 		nora.at = stage.to_stage(map.at("refeitorio", -2.0, 0, 6.2))
@@ -1042,6 +1086,7 @@ func _draw_state() -> void:
 	for id: int in case.supplies:
 		case.supplies[id] = state.ammo
 	trap.draw(state, charges_needed())
+	_porch.visible = state.stove > 0.0
 
 
 ## O que se leva nas mãos e nos bolsos, para a leitura curta da tela.
@@ -1072,7 +1117,8 @@ func _on_event(kind: StringName, peer: int, value: int) -> void:
 			if hunter != null:
 				hunter.drag_yaw = sync.view.yaw
 				hunter.set_captive(&"dragged")
-				hunter.lamp.visible = false
+				# A lanterna vai junto, presa ao pulso: é ela que mostra quem puxa.
+				hunter.lamp.visible = true
 			if mine:
 				case.drop_hands()
 				_fade(1.0, 1.2, MineCaptivity.DRAG_SECONDS - 1.3)
@@ -1084,6 +1130,7 @@ func _on_event(kind: StringName, peer: int, value: int) -> void:
 		&"entered":
 			if hunter != null:
 				hunter.set_captive(&"caged")
+				hunter.lamp.visible = false
 				hunter.global_position = stage.to_world(stage.pantry) + Vector3.UP * 0.05
 				var toward := stage.nora_spot - stage.pantry
 				hunter.rotation.y = atan2(-toward.x, -toward.z)
@@ -1278,6 +1325,21 @@ func _build_view() -> void:
 			_sound("step_%d" % (_step + 1), at, 2.0 if sync.view.shown else -8.0, 0.8))
 	_grooves = Node3D.new()
 	add_child(_grooves)
+	# De noite a porta do refeitório está trancada, com a luz por cima.
+	var door := Node3D.new()
+	add_child(door)
+	door.global_position = map.at("refeitorio", -2.0, 0.0, 4.5)
+	var b := Builder.new(door)
+	b.box(Vector3(1.3, 2.15, 0.1), Vector3(0, 1.075, 0), "wood_dark")
+	for lift: float in [0.4, 1.7]:
+		b.box(Vector3(1.2, 0.14, 0.05), Vector3(0, lift, 0.07), "planks", false)
+	b.finish()
+	_porch = OmniLight3D.new()
+	_porch.light_color = Color("#ff9a4a")
+	_porch.light_energy = 2.6
+	_porch.omni_range = 9.0
+	door.add_child(_porch)
+	_porch.position = Vector3(0, 2.4, 1.1)
 	_nora_figure = map._figure("nora", 1.66)
 	add_child(_nora_figure)
 	var layer := CanvasLayer.new()
@@ -1322,7 +1384,7 @@ func _draw_creature(delta: float) -> void:
 	view.at = stage.to_world(sync.view.at) + Vector3.UP * _lift()
 	if _clip in MineBrain.ALOFT:
 		# Na ponta do galho, do lado de quem olha, e não dentro do tronco.
-		view.at += Vector3(-sin(view.yaw), 0, -cos(view.yaw)) * 1.8
+		view.at += Vector3(-sin(view.yaw), 0, -cos(view.yaw)) * 3.1
 	creature.draw(view, delta)
 	if view.state != _last_state:
 		if view.state == Brain.State.GRAB:
@@ -1375,22 +1437,23 @@ func _drag_people(delta: float) -> void:
 
 func _draw_walkers(delta: float) -> void:
 	var free: bool = state.nora in ["tied", "follow", "wait", "lever", "bait"]
-	_pose(_nora_figure, nora, free or state.nora == "dead", 0.0 if state.nora == "tied" else NORA_SPEED, delta)
-	if state.nora in ["tied", "dead"]:
-		# Sentada, encostada na parede; morta, deitada.
-		_nora_figure.position.y -= 0.42 if state.nora == "tied" else 0.0
-		_nora_figure.rotation.x = -PI * 0.5 if state.nora == "dead" else 0.0
+	# Sentada, encostada na parede; morta, deitada.
+	_pose(_nora_figure, nora, free or state.nora == "dead", 0.0 if state.nora == "tied" else NORA_SPEED, delta, 0.8 if state.nora == "tied" else 0.0)
+	if state.nora == "tied":
+		Walker.sit(_nora_figure, 0.1)
+	if state.nora == "dead":
+		_nora_figure.rotation.x = -PI * 0.5
 	var davi_figure: Node3D = map.people.get("davi")
 	if davi_figure != null:
 		var out: bool = state.davi in ["sneak", "flee", "follow", "bait"]
 		_pose(davi_figure, davi, out, DAVI_SPEED, delta)
 
 
-func _pose(figure: Node3D, walker: Walker, on: bool, speed: float, delta: float) -> void:
+func _pose(figure: Node3D, walker: Walker, on: bool, speed: float, delta: float, low := 0.0) -> void:
 	figure.visible = on
 	if not on:
 		return
-	var goal := stage.to_world(walker.at)
+	var goal := stage.to_world(walker.at) + Vector3.DOWN * low
 	figure.global_position = goal if figure.global_position.distance_to(goal) > 3.0 else figure.global_position.lerp(goal, minf(1.0, delta * 10.0))
 	figure.rotation = Vector3(0, lerp_angle(figure.rotation.y, walker.yaw, minf(1.0, delta * 8.0)), 0)
 	if figure.has_meta(&"rig"):
@@ -1442,6 +1505,9 @@ func _play(kind: StringName, at: Vector3) -> void:
 	if String(kind).begins_with("voice_"):
 		_imitate(kind, here)
 		return
+	if kind == &"nudge" and sync.view.clip in MineBrain.ALOFT:
+		# Na copa, o que chama o olhar é a neve que ele derruba.
+		kind = &"snow"
 	if kind == &"snow":
 		for i in range(3):
 			ItemFx.puff(self, here + Vector3(0.8, Stage.CANOPY - 1.0 - i * 2.2, 0.6), Color(0.8, 0.86, 0.92, 0.45), 0.35, 18, Vector3(0, -3.5, 0), 1.5)

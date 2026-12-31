@@ -1,8 +1,8 @@
 # C2 — O Homem que Voltou (Mina do Corvo)
 
 Situação: **roteiro e planta aprovados pelo Alex em 31/12/2026.** Falas
-aprovadas em [C2_FALAS.md](C2_FALAS.md). **O dia em blocos foi aprovado em 31/12/2026** (seção 16). Em curso: a noite em blocos.
-Nada de código do jogo ainda. *(proposta)* marca o que esta sessão escreveu para ligar as decisões, com
+aprovadas em [C2_FALAS.md](C2_FALAS.md). **O dia em blocos foi aprovado em 31/12/2026** (seção 16). **A noite em blocos está
+pronta e aguarda a aprovação** (seção 17). *(proposta)* marca o que esta sessão escreveu para ligar as decisões, com
 o título. Os tempos se calibram jogando. Complementa o
 [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
 [CASO_2_WENDIGO.md](../casos/CASO_2_WENDIGO.md).
@@ -335,3 +335,50 @@ em rede local; os testes da Fazenda (dia solo e dupla, noite solo) e o da campan
 **Arquivos:** `scripts/cases/world_case.gd` (base de caso no mundo aberto, saída do `farm_case.gd`),
 `scripts/cases/mina/` e `tools/mina_textos.py`, que gera os textos do jogo a partir de `C2_FALAS.md`.
 Capturas: `game/tools/mina_capture.gd`.
+
+## 17. Versão em blocos: a noite
+
+![A noite](C2_noite.jpg)
+
+**Para jogar**, na pasta do projeto: `godot4 --path game res://scenes/mina.tscn -- --noite` (o anoitecer sem
+nada investigado) ou `-- --noite --sabendo` (depois de um dia bem investigado). Dupla: some `--host` ou
+`--join=ENDEREÇO` ao caso começado do posto.
+
+**Funciona:** ele nas copas, com a neve que cai para chamar o olhar; as vozes imitadas; a chama que o segura
+no limite da luz; o arrasto pelo tornozelo e o despertar ao lado de Nora, que solta a corda; Nora que segue,
+espera, canta como isca, puxa a alavanca ou vai para o carro; Davi que sabota as cargas se estiver solto, e
+que pode ser vigiado, levado ou usado como isca; paiol, cargas, fio, detonador, gasolina e pavio; as quatro
+iscas; a explosão certa e as três erradas (cedo, sem gasolina, tarde demais); as manhãs com cada perda;
+Davi mudado na terceira noite; a derrota, a segunda tentativa só com Beto; o final no acampamento, com a
+escolha sobre Davi; Nora no banco e a notícia de Beto na estrada.
+
+**O que o dia muda na noite:** Baltazar abre o paiol; Zulmira mantém o fogão aceso por mais tempo; Inácio
+tranca Davi; Beto avisa quando ele anda no telhado; acertar o covil deixa a corda no respiro, e acertar a
+fraqueza deixa dois galões na boca da mina. Quem marcou prata encontra um saco de minério no lugar.
+
+**Decidido ao construir** *(proposta)*:
+
+- Só vira isca quem para dois segundos na galeria. Quem passa correndo não o chama.
+- Ele precisa ter passado por dois escoramentos, que rangem um a um: é o sinal de que já se pode disparar.
+- No arrasto a lanterna vai junto, presa ao pulso. Sem ela não se via quem puxava. Na despensa há um pouco
+  de lua pelo respiro.
+- A porta do refeitório é o refúgio: ele não passa da luz enquanto há lenha. Quando ela acaba, Beto pede fogo
+  pelo rádio, e quem levar um isqueiro à porta ganha mais 6 min *(duas falas novas)*.
+- No solo bastam duas cargas e um galão; em dupla, três cargas e dois galões.
+- Se Nora ficou sem ninguém e as cargas estão postas, o solo tem um pavio de 20 s.
+
+**Provisório:** rostos emprestados, sons emprestados da Fazenda, vozes sem dublagem, Nora em pose simples (sentada
+sem corda desenhada), explosão só com luz, poeira e pedras. Davi ainda não deixa pegadas quando sabota.
+
+**Medido** em OpenGL Compatibility a 960 x 540, sem placa de vídeo: de 392 a 1.391 chamadas de desenho e de
+0,6 a 2,5 milhões de triângulos por quadro.
+
+**Testado:** `tests/mina_night_smoke.gd` em quatro partes no solo (`--cacada`, `--iscas`, `--perda`, `--ronda`)
+e em dupla na rede local; o dia da Mina, a Fazenda (dia e noite), a campanha e a IA continuam passando. Na
+`--ronda`, um jogador automático anda por 7 a 8 minutos: houve de 3 a 5 aparições ou investidas, e nenhuma o alcançou.
+**Não testado:** uma pessoa jogando, dificuldade e ritmo, sons ouvidos, 30 fps, Forward+, dois computadores e
+WebRTC.
+
+**Arquivos:** `mine_night.gd` junta tudo; `mine_hunt.gd`, `mine_brain.gd`, `mine_captivity.gd`, `mine_acts.gd`,
+`mine_stage.gd` e `wendigo_profile.gd` são a criatura; `mine_trap.gd`, `mine_walker.gd`, `mine_morning.gd` e
+`mine_night_texts.gd`, o resto. Capturas: `game/tools/mina_night_capture.gd`.

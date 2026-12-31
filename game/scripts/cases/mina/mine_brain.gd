@@ -151,6 +151,13 @@ func _perform(delta: float, preys: Array[Dictionary]) -> void:
 		tall_done = true
 
 
+## Lá no alto só o nota quem levanta a cabeça.
+func seen_by(prey: Dictionary) -> bool:
+	if state == State.SHOW and _show.get("clip", &"") in ALOFT and float(prey.get("tilt", 1.0)) < 0.22:
+		return false
+	return super(prey)
+
+
 ## Empoleirado enquanto ninguém o nota, quando o susto é na copa.
 func rest_clip() -> StringName:
 	return &"perch" if state == State.SHOW and _show.get("clip", &"") in ALOFT else super()

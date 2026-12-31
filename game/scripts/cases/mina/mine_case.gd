@@ -118,6 +118,9 @@ func set_phase(phase: int) -> void:
 		night = null
 	match phase:
 		Campaign.Phase.DAY:
+			for who: String in map.people:
+				(map.people[who] as Node3D).show()
+				map.send_home(who)
 			morning.apply_losses()
 		Campaign.Phase.NIGHT:
 			morning.apply_losses()
@@ -409,10 +412,14 @@ func _on_proof(id: String, _peer: int) -> void:
 	if not multiplayer.is_server():
 		return
 	for who: String in Texts.OPENS:
+		if not inv.talk.residents.has(who):
+			continue
 		for topic: String in Texts.OPENS[who]:
 			if id in Texts.OPENS[who][topic]:
 				_unlock(who, topic)
 	for who: String in Texts.HELP_AFTER:
+		if not inv.talk.residents.has(who):
+			continue
 		for topic: String in Texts.HELP_AFTER[who]:
 			if inv.talk.residents[who].topics[topic].get("evidence", "") == id:
 				_unlock(who, "help")
@@ -447,6 +454,9 @@ func target() -> Dictionary:
 		if inv.sees(origin, direction, tunnels.at(0, Tunnels.STONE_D - 1.2, 1.4), 2.4, 1.1) and not inv.night:
 			return {"do": "knock", "id": "stone"}
 	var now := super()
+	if night != null and now.get("do", "") in ["talk", "show"]:
+		# Ninguém da turma está fora do refeitório, e Davi já não conversa.
+		now = {}
 	if now.is_empty() and night != null and night.shout_ready():
 		return {"do": "shout", "id": ""}
 	return now
