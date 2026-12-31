@@ -133,8 +133,8 @@ func _host(duo: bool) -> void:
 	check("amanheceu com vitória", run.campaign.phase == Campaign.Phase.DAWN)
 	run._finish_scene()
 	if duo:
+		var other: int = world.hunters.keys().filter(func(id: int) -> bool: return id != 1)[0]
 		await create_timer(2.0).timeout
-		var other := root.multiplayer.get_peers()[0]
 		run.partner_gone(other)
 		await steps(5)
 		check("parceiro saiu e o mundo segue", world.hunters.size() == 1 and world.peer_ids.size() == 1)
