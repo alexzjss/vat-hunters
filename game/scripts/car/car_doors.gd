@@ -4,6 +4,7 @@ extends RefCounted
 ## porta vira um nó com o eixo na dobradiça, com um forro por dentro.
 
 const Seated := preload("res://scripts/cinematics/seated_hunter.gd")
+const Art := preload("res://scripts/world/art.gd")
 
 ## Contorno da porta visto de lado (z, y), medido no modelo.
 const OUTLINE: PackedVector2Array = [Vector2(-0.76, 0.43), Vector2(0.45, 0.43), Vector2(0.455, 1.13),
@@ -93,7 +94,7 @@ static func _frame(car: Node3D, mirror: float) -> void:
 ## O forro de couro, o descansa-braço e o puxador que se vê com a porta aberta.
 static func _lining(pivot: Node3D, mirror: float) -> void:
 	var leather := StandardMaterial3D.new()
-	leather.albedo_texture = load("res://assets/ui/car/h_leather.png")
+	leather.albedo_texture = Art.texture("res://assets/ui/car/h_leather.png")
 	leather.albedo_color = Color(0.3, 0.17, 0.1)
 	leather.roughness = 0.6
 	leather.uv1_triplanar = true

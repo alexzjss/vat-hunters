@@ -366,3 +366,52 @@ Modelos e texturas do [Poly Haven](https://polyhaven.com), sob [CC0 1.0](https:/
 | `textures/vila_*.jpg` (1k: albedo, normal OpenGL, rugosidade) | [farm_soil](https://polyhaven.com/a/farm_soil), [cobblestone_floor_04](https://polyhaven.com/a/cobblestone_floor_04), [weathered_plank_siding](https://polyhaven.com/a/weathered_plank_siding), [rusty_corrugated_iron](https://polyhaven.com/a/rusty_corrugated_iron), [hessian_230](https://polyhaven.com/a/hessian_230), [thatch_roof_angled](https://polyhaven.com/a/thatch_roof_angled), [bark_willow_02](https://polyhaven.com/a/bark_willow_02), [withered_grass](https://polyhaven.com/a/withered_grass), [clay_roof_tiles_02](https://polyhaven.com/a/clay_roof_tiles_02), [whitewashed_brick](https://polyhaven.com/a/whitewashed_brick) |
 
 Originais do VAT Hunters, sem fontes externas: o milho, a figueira, os bonecos provisórios e a foice (geometria no código); `audio/{cantiga,straw,knock}.ogg` (sintetizados por `tools/gerar_audio_vila.py`, melodia própria); `ui/vila_foto_*.jpg` e `ui/case_restolho.jpg` (renderizados no próprio jogo).
+
+## Mundo aberto — Vale de Alkor e Maverick
+
+Modelos e texturas do [Poly Haven](https://polyhaven.com), sob [CC0 1.0](https://polyhaven.com/license), baixados pela API em 30/12/2026. Os glTF 1k foram empacotados em GLB com as texturas reduzidas.
+
+| Arquivo | Asset | Autoria |
+| --- | --- | --- |
+| `models/world/Barrel_01.glb` | [Barrel_01](https://polyhaven.com/a/Barrel_01) | Jorge Camacho |
+| `models/world/barrel_03.glb` | [barrel_03](https://polyhaven.com/a/barrel_03) | Serhii Khromov |
+| `models/world/covered_car.glb` | [covered_car](https://polyhaven.com/a/covered_car) | MP |
+| `models/world/old_tyre.glb` | [old_tyre](https://polyhaven.com/a/old_tyre) | MP |
+| `models/world/vintage_suitcase.glb` | [vintage_suitcase](https://polyhaven.com/a/vintage_suitcase) | Maximilian Schuster |
+| `models/world/SchoolDesk_01.glb` | [SchoolDesk_01](https://polyhaven.com/a/SchoolDesk_01) | Ethan Place |
+| `models/world/SchoolChair_01.glb` | [SchoolChair_01](https://polyhaven.com/a/SchoolChair_01) | Ethan Place |
+| `models/world/rusted_wheel_rim_01.glb` | [rusted_wheel_rim_01](https://polyhaven.com/a/rusted_wheel_rim_01) | John Hutcheson |
+| `models/world/metal_jerrycan.glb` | [metal_jerrycan](https://polyhaven.com/a/metal_jerrycan) | Sean Buckley |
+| `models/world/street_lamp_01.glb` | [street_lamp_01](https://polyhaven.com/a/street_lamp_01) | Josh Dean |
+| `models/world/vintage_oil_lamp.glb` | [vintage_oil_lamp](https://polyhaven.com/a/vintage_oil_lamp) | Monsta3D |
+| `models/world/binoculars.glb` | [binoculars](https://polyhaven.com/a/binoculars) | Derek Wight |
+| `models/world/lifebuoy.glb` | [lifebuoy](https://polyhaven.com/a/lifebuoy) | Hank Kaamura |
+| `models/world/modular_wooden_pier.glb` | [modular_wooden_pier](https://polyhaven.com/a/modular_wooden_pier) | Rico Cilliers |
+| `models/world/rock_face_01.glb` | [rock_face_01](https://polyhaven.com/a/rock_face_01) | Dario Barresi |
+| `models/world/namaqualand_boulder_02.glb` | [namaqualand_boulder_02](https://polyhaven.com/a/namaqualand_boulder_02) | Greg Zaal, Rico Cilliers |
+| `models/world/coast_rocks_01.glb` | [coast_rocks_01](https://polyhaven.com/a/coast_rocks_01) | Rob Tuytel, Rico Cilliers |
+| `models/world/pot_enamel_01.glb` | [pot_enamel_01](https://polyhaven.com/a/pot_enamel_01) | Kuutti Siitonen |
+| `models/world/russian_food_cans_01.glb` | [russian_food_cans_01](https://polyhaven.com/a/russian_food_cans_01) | Kosan Aziz |
+| `models/world/television_02.glb` | [television_02](https://polyhaven.com/a/television_02) | Benny Weimer |
+| `models/world/concrete_road_barrier.glb` | [concrete_road_barrier](https://polyhaven.com/a/concrete_road_barrier) | Amal Kumar |
+| `textures/world_snow_*.jpg` | [snow_02](https://polyhaven.com/a/snow_02) | Rob Tuytel |
+| `textures/world_grass_*.jpg` | [rocky_terrain_02](https://polyhaven.com/a/rocky_terrain_02) | Amal Kumar |
+| `textures/world_woods_*.jpg` | [forest_leaves_03](https://polyhaven.com/a/forest_leaves_03) | Rob Tuytel, Dimitrios Savva |
+| `textures/world_cliff_*.jpg` | [rock_face_03](https://polyhaven.com/a/rock_face_03) | Dario Barresi, Rico Cilliers |
+| `textures/world_asphalt_*.jpg` | [asphalt_02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel |
+| `textures/world_iron_*.jpg` | [corrugated_iron_02](https://polyhaven.com/a/corrugated_iron_02) | Jenelle van Heerden, Sergej Majboroda |
+| `textures/world_rustred_*.jpg` | [rusty_painted_metal](https://polyhaven.com/a/rusty_painted_metal) | Amal Kumar |
+
+Originais do VAT Hunters, sem fontes externas: relevo, estradas e rio (`game/tools/build_world.py`), construções, placas, ônibus, capim e carros da estrada (geometria no código) e o recorte de volante e tampa do Maverick, feito em execução.
+
+## Animações das criaturas (Quaternius, CC0)
+
+| Arquivo | Fonte |
+| --- | --- |
+| `models/animations/ghost.glb` (esqueleto e clipes, sem malha) | [Universal Animation Library](https://opengameart.org/content/universal-animation-library) e [Universal Animation Library 2](https://opengameart.org/content/universal-animation-library-2), edições Standard, de Quaternius, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
+Os movimentos foram passados para o esqueleto do fantasma e alterados com o Blender por `tools/animacoes/` (postura, ritmo, mãos, cabeça e contato do pé). Conferido na página da obra e no `License.txt` de cada pacote em 30/12/2026.
+
+## Sons e esqueletos das criaturas (originais do projeto)
+
+Os 22 sons de `audio/ghost/` foram sintetizados para o projeto por `tools/gerar_audio_fantasma.py`, sem amostras de terceiros. Os dedos e a mandíbula de Wendigo, Cabeça-Crua e Metamorfo, e os esqueletos das duas formas de Helena, foram feitos no Blender por `tools/animacoes/dedos.py` e `helena.py`, sem créditos do Tripo; os modelos seguem os termos do Tripo citados acima.
