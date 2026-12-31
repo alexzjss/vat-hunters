@@ -60,6 +60,7 @@ func _finalize() -> void:
 
 func _run() -> void:
 	game = MainScene.instantiate() as Main
+	game.campaign_mode = false
 	root.add_child(game)
 	game.fixed_seed = 0
 	game.cinematics = false

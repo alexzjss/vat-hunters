@@ -52,7 +52,7 @@ O lobby já vem preenchido com o Worker oficial: `https://vat-hunters-signaling.
 
 **Montagem do jogo para distribuir:** baixe [`godot-extension-webrtc_native.zip`](https://github.com/godotengine/webrtc-native/releases) e extraia `addons/webrtc_native/` dentro de `game/`. Reabra o projeto no editor para detectar a extensão antes de rodar ou exportar. Nas builds distribuídas com a extensão, **os jogadores não instalam nada além do jogo**. LAN não depende do plugin.
 
-Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL alternativa. Em **Multijogador**, um clica em **Abrir frequência** no rádio PX e passa os seis caracteres; o outro os digita e clica em **Sintonizar**. O anfitrião então escolhe o caso no mapa. Compartilhe o código só com o parceiro: ele dá acesso à oferta P2P da sala. O Worker guarda os dados da sala, incluindo SDP e candidatos ICE (que podem conter endereços de rede), por até uma hora; o tráfego do jogo segue entre os dois PCs.
+Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL alternativa. Em **Multijogador**, um clica em **Abrir frequência** no rádio PX e passa os seis caracteres; o outro os digita e clica em **Sintonizar**. O anfitrião então escolhe a campanha no mapa. Compartilhe o código só com o parceiro: ele dá acesso à oferta P2P da sala. O Worker guarda os dados da sala, incluindo SDP e candidatos ICE (que podem conter endereços de rede), por até uma hora; o tráfego do jogo segue entre os dois PCs.
 
 **Limites do modo gratuito:** não há servidor de jogo ou relay TURN. STUN permite conexão direta em muitas redes, mas NAT restritivo, CGNAT ou firewall podem impedi-la; nesse caso, tentem outra rede ou LAN quando estiverem na mesma rede. O plano gratuito tem teto de requisições e de armazenamento em Durable Objects: não é serviço ilimitado.
 
@@ -70,9 +70,9 @@ Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL altern
   Passe `--loss` para os dois processos depois do `--` para verificar a derrota.
 - Lugares sorteados das pistas: `godot --headless --path game --script res://tests/clue_spots_smoke.gd`.
 - IA das criaturas: 40 noites simuladas com `res://tests/ai_night_smoke.gd` (um processo) e captura e resgate em rede com `res://tests/ai_duo_smoke.gd` (`-- --host` e `-- --join`).
-- Campanha do mundo novo (ainda atrás da chave): `godot --path game -- --campanha` abre o menu com as três pastas e o terreno de teste em blocos.
-  - Um processo: `godot --headless --path game --fixed-fps 60 --script res://tests/campaign_smoke.gd`.
-  - No Vale de Alkor, quando o mundo da B1 estiver na árvore: `-- --campanha --alkor` e `res://tests/campaign_alkor_smoke.gd`.
+- Campanha (o jogo que o menu abre). Os testes dos casos antigos ligam `campaign_mode = false` no `main.gd`; o jogador não chega mais a eles.
+  - Regras e ciclo no terreno de teste, em um processo: `godot --headless --path game --fixed-fps 60 --script res://tests/campaign_smoke.gd`.
+  - No Vale de Alkor com a Fazenda, pelo menu: `res://tests/campaign_alkor_smoke.gd` (em dupla, sem `--fixed-fps`, `-- --host` e depois `-- --join`).
   - Dupla por ENet: `res://tests/campaign_duo_smoke.gd`, com `-- --host` e depois `-- --join`.
   - Volta pela internet com o mesmo código: `res://tests/campaign_rejoin_smoke.gd` (precisa da extensão WebRTC e do Worker; ver o cabeçalho).
 - Menu (placas, objetos 3D no carro, teclado): `godot --headless --path game --script res://tests/menu_smoke.gd`.

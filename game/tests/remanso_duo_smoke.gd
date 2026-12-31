@@ -55,6 +55,7 @@ func _look(at: Vector3) -> void:
 
 func _run() -> void:
 	game = MainScene.instantiate() as Main
+	game.campaign_mode = false
 	root.add_child(game)
 	game.cinematics = false
 	await process_frame

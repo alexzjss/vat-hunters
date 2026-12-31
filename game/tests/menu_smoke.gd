@@ -5,6 +5,7 @@ extends SceneTree
 const MainScene := preload("res://scenes/main.tscn")
 const Main := preload("res://scripts/main.gd")
 const Progress := preload("res://scripts/progress.gd")
+const Save := preload("res://scripts/campaign/campaign_save.gd")
 
 var game: Main
 var menu
@@ -12,8 +13,17 @@ var menu
 
 func _initialize() -> void:
 	Progress.path = "user://progress_menu_%d.cfg" % OS.get_process_id()
-	create_timer(60.0).timeout.connect(func() -> void: _fail("Tempo esgotado."))
+	Progress.record("case_01_peao_sem_nome", 100.0, 0)
+	Save.folder = "user://campaign_menu_%d" % OS.get_process_id()
+	create_timer(100.0).timeout.connect(func() -> void: _fail("Tempo esgotado."))
 	_run.call_deferred()
+
+
+func _finalize() -> void:
+	if DirAccess.dir_exists_absolute(Save.folder):
+		for file in DirAccess.get_files_at(Save.folder):
+			DirAccess.remove_absolute(Save.folder.path_join(file))
+		DirAccess.remove_absolute(Save.folder)
 
 
 func _run() -> void:
@@ -22,6 +32,8 @@ func _run() -> void:
 	game.cinematics = false
 	menu = game.lobby
 	await _frames(3)
+	if FileAccess.file_exists(Progress.path):
+		return _fail("O progresso antigo devia ter sido apagado.")
 	if menu._backdrop.view != "title":
 		return _fail("O jogo abre do lado de fora, no título.")
 	_sign("Multijogador").pressed.emit()
@@ -47,23 +59,43 @@ func _run() -> void:
 	await _settle()
 	if menu._backdrop.view != "title":
 		return _fail("A tecla Voltar do painel não respondeu ao clique.")
-	_sign("Jogar solo").pressed.emit()
+	for button: Button in menu._title.find_children("*", "Button", true, false):
+		if button.text.begins_with("Jogar solo"):
+			return _fail("Os casos antigos ainda estão no menu.")
+	_sign("Campanha").pressed.emit()
 	await _settle()
-	if menu._backdrop.view != "map" or menu.board.mode != "solo":
-		return _fail("Jogar solo deve abrir o mapa.")
-	_click(_on_screen("map", menu.board._start))
+	if menu._backdrop.view != "map" or not menu.folders.visible or menu.board.visible:
+		return _fail("Campanha deve abrir as pastas no mapa.")
+	_click(_on_screen("map", _in_folders("Nova campanha")))
+	await _frames(3)
+	_click(_on_screen("map", _in_folders("Anderson")))
 	for i in range(120):
-		if game.pilot != null:
+		if game.run != null:
 			break
 		await process_frame
-	if game.pilot == null:
-		return _fail("O botão Começar caçada no mapa não respondeu ao clique.")
+	if game.run == null or game.run.campaign.state.hunter != 1 or not Save.occupied(0):
+		return _fail("Criar a campanha pelo mapa não abriu a partida.")
+	if game.run.campaign.playable != ["case_01_peao_sem_nome"] or game._folders()[0].where != "Na estrada":
+		return _fail("A campanha começa na estrada, só com a Fazenda.")
+	if game._place_name("case_01_peao_sem_nome") != "Fazenda Vale Frio":
+		return _fail("Nome da Fazenda na pasta: %s" % game._place_name("case_01_peao_sem_nome"))
+	game._leave_campaign()
+	await _frames(4)
+	# Uma pasta das versões de teste, parada num caso que ainda não existe aqui.
+	var stray := Save.read(0)
+	stray.phase = 1
+	stray.active_case = "case_04_porto_amaro"
+	Save.write(0, stray)
+	_sign("Continuar").pressed.emit()
+	await _frames(4)
+	if game.run == null or game.run.campaign.phase != 0 or not game.run.campaign.active_case.is_empty():
+		return _fail("Um caso que não existe devolve a campanha à estrada.")
 	game._return_to_lobby("Voltando.")
 	await _frames(4)
 	if menu._backdrop.view != "title":
 		return _fail("Depois do caso volta o título.")
 	menu.quit_requested.connect(func() -> void:
-		print("MENU PASS: placas, telas em 3D, digitação e saída")
+		print("MENU PASS: placas, pastas, Fazenda, progresso antigo apagado, telas em 3D, digitação e saída")
 		quit(0))
 	_sign("Sair do jogo").pressed.emit()
 	await _frames(5)
@@ -75,6 +107,14 @@ func _sign(label: String) -> Button:
 		if button.text.begins_with(label):
 			return button
 	_fail("Falta a placa " + label)
+	return null
+
+
+func _in_folders(label: String) -> Button:
+	for button: Button in menu.folders.find_children("*", "Button", true, false):
+		if button.text == label and not button.is_queued_for_deletion():
+			return button
+	_fail("Falta na pasta o botão " + label)
 	return null
 
 

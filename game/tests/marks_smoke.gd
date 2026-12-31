@@ -17,6 +17,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var game := MainScene.instantiate()
+	game.campaign_mode = false
 	root.add_child(game)
 	if hosting:
 		game.network.host_lan()

@@ -333,15 +333,29 @@ func stop() -> void:
 func _peer_connected(id: int) -> void:
 	if not occupied:
 		return
-	var lan_peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
-	if lan_peer != null:
-		var packet_peer := lan_peer.get_peer(id if host else HOST_ID)
-		if packet_peer != null:
-			packet_peer.set_timeout(32, 15000, 45000)
+	wait_for_loading(id if host else HOST_ID, false)
 	pair_timer.stop()
 	connected_pair = true
 	if host:
 		pair_ready.emit(id)
+
+
+## Montar o mundo prende o jogo por vários segundos, e quem está preso não responde: nessa
+## hora a rede local espera bem mais antes de dar o outro por perdido.
+func wait_for_loading(id: int, loading: bool) -> void:
+	var lan_peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if lan_peer == null or not id in multiplayer.get_peers():
+		return
+	var packet_peer := lan_peer.get_peer(id)
+	if packet_peer != null:
+		packet_peer.set_timeout(32, 90000 if loading else 15000, 120000 if loading else 45000)
+
+
+## Manda já o que está na fila, antes de um trabalho que prende o jogo.
+func flush() -> void:
+	var lan_peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if lan_peer != null and lan_peer.host != null:
+		lan_peer.host.flush()
 
 
 func _peer_disconnected(id: int) -> void:

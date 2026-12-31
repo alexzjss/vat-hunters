@@ -85,6 +85,7 @@ func _grab() -> bool:
 
 func _run() -> void:
 	var game := MainScene.instantiate()
+	game.campaign_mode = false
 	root.add_child(game)
 	await process_frame
 	game._select_case(2)
