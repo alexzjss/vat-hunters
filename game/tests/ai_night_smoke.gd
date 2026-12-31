@@ -33,6 +33,7 @@ func _initialize() -> void:
 	_partner_scare()
 	_flash_and_knock()
 	_party()
+	_restless()
 	_second_creature()
 	_swapped_parts()
 	_day()
@@ -180,9 +181,9 @@ func _partner_scare() -> void:
 		_check((plan.go as Vector3).distance_to(victim.at) < 3.0, "Apareceu longe do parceiro")
 
 
-func _scene(size: int) -> Director:
+func _scene(size: int, seed_value := 33) -> Director:
 	var director := Director.new()
-	director.setup(Ghost.new(), Stage.new(), 33)
+	director.setup(Ghost.new(), Stage.new(), seed_value)
 	for i in range(size):
 		director.hunters.append(Bot.new(i + 1, Vector3(9, 0, 7 - i * 12), director, i).prey)
 	director.begin(1)
@@ -255,6 +256,45 @@ func _party() -> void:
 	for i in range(int(400.0 / STEP)):
 		director.tick(STEP)
 		_check(not director.brain.hunting(), "Investiu contra a dupla trancada no carro")
+
+
+## Quem só anda quase não olha para ele. Mesmo assim a noite não pode ficar parada:
+## depois de uma aparição que ninguém nota, vem um susto que se percebe sem vê-lo.
+func _restless() -> void:
+	var longest := 0.0
+	for seed_value in range(20):
+		var director := _scene(1, seed_value * 17 + 3)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_value
+		var me := director.hunters[0]
+		var ids := director.stage.graph.get_point_ids()
+		var way := PackedVector3Array()
+		var wait := 0.0
+		var last := 0.0
+		var lines := 0
+		for i in range(int(420.0 / STEP)):
+			if wait > 0.0:
+				wait -= STEP
+				me.moving = false
+				me.noise = 0.0
+			elif way.is_empty():
+				way = director.stage.path(me.at, director.stage.graph.get_point_position(ids[rng.randi_range(0, ids.size() - 1)]))
+				wait = rng.randf_range(4.0, 14.0)
+			else:
+				var to: Vector3 = way[0] - me.at
+				me.moving = true
+				me.noise = 6.0
+				me.ahead = to.normalized() if to.length() > 0.05 else me.ahead
+				me.at = (me.at as Vector3).move_toward(way[0], 4.1 * STEP)
+				if to.length() < 0.3:
+					way.remove_at(0)
+			director.tick(STEP)
+			if director.scares.log_lines.size() > lines:
+				lines = director.scares.log_lines.size()
+				last = director.clock
+			longest = maxf(longest, director.clock - last)
+	print("maior intervalo sem susto, só andando: %.0f s" % longest)
+	_check(longest <= 200.0, "A noite ficou parada por %.0f s" % longest)
 
 
 ## Duas criaturas: golpes e capturas da segunda contam no mesmo diretor, e só uma investe.

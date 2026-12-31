@@ -125,7 +125,7 @@ func setup(of: Profile, place: Stage, seed_value: int) -> void:
 		# Ninguém viu: não gastou nada, e ele tenta outra coisa daqui a pouco.
 		if not witnessed:
 			_waiting = {}
-			scares.gap_left = rng.randf_range(8.0, 20.0))
+			scares.missed(rng.randf_range(8.0, 20.0)))
 	# Durante a caçada, passar pelo esconderijo gasta o susto correspondente.
 	brain.passed.connect(func(_spot: int, touched: bool) -> void:
 		var id := &"hand_on_door" if touched else &"pass_by_gap"
@@ -531,7 +531,7 @@ func _on_arrived() -> void:
 	# A cena mudou enquanto ela vinha? Então o plano não vale mais.
 	var plan := acts.plan(last, prey)
 	if plan.is_empty():
-		scares.gap_left = 4.0
+		scares.missed(4.0)
 		return
 	plan = job.plan
 	# No confronto ele às vezes deixa que o vejam mexer no lugar.
