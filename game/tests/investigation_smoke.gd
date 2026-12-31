@@ -20,6 +20,7 @@ var me: Dummy
 var mate: Dummy
 var notes: Array[String] = []
 var checks := 0
+var failures := 0
 
 
 func _initialize() -> void:
@@ -30,7 +31,7 @@ func check(ok: bool, what: String) -> bool:
 	checks += 1
 	if not ok:
 		printerr("INVESTIGATION FAIL: ", what)
-		quit(1)
+		failures += 1
 	return ok
 
 
@@ -61,8 +62,8 @@ func _run() -> void:
 	_vigil()
 	_requests()
 	_save()
-	print("INVESTIGATION PASS: ", checks)
-	quit()
+	print("INVESTIGATION %s: " % ("PASS" if failures == 0 else "FAIL"), checks)
+	quit(mini(failures, 1))
 
 
 func _backpack() -> void:
@@ -275,8 +276,16 @@ func _tools() -> void:
 	use("samples", "iron")
 	check(not inv.found.has("salt_reacts") and "Nada acontece no frasco." in notes, "reagente errado gasta o frasco")
 	use("samples")
+	use("samples", "battery")
+	check(inv.samples.holding.has(1), "teste de outro caso não existe aqui")
+	inv.samples.extra = {"battery": "polos da pilha"}
+	check(inv.samples.tests().size() == 5 and inv.samples.title("battery") == "polos da pilha", "teste próprio do caso")
+	use("samples", "battery")
+	check(not inv.samples.holding.has(1), "teste próprio gasta a amostra")
+	inv.samples.extra = {}
+	use("samples")
 	use("samples", "salt")
-	check(inv.found.has("salt_reacts") and inv.vials[1] == 4, "sal reage")
+	check(inv.found.has("salt_reacts") and inv.vials[1] == 3, "sal reage")
 
 
 func _vigil() -> void:
