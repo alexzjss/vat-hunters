@@ -1,7 +1,7 @@
 # C2 — O Homem que Voltou (Mina do Corvo)
 
-Situação: **roteiro e planta aprovados pelo Alex em 31/12/2026.** Falas em [C2_FALAS.md](C2_FALAS.md),
-aguardando a aprovação dele. Depois, a versão em blocos.
+Situação: **roteiro e planta aprovados pelo Alex em 31/12/2026.** Falas
+aprovadas em [C2_FALAS.md](C2_FALAS.md). Em curso: a versão em blocos, começando pelo dia.
 Nada de código do jogo ainda. *(proposta)* marca o que esta sessão escreveu para ligar as decisões, com
 o título. Os tempos se calibram jogando. Complementa o
 [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
@@ -224,7 +224,7 @@ faz a galeria pegar os dois. Separado, cai com combustível e a pistola sinaliza
 
 **Casos especiais** *(proposta)*: se Davi já morreu como isca numa noite perdida, a 2ª perda é Inácio
 levado por Tomás, e a 3ª noite tem uma criatura. Nora salva numa noite perdida fica no refeitório.
-Nora pode morrer: se for atingida duas vezes depois de resgatada.
+Nora morre no segundo golpe depois de resgatada (aprovado).
 
 **Volta do caso:** acampamento morto; Beto, na boca da mina, ao lado de um fogo que não deixa apagar.
 Mesmo crime, novo sorteio.

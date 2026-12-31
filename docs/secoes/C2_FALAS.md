@@ -1,6 +1,6 @@
 # C2 — Textos da Mina do Corvo: falas, papéis, fitas e provas
 
-Situação: **aguardando a aprovação do Alex.** O tom foi escolhido por ele: Davi doce e prestativo,
+Situação: **aprovado pelo Alex em 31/12/2026.** O tom foi escolhido por ele: Davi doce e prestativo,
 sempre voltando para comida; Zulmira desconfiada, de humor amargo; Nora fala baixo e prático; uma
 ou duas frases por resposta. O resto segue esse tom. Complementa [C2_WENDIGO.md](C2_WENDIGO.md), no
 formato de conversa da [B3](B3.md).
