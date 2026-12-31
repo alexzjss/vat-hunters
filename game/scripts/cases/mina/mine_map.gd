@@ -44,12 +44,15 @@ var rope: MeshInstance3D
 var steam: Node3D
 var lids: Node3D
 var pine_spot := 0
+## Milésimos de segundo que o lugar levou para montar.
+var built_in := 0
 var lair := "engine"
 var _trees: Array[Transform3D] = []
 var _moving: Node3D
 
 
 func build() -> void:
+	var began := Time.get_ticks_msec()
 	_load_skins()
 	for id: String in BUILDINGS:
 		_building(id)
@@ -65,6 +68,7 @@ func build() -> void:
 		_person(id)
 	lauro = _figure("moraes", 1.76)
 	add_child(lauro)
+	built_in = Time.get_ticks_msec() - began
 
 
 static func _load_skins() -> void:
@@ -339,7 +343,7 @@ func _plant() -> void:
 
 func _reserved(p: Vector2) -> bool:
 	for entry: Array in [[Vector2(0, 38), 13.0], [Vector2(26, 34), 8.0], [CLEARINGS[0], 4.5], [CLEARINGS[1], 4.5], [CLEARINGS[2], 4.5], [FIRE, 6.0], [BEAR, 5.0], [Vector2(-95, -62), 9.0], [Vector2(82, -58), 8.0], [Vector2(98, -76), 7.0],
-			[Vector2(-47, 121), 6.0], [Vector2(1, 137), 5.0], [Vector2(47, 121), 6.0]]:
+			[Vector2(-47, 121), 8.5], [Vector2(1, 137), 8.0], [Vector2(47, 121), 8.5]]:
 		if p.distance_to(entry[0]) < entry[1]:
 			return true
 	for i in range(TRAIL.size() - 1):

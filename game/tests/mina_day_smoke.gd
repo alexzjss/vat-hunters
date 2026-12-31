@@ -199,11 +199,13 @@ func _run() -> void:
 			dice = int(argument.get_slice("=", 1))
 	root.add_child(launcher)
 	check("o mundo abriu", await until(func() -> bool: return launcher.run != null, 6000))
+	print("abriu em %.1f s" % (Time.get_ticks_msec() / 1000.0))
 	if launcher.run == null:
 		quit(1)
 		return
 	world = launcher.world
 	map = world.guest_of(Launcher.Guest.MINE).mine
+	print("a mina montou em %.1f s" % (map.built_in / 1000.0))
 	me = root.multiplayer.get_unique_id()
 	if role == "join":
 		await _guest()
@@ -401,6 +403,9 @@ func _finish() -> void:
 	await pack([])
 	var answers := Case.ANSWERS.duplicate()
 	answers.lair = case.lair
+	if role == "host":
+		# O quadro só aceita respostas que alguma prova achada oferece.
+		answers = {"weakness": answers.weakness}
 	for key: String in answers:
 		case.answer(key, answers[key])
 		await steps(3)

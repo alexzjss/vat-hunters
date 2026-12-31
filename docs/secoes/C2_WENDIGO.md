@@ -1,7 +1,7 @@
 # C2 — O Homem que Voltou (Mina do Corvo)
 
 Situação: **roteiro e planta aprovados pelo Alex em 31/12/2026.** Falas
-aprovadas em [C2_FALAS.md](C2_FALAS.md). Em curso: a versão em blocos, começando pelo dia.
+aprovadas em [C2_FALAS.md](C2_FALAS.md). **O dia está pronto em blocos** e espera a avaliação dele (seção 16); a noite é a próxima.
 Nada de código do jogo ainda. *(proposta)* marca o que esta sessão escreveu para ligar as decisões, com
 o título. Os tempos se calibram jogando. Complementa o
 [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
@@ -288,8 +288,8 @@ O chamado não cita outro caso, porque a ordem é sorteada.
 - **B2, pronto e junto aqui:** segunda voz no campo `under` de `call_book.gd`; ficha em `case_sheets.gd`
   (só a entrada deste caso é nossa); `campaign.set_fact` e `campaign.fact` guardam Nora e Davi entre noites;
   dicas de Beto em `stuck`; o que o mundo lembra depois vai em `win_night({...})`.
-- **Mundo com dois casos:** um mundo genérico e um hóspede por caso, no lugar de `farm_world.gd`. A B2
-  aceita, desde que a interface e `world.case` continuem. Falta a resposta da C1.
+- **Mundo com dois casos, pronto e junto aqui:** `cases/alkor_world.gd`, da C1, abre um hóspede por caso.
+  O nosso é `cases/mina/mine_guest.gd`.
 - **Pedir à B4:** um diretor só que controle duas criaturas na 3ª noite.
 - Só entrar em `CASES` depois do sim do Alex para publicar; até lá, lançador próprio. O trabalho das bases
   vai à `main` junto com o caso. Os testes da Fazenda têm de continuar passando.
@@ -298,4 +298,39 @@ O chamado não cita outro caso, porque a ordem é sorteada.
 ## 15. Em aberto
 
 - Desempenho da mina contínua e da mata densa: não medido.
-- Falas, papéis e fitas completos: depois do roteiro aprovado, em arquivo próprio, como na C1.
+
+## 16. Versão em blocos: o dia
+
+![O dia](C2_dia.jpg)
+
+**Para jogar**, na pasta do projeto: `godot4 --path game res://scenes/mina.tscn` (do posto, com o chamado do
+Beto) ou o mesmo com `-- --dia` (já no acampamento). Dupla na rede local: `-- --host` e
+`-- --join=ENDEREÇO`. Nada é gravado, e o jogo publicado não muda.
+
+**Funciona:** o chamado com a segunda voz por baixo; os cinco moradores com os 33 assuntos e as provas que
+os abrem; a conta da despensa; o corpo que se baixa pela corda e se examina; o rastro no chão e depois
+pelas copas; as quatro ferramentas; a descida à mina sem tela de carga; o sorteio reconstruído; os canos em
+que só um responde; o respiradouro, as latas e a foto; o quadro; os três sustos raros; o anoitecer, com a
+pedra aberta.
+
+**Decidido ao construir** *(proposta)*:
+
+- Lauro está num pinheiro seco: num pinheiro cheio, os galhos escondiam o corpo.
+- Os pinheiros têm de 20 a 27 m, com a copa acima da cabeça, para se ver a mata por baixo.
+- A lata que sobra e a que falta aparecem como rodelas de pó na prateleira.
+- Duas lâmpadas do gerador na galeria; dali para dentro, só a lanterna.
+
+**Provisório:** rostos emprestados de outros casos, móveis e galpões simples, sem vozes próprias. O barracão
+ainda parece novo demais, a boca da mina é só uma armação, e a neve não cobre os objetos.
+
+**Medido** em OpenGL Compatibility a 960 x 540, sem placa de vídeo: de 406 a 1.717 chamadas de desenho e
+de 0,7 a 2,1 milhões de triângulos por quadro, contando o mapa. O pior caso é a vista do alto da encosta. A
+mina leva 0,5 s para montar e some quando não está à vista.
+
+**Testado:** `tests/mina_day_smoke.gd`, solo em quatro sorteios (os três ramais e os três pinheiros) e dupla
+em rede local; os testes da Fazenda (dia solo e dupla, noite solo) e o da campanha continuam passando.
+**Não testado:** uma pessoa jogando, ritmo, sons ouvidos, 30 fps, Forward+, dois computadores e WebRTC.
+
+**Arquivos:** `scripts/cases/world_case.gd` (base de caso no mundo aberto, saída do `farm_case.gd`),
+`scripts/cases/mina/` e `tools/mina_textos.py`, que gera os textos do jogo a partir de `C2_FALAS.md`.
+Capturas: `game/tools/mina_capture.gd`.
