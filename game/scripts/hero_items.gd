@@ -21,6 +21,11 @@ const ITEMS := {
 	"fuses": {"turn": Vector3(35, 0, 0), "scale": 1.1},
 	"silver_blade": {"along": Vector3(0, 0, -1), "scale": 1.0},
 	"instant_camera": {"turn": Vector3(0, 90, 0)},
+	"tape_recorder": {"turn": Vector3(0, -90, 0), "scale": 0.95},
+	"thermometer": {"turn": Vector3(0, -90, 0), "scale": 1.2, "raise": 0.005},
+	# A ponta mais fina é o fundo do cabo; a lente vai para -Z.
+	"uv_flashlight": {"along": Vector3(0, 0, 1), "scale": 1.36, "raise": 0.033, "push": 0.0},
+	"sample_kit": {"turn": Vector3(0, -90, 0), "scale": 1.0},
 }
 
 

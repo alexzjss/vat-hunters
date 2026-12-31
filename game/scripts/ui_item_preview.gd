@@ -10,6 +10,7 @@ const ITEM_ROTATIONS := [
 	Vector3(-14, 65, -16), Vector3(-18, -35, 62), Vector3(-18, 38, 8), Vector3(-13, -30, 6),
 	Vector3(-12, 62, 8), Vector3(-10, -20, 6), Vector3(-10, 70, 10), Vector3(-14, 25, 0), Vector3(38, -25, 0),
 	Vector3(-8, 80, 30), Vector3(-10, 150, 0), Vector3(-6, 78, 8),
+	Vector3(-10, 60, 0), Vector3(28, -20, 0), Vector3(-12, -20, 0), Vector3(-10, -24, 6),
 ]
 
 
@@ -29,7 +30,7 @@ func build(slot: int) -> void:
 	if model == null and slot == 1:
 		model = Models.load_model("equipment/" + Equipment.SHOTGUN_FALLBACK)
 	if model == null and slot == Equipment.UV_FLASHLIGHT_SLOT - 1:
-		model = ItemProps.uv_flashlight()
+		model = ItemProps.build("uv_flashlight")
 	if model == null and slot == Equipment.RITUAL_CHALK_SLOT - 1:
 		model = ItemProps.ritual_chalk()
 	if model == null:

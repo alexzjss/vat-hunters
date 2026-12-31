@@ -60,6 +60,8 @@ var _base: Control
 var _status: Label
 var _partner: Label
 var _crosshair: Crosshair
+## Falso enquanto uma vista de perto usa o cursor.
+var aiming := true
 var _action_panel: PanelContainer
 ## Só o botão, embaixo no centro; avisos curtos no canto; legenda só para fala.
 var keys: KeyPrompt
@@ -423,6 +425,12 @@ func enable_documents() -> void:
 	_clue_page.meta_clicked.connect(func(meta: Variant) -> void: document_requested.emit(int(str(meta))))
 
 
+## Casos com quadro: o dossiê mostra só o que foi recolhido.
+func only_clues() -> void:
+	for i in range(1, _tabs.get_tab_count()):
+		_tabs.set_tab_hidden(i, true)
+
+
 ## A aba de dedução vira a ficha que a dupla preenche.
 func enable_sheet() -> void:
 	case_sheet = CaseSheet.new()
@@ -735,7 +743,7 @@ func update_field(downed: bool, partner_distance: float, angle: float, revive_pr
 	_status.visible = downed
 	if downed:
 		close_wheel(false)
-	_crosshair.visible = not downed and not wheel.visible and not journal_panel.visible and not pause_menu.visible
+	_crosshair.visible = aiming and not downed and not wheel.visible and not journal_panel.visible and not pause_menu.visible
 	_bearing.get_parent().visible = partner_distance >= 0.0
 	_bearing.angle = angle
 	_bearing.queue_redraw()
@@ -785,7 +793,9 @@ func _say(line: String) -> void:
 	var open := line.find("“")
 	var who := line.left(maxi(0, open)).strip_edges().trim_suffix(":").trim_prefix("📻 ") if open > 0 else ""
 	speaker.text = who
-	subtitle.text = line.substr(open).trim_prefix("“").trim_suffix("”") if open >= 0 else ""
+	var said := line.substr(open) if open >= 0 else ""
+	# Só fala: sem aspas. Fala com gesto depois: as aspas separam um do outro.
+	subtitle.text = said.trim_prefix("“").trim_suffix("”") if said.ends_with("”") else said
 	speaker.visible = not who.is_empty()
 	subtitle.visible = open >= 0
 
