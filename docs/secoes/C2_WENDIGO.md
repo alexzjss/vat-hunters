@@ -455,3 +455,8 @@ ouvidos, uma pessoa jogando, 30 fps, Forward+, dois computadores, WebRTC.
 O Alex aprovou a versão final pelas imagens e pelos testes, sem jogar, e autorizou a publicação em resposta separada
 ("Publicar agora"), avisado de que ninguém jogou o caso e de que o som e os 30 fps não foram conferidos. A B2 inclui o
 caso em `CASES`, e a sessão mestra leva à `main`.
+
+**Ritmo medido depois da aprovação**, já com a correção da B4: `--ronda --ato=1`, `2` e `3`, dois sorteios, cerca de
+20 min de noite cada, com um jogador automático no solo. Houve 22 e 19 acontecimentos, perto de um por minuto, como o Alex
+pediu. Neles ele se mostra ou investe 10 e 9 vezes, no alto da faixa da B4 (6 a 9). O maior intervalo foi de 172 s num
+sorteio e de 101 s no outro. A noite da Fazenda em dupla passa neste ramo.

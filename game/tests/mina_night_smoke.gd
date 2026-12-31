@@ -439,6 +439,10 @@ func _lose(number: int) -> void:
 func _part_ronda() -> void:
 	await dusk()
 	var stage: Stage = night.stage
+	for argument in OS.get_cmdline_user_args():
+		# --ato=N mede só aquele ato; juntos, os três cobrem a noite inteira.
+		if argument.begins_with("--ato=") and int(argument.trim_prefix("--ato=")) > 1:
+			night.hunt._advance(int(argument.trim_prefix("--ato=")))
 	var log := {"acts": [], "cues": {}, "wounds": 0, "captures": 0, "below": false, "aloft": 0}
 	night.sync.cue.connect(func(kind: StringName, _at: Vector3) -> void: log.cues[kind] = int(log.cues.get(kind, 0)) + 1)
 	night.sync.event.connect(func(kind: StringName, _peer: int, value: int) -> void:
@@ -489,6 +493,12 @@ func _part_ronda() -> void:
 		case.local_hunter.velocity = Vector3.ZERO
 	print("ronda: %.0f s, ato %d, sustos %s" % [night.hunt.clock, night.hunt.act, night.hunt.scares.log_lines.map(func(line: Dictionary) -> String: return "%d:%s" % [int(line.at), line.id])])
 	print("ronda: ", log)
+	var last := 0.0
+	var longest := 0.0
+	for line: Dictionary in night.hunt.scares.log_lines + [{"at": night.hunt.clock}]:
+		longest = maxf(longest, float(line.at) - last)
+		last = line.at
+	print("ronda: maior intervalo %.0f s" % longest)
 	check("houve sustos", night.hunt.scares.log_lines.size() >= 3)
 	check("posições sãs", bad == 0)
 
