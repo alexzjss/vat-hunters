@@ -66,3 +66,38 @@ criança cruel, estátua e esconde-esconde, parado funciona mas ele trapaceia qu
 | Captura | Amarrado em pose, água no peito. Quando ele olha, não se mexer; quando vira, soltar um nó. O parceiro acha pelas batidas no cano |
 | Captura no solo | O mesmo, com menos nós; sai ferido e sem um item. A segunda perde a noite (B4) |
 | Covil | Quarto de menino montado por Dalva, em um de três cômodos do subsolo. Lá está a caixa de música que o faz aceitar a última rodada |
+
+### Rodada 7: falhas e final
+
+| Tema | Decisão |
+|---|---|
+| Perdas | 1ª: Ivone, achada em pose, com o papel de quem mandou Couto descer. 2ª: Prates, que deixa a confissão e a chave do gerador |
+| Derrota | De manhã, as alas acesas e os adultos que ficaram, de pé na água, cada um numa pose. No rádio, alguém conta devagar, erra um número e ri |
+| Dalva no fim | Entra na água e caminha até a banheira certa. Ligar com ela lá mata os dois; provas mostradas de dia, ou o parceiro, a fazem sair |
+
+### Rodada 8: dia e final
+
+| Tema | Decisão |
+|---|---|
+| Escolha final | Entregar ou não a prova a **Ivone**, que decide o destino de Dalva diante da dupla. Se ela morreu, a prova fica com Amadeu |
+| Atividades do dia | Jogar estátua com as crianças; mapear os canos batendo e ouvindo. **Recusados:** remar, e montar o corpo dele como atividade |
+| Pistas falsas | Rubens matou Couto; fantasma da ala; o braço de Amadeu. **Recusada:** silêncio como fraqueza errada |
+| Água baixa | Ajuda clara: da cintura para a canela, menos barulho, menos banheiras onde se esconder |
+
+### Rodada 9: o lugar
+
+| Tema | Decisão |
+|---|---|
+| Chegada | **Passarela de tábuas:** o Maverick fica na estrada seca; atravessa-se o pátio alagado por tábuas e caixotes. À noite, algumas sumiram |
+| Tamanho | Três andares, cinco alas, uns 20 cômodos: abrigo seco em cima, água no tornozelo no térreo, na cintura no subsolo |
+| Subsolo de dia | Só até onde Couto morreu; grade fechada adiante. Banheiras e quarto só à noite |
+| Sustos de dia | Uma voz a mais contando com as crianças; o cano responde; dedos no ralo; o morto troca de pose |
+
+### Rodada 10: noite e volta
+
+| Tema | Decisão |
+|---|---|
+| Defesa | Barulho como isca: objeto jogado, rádio, despertador. Cada truque funciona uma vez, porque ele aprende. Sal e espingarda só afastam |
+| Prates à noite | Convencido de dia, troca as alas acesas a pedido, pelo telefone interno. Sem ele, vai-se a cada quadro de luz |
+| Pergunta extra | Quem ajudou a fazê-lo? Prates |
+| Segunda vez | A menina chama de outro abrigo: ele ainda conversa pelo ralo da pia. Prédio vazio, com as estátuas; Amadeu espera na passarela |
