@@ -14,6 +14,18 @@ Gerados e exportados para o VAT Hunters pelo [Tripo Studio](https://studio.tripo
 | `vehicles/maverick_v8_gt.glb` | `01a2b92b-81c6-7a77-8dad-5fe89eb597af` | — |
 | `equipment/winchester_1200.glb` | `01a2b935-bbe5-797a-8b70-57de4170ad1e` | — |
 
+Itens da investigação, gerados pela mesma conta em 30/12/2026 (exceção aprovada pelo Alex), sob os mesmos termos, com texturas em 1K:
+
+| Arquivo em `models/` | ID do modelo no Tripo |
+| --- | --- |
+| `hero_items/tape_recorder.glb` | `01a2c81b-705a-7bd2-a0f4-25f29685d596` |
+| `hero_items/thermometer.glb` | `01a2c81d-6567-75c6-b757-b2420c64c5a9` |
+| `hero_items/uv_flashlight.glb` | `01a2c81d-329c-7793-909d-83bdba2d9349` |
+| `hero_items/sample_kit.glb` | `01a2c81d-8067-7ca2-a797-49f1334a4aa0` |
+| `hero_items/backpack.glb` | `01a2c81d-776c-7f15-aef7-562a360e9794` |
+
+O ponteiro do termômetro, a lente acesa do ultravioleta, o sino, o carretel e o saco de farinha foram montados no Godot.
+
 Criaturas e itens gerados pela mesma conta em 28/12/2026 (conector oficial do Tripo Studio), sob os mesmos termos. As texturas saíram em 2K (criaturas) e 1K (itens). O rig das criaturas foi feito no Blender 4.5 (pesos automáticos), sem o auto-rig da Tripo. Ajustes locais: removida a alça solta da lanterna e textura do isqueiro clareada para prata.
 
 | Arquivo em `models/` | ID do modelo no Tripo |
@@ -133,6 +145,7 @@ Os arquivos Ogg Vorbis de [Estrada Sem Sinal](audio/MANIFEST.json) são distribu
 | `audio/power_hum.ogg`, `owl.ogg`, `car_tick.ogg` | Zumbido da rede elétrica, coruja e estalos do sedã sintetizados | VAT Hunters |
 | `audio/emf.ogg`, `emf_whistle.ogg` | Relé e oscilador originais do leitor EMF | VAT Hunters |
 | `audio/shotgun.ogg`, `iron.ogg`, `audio/items/*.ogg` | Sons dos itens, gerados por `tools/build_item_sounds.py`: síntese original e edição de gravações CC0 | VAT Hunters |
+| `audio/items/camera_shot.ogg`, `flash_charge.ogg`, `bag_*.ogg`, `board_*.ogg`, `sample_boil.ogg`, `vigil_bell.ogg`, `talk_*.ogg`, `tape_voice.ogg` | Sons da investigação: síntese original de `tools/build_field_sounds.py` | VAT Hunters |
 | Gravações-base de `audio/items/` e `shotgun.ogg` | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2), [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx), [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) (CC0 1.0) | rubberduck |
 | `audio/wind.ogg` | [wind whoosh loop](https://opengameart.org/content/wind-whoosh-loop), `wind woosh loop.ogg`, remasterizado em estéreo | SketchMan3 |
 | `audio/creak.ogg` | [Various Sound Effects](https://opengameart.org/content/various-sound-effects), `floor_creak2.wav`, remasterizado | laleksic |

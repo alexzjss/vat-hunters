@@ -75,6 +75,7 @@ Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL altern
   - Volta pela internet com o mesmo código: `res://tests/campaign_rejoin_smoke.gd` (precisa da extensão WebRTC e do Worker; ver o cabeçalho).
 - Menu (placas, objetos 3D no carro, teclado): `godot --headless --path game --script res://tests/menu_smoke.gd`.
 - Partida, chegada e volta animadas (solo; em dupla, `-- --host` e depois `-- --guest`): `godot --headless --path game --script res://tests/cinematics_smoke.gd`.
+- Investigação nova: regras com `res://tests/investigation_smoke.gd`, mouse e teclado com `res://tests/investigation_input_smoke.gd` e o mini caso em solo com `res://tests/investigation_duo_smoke.gd` (em dupla, `-- --host` e depois `-- --join`). Para abrir o mini caso: `godot --path game res://scenes/training_case.tscn`.
 - Cada caso no solo (derrota, segundo fôlego e vitória): `godot --headless --path game --script res://tests/solo_cases_smoke.gd`.
 - Solo do piloto (um processo, sem rede):
   ```sh
