@@ -79,6 +79,8 @@ var busy := false
 var roads_alive := true
 
 var _me := 1
+## Quem o anfitrião joga: 0 Renato, 1 Anderson.
+var lead := 0
 var _pushing := 0
 var _held_kind := ""
 var _send := 0.0
@@ -145,23 +147,60 @@ func setup(peers: PackedInt32Array, start := Locations.STATION) -> bool:
 func add_person(peer: int) -> void:
 	if hunters.has(peer):
 		return
-	var number := 1 if peer == 1 else 2
+	fallen[peer] = false
+	peer_ids.append(peer)
+	_embody(peer)
+	_stand(peer, peer_ids.size() - 1)
+	if multiplayer.is_server() and peer != _me:
+		_welcome.rpc_id(peer, save_state(), car.global_transform)
+		_broadcast()
+
+
+## O irmão de cada um: 0 Renato, 1 Anderson. O parceiro fica com o que o anfitrião deixou.
+func brother_of(peer: int) -> int:
+	return lead if peer in [0, 1] else 1 - lead
+
+
+func _embody(peer: int) -> void:
+	var number := brother_of(peer) + 1
 	var hunter := Hunter.new()
 	hunter.name = "Hunter%d" % peer
 	hunter.is_local = peer == _me
 	hunter.avatar_asset = "characters/hunter_%d" % number
 	hunters[peer] = hunter
-	fallen[peer] = false
-	peer_ids.append(peer)
 	add_child(hunter)
 	if hunter.is_local:
 		# De mãos vazias: os itens vêm da mochila da B3.
 		hunter.equipment_view.hide()
 	seats.add_rider(peer, number)
-	_stand(peer, peer_ids.size() - 1)
-	if multiplayer.is_server() and peer != _me:
-		_welcome.rpc_id(peer, save_state(), car.global_transform)
-		_broadcast()
+
+
+## Troca o caçador do anfitrião. No parceiro a escolha chega com o mundo já montado, então
+## os corpos são refeitos no lugar em que estavam.
+func set_lead(brother: int) -> void:
+	if brother == lead:
+		return
+	lead = brother
+	for peer: int in peer_ids:
+		var old: Hunter = hunters[peer]
+		seats.remove_rider(peer)
+		remove_child(old)
+		_embody(peer)
+		var now: Hunter = hunters[peer]
+		now.transform = old.transform
+		now.visible = old.visible
+		now.captive = old.captive
+		now.collision_layer = old.collision_layer
+		now.collision_mask = old.collision_mask
+		old.queue_free()
+	seats.occupy(seats.peers, _me)
+	if seats.seat_of(_me) < 0:
+		(hunters[_me] as Hunter).camera.make_current()
+
+
+## Todos para fora do carro, ao lado das portas.
+func empty_seats() -> void:
+	_next_seats([0, 0] as Array[int])
 
 
 func remove_person(peer: int) -> void:

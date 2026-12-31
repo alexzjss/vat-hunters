@@ -59,14 +59,22 @@ func _initialize() -> void:
 		await _guest()
 	else:
 		await _host("--host" in args)
+	check("o mundo abriu", world != null and not world.hunters.is_empty())
 	print("WORLD_CAMPAIGN ", "OK" if failures == 0 else "FALHOU (%d)" % failures)
 	quit(mini(failures, 1))
+
+
+## O convidado precisa de tempo para ver cada fase.
+func _pace(duo: bool) -> void:
+	if duo:
+		await create_timer(1.2).timeout
 
 
 func _host(duo: bool) -> void:
 	build()
 	run.begin(Campaign.fresh(1))
 	await steps(10)
+	check("caçador escolhido pelo anfitrião", world.lead == 1 and world.hunters[1].avatar_asset.ends_with("hunter_2") and world.hunters[1].camera.current)
 	check("começa no posto", Locations.at(world.car.global_position).get("id") == "posto")
 	check("estrada viva", world.roads_alive and run.campaign.phase == Campaign.Phase.ROAD)
 	run.campaign.state.call_at = 0.0
@@ -91,23 +99,35 @@ func _host(duo: bool) -> void:
 		run.partner_joined(other, false)
 		await steps(20)
 		check("parceiro no mundo", world.person(other) != null and world.hunters.size() == 2)
-		check("parceiro perto do carro", world.person(other).global_position.distance_to(world.car.global_position) < 6.0)
+		check("parceiro perto do carro", await until(func() -> bool: return world.person(other).global_position.distance_to(world.car.global_position) < 6.0, 5))
 
+	# Começa pela vila: a segunda área da Fazenda não pode ser desfeita.
+	var village: Vector3 = world.case_place(FARM).areas[1].center
+	world.terrain.collide_around([village] as Array[Vector3], true)
+	world.car.place(Transform3D(Basis.IDENTITY, village + Vector3(0, 0.3, 0)))
+	world.gather()
+	await steps(5)
 	run.campaign.enter_case()
 	await steps(5)
+	check("começar pela vila deixa a dupla nela", world.car.global_position.distance_to(village) < 40.0)
 	check("dia começou", run.campaign.phase == Campaign.Phase.DAY and not world.roads_alive)
 	run._finish_scene()
 	await steps(5)
+	world.send_back(FARM)
+	await steps(3)
 	check("controles de volta", not world.busy and (world.local_person() as Node).captive == &"")
+	await _pace(duo)
 	world.hunters[1].global_position = world.car.global_transform * Vector3(-1.5, 0.3, 0.1)
 	await steps(3)
 	world.ask("sit", 0)
 	await steps(5)
 	check("sentado para encerrar o dia", world.is_seated(1) and (duo or run.offered() == "end_day"))
 	check("quem senta vai com o carro", world.person(1).global_position.distance_to(world.car.global_position) < 1.5)
+	await _pace(duo)
 	run.campaign.end_day()
 	await steps(5)
 	check("noite, e todos fora do carro", run.campaign.phase == Campaign.Phase.NIGHT and not world.is_seated(1))
+	await _pace(duo)
 	world.show_car(false)
 	check("some na passagem", not world.car.visible and not world.local_person().visible)
 	world.show_car(true)
