@@ -1,6 +1,6 @@
 # C3 — O Filho do Porão (Hospital São Lázaro)
 
-Situação: **roteiro e planta aprovados pelo Alex em 31/12/2026.** Falas aprovadas em [C3_FALAS.md](C3_FALAS.md). O dia em blocos está em construção.
+Situação: **roteiro e planta aprovados pelo Alex em 31/12/2026.** Falas aprovadas em [C3_FALAS.md](C3_FALAS.md). **O dia em blocos está pronto, à espera da aprovação dele** (seção 17).
 *(proposta)* marca o que esta sessão escreveu para ligar as decisões, com o título e os nomes novos. Os tempos
 se calibram jogando. Complementa o [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
 [CASO_3_RAWHEAD.md](../casos/CASO_3_RAWHEAD.md).
@@ -378,3 +378,40 @@ primeiro teste dos blocos.
 - Todos os tempos, distâncias de som e números de nós, rodadas e banheiras.
 - Seis adultos e duas crianças: um rosto a mais que a Mina, e as primeiras crianças da campanha.
 
+## 17. Versão em blocos: o dia
+
+![O dia](C3_dia.jpg)
+
+**Para jogar**, na pasta do projeto: `godot4 --path game res://scenes/hospital.tscn` (do posto, com o chamado de Lia) ou
+o mesmo com `-- --dia` (já ao lado da passarela). Dupla na rede local: `-- --host` e `-- --join=ENDEREÇO`. Nada é gravado, e o
+jogo publicado não muda.
+
+**Funciona:** o chamado com as três batidas por baixo; a passarela e a porta, com corte escuro; os três andares, com duas
+escadas; os seis adultos e Lia, com todos os assuntos, mentiras e provas que os abrem; a partida de estátua, com a lição do
+jeito dele e a segunda rodada com contagem no cano; os canos, em que só um soa abafado e morno; Couto examinado por partes; as
+quatro ferramentas, o kit e a pilha; os quatro papéis; a represa, com o volante que leva 8 s sozinho e 4 s a dois; os quatro
+sustos raros; o quadro; o anoitecer, com as grades abertas e a água que baixa se a comporta foi fechada.
+
+**Decidido ao construir** *(proposta)*:
+
+- As pegadas molhadas ficam na ala infantil, e não no térreo: o térreo está debaixo d'água.
+- A escada oeste ganhou uma torre própria, fora do retângulo da planta: no corredor ela ficaria íngreme demais.
+- O pedido de Dalva aparece depois de dez provas.
+- Examinar um ralo diz: "Um ralo. A água desce devagar." E o kit: "Um estojo de amostras, com os frascos inteiros." Na
+  pilha: "Ele se encolhe." São as três frases que não estavam nas falas aprovadas.
+- De dia ficam acesas as alas do abrigo e de serviço, já pela regra das duas alas.
+
+**Provisório:** rostos emprestados da Fazenda e da Mina, e **as crianças são modelos adultos reduzidos**; Amadeu ainda tem os
+dois braços; móveis simples; sem sons próprios, nem da água nos passos; vozes em murmúrio comum. A noite só abre as grades:
+não há criatura.
+
+**Medido** em OpenGL Compatibility a 960 x 540, sem placa de vídeo: de 249 a 1.808 chamadas de desenho e de 0,3 a 2,4 milhões de
+triângulos por quadro. O pior caso é o corredor do térreo visto de ponta a ponta. O hospital leva cerca de 1 s para montar.
+
+**Testado:** `tests/hospital_day_smoke.gd`, em solo (`--parte=A` e `--parte=B`) e em dupla na rede local, com um dentro e o outro
+fora. Os testes do dia da Fazenda e da Mina continuam passando. O `campaign_smoke.gd` falha ("a partida acabou cedo: 8.5 s"), e
+falha igual na `main`; o `campaign_alkor_smoke.gd` ("e fecha a vista") falha igual antes do código do hospital. A B2 foi
+avisada. A abertura sem tela funciona com e sem o cache do editor. **Não testado:** uma pessoa jogando, ritmo, sons ouvidos, 30 fps, Forward+, dois computadores e WebRTC.
+
+**Arquivos:** `scripts/cases/hospital/` (`ward_map`, `ward_rooms`, `ward_case`, `ward_game`, `ward_guest`, `ward_rig`, `ward_launcher`) e
+`tools/hospital_textos.py`, que gera os textos do jogo a partir de `C3_FALAS.md`. Capturas: `game/tools/hospital_capture.gd`.
