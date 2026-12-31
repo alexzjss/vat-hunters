@@ -1,6 +1,6 @@
 # B1 — Mundo aberto e Maverick
 
-Situação: **plano e esboço aprovados em 30/12/2026; blocos aprovados em seguida; versão final pronta, esperando a aprovação do Alex.** Respostas dadas em
+Situação: **plano e esboço aprovados em 30/12/2026; blocos aprovados em seguida; versão final aprovada.** Respostas dadas em
 cartões em 30/12/2026. O que está marcado *(proposta)* não foi decidido por ele;
 *(técnico)* é escolha de implementação.
 
