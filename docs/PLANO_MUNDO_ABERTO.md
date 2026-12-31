@@ -175,7 +175,7 @@ não quebrarem.
 Contratos entre as bases. Cada seção cria o arquivo do seu lado com esses nomes e
 testa os outros lados com substitutos simples:
 
-- **B1, `world/locations.gd`:** lista de lugares `{id, name, center, radius,
+- **B1, `world/locations.gd`:** lista de lugares `{id, name, center, radius, areas,
   parking, region}`, com `id` igual ao do `case_catalog.gd`. O mundo emite
   `location_entered(id, peer)` e `location_left(id, peer)`.
 - **B2, `campaign/campaign.gd`:** `enum Phase { ROAD, DAY, NIGHT, DAWN }`, sinal
