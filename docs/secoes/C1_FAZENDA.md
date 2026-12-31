@@ -1,7 +1,7 @@
 # C1 — A Noite em que Ninguém Abriu (Fazenda Vale Frio)
 
-Situação: **roteiro e planta aprovados pelo Alex em 30/12/2026.** Nada foi construído: a
-construção espera as bases B1 a B4 na `main`. *(proposta)* marca o que esta sessão escreveu
+Situação: **roteiro e planta aprovados pelo Alex em 30/12/2026; o dia está jogável em blocos,
+aguardando aprovação** (seção 15). A noite vem depois. Nada disso está na `main`. *(proposta)* marca o que esta sessão escreveu
 para ligar as decisões; ele aprovou junto, e os tempos se calibram jogando. Complementa o
 [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
 [CASO_1_FAZENDA.md](../casos/CASO_1_FAZENDA.md).
@@ -286,3 +286,39 @@ o EMF reage à criatura. As fitas cabem na regra do gravador: tudo nelas é o qu
 - Todos os tempos: só se calibram jogando.
 - Desempenho do casarão contínuo: não medido, e o container não tem placa de vídeo.
 - Falas, papéis, fitas e finais: escritos em [C1_FALAS.md](C1_FALAS.md), aprovados.
+
+## 15. Versão em blocos
+
+![O dia](C1_dia.jpg)
+
+**Para jogar**, na pasta do projeto, com o Godot 4.5.1:
+
+- Do posto, com o chamado da Cida em 1 a 2 min: `godot4 --path game res://scenes/fazenda.tscn`
+- Já em São Brás: acrescente `-- --vila`. Já na fazenda: `-- --dia`.
+- Dupla na rede local: um com `-- --host`, o outro com `-- --join=ENDEREÇO`.
+
+É a campanha de verdade (B2), no mapa de verdade (B1), com a investigação da B3. Nada é gravado
+nas pastas salvas, e o menu e o caso antigo continuam como estavam.
+
+**Já funciona:** o chamado; o caso abrindo na vila ou na fazenda; os seis moradores com todos os
+assuntos, mentiras, provas e ajuda; exame, rastro, cena da cozinha, banquinho, as quatro
+ferramentas, quatro papéis, objetos neutros; sorteio de covil, chave, corpo, mala e nomes; os dois
+sustos raros; o gelo que segura varanda, celeiro e lápide; o quadro com sete perguntas; a tarde
+caindo com as provas; parceiro que entra ou sai no meio.
+
+**Ainda não:** nada acontece à noite. Falta a caçada inteira, as falhas e os finais.
+
+**Diferenças da planta e do roteiro**, para o Alex confirmar:
+
+- Duas portas a mais no térreo (escritório–sala e cozinha–jantar). Sem elas cada cômodo teria uma
+  saída só, e o fantasma não poderia segurar uma porta sem encurralar alguém.
+- Uma janela estreita ao lado da porta da frente, para o quinto vulto, o mais baixo.
+- A cicatriz de Teresa pode ser fotografada depois que ela fala da venda, sem limite de tempo.
+
+**Provisório:** casas e móveis simples, rostos emprestados de outros casos, carro do comprador em
+caixas, sem vozes.
+
+**Arquivos:** tudo em `game/scripts/cases/fazenda/`. `farm_texts.gd` traz os textos aprovados;
+`farm_map.gd` e `village_map.gd`, os lugares; `farm_case.gd`, as regras; `farm_world.gd` monta o
+caso no mundo sem mexer nas bases. Teste: `tests/fazenda_day_smoke.gd`. Capturas:
+`tools/fazenda_capture.gd`.

@@ -302,7 +302,7 @@ func _farm() -> void:
 	await examine("agenda", m.suitcase.global_position + Vector3(0.8, 0.1, 0.9))
 	await examine("punish", m.at(Map.LODGE.x + 4.4, Map.LODGE.z + 1.3, m.lodge_floor() + 0.03, 0.0))
 	# Fachada e varanda.
-	await shoot("silhouettes", m.at(17.5, 0.6, 0.1), m.at(10.3, 0.4, 1.4, Map.FLOOR))
+	await shoot("silhouettes", m.at(23.0, -0.4, 0.1), m.at(7, -0.4, 1.4, Map.FLOOR))
 	var z: float = Map.GRAVES[case.grave_spot]
 	await shoot("porch_photo", farm(8.7, z + 1.0), case.inv.points.porch_photo.at)
 	await hold("EMF na mão", "emf")

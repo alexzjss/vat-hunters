@@ -6,6 +6,7 @@ const World := preload("res://scripts/world/world_data.gd")
 const Builder := preload("res://scripts/world/builder.gd")
 const Art := preload("res://scripts/world/art.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
+const FarmMap := preload("res://scripts/cases/fazenda/farm_map.gd")
 const Rig := preload("res://scripts/creatures/townsfolk_rig.gd")
 
 ## Prédio -> [distância ao longo da rua, lado, tamanho, parede, entra-se].
@@ -132,7 +133,7 @@ func _fill(id: String, b: Builder, y: float, size: Vector3) -> void:
 		"olivia":
 			b.box(Vector3(1.6, 0.06, 1.0), Vector3(-2.6, y + 0.76, -1.2), "wood")
 			b.box(Vector3(0.3, 0.74, 0.6), Vector3(-2.6, y + 0.37, -1.2), "wood_dark")
-			b.prop("painted_wooden_chair_01", Vector3(-3.6, y, -1.2), PI * 0.5, 0.95)
+			FarmMap.worn(b.prop("painted_wooden_chair_01", Vector3(-3.6, y, -1.2), PI * 0.5, 0.95))
 			b.prop("rockingchair_01", Vector3(3.4, y, -1.2), -0.7, 1.05, Vector3(0.6, 0.9, 0.7))
 			b.prop("barrel_stove", Vector3(0.4, y, -3.2), 0.0, 1.0, Vector3(0.6, 1.0, 0.6))
 			b.prop("GothicCabinet_01", Vector3(4.3, y, -3.0), -PI * 0.5, 1.9, Vector3(0.9, 1.9, 0.5))
@@ -206,13 +207,13 @@ func _buyer() -> void:
 	buyer.global_transform = (places.capela.pose as Transform3D) * Transform3D(Basis.IDENTITY, Vector3(0, places.capela.floor + 0.98, -2.6))
 	var body := _figure("bento", 1.76)
 	# Deitado de costas, cabeça para a esquerda de quem entra.
-	body.transform = Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.88, 0, 0))
+	body.transform = Transform3D(Basis(Vector3.UP, -PI * 0.5) * Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.88, 0, 0))
 	buyer.add_child(body)
 	var cloth := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(1.05, 0.3, 0.72)
+	mesh.size = Vector3(0.72, 0.3, 0.72)
 	cloth.mesh = mesh
-	cloth.position = Vector3(0.45, 0.02, 0)
+	cloth.position = Vector3(0.58, 0.02, 0)
 	cloth.material_override = Art.skin("white")
 	buyer.add_child(cloth)
 

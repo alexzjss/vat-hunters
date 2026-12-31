@@ -19,6 +19,8 @@ const EMF_NEAR := 1.7
 ## Provas que dependem do ponteiro do EMF: ponto -> prova.
 const EMF_PROOFS := {"porch_mark": "porch_emf", "grave_mark": "grave"}
 const HOUSE_COLD := 2.0
+## A cortiça (1,42 m) cabe no forro da tampa (1,16 m).
+const LID_FIT := 0.82
 
 var world: Node3D
 var run: Node
@@ -172,7 +174,7 @@ func _declare_village() -> void:
 	var stone: Vector3 = village.at("capela", 0, 1.05, -2.6)
 	var turn: Basis = village.places.capela.pose.basis
 	# A cabeça fica à esquerda de quem entra.
-	for part: Array in [["lashes", Vector3(-0.72, 0.1, 0), Vector3(0.1, 0.42, 0.34), 11.0], ["palm", Vector3(-0.1, 0.12, 0.42), Vector3(0, 0.45, 0.3), -4.0], ["nails", Vector3(-0.1, 0.12, -0.42), Vector3(0.1, 0.45, 0.35), -4.0]]:
+	for part: Array in [["lashes", Vector3(-0.72, 0.1, 0), Vector3(0.1, 0.42, 0.34), 11.0], ["palm", Vector3(0.0, 0.08, 0.32), Vector3(0, 0.45, 0.3), -4.0], ["nails", Vector3(0.0, 0.08, -0.32), Vector3(0.1, 0.45, -0.3), -4.0]]:
 		inv.points[part[0]] = {"kind": "body_part", "at": stone + turn * (part[1] as Vector3), "look": turn * (part[2] as Vector3), "evidence": part[0],
 			"celsius": part[3], "text": Texts.CATALOG[part[0]].text}
 	inv.bodies = {"buyer": {"at": stone + Vector3.UP * 0.1, "radius": 0.8, "parts": ["lashes", "palm", "nails"]}}
@@ -245,10 +247,10 @@ func _lair_doors() -> Array:
 
 func _declare_porch() -> void:
 	var z: float = Map.GRAVES[grave_spot]
-	inv.points["silhouettes"] = {"kind": "photo", "at": map.at(10.3, 0.4, 1.4, Map.FLOOR), "radius": 0.6, "photo": "silhouettes"}
+	inv.points["silhouettes"] = {"kind": "photo", "at": map.at(15.0, -0.4, 1.6, Map.FLOOR), "radius": 0.6, "photo": "silhouettes"}
 	inv.points["scratches"] = {"kind": "mark", "at": map.at(7.1, 0, 1.15, Map.FLOOR), "radius": 0.5, "evidence": "scratches", "text": Texts.CATALOG.scratches.text}
 	inv.points["porch_mark"] = {"kind": "emf", "at": map.at(8.6, z, -0.3, Map.FLOOR), "strength": 1.0}
-	inv.points["porch_photo"] = {"kind": "photo", "at": map.at(8.6, z, 0.03, Map.FLOOR), "radius": 0.5, "photo": "porch_photo"}
+	inv.points["porch_photo"] = {"kind": "photo", "at": map.at(8.6, map.crack(grave_spot), 0.03, Map.FLOOR), "radius": 0.5, "photo": "porch_photo"}
 	inv.points["new_boards"] = {"kind": "mark", "at": map.at(9.6, z - 0.55, 0.02, Map.FLOOR), "radius": 0.45, "evidence": "new_boards", "text": Texts.CATALOG.new_boards.text}
 	for i in range(3):
 		var here := i == grave_spot
@@ -282,7 +284,7 @@ func _piece(node: Node3D, scene: String, home: Vector2, lift: float, yaw: float,
 
 
 func _chair() -> Node3D:
-	return _model("painted_wooden_chair_01", 0.95)
+	return Map.worn(_model("painted_wooden_chair_01", 0.95)) as Node3D
 
 
 func _stool() -> Node3D:
@@ -427,8 +429,26 @@ func _process(delta: float) -> void:
 		_trunk_wanted = wanted
 		world.car.open_trunk(wanted)
 	bay.visible = world.car.trunk_open > 0.05
+	_hang_board(bay)
 	hud.visible = run.scene == null and not run.menu.visible
 	map.eye.visible = _scare == "eye" and not inv.night
+
+
+## O quadro vai preso por dentro da tampa do Maverick, e sobe com ela.
+func _hang_board(bay: TrunkBay) -> void:
+	var lid: Node3D = world.car.trunk_lid
+	if lid == null:
+		return
+	var inside := Basis(Vector3.RIGHT, Vector3.BACK, Vector3.DOWN).scaled(Vector3.ONE * LID_FIT)
+	bay.board.global_transform = lid.global_transform * Transform3D(inside, Vector3(0, -0.055, 0.48))
+
+
+## O assunto que vira prova já aparece como fala; o aviso do dossiê a cobriria.
+func _on_found(id: String, peer: int) -> void:
+	if inv.catalog[id].tool in ["talk", "recorder"]:
+		hud.flag_clue()
+		return
+	super(id, peer)
 
 
 func _someone_at_trunk() -> bool:

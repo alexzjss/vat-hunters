@@ -39,6 +39,7 @@ const WINDOWS := {
 ## Onde o corpo pode estar, sob a varanda.
 const GRAVES: Array[float] = [-5.3, 0.0, 5.3]
 const PORCH := Vector2(7.1, 10.2)
+const BOARDS := 62
 const BARN := Rect2(-9, -74, 18, 24)
 const LODGE := Vector3(38, 0, 60)
 const CEMETERY := Vector3(-90, 0, 6)
@@ -229,8 +230,10 @@ func _door(id: String, size: Vector2, skin: String) -> void:
 	for h: float in [-0.25, 0.22]:
 		_box(leaf, Vector3(size.x * 0.66, size.y * 0.32, 0.075), Vector3(0, size.y * h, 0), Art.skin(skin))
 	_box(leaf, Vector3(0.05, 0.05, 0.17), Vector3(size.x * 0.4, -0.05, 0), Art.skin("chrome"))
-	doors[id] = {"hinge": hinge, "shut": hinge.rotation.y, "open": entry[3], "at": global_position + Vector3(entry[0], y, entry[1])}
-	hinge.rotation.y += 1.75 if entry[3] else 0.0
+	# Nenhuma abre para o corredor: taparia a escada.
+	var swing := -1.75 if entry[2] and entry[1] > 0.0 else 1.75
+	doors[id] = {"hinge": hinge, "shut": hinge.rotation.y, "swing": swing, "open": entry[3], "at": global_position + Vector3(entry[0], y, entry[1])}
+	hinge.rotation.y += swing if entry[3] else 0.0
 
 
 func set_door(id: String, open: bool, quick := false) -> void:
@@ -238,7 +241,7 @@ func set_door(id: String, open: bool, quick := false) -> void:
 	if door.open == open:
 		return
 	door.open = open
-	var goal: float = door.shut + (1.75 if open else 0.0)
+	var goal: float = door.shut + (door.swing if open else 0.0)
 	create_tween().tween_property(door.hinge, "rotation:y", goal, 0.12 if quick else 0.45)
 
 
@@ -254,7 +257,7 @@ func _pane(id: String) -> void:
 		_box(hinge, bar[0], bar[1], Art.skin("wood_dark"))
 	panes[id] = hinge
 	if id in LAIRS:
-		var ice := _box(self, Vector3(0.012, 1.26, 0.96), Vector3(w[0] - w[2] * 0.03, y + 0.65, w[1]), _paint(Color(0.9, 0.95, 1.0, 0.94), true, 0.45))
+		var ice := _box(self, Vector3(0.012, 1.26, 0.96), Vector3(w[0] - w[2] * 0.03, y + 0.65, w[1]), _paint(Color(0.9, 0.95, 1.0, 0.7), true, 0.45))
 		ice.hide()
 		frost[id] = ice
 
@@ -266,15 +269,16 @@ func _porch() -> void:
 	b.reach = 420.0
 	var wide := PORCH.y - PORCH.x
 	var mid := (PORCH.x + PORCH.y) * 0.5
-	var count := 62
-	var step := 16.0 / count
-	for i in range(count):
+	var step := 16.0 / BOARDS
+	for i in range(BOARDS):
 		var z := -8.0 + (i + 0.5) * step
 		# Junto de cada ponto há uma tábua mais nova e uma fresta mais larga.
 		var fresh := GRAVES.any(func(g: float) -> bool: return absf(z - g - 0.45) < step * 0.5 or absf(z - g + 0.55) < step * 0.5)
-		var gap := 0.07 if GRAVES.any(func(g: float) -> bool: return absf(z - g) < step * 0.5) else 0.014
+		var gap := 0.075 if GRAVES.any(func(g: float) -> bool: return i == _board_at(g)) else 0.014
 		b.box(Vector3(wide, 0.05, step - gap), Vector3(mid, FLOOR - 0.03, z), "planks" if fresh else "wood_dark", false)
 	b.block(Vector3(wide, 0.05, 16), Transform3D(Basis.IDENTITY, Vector3(mid, FLOOR - 0.03, 0)))
+	# Terra escura no vão, onde o sol nunca chega.
+	b.box(Vector3(wide, 0.06, 16), Vector3(mid, ground(mid, 0) + 0.02, 0), "dirt", false)
 	for z in range(-8, 9, 4):
 		b.box(Vector3(0.16, 2.9 + FLOOR, 0.16), Vector3(PORCH.y - 0.12, (2.9 + FLOOR) * 0.5 - 0.1, z * 0.985), "wood_dark")
 	b.box(Vector3(wide + 0.5, 0.1, 16.8), Vector3(mid + 0.1, FLOOR + 2.86, 0), "shingles", true, Vector3(0, 0, -0.07))
@@ -292,7 +296,7 @@ func _porch() -> void:
 		lying.add_child(coat)
 		# De lado a lado da varanda, de costas no chão.
 		lying.rotation = Vector3(-PI * 0.5, PI * 0.5, 0)
-		lying.position = Vector3(-0.9, 0.16, 0)
+		lying.position = Vector3(0.9, 0.2, 0)
 		remains.add_child(lying)
 	eye = Node3D.new()
 	add_child(eye)
@@ -324,10 +328,19 @@ func _ramp(where: Vector3, size: Vector2, side: float, high: float) -> void:
 	b.finish()
 
 
+func _board_at(z: float) -> int:
+	return int((z + 8.0) / (16.0 / BOARDS))
+
+
+## A fresta larga de cada trecho, junto da borda de uma tábua.
+func crack(spot: int) -> float:
+	return -8.0 + _board_at(GRAVES[spot]) * 16.0 / BOARDS + 0.016
+
+
 ## O corpo e o olho da fresta vão para o trecho sorteado.
 func place_remains(spot: int) -> void:
 	remains.position = Vector3((PORCH.x + PORCH.y) * 0.5, ground(8.6, GRAVES[spot]), GRAVES[spot])
-	eye.position = Vector3(8.6, FLOOR - 0.075, GRAVES[spot])
+	eye.position = Vector3(8.6, FLOOR - 0.062, crack(spot))
 
 
 # --- móveis ---
@@ -341,7 +354,7 @@ func _furnish() -> void:
 	b.box(Vector3(2.4, 0.1, 0.7), Vector3(3, FLOOR + 1.55, -7.62), "wood_dark")
 	b.box(Vector3(1.2, 0.04, 0.5), Vector3(3, FLOOR + 0.03, -7.2), "stone", false)
 	b.prop("vila/vintage_grandfather_clock_01", Vector3(6.4, FLOOR, -7.4), -PI * 0.25, 2.1, Vector3(0.6, 2.1, 0.5))
-	b.prop("wooden_bookshelf_worn", Vector3(-0.4, FLOOR, -6.9), PI * 0.5, 1.9, Vector3(0.9, 1.9, 0.4))
+	worn(b.prop("wooden_bookshelf_worn", Vector3(-0.4, FLOOR, -6.9), PI * 0.5, 1.9, Vector3(0.9, 1.9, 0.4)))
 	b.box(Vector3(2.6, 0.012, 2.0), Vector3(3, FLOOR + 0.016, -5.2), "cloth", false)
 	# Poltrona do dono, de frente para o fogo.
 	for part: Array in [[Vector3(0.85, 0.42, 0.8), Vector3(0, 0.21, 0)], [Vector3(0.85, 0.75, 0.18), Vector3(0, 0.7, 0.36)], [Vector3(0.16, 0.62, 0.8), Vector3(-0.42, 0.31, 0)], [Vector3(0.16, 0.62, 0.8), Vector3(0.42, 0.31, 0)]]:
@@ -357,7 +370,7 @@ func _furnish() -> void:
 	b.box(Vector3(0.6, 0.5, 0.5), Vector3(-3.2, FLOOR + 0.25, 2.15), "planks")
 	b.box(Vector3(1.8, 0.9, 0.55), Vector3(-5.6, FLOOR + 0.45, 7.6), "wood")
 	b.prop("vila/vintage_radio_transceiver", Vector3(-5.3, FLOOR + 0.9, 7.6), PI, 0.3)
-	b.prop("painted_wooden_chair_01", Vector3(-4.2, FLOOR, 7.25), PI, 0.95)
+	worn(b.prop("painted_wooden_chair_01", Vector3(-4.2, FLOOR, 7.25), PI, 0.95))
 	# As marcas do que saiu do lugar: quatro pés, um círculo, dois riscos até a porta.
 	for spot: Vector2 in [Vector2(-5.5, 6.5), Vector2(-2.9, 6.5)]:
 		for x: float in [-0.18, 0.18]:
@@ -383,18 +396,25 @@ func _furnish() -> void:
 	b.box(Vector3(2.6, 0.06, 1.1), Vector3(3.2, FLOOR + 0.77, 4.9), "wood_dark")
 	b.box(Vector3(0.3, 0.75, 0.6), Vector3(3.2, FLOOR + 0.37, 4.9), "wood_dark")
 	for spot: Array in [[2.4, 4.0, 0.0], [4.0, 4.0, 0.0], [2.4, 5.8, PI], [4.0, 5.8, PI], [5.0, 4.9, -PI * 0.5]]:
-		b.prop("painted_wooden_chair_01", Vector3(spot[0], FLOOR, spot[1]), spot[2], 0.95, Vector3(0.42, 0.9, 0.42))
+		worn(b.prop("painted_wooden_chair_01", Vector3(spot[0], FLOOR, spot[1]), spot[2], 0.95, Vector3(0.42, 0.9, 0.42)))
 	b.prop("GothicCabinet_01", Vector3(-0.5, FLOOR, 7.2), PI * 0.5, 2.0, Vector3(1.0, 2.0, 0.5))
 	b.box(Vector3(1.7, 0.06, 0.8), Vector3(-4.6, FLOOR + 0.77, -6.4), "wood_dark")
 	b.box(Vector3(1.4, 0.74, 0.6), Vector3(-4.6, FLOOR + 0.37, -6.4), "wood")
-	b.prop("wooden_bookshelf_worn", Vector3(-6.6, FLOOR, -2.4), PI * 0.5, 1.9, Vector3(0.9, 1.9, 0.4))
-	b.prop("painted_wooden_chair_01", Vector3(-4.6, FLOOR, -5.4), PI, 0.95)
+	worn(b.prop("wooden_bookshelf_worn", Vector3(-6.6, FLOOR, -2.4), PI * 0.5, 1.9, Vector3(0.9, 1.9, 0.4)))
+	worn(b.prop("painted_wooden_chair_01", Vector3(-4.6, FLOOR, -5.4), PI, 0.95))
 	b.box(Vector3(1.2, 0.06, 0.08), Vector3(-2.6, FLOOR + 1.7, -7.86), "metal", false)
 	b.prop("vila/old_bed_frame", Vector3(3.4, UPPER, -6.6), 0.0, 1.2, Vector3(1.6, 0.6, 2.0))
 	b.prop("GothicCabinet_01", Vector3(-0.5, UPPER, -3.0), PI * 0.5, 2.0, Vector3(1.0, 2.0, 0.5))
 	b.prop("vintage_day_bed", Vector3(5.9, UPPER, 6.6), 0.0, 0.8, Vector3(1.0, 0.5, 1.9))
 	b.box(Vector3(1.0, 0.72, 0.5), Vector3(-0.4, UPPER + 0.36, 5.0), "wood")
 	b.finish()
+
+
+## Madeira escura no lugar da pintura branca do modelo.
+static func worn(model: Node3D) -> Node3D:
+	for part: Node in model.find_children("*", "MeshInstance3D", true, false):
+		(part as MeshInstance3D).material_override = Art.skin("wood")
+	return model
 
 
 # --- entorno ---
@@ -557,12 +577,15 @@ func _flight() -> void:
 		var way := FLIGHT[i + 1] - from
 		var yaw := atan2(-way.x, -way.y)
 		var side := Vector2(-way.y, way.x).normalized()
+		# Terra batida: o capim não nasce em cima do rastro.
+		var mid := (from + FLIGHT[i + 1]) * 0.5 + side * 0.6
+		World.add_floor(global_transform * Transform3D(Basis(Vector3.UP, atan2(-way.y, way.x)), Vector3(mid.x, 0, mid.y)), Vector2(way.length() * 0.5, 1.5))
 		for k in range(4):
 			var p := from + way.normalized() * k * 1.3 + side * (0.14 if k % 2 == 0 else -0.14)
-			trail.add("print", Vector3(p.x, ground(p.x, p.y), p.y), yaw)
+			trail.add("print", Vector3(p.x, ground(p.x, p.y) + 0.035, p.y), yaw)
 			if k < 3:
 				var q := p + side * 1.25
-				trail.add("print", Vector3(q.x, ground(q.x, q.y), q.y), yaw)
+				trail.add("print", Vector3(q.x, ground(q.x, q.y) + 0.035, q.y), yaw)
 	key = Node3D.new()
 	add_child(key)
 	var iron := _paint(Color("#4a4744"), false, 0.5)
