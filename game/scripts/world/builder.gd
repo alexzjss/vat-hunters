@@ -80,11 +80,11 @@ func tube(radius: float, height: float, at: Vector3, skin: String, solid := fals
 		var b := TAU * (i + 1) / sides
 		var da := Vector3(cos(a), 0, sin(a))
 		var db := Vector3(cos(b), 0, sin(b))
-		for corner: Array in [[da, radius, -h], [da, up, h], [db, up, h], [da, radius, -h], [db, up, h], [db, radius, -h]]:
+		for corner: Array in [[da, radius, -h], [db, up, h], [da, up, h], [da, radius, -h], [db, radius, -h], [db, up, h]]:
 			tool.set_normal(corner[0])
 			tool.add_vertex(corner[0] * corner[1] + Vector3(0, corner[2], 0))
 		for cap: Array in [[Vector3.UP, h, up, da, db], [Vector3.DOWN, -h, radius, db, da]]:
-			for p: Vector3 in [Vector3.ZERO, cap[4], cap[3]]:
+			for p: Vector3 in [Vector3.ZERO, cap[3], cap[4]]:
 				tool.set_normal(cap[0])
 				tool.add_vertex(p * cap[2] + Vector3(0, cap[1], 0))
 	var pose := Transform3D(Basis.from_euler(turn), at)
