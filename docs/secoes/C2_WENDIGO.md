@@ -1,7 +1,7 @@
 # C2 — O Homem que Voltou (Mina do Corvo)
 
-Situação: **cartões respondidos em 31/12/2026; roteiro e planta aguardando a aprovação do Alex.**
-Nada de código do jogo. *(proposta)* marca o que esta sessão escreveu para ligar as decisões, com
+Situação: **roteiro e planta aprovados pelo Alex em 31/12/2026.** Próximo: falas e versão em blocos.
+Nada de código do jogo ainda. *(proposta)* marca o que esta sessão escreveu para ligar as decisões, com
 o título. Os tempos se calibram jogando. Complementa o
 [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
 [CASO_2_WENDIGO.md](../casos/CASO_2_WENDIGO.md).
@@ -208,7 +208,7 @@ nenhuma, demora uns 4 s. Se não foi salva, usa-se pavio de 20 s e a passagem la
 | Carne | Ninguém se arrisca | Segura só uns 10 s: a hora é curta |
 
 **O fim.** Dentro do fogo ele para de lutar, olha as mãos uma última vez e chama Nora com a própria
-voz, a única que nunca tinha usado *(proposta)*.
+voz, a única que nunca tinha usado (aprovado).
 
 ## 10. Falhas, derrota e volta
 
@@ -218,7 +218,7 @@ voz, a única que nunca tinha usado *(proposta)*.
 | 2ª falha | **Inácio**, comido por Davi, que foge para a mina | A ficha de Davi, no chão da enfermaria |
 | 3ª falha | Todos: a mesa posta, ainda fumegando | No rádio, o chamado de Beto, idêntico, com a voz da dupla por baixo. X no mapa |
 
-**3ª noite, dois.** Davi é menor, usa o casaco e não domina as copas. Tomás o odeia: atraí-los juntos
+**3ª noite, dois.** Davi é o modelo do Wendigo, menor, curvado e com o casaco rasgado (aprovado), e não domina as copas. Tomás o odeia: atraí-los juntos
 faz a galeria pegar os dois. Separado, cai com combustível e a pistola sinalizadora *(proposta)*.
 
 **Casos especiais** *(proposta)*: se Davi já morreu como isca numa noite perdida, a 2ª perda é Inácio
@@ -260,7 +260,7 @@ Entre os chiados, por baixo: "Aqui… me ajuda. Eu não sinto as pernas." Sempre
 
 O chamado não cita outro caso, porque a ordem é sorteada.
 
-## 13. Planta *(proposta)*
+## 13. Planta *(aprovada)*
 
 ![Planta da mina, do acampamento e corte da noite](C2_planta.jpg)
 
@@ -285,5 +285,4 @@ casos convivem no mesmo mapa.
 ## 15. Em aberto
 
 - Desempenho da mina contínua e da mata densa: não medido.
-- A aparência de Davi mudado: a sugestão é o mesmo modelo, menor e com o casaco dele, sem crédito Tripo.
 - Falas, papéis e fitas completos: depois do roteiro aprovado, em arquivo próprio, como na C1.
