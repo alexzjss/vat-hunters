@@ -43,7 +43,7 @@ func _check(good: bool, what: String) -> bool:
 
 
 func _run() -> void:
-	for step: Callable in [_rules, _supplies, _board, _saves, _light, _mist, _cycle, _departure, _folders]:
+	for step: Callable in [_rules, _supplies, _board, _saves, _light, _mist, _cycle, _hunt, _departure, _folders]:
 		await step.call()
 		if _failed:
 			return
@@ -193,6 +193,14 @@ func _board() -> void:
 	root.add_child(link)
 	link.attach(back, campaign)
 	_check(back.found.has("a") and back.found.has("perda") and back.film_spare == 2, "o quadro volta do arquivo")
+	var second := Hunter.new()
+	root.add_child(second)
+	built.append(second)
+	link.join(555, second)
+	back.trunk.erase("camera")
+	back.bags[555]["camera"] = {"x": 0, "y": 0, "r": 0}
+	link.leave(555)
+	_check(back.trunk.has("camera") and not back.bags.has(555) and not back.auto_hint, "quem sai deixa a mochila no porta-malas")
 	_check(link.conclusions().has("creature"), "as respostas do quadro saem para a caçada")
 	var pair: Dictionary = back.save_state()
 	pair.bags[777] = {"camera": {"x": 0, "y": 0, "r": 0}}
@@ -398,6 +406,50 @@ func _cycle() -> void:
 	_check(run.campaign.state.solved == [FARM] and "sal_de_norberto" in run.campaign.unlocked_items, "caso vencido e item liberado")
 	game._leave_campaign()
 	await _frames(2)
+
+
+## O diretor de verdade da B4, quando estiver na árvore: noite, memória, recuo e vitória.
+func _hunt() -> void:
+	const DIRECTOR := "res://scripts/ai/hunt_director.gd"
+	if not ResourceLoader.exists(DIRECTOR):
+		print("caçada da B4 fora da árvore: ligação não testada")
+		return
+	game._create_campaign(2, 0, false)
+	var run := game.run
+	run.campaign.advance_road(200.0)
+	run.campaign.enter_case()
+	run._on_skip()
+	var director: RefCounted = load(DIRECTOR).new()
+	director.setup(load("res://scripts/ai/profiles/ghost.gd").new(), load("res://scripts/ai/stage_props.gd").new(), 7)
+	run.use_hunt(director)
+	_check(director.over, "de dia a caçada não corre")
+	run.campaign.end_day()
+	_check(director.truce and not director.over, "na cena do anoitecer ela não fere")
+	run._on_skip()
+	await _frames(2)
+	_check(not director.truce, "passada a cena, a caçada vale")
+	director.habits.note(&"hide", 3, 5.0)
+	run.world.local_person().position = run.world.car.position
+	run.world._sit(true)
+	run.campaign.request_hold("retreat", true)
+	await _frames(20)
+	_check(director.truce, "trancando o carro, ela só ronda")
+	if not await _until(func() -> bool: return run.campaign.phase == Campaign.Phase.DAWN, "o recuo não encerrou a noite"):
+		return
+	_check(director.over and Save.read(2).memories[FARM].habits.size() > 0, "recuar também guarda o que ela aprendeu")
+	run._on_skip()
+	var again: RefCounted = load(DIRECTOR).new()
+	again.setup(load("res://scripts/ai/profiles/ghost.gd").new(), load("res://scripts/ai/stage_props.gd").new(), 8)
+	run.use_hunt(again)
+	_check(again.habits.times(&"hide", 3) > 0.0, "a noite seguinte lembra")
+	run.campaign.end_day()
+	run._on_skip()
+	run.hunt.ending = func() -> Dictionary: return {"quem": "teresa"}
+	again.banished.emit()
+	_check(run.campaign.state.dawn == "victory" and run.campaign.state.endings[FARM].quem == "teresa", "banir vence a noite")
+	game._leave_campaign()
+	await _frames(2)
+	Save.erase(2)
 
 
 ## A partida: no solo só um entra, em dupla os dois; pular cai direto na campanha.

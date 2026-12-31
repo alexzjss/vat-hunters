@@ -13,6 +13,7 @@ const MistVeil := preload("res://scripts/campaign/mist_veil.gd")
 const PhaseScene := preload("res://scripts/campaign/phase_scene.gd")
 const Audio := preload("res://scripts/case_audio.gd")
 const CabinView := preload("res://scripts/campaign/cabin_view.gd")
+const HuntLink := preload("res://scripts/campaign/hunt_link.gd")
 const Link := preload("res://scripts/campaign/investigation_link.gd")
 const Sheets := preload("res://scripts/campaign/case_sheets.gd")
 const CallBook := preload("res://scripts/campaign/call_book.gd")
@@ -39,6 +40,8 @@ var mist := NightMist.new()
 var veil: MistVeil
 ## A investigação do caso aberto (investigation_link.gd), quando houver.
 var link: Node
+## A caçada do caso aberto (hunt_link.gd), quando houver.
+var hunt: Node
 var _wind: AudioStreamPlayer
 var world: Node3D
 var scene: PhaseScene
@@ -88,6 +91,8 @@ func build(made_world: Node3D) -> void:
 		campaign.state.blobs.world = world.save_state()
 		if link != null:
 			link.store()
+		if hunt != null:
+			hunt.store()
 	campaign.phase_changed.connect(_on_phase)
 	campaign.synced.connect(func() -> void: _live = true)
 	campaign.call_heard.connect(func(case_id: String, index: int) -> void: radio.play_call(case_id, index, case_id in campaign.state.lost))
@@ -287,12 +292,24 @@ func _everyone_left() -> bool:
 		return world.person(peer) != null and _area_of(campaign.active_case, peer) < 0)
 
 
+## As áreas do caso, a principal primeiro: o próprio lugar e as de `areas` que não são ele.
+func _areas(case_id: String) -> Array:
+	var place: Dictionary = world.case_place(case_id)
+	if place.is_empty():
+		return []
+	var out := [place]
+	for area: Dictionary in place.get("areas", []):
+		if (area.center as Vector3).distance_to(place.center) > 1.0:
+			out.append(area)
+	return out
+
+
 ## Em qual área do caso a pessoa está; -1 fora de todas. A 0 é a principal.
 func _area_of(case_id: String, peer: int) -> int:
 	var body: Node3D = world.person(peer)
 	if body == null:
 		return -1
-	var areas: Array = world.case_areas(case_id)
+	var areas: Array = _areas(case_id)
 	for i in range(areas.size()):
 		if body.global_position.distance_to(areas[i].center) <= float(areas[i].radius):
 			return i
@@ -305,6 +322,21 @@ func use_investigation(inv: Node) -> void:
 	link = Link.new()
 	add_child(link)
 	link.attach(inv, campaign)
+
+
+## O caso avisa, no anfitrião, que o diretor da caçada está pronto.
+func use_hunt(director: RefCounted) -> void:
+	drop_hunt()
+	hunt = HuntLink.new()
+	add_child(hunt)
+	hunt.attach(director, self)
+
+
+func drop_hunt() -> void:
+	if hunt != null:
+		remove_child(hunt)
+		hunt.queue_free()
+		hunt = null
 
 
 func drop_investigation() -> void:
@@ -323,7 +355,7 @@ func _on_stuck() -> void:
 		return world.person(peer) != null and world.person(peer).global_position.distance_to(at) < RADIO_REACH)
 	if not near:
 		return
-	var line := Sheets.nudge(world.stuck_lines(campaign.active_case), link.visited() if link != null else world.visited_places())
+	var line := Sheets.nudge(Sheets.sheet(campaign.active_case).get("stuck", []), link.visited() if link != null else [])
 	campaign.nudged()
 	if not line.is_empty():
 		var caller := CallBook.caller(campaign.active_case)
@@ -392,13 +424,21 @@ func _on_holds(holds: Dictionary) -> void:
 
 func partner_joined(peer: int, was_here: bool) -> void:
 	world.add_person(peer)
+	if link != null:
+		link.join(peer, world.person(peer))
 	campaign.add_partner(peer, was_here)
+	if hunt != null:
+		hunt.party_changed()
 	notice("O parceiro entrou." if peer in campaign.peers else "O parceiro chegou. Ele entra quando amanhecer.")
 
 
 func partner_gone(peer: int) -> void:
 	campaign.remove_partner(peer)
+	if link != null:
+		link.leave(peer)
 	world.remove_person(peer)
+	if hunt != null:
+		hunt.party_changed()
 	_votes.erase(peer)
 	notice("O parceiro saiu. Você segue sozinho; ele pode voltar com o mesmo código.")
 	if scene != null and _votes.has(1):
@@ -458,7 +498,7 @@ func _refresh_note() -> void:
 		child.queue_free()
 	var state := campaign.state
 	var body := UI.stack(inset, 7)
-	var lines := CallBook.note(state.call_case, state.call_heard, state.call_case in state.lost)
+	var lines := CallBook.note_for(state)
 	if lines.is_empty():
 		UI.label(body, "Nada anotado.", 19, UI.FADED_INK)
 	for line in lines:

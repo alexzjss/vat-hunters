@@ -369,6 +369,11 @@ func hold_allowed(action: String) -> bool:
 	return false
 
 
+## Todos estão segurando juntos esta ação agora.
+func holding(action: String) -> bool:
+	return float(_held.get(action, 0.0)) > 0.0
+
+
 func _advance_holds(delta: float) -> void:
 	for action: String in HOLDS:
 		var who: Array = _holds.get(action, [])
