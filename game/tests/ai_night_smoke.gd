@@ -33,6 +33,8 @@ func _initialize() -> void:
 	_partner_scare()
 	_flash_and_knock()
 	_party()
+	_second_creature()
+	_swapped_parts()
 	_day()
 	_captivity(true)
 	_captivity(false)
@@ -253,6 +255,74 @@ func _party() -> void:
 	for i in range(int(400.0 / STEP)):
 		director.tick(STEP)
 		_check(not director.brain.hunting(), "Investiu contra a dupla trancada no carro")
+
+
+## Duas criaturas: golpes e capturas da segunda contam no mesmo diretor, e só uma investe.
+func _second_creature() -> void:
+	var director := _scene(2)
+	var tally := {"wounds": 0, "captures": 0}
+	director.wounded.connect(func(_peer: int, _health: int) -> void: tally.wounds += 1)
+	director.captured.connect(func(_peer: int) -> void: tally.captures += 1)
+	var other := director.join(Ghost.new(), Vector3(9, 0, 1))
+	_check(not director.may_join(), "A segunda investiria no primeiro ato")
+	director._advance(3)
+	director.hunt_wait = 1000.0
+	director.scares.gap_left = 1000.0
+	_check(director.may_join(), "A segunda não pôde investir no terceiro ato")
+	for i in range(int(200.0 / STEP)):
+		if other.state == Director.Brain.State.LURK and director.may_join():
+			other.at = Vector3(9, 0, 1)
+			other.hunt(1)
+		director.tick(STEP)
+		_check(not (other.hunting() and director.brain.hunting()), "As duas investiram juntas")
+		if tally.captures > 0:
+			break
+	_check(tally.wounds >= 1 and tally.captures == 1 and director.captivity.count == 1, "Golpes da segunda não contaram: %s" % tally)
+	_check(other.state == Director.Brain.State.GRAB and director.brain.state != Director.Brain.State.GRAB, "Quem agarrou não foi a segunda")
+	_check(not director.may_join(), "Investiria com alguém preso")
+
+
+## O caso troca cérebro e cativeiro por filhos deles, antes do setup.
+class Pantry extends "res://scripts/ai/captivity.gd":
+	const SPOT := Vector3(19, 0, 2)
+
+	func _hide_body(_prey: Dictionary, _hunters: Array[Dictionary]) -> Vector3:
+		return SPOT
+
+	func _haunt(_one: Dictionary, _prey: Dictionary, _delta: float) -> void:
+		pass
+
+
+class Climber extends "res://scripts/ai/creature_brain.gd":
+	var ticks := 0
+
+	func _lurk(delta: float, preys: Array[Dictionary]) -> void:
+		ticks += 1
+		super(delta, preys)
+
+
+func _swapped_parts() -> void:
+	var director := Director.new()
+	director.brain = Climber.new()
+	director.captivity = Pantry.new()
+	var stage := Stage.new()
+	stage.memory_start = Pantry.SPOT
+	director.setup(Ghost.new(), stage, 33)
+	for i in range(2):
+		director.hunters.append(Bot.new(i + 1, Vector3(9, 0, 7 - i * 12), director, i).prey)
+	director.begin(1)
+	for i in range(int(5.0 / STEP)):
+		director.tick(STEP)
+	_check((director.brain as Climber).ticks > 0, "O cérebro do caso não rodou")
+	director.captivity.take(director.hunters[0], director.hunters)
+	for i in range(int(3.0 / STEP)):
+		director.captivity.tick(STEP, director.hunters)
+	_check(director.hunters[0].at == Pantry.SPOT and director.captivity.held[1].body == Pantry.SPOT, "O preso não foi para a despensa")
+	director.hunters[1].at = Pantry.SPOT
+	director.captivity.hold(director.hunters[1], true)
+	for i in range(int(3.5 / STEP)):
+		director.captivity.tick(STEP, director.hunters)
+	_check(director.hunters[0].free, "O resgate na despensa não funcionou")
 
 
 ## De dia: no máximo um susto, em cerca de metade dos dias, só pelo que importa.
