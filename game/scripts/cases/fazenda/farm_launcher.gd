@@ -38,9 +38,12 @@ func _ready() -> void:
 		if not multiplayer.is_server():
 			return
 		partner = other
+		# Os dois montam o mundo ao mesmo tempo, e a rede espera.
+		network.wait_for_loading(other, true)
+		_join.rpc_id(other)
+		network.flush()
 		if run == null:
-			begin()
-		_join.rpc_id(other))
+			begin())
 	var hosting := false
 	for argument in OS.get_cmdline_user_args():
 		if argument == "--host":
@@ -120,7 +123,9 @@ func _join() -> void:
 	if run != null:
 		return
 	partner = multiplayer.get_remote_sender_id()
+	network.wait_for_loading(partner, true)
 	_build()
+	run.campaign.synced.connect(func() -> void: network.wait_for_loading(1, false))
 	run.world.add_person(partner)
 	_joined.rpc_id(partner)
 
@@ -129,4 +134,5 @@ func _join() -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _joined() -> void:
 	if run != null and multiplayer.is_server():
+		network.wait_for_loading(multiplayer.get_remote_sender_id(), false)
 		run.partner_joined(multiplayer.get_remote_sender_id(), false)

@@ -33,6 +33,9 @@ func _run() -> void:
 	var cases: Array = game.CaseCatalog.CASES
 	for index in range(cases.size()):
 		var id: String = cases[index].id
+		# Os refeitos no mundo aberto têm os próprios testes.
+		if not cases[index].has("scene"):
+			continue
 		if not await _defeat(index, id):
 			return
 		if not await _victory(index, id):

@@ -1,5 +1,9 @@
 # Caso 1 — O Peão Sem Nome (Fazenda Vale Frio)
 
+> A Fazenda antiga (`pilot_case.gd`, `ghost_ai.gd`, `salt_circle.gd`, `vale_frio.gd` e os testes
+> dela) saiu do código com a chegada do mundo aberto. O caso atual está em
+> [docs/secoes/C1_FAZENDA.md](../secoes/C1_FAZENDA.md) e em `game/scripts/cases/fazenda/`.
+
 Pedido do Alex: pistas com lógica, espalhadas em formas diferentes, que entreguem
 quem foi e o que aconteceu por análise, e perguntas mais importantes na ficha.
 Texto e respostas escritos na implementação; **revisar jogando**. Tem spoiler.

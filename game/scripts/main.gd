@@ -1,8 +1,6 @@
 extends Node
 
 const Network := preload("res://scripts/network/network_manager.gd")
-const Pilot := preload("res://scripts/pilot_case.gd")
-const PilotScene := preload("res://scenes/pilot_case.tscn")
 const CaseCatalog := preload("res://scripts/cases/case_catalog.gd")
 const MainMenu := preload("res://scripts/ui/main_menu.gd")
 const Audio := preload("res://scripts/case_audio.gd")
@@ -30,7 +28,7 @@ var worker: LineEdit
 var code: LineEdit
 var status: Label
 var room: LineEdit
-var selected_case := Pilot.CASE_ID
+var selected_case: String = CaseCatalog.CASES[0].id
 ## O parceiro ligado no rádio; 0 enquanto se joga sozinho.
 var partner := 0
 ## Semente fixa para testes; -1 sorteia a cada caçada.
@@ -206,8 +204,8 @@ func _launch() -> void:
 	else:
 		var pair := PackedInt32Array([1, partner])
 		var seed_value := _roll_seed()
-		_start_case.rpc_id(partner, pair, selected_case, seed_value, _short_trip)
-		_start_case(pair, selected_case, seed_value, _short_trip)
+		_start_case.rpc_id(partner, pair, selected_case, seed_value)
+		_start_case(pair, selected_case, seed_value)
 
 
 ## Pular a viagem: sozinho basta segurar; em dupla, os dois precisam.
@@ -244,10 +242,10 @@ func _roll_seed() -> int:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _start_case(pair: PackedInt32Array, case_id := Pilot.CASE_ID, seed_value := 0, short := false) -> void:
+func _start_case(pair: PackedInt32Array, case_id: String = CaseCatalog.CASES[0].id, seed_value := 0) -> void:
 	if pilot != null or pair.size() != 2 or not multiplayer.get_unique_id() in pair:
 		return
-	_start_case_instance(pair, case_id, seed_value, short)
+	_start_case_instance(pair, case_id, seed_value)
 
 
 func _start_solo() -> void:
@@ -256,19 +254,15 @@ func _start_solo() -> void:
 	partner = 0
 	_departing = false
 	network.stop()
-	_start_case_instance(PackedInt32Array([multiplayer.get_unique_id()]), selected_case, _roll_seed(), Progress.travelled(selected_case))
+	_start_case_instance(PackedInt32Array([multiplayer.get_unique_id()]), selected_case, _roll_seed())
 
 
-func _start_case_instance(pair: PackedInt32Array, case_id: String, seed_value: int, short := false) -> void:
+func _start_case_instance(pair: PackedInt32Array, case_id: String, seed_value: int) -> void:
 	var entry := CaseCatalog.definition(case_id)
 	pilot = (load(entry.scene) as PackedScene).instantiate()
 	pilot.peer_ids = pair
 	# Todos os casos sorteiam pela semente.
 	pilot.case_seed = seed_value
-	# A chegada e a volta filmadas existem, por enquanto, só na fazenda.
-	if pilot is Pilot:
-		pilot.short_arrival = short
-		pilot.solved_before = Progress.solved(entry.id)
 	# Casos com cena de estrada própria.
 	if "intro" in pilot:
 		pilot.intro = cinematics
@@ -287,14 +281,10 @@ func _start_case_instance(pair: PackedInt32Array, case_id: String, seed_value: i
 func _process(delta: float) -> void:
 	if pilot == null or _case_recorded:
 		return
-	# A chegada não conta no tempo.
-	if not (pilot is Pilot and pilot.arrival != null):
-		_case_seconds += delta
+	_case_seconds += delta
 	for id: int in pilot.health:
 		if pilot.health[id] == 0 and _case_health.get(id, 100) > 0:
 			_case_falls += 1
-			if pilot is Pilot:
-				pilot.falls = _case_falls
 		_case_health[id] = pilot.health[id]
 	if pilot.outcome == 1:
 		_case_recorded = true
@@ -302,8 +292,6 @@ func _process(delta: float) -> void:
 		var falls := _case_falls
 		if pilot.peer_ids.size() == 1 and not pilot.second_wind:
 			falls += 1
-		if pilot is Pilot:
-			pilot.falls = falls
 		Progress.record(_case_id, _case_seconds, falls)
 
 

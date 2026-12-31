@@ -98,6 +98,10 @@ não estacione o carro no lugar padrão sobrescreve `_defeat_spot()`.
 
 ## 4. Onde está no código
 
+> A Fazenda antiga (`pilot_case.gd`, `ghost_ai.gd`, `salt_circle.gd`, `vale_frio.gd` e os testes
+> dela) saiu do código com a chegada do mundo aberto. O caso atual está em
+> [docs/secoes/C1_FAZENDA.md](secoes/C1_FAZENDA.md) e em `game/scripts/cases/fazenda/`.
+
 | Assunto | Arquivo |
 | --- | --- |
 | Documentos, estado, RPCs, fases e cerco | `game/scripts/pilot_case.gd` |

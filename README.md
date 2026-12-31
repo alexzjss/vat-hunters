@@ -59,16 +59,13 @@ Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL altern
 ## Verificação
 
 - Projeto: `godot --headless --path game --quit`.
-- Clímax (segurar, cerco ao fogo e círculo de sal) com `res://tests/climax_smoke.gd`, em um processo.
-- Grifo compartilhado em dois processos, com `res://tests/marks_smoke.gd` no lugar de `pilot_smoke.gd`.
 - Worker: `npm --prefix signaling run check` (sintaxe e testes sem conta Cloudflare).
-- Coop em dois processos (execute o primeiro comando e depois o segundo em outro terminal):
+- Fazenda, em um processo ou em dupla (`-- --host` e depois `-- --join`, em outro terminal; em dupla, sem `--fixed-fps`):
   ```sh
-  godot --headless --path game --script res://tests/pilot_smoke.gd -- --host
-  godot --headless --path game --script res://tests/pilot_smoke.gd
+  godot --headless --path game --fixed-fps 60 --script res://tests/fazenda_day_smoke.gd
+  godot --headless --path game --fixed-fps 60 --script res://tests/fazenda_night_smoke.gd -- --rito
   ```
-  Passe `--loss` para os dois processos depois do `--` para verificar a derrota.
-- Lugares sorteados das pistas: `godot --headless --path game --script res://tests/clue_spots_smoke.gd`.
+  A noite aceita `--rito` (vitória), `--perda` (derrota) e `--ronda`.
 - IA das criaturas: 40 noites simuladas com `res://tests/ai_night_smoke.gd` (um processo) e captura e resgate em rede com `res://tests/ai_duo_smoke.gd` (`-- --host` e `-- --join`).
 - Campanha (o jogo que o menu abre). Os testes dos casos antigos ligam `campaign_mode = false` no `main.gd`; o jogador não chega mais a eles.
   - Regras e ciclo no terreno de teste, em um processo: `godot --headless --path game --fixed-fps 60 --script res://tests/campaign_smoke.gd`.
@@ -76,14 +73,8 @@ Os dois caçadores mantêm a URL padrão no lobby ou informam a mesma URL altern
   - Dupla por ENet: `res://tests/campaign_duo_smoke.gd`, com `-- --host` e depois `-- --join`.
   - Volta pela internet com o mesmo código: `res://tests/campaign_rejoin_smoke.gd` (precisa da extensão WebRTC e do Worker; ver o cabeçalho).
 - Menu (placas, objetos 3D no carro, teclado): `godot --headless --path game --script res://tests/menu_smoke.gd`.
-- Partida, chegada e volta animadas (solo; em dupla, `-- --host` e depois `-- --guest`): `godot --headless --path game --script res://tests/cinematics_smoke.gd`.
 - Investigação nova: regras com `res://tests/investigation_smoke.gd`, mouse e teclado com `res://tests/investigation_input_smoke.gd` e o mini caso em solo com `res://tests/investigation_duo_smoke.gd` (em dupla, `-- --host` e depois `-- --join`). Para abrir o mini caso: `godot --path game res://scenes/training_case.tscn`.
-- Cada caso no solo (derrota, segundo fôlego e vitória): `godot --headless --path game --script res://tests/solo_cases_smoke.gd`.
-- Solo do piloto (um processo, sem rede):
-  ```sh
-  godot --headless --path game --script res://tests/solo_smoke.gd
-  ```
-  Passe `--loss` depois do `--` para verificar a derrota solo sem segundo fôlego.
+- Cada caso antigo no solo (derrota, segundo fôlego e vitória): `godot --headless --path game --script res://tests/solo_cases_smoke.gd`.
 - Caso 4 em dois processos (execute o primeiro comando e depois o segundo em outro terminal):
   ```sh
   godot --headless --path game --script res://tests/case4_smoke.gd -- --host

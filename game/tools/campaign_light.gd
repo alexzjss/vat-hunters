@@ -4,7 +4,7 @@ extends SceneTree
 
 const DayCycle := preload("res://scripts/campaign/day_cycle.gd")
 const Hunter := preload("res://scripts/hunter.gd")
-const Farm := preload("res://scripts/vale_frio.gd")
+const Farm := preload("res://scripts/farm.gd")
 const Mountain := preload("res://scripts/cases/wendigo_map.gd")
 const Town := preload("res://scripts/cases/town_map.gd")
 const Weather := preload("res://scripts/weather.gd")
