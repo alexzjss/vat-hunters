@@ -56,6 +56,10 @@ func build() -> void:
 	_rubble(b)
 	_pipes(b)
 	_rooms(b)
+	# Duas lâmpadas na fiação do gerador; daí para dentro, só a lanterna.
+	for d: float in [24.0, 43.0]:
+		b.lamp(Vector3(1.6, HIGH - 0.5 - DEEP, -d), Color("#ffb566"), 1.3, 8.0)
+		b.tube(0.05, 0.12, Vector3(1.6, HIGH - 0.4 - DEEP, -d), "glow:#d98f3f", false, Vector3.ZERO, -1.0, 8)
 	b.finish()
 	_stone()
 
@@ -205,8 +209,14 @@ func _portal(b: Builder) -> void:
 	b.box(Vector3(5.2, 0.4, 0.5), Vector3(0, 2.8, 1.7), "wood_dark")
 	b.text("MINA DO CORVO", Vector3(0, 2.8, 1.96), 0.0, 60, Color("#b9ab92"))
 	# A verga de pedra tapa o vão entre o teto e a encosta.
-	b.box(Vector3(5.4, 2.4, 0.6), Vector3(0, 1.75, -5.0), "cliff")
-	b.box(Vector3(5.0, 2.6, 0.5), Vector3(26, 2.2, -8.3), "cliff")
+	b.box(Vector3(4.6, 1.3, 0.6), Vector3(0, 1.5, -5.0), "wood_dark")
+	b.box(Vector3(4.6, 1.0, 0.5), Vector3(26, 1.7, -8.3), "wood_dark")
+	for x: float in [0.0, 26.0]:
+		var d := 7.4 if x == 0.0 else 10.6
+		b.rock(Vector3(7.5, 3.4, 6.0), Vector3(x, 1.9, -d), 21 + int(x), "cliff")
+		b.rock(Vector3(6.6, 1.5, 5.2), Vector3(x, 3.1, -d - 0.2), 23 + int(x), "m_snow", false)
+	for side: float in [-1.0, 1.0]:
+		b.rock(Vector3(2.4, 2.4, 4.6), Vector3(26 + side * 3.4, 0.6, -5.8), 31 + int(side), "cliff")
 
 
 ## O desabamento entre a galeria e a câmara, com a fresta que Tomás cavou.
@@ -256,7 +266,7 @@ func _stone() -> void:
 	add_child(stone)
 	var b := Builder.new(stone)
 	b.reach = 120.0
-	b.rock(Vector3(4.6, 4.4, 2.6), Vector3(0, -DEEP + 1.5, -STONE_D), 77, "rubble", false)
+	b.rock(Vector3(4.6, 4.4, 2.6), Vector3(0, -DEEP + 1.5, -STONE_D), 77, "cliff", false)
 	b.finish()
 	stone_wall = StaticBody3D.new()
 	var holder := CollisionShape3D.new()

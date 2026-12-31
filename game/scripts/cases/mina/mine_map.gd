@@ -140,8 +140,10 @@ func _building(id: String) -> void:
 			_step(b, float(hole.x) * (1.0 if look.has("front") else -1.0), size.z * 0.5, 1.0 if look.has("front") else -1.0, y)
 	# Neve encostada nas paredes e sobre o telhado.
 	for side: float in [-1.0, 1.0]:
-		b.box(Vector3(0.9, 1.1, size.z + 0.4), Vector3(side * (size.x * 0.5 + 0.35), y + 0.2, 0), "m_snow", true, Vector3(0, 0, side * -0.35))
+		b.box(Vector3(0.9, 1.1, size.z + 0.4), Vector3(side * (size.x * 0.5 + 0.85), y + 0.05, 0), "m_snow", true, Vector3(0, 0, side * -0.35))
 	b.roof(Vector2(size.x - 0.3, size.z - 0.3), size.z * 0.22, Vector3(0, y + size.y + 0.16, 0), "m_snow")
+	# Forro: fecha a fresta entre a parede e a empena.
+	b.box(Vector3(size.x - 0.1, 0.06, size.z - 0.1), Vector3(0, y + size.y - 0.02, 0), "planks", false)
 	_fill(id, b, y, size)
 	b.finish()
 
@@ -162,7 +164,7 @@ func _fill(id: String, b: Builder, y: float, size: Vector3) -> void:
 			for x: float in [-7.0, -3.4]:
 				b.box(Vector3(0.12, 0.74, 0.9), Vector3(x, y + 0.37, 0.8), "wood_dark")
 			for z: float in [-0.3, 1.9]:
-				b.prop("farm/painted_wooden_bench", Vector3(-6.0, y, z), 0.0, 0.5, Vector3(1.6, 0.5, 0.4))
+				b.prop("farm/painted_wooden_bench", Vector3(-6.0, y, z), 0.0, 1.7, Vector3(1.6, 0.5, 0.4))
 			b.box(Vector3(5.0, 0.12, 0.08), Vector3(-5.2, y + 1.62, back + 0.14), "wood_dark", false)
 			for i in range(9):
 				b.tube(0.05, 0.1, Vector3(-7.4 + i * 0.55, y + 1.48, back + 0.2), "white" if i < 5 else "paint_cream", false, Vector3.ZERO, -1.0, 9)
@@ -186,7 +188,7 @@ func _fill(id: String, b: Builder, y: float, size: Vector3) -> void:
 				b.tube(0.05, 0.12, Vector3(5.0 + i * 0.12, y + 1.6, back + 0.62), "paint_yellow", false, Vector3.ZERO, -1.0, 9)
 		"alojamento":
 			for i in range(4):
-				b.prop("vila/old_bed_frame", Vector3(-4.6 + i * 3.05, y, -2.2), 0.0, 0.9, Vector3(1.0, 0.6, 1.9))
+				b.prop("vila/old_bed_frame", Vector3(-4.6 + i * 3.05, y, -2.2), 0.0, 2.0, Vector3(1.0, 0.6, 1.9))
 				b.box(Vector3(0.9, 0.12, 1.8), Vector3(-4.6 + i * 3.05, y + 0.5, -2.2), "cloth", false)
 			b.box(Vector3(0.5, 0.55, 0.4), Vector3(-3.5, y + 0.28, -2.8), "wood_dark")
 			b.box(Vector3(0.44, 0.5, 0.3), Vector3(-5.5, y + 0.25, -1.0), "cloth")
@@ -196,7 +198,7 @@ func _fill(id: String, b: Builder, y: float, size: Vector3) -> void:
 			b.box(Vector3(0.13, 0.3, 0.3), Vector3(1.8, y + 0.15, -0.6), "tar", false)
 			b.lamp(Vector3(0, y + 2.3, 0), Color("#ffb566"), 2.2, 7.0)
 		"enfermaria":
-			b.prop("vila/old_bed_frame", Vector3(-2.8, y, 1.8), 0.0, 0.9, Vector3(1.0, 0.6, 1.9))
+			b.prop("vila/old_bed_frame", Vector3(-2.8, y, 1.8), 0.0, 2.0, Vector3(1.0, 0.6, 1.9))
 			b.box(Vector3(1.5, 0.76, 0.7), Vector3(2.6, y + 0.38, 2.5), "wood_dark")
 			b.box(Vector3(0.4, 0.12, 0.4), Vector3(3.9, y + 0.06, -0.6), "white")
 			b.box(Vector3(0.1, 1.1, 0.1), Vector3(4.1, y + 0.55, -0.6), "chrome", false)
@@ -204,7 +206,7 @@ func _fill(id: String, b: Builder, y: float, size: Vector3) -> void:
 		"chefe":
 			b.box(Vector3(1.8, 0.76, 0.8), Vector3(1.0, y + 0.38, back + 0.9), "wood_dark")
 			b.prop("vila/vintage_radio_transceiver", Vector3(1.6, y + 0.76, back + 0.8), PI, 0.35)
-			b.prop("vila/old_bed_frame", Vector3(-3.1, y, -1.4), 0.0, 0.9, Vector3(1.0, 0.6, 1.9))
+			b.prop("vila/old_bed_frame", Vector3(-3.1, y, -1.4), 0.0, 2.0, Vector3(1.0, 0.6, 1.9))
 			b.box(Vector3(0.7, 0.02, 0.9), Vector3(3.2, y + 0.03, 1.6), "wood_dark", false)
 			b.lamp(Vector3(0, y + 2.3, 0), Color("#ffb566"), 2.2, 6.0)
 		"cabana":
@@ -249,7 +251,7 @@ func _wild() -> void:
 	var b := Builder.new(self)
 	b.reach = 160.0
 	var fire := spot(FIRE.x, FIRE.y) - global_position
-	b.prop("vila/stone_fire_pit", fire, 0.0, 0.34)
+	b.prop("vila/stone_fire_pit", fire, 0.0, 1.3)
 	b.tube(0.5, 0.05, fire + Vector3(0, 0.05, 0), "black", false)
 	var bear := spot(BEAR.x, BEAR.y) - global_position
 	b.rock(Vector3(2.3, 1.1, 1.3), bear + Vector3(0, 0.4, 0), 5, "tar")
@@ -258,7 +260,7 @@ func _wild() -> void:
 	for id: String in Tunnels.LAIRS:
 		var c := vent(id) - global_position
 		for side: Vector3 in [Vector3(1.15, 0, 0), Vector3(-1.15, 0, 0), Vector3(0, 0, 1.15), Vector3(0, 0, -1.15)]:
-			b.box(Vector3(0.3, 1.0, 2.6) if side.x != 0.0 else Vector3(2.6, 1.0, 0.3), c + side + Vector3(0, 0.05, 0), "stone")
+			b.box(Vector3(0.3, 1.3, 2.6) if side.x != 0.0 else Vector3(2.6, 1.3, 0.3), c + side + Vector3(0, -0.1, 0), "stone")
 		for i in range(7):
 			b.box(Vector3(0.05, 0.05, 2.2), c + Vector3(-0.9 + i * 0.3, 0.5, 0), "rust", i % 3 == 0)
 		b.block(Vector3(2.2, 0.1, 2.2), Transform3D(Basis.IDENTITY, c + Vector3(0, 0.46, 0)))
@@ -289,8 +291,10 @@ func _plant() -> void:
 	var grove := func(at: Vector2, tall: float, kind: int) -> void:
 		var foot := spot(at.x, at.y, -0.2)
 		var turn := dice.randf() * TAU
-		var c := cos(turn) * tall
-		var s := sin(turn) * tall
+		# Altos e estreitos: a copa começa acima da cabeça, e ele anda por ela.
+		var wide := tall * 0.72
+		var c := cos(turn) * wide
+		var s := sin(turn) * wide
 		lots[kind].append_array([c, 0.0, s, foot.x, 0.0, tall, 0.0, foot.y, -s, 0.0, c, foot.z])
 		var holder := CollisionShape3D.new()
 		holder.shape = trunk
@@ -298,7 +302,8 @@ func _plant() -> void:
 		body.add_child(holder)
 		_trees.append(Transform3D(Basis.IDENTITY, foot))
 	for pine: Vector2 in PINES:
-		grove.call(pine, 19.0, 0)
+		# Secos: o corpo se vê de longe, e os sulcos também.
+		grove.call(pine, 17.0, Pines.KINDS)
 	for i in range(900):
 		var p := Vector2(dice.randf_range(-138, 138), dice.randf_range(-52, 132))
 		var dense := 0.85 if p.y < 24.0 else 0.3
@@ -306,11 +311,12 @@ func _plant() -> void:
 			continue
 		if _trees.any(func(tree: Transform3D) -> bool: return Vector2(tree.origin.x - global_position.x, global_position.z - tree.origin.z).distance_to(p) < (4.6 if p.y < 24.0 else 7.0)):
 			continue
-		grove.call(p, dice.randf_range(13.0, 20.0), dice.randi() % Pines.KINDS)
+		grove.call(p, dice.randf_range(20.0, 27.0), dice.randi() % Pines.KINDS)
 	# Em lotes por quadrante, para a versão de longe entrar aos poucos.
 	var forest := Forest.new()
 	add_child(forest)
 	forest.top_level = true
+	forest.global_transform = Transform3D.IDENTITY
 	forest.build()
 	var cells := {}
 	for kind in range(lots.size()):
@@ -322,7 +328,9 @@ func _plant() -> void:
 				for k in range(Pines.KINDS + 1):
 					empty.append(PackedFloat32Array())
 				cells[cell] = empty
-			(cells[cell][kind] as PackedFloat32Array).append_array(tree)
+			var lot: PackedFloat32Array = cells[cell][kind]
+			lot.append_array(tree)
+			cells[cell][kind] = lot
 	for cell: Vector2i in cells:
 		forest._show(cell, cells[cell])
 
@@ -333,7 +341,7 @@ func _reserved(p: Vector2) -> bool:
 		if p.distance_to(entry[0]) < entry[1]:
 			return true
 	for i in range(TRAIL.size() - 1):
-		if p.distance_to(Geometry2D.get_closest_point_to_segment(p, TRAIL[i], TRAIL[i + 1])) < 3.2:
+		if p.distance_to(Geometry2D.get_closest_point_to_segment(p, TRAIL[i], TRAIL[i + 1])) < 3.8:
 			return true
 	return false
 
@@ -437,7 +445,8 @@ func _warm_vent() -> void:
 	var c := vent(lair) - global_position
 	var b := Builder.new(_moving)
 	b.reach = 120.0
-	b.tube(2.6, 0.06, c + Vector3(0, 0.04, 0), "dirt", false, Vector3.ZERO, 2.3, 20)
+	var up := World.normal_at(vent(lair).x, vent(lair).z)
+	b.tube(2.6, 0.08, c, "dirt", false, Vector3(asin(up.z), 0, -asin(up.x)), 2.3, 20)
 	for i in range(9):
 		b.tube(0.05, 0.11, cans_at() - global_position + Vector3(0.16 * (i % 3), 0.06, 0.15 * (i / 3)), "paint_yellow", false, Vector3(0.0 if i % 2 == 0 else 1.5, i, 0), -1.0, 10)
 	b.finish()

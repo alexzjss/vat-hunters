@@ -9,7 +9,7 @@ const Equipment := preload("res://scripts/equipment_view.gd")
 const Folk := preload("res://scripts/creatures/townsfolk.gd")
 const MINE := "case_02_galeria_fechada"
 ## Quanto da luz de fora sobra no fundo da mina, de dia.
-const UNDERGROUND := 0.04
+const UNDERGROUND := 0.09
 
 var mine: MineMap
 var case: MineCase

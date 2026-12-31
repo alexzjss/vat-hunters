@@ -195,7 +195,7 @@ func _crate(label: String) -> Node3D:
 
 func _declare_woods() -> void:
 	var pine: Vector2 = Map.PINES[pine_spot]
-	inv.points["claws"] = {"kind": "photo", "at": map.spot(pine.x, pine.y, Map.HUNG), "radius": 0.8, "photo": "claws"}
+	inv.points["claws"] = {"kind": "photo", "at": map.spot(pine.x, pine.y, Map.HUNG) + Vector3(0, 0, 0.6), "radius": 0.8, "photo": "claws"}
 	var body := map.body_at()
 	for part: Array in [["ankle", Vector3(0, 0.95, 0), "O tornozelo esquerdo saiu do lugar."], ["bite", Vector3(0, 0.1, 0), "A mordida tem dentes de gente, só que maior."], ["face", Vector3(0, -0.6, 0), "Os cílios estão brancos. A boca ficou aberta."]]:
 		inv.points[part[0]] = {"kind": "body_part", "at": body + (part[1] as Vector3), "look": Vector3(0.1, 0.1, 0.62), "celsius": -6.0, "text": part[2]}
@@ -206,7 +206,7 @@ func _declare_woods() -> void:
 	_mark("trail_end", map.spot(end.x, end.y, 0.05), 1.0)
 	_mark("old_fire", map.spot(Map.FIRE.x, Map.FIRE.y, 0.15), 0.9)
 	_heat("old_ashes", map.spot(Map.FIRE.x, Map.FIRE.y, 0.1), -4.0)
-	_mark("bear", map.spot(Map.BEAR.x, Map.BEAR.y, 0.6), 1.2)
+	_mark("bear", map.spot(Map.BEAR.x, Map.BEAR.y, 1.15), 1.2)
 
 
 func _declare_mine() -> void:
@@ -301,7 +301,7 @@ func _declare_slope() -> void:
 		else:
 			_heat("vent_" + id, c, -8.0, {"radius": 0.9})
 	_mark("cans", map.cans_at() + Vector3(0.15, 0.1, 0.15), 0.6)
-	inv.points["vent_photo"] = {"kind": "photo", "at": here + Vector3(0.3, -0.2, 0), "radius": 0.6, "photo": "vent_photo"}
+	inv.points["vent_photo"] = {"kind": "photo", "at": here + Vector3(0.2, 0.75, 0), "radius": 0.6, "photo": "vent_photo"}
 	_voice("tape_vent", here, 4.0)
 
 
@@ -352,7 +352,7 @@ func target() -> Dictionary:
 		return super()
 	var origin := local_hunter.head.global_position
 	var direction := -local_hunter.head.global_basis.z
-	var pine := map.spot(Map.PINES[pine_spot].x, Map.PINES[pine_spot].y, 1.3)
+	var pine := map.spot(Map.PINES[pine_spot].x, Map.PINES[pine_spot].y, 1.3) + Vector3(0, 0, 0.6)
 	if not inv.taken.has("rope") and inv.sees(origin, direction, pine, 2.6, 0.7):
 		return {"do": "lower", "id": "rope"}
 	if _knock_wait <= 0.0:

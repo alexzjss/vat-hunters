@@ -38,6 +38,9 @@ func _run() -> void:
 	world = launcher.world
 	case = world.case
 	map = world.mine
+	for id: String in case.Texts.ASIDES:
+		case._said[id] = true
+	case.notice_time = 0.0
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	for part: String in ["camp", "inside", "woods", "mine", "slope"]:
 		if args.size() < 2 or part in args.slice(1):
