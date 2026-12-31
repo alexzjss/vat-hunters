@@ -135,7 +135,7 @@ func _part_rito() -> void:
 	await press("wood", m.at(-6.0, -54.5, 0.1), case.props.pile.global_position + Vector3.UP * 0.25, "barn")
 	check("três achas", night.logs(1) == 3)
 	await steps(700)
-	check("os nomes na parede", case.props._names[-1].modulate.a > 0.5 and night._said.has("names"))
+	check("os nomes na parede", case.props.names_shown() and night._said.has("names"))
 	# Cemitério, opcional.
 	await press("coffin", m.global_position + m.grave_at() + Vector3(1.4, 0.1, 1.9), case.props.coffin_at())
 	check("caixão com pedras", night.state.coffin and case.inv.found.has("stones"))

@@ -17,10 +17,14 @@ func _run() -> void:
 	var m = case.map
 	case.hud.hide()
 	var shots: Array = []
-	if args[1] == "fora":
+	if args[1] == "celeiro":
+		case.props.write_names(9.0)
+		case._set_flashlight(true)
+		shots = [["21_celeiro", m.at(3.0, -51.4, 0.1), m.at(-3, -68, 1.4)], ["22_nomes", m.at(-0.6, -66.0, 0.1), m.at(-0.6, -74, 2.0)], ["14_cozinha", farm(-2.0, 2.4), farm(-5.4, 6.8) + Vector3.UP * 0.7]]
+	elif args[1] == "fora":
 		shots = [["01_frente", m.at(24, 5, 0.1), m.at(4, 0, 3.2)], ["02_canto", m.at(17, -17, 0.1), m.at(3, -3, 3.0)], ["03_oeste", m.at(-19, 13, 0.1), m.at(-3, 1, 2.6)],
 			["04_varanda", farm(8.8, -7.0), farm(8.6, 4) + Vector3.UP * 1.0], ["05_porta", farm(9.6, 1.4), farm(7, 0.2) + Vector3.UP * 1.3], ["06_sul", m.at(8, 19, 0.1), m.at(2, 8, 3.0)],
-			["07_celeiro", m.at(14, -36, 0.1), m.at(0, -52, 2.5)], ["08_celeiro_dentro", m.at(0, -52, 0.1), m.at(-3, -68, 1.4)], ["09_alojamento", m.at(30, 50, 0.1), m.at(38, 57, 1.4)]]
+			["07_celeiro", m.at(14, -36, 0.1), m.at(0, -52, 2.5)], ["08_celeiro_dentro", m.at(3.0, -51.4, 0.1), m.at(-3, -68, 1.4)], ["09_alojamento", m.at(30, 50, 0.1), m.at(38, 57, 1.4)]]
 	else:
 		for id: String in ["front", "office_hall", "dining_hall", "bedroom_door"]:
 			m.set_door(id, true, true)

@@ -13,8 +13,8 @@ const SKINS := {
 	"c1_shutter": ["c1_siding", 1.3, "#4c574d", 0.85], "c1_shingles": ["c1_shingles", 2.4, "#a6a8a6", 0.95],
 	"c1_floor": ["c1_floor", 2.0, "#a08d7a", 0.68], "c1_dark": ["farm_wood", 1.5, "#8a6c55", 0.6],
 	"c1_paper_green": ["c1_paper_green", 1.5, "#b5b2a4", 0.95], "c1_paper_ochre": ["c1_paper_ochre", 1.5, "#b8aa98", 0.95],
-	"c1_ceiling": ["plaster", 2.6, "#a29a8c", 0.95], "c1_kitchen": ["vila_whitewash", 2.4, "#aaa390", 0.93], "c1_curtain": ["hosp_fabric", 0.9, "#6d7263", 1.0],
-	"c1_barn": ["c1_siding", 2.2, "#7d5348", 0.92], "c1_hay": ["vila_thatch", 1.1, "#b39a66", 1.0], "c1_iron": ["vila_iron", 2.0, "#8f8a84", 0.7],
+	"c1_ceiling": ["plaster", 2.6, "#a29a8c", 0.95], "c1_kitchen": ["plaster", 2.0, "#c9c0ab", 0.93], "c1_curtain": ["hosp_fabric", 0.9, "#6d7263", 1.0],
+	"c1_barn": ["c1_siding", 2.2, "#7d5348", 0.92], "c1_dirt": ["vila_soil", 2.6, "#8b7a68", 1.0], "c1_hay": ["vila_thatch", 1.1, "#b39a66", 1.0], "c1_iron": ["vila_iron", 2.0, "#8f8a84", 0.7],
 	"c1_rug": ["hosp_fabric", 0.7, "#6e3d33", 1.0], "c1_rug_edge": ["hosp_fabric", 0.7, "#7f6c4b", 1.0],
 }
 ## Papel de cada cômodo; a cozinha é caiada.
@@ -245,6 +245,15 @@ static func barn(b: Builder, y: float) -> void:
 	for x: float in [-9.05, 9.05]:
 		for z: float in [-74.05, -49.95]:
 			b.box(Vector3(0.26, 4.7, 0.26), Vector3(x, y + 2.35, z), "c1_trim", false)
+	# Por dentro a tábua é crua: ninguém pinta o que as vacas veem.
+	for side: float in [-1.0, 1.0]:
+		b.box(Vector3(0.03, 4.5, 23.7), Vector3(side * 8.9, y + 2.25, -62), "planks", false)
+	b.box(Vector3(17.7, 4.5, 0.03), Vector3(0, y + 2.25, -73.9), "planks", false)
+	for side: float in [-1.0, 1.0]:
+		b.box(Vector3(8.2, 4.5, 0.03), Vector3(side * 4.72, y + 2.25, -50.1), "planks", false)
+	b.box(Vector3(1.3, 2.3, 0.03), Vector3(0, y + 3.35, -50.1), "planks", false)
+	for z: float in [-73.86, -50.14]:
+		b.box(Vector3(17.8, 0.3, 0.1), Vector3(0, y + 4.5, z), "wood_dark", false)
 	# As folhas grandes de correr, soltas do trilho há anos.
 	b.box(Vector3(9.0, 0.12, 0.1), Vector3(2.0, y + 3.35, -49.8), "c1_iron", false)
 	for spot: Array in [[2.55, 0.0], [5.35, 0.035]]:
@@ -279,7 +288,7 @@ static func barn(b: Builder, y: float) -> void:
 	_table(b, Vector3(-7.9, y + 0.02, -57.4), Vector2(0.9, 2.2), 0.85, "wood_dark")
 	aged(b.prop("fazenda/handsaw_wood", Vector3(-7.9, y + 0.88, -57.8), 0.4, 0.6))
 	aged(b.prop("farm/sledgehammer_01", Vector3(-8.6, y + 0.05, -59.2), 0.0, 0.9))
-	aged(b.prop("vila/wooden_ladder", Vector3(3.9, y + 0.05, -73.2), 0.0, 3.4))
+	aged(b.prop("vila/wooden_ladder", Vector3(6.9, y + 0.05, -56.6), 0.3, 3.0))
 	aged(b.prop("fazenda/wooden_barrels_01", Vector3(7.6, y + 0.04, -52.6), 0.6, 1.5, Vector3(1.4, 0.9, 1.0)))
 	aged(b.prop("vila/rusted_spade_01", Vector3(-8.7, y + 0.05, -56.0), 0.0, 1.3))
 	aged(b.prop("wooden_bucket_01", Vector3(6.3, y + 0.04, -69.0), 0.0, 0.34))

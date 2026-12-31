@@ -28,7 +28,7 @@ var _glow: OmniLight3D
 var _logs: Array[Node3D] = []
 var _open: Dictionary = {}
 var _coffin: Node3D
-var _names: Array[Label3D] = []
+var _names: Array = []
 var _chalk: Node3D
 var _salt: Dictionary = {}
 var _lamps: Array[Node3D] = []
@@ -168,26 +168,53 @@ func coffin_at() -> Vector3:
 	return map.global_position + map.grave_at() + Vector3(1.3, 0.12, 0)
 
 
+## Escrita com o dedo, na geada: letra por letra, torta e escorrida.
 func _wall_names() -> void:
 	var y := map.ground(0, -73)
 	for i in range(Texts.NAMES.size()):
-		var words := Label3D.new()
-		words.text = Texts.NAMES[i]
-		words.font_size = 96
-		words.pixel_size = 0.0042
-		words.outline_size = 0
-		words.modulate = Color(0.85, 0.93, 1.0, 0.0)
-		words.shaded = true
-		words.position = Vector3(-3.4 + (i % 2) * 6.2 + sin(i * 2.0) * 0.5, y + 3.3 - 0.42 * i, -73.86)
-		words.rotation.z = 0.03 * sin(i * 1.7)
-		add_child(words)
-		_names.append(words)
+		var at := Vector3(-4.0 + (i % 2) * 4.6 + sin(i * 2.0) * 0.5, y + 3.3 - 0.42 * i, -73.83)
+		var letters: Array[GeometryInstance3D] = []
+		for k in range(Texts.NAMES[i].length()):
+			var mark: String = Texts.NAMES[i][k]
+			var wide := 0.13 if mark in "ijltr" else (0.3 if mark in "mZ" else 0.22)
+			at.x += wide * 0.5
+			if mark != " ":
+				var sway := sin(i * 5.1 + k * 2.7)
+				var letter := Label3D.new()
+				letter.text = mark
+				letter.font_size = 110
+				letter.pixel_size = 0.0042 * (1.0 + 0.16 * sin(i * 3.3 + k * 1.9))
+				letter.outline_size = 0
+				letter.modulate = Color(0.85, 0.93, 1.0, 0.0)
+				letter.shaded = true
+				letter.position = at + Vector3(0, 0.035 * sway, 0)
+				letter.rotation.z = 0.16 * sway
+				letter.scale = Vector3(0.82, 1.25, 1.0)
+				add_child(letter)
+				letters.append(letter)
+				if (i + k * 3) % 4 == 0:
+					# Um fio que escorreu antes de gelar.
+					var long := 0.16 + 0.12 * absf(sway)
+					var trail := map._box(self, Vector3(0.008, long, 0.003), at + Vector3(0.03 * sway, -0.1 - long * 0.5, 0), map._paint(Color(0.85, 0.93, 1.0, 0.0), true, 0.4))
+					letters.append(trail)
+			at.x += wide * 0.5
+		_names.append(letters)
 
 
-## Quanto da lista já se escreveu, em nomes.
+## Quanto da lista já se escreveu, em nomes; dentro de cada um, letra a letra.
 func write_names(amount: float) -> void:
 	for i in range(_names.size()):
-		_names[i].modulate.a = clampf(amount - i, 0.0, 1.0) * 0.9
+		for k in range(_names[i].size()):
+			var ink := clampf((amount - i) * _names[i].size() - k, 0.0, 1.0) * 0.85
+			var letter: GeometryInstance3D = _names[i][k]
+			if letter is Label3D:
+				(letter as Label3D).modulate.a = ink
+			else:
+				(letter.material_override as StandardMaterial3D).albedo_color.a = ink * 0.7
+
+
+func names_shown() -> bool:
+	return (_names[-1][0] as Label3D).modulate.a > 0.5
 
 
 func _lanterns() -> void:
@@ -231,7 +258,7 @@ func open_boards(spot: int, on: bool) -> void:
 	root.position = Vector3((Map.PORCH.x + Map.PORCH.y) * 0.5, Map.FLOOR, Map.GRAVES[spot])
 	add_child(root)
 	map._box(root, Vector3(2.4, 0.004, 0.95), Vector3(0, 0.006, 0), Art.skin("black"))
-	map._box(root, Vector3(2.2, 0.004, 0.75), Vector3(0, 0.009, 0), Art.skin("dirt"))
+	map._box(root, Vector3(2.2, 0.004, 0.75), Vector3(0, 0.009, 0), Art.skin("c1_dirt"))
 	for i in range(4):
 		var board := map._box(root, Vector3(2.5, 0.04, 0.2), Vector3(0.15 * (i % 2), 0.04 + 0.045 * (i / 2), 0.72 + 0.2 * (i % 2)), Art.skin("wood_dark"))
 		board.rotation.y = 0.12 * sin(i * 2.4)

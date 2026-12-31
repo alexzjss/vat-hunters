@@ -370,3 +370,22 @@ Capturas: `tools/fazenda_capture.gd` e `tools/fazenda_night_capture.gd`.
 | Casarão | Casa de fazenda decadente: tábuas de branco gasto descascando, telha de madeira com musgo, varanda funda; dentro, papel de parede manchado e móveis escuros |
 | Vozes | Murmúrio com legenda, um timbre por pessoa, pronto para trocar por gravação |
 | Ordem | Primeiro casarão, terreiro, celeiro e sons; ele avalia; depois vila e moradores |
+
+### Primeira metade: casarão, terreiro e celeiro
+
+![Casarão](C1_casarao.jpg)
+
+**Pronto, aguardando o Alex:** fachada de tábua branca descascando, venezianas, varanda com colunas e
+balaústres (alguns faltam), telha com musgo, chaminé; papel de parede verde e ocre, lambri, cortinas
+puídas, móveis escuros; celeiro vermelho com baias, feno e bancada; varal, cercas e cocho; os nomes
+riscados com o dedo na geada.
+
+**Sons:** 17 próprios: o ar da casa, vento em cada entrada aberta, lareira, gelo que racha e pinga,
+tábua arrancada, chave, janela, porta do celeiro, varal e madeira que assenta. Ninguém os ouviu
+ainda: aqui não há saída de áudio.
+
+**Arte em** `farm_dressing.gd`; **sons em** `farm_sounds.gd`. Texturas: `tools/fazenda_texturas.py`;
+áudio: `tools/gerar_audio_fazenda.py`; capturas: `tools/fazenda_casa_capture.gd`.
+
+**Falta para a segunda metade:** vila, os seis moradores com rosto próprio, timbre de cada voz, o
+carro do comprador e a vila que muda depois do final.

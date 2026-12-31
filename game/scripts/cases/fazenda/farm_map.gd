@@ -290,7 +290,7 @@ func _porch() -> void:
 		b.box(Vector3(wide, 0.05, step - gap), Vector3(mid, FLOOR - 0.03, z), "planks" if fresh else "wood_dark", false)
 	b.block(Vector3(wide, 0.05, 16), Transform3D(Basis.IDENTITY, Vector3(mid, FLOOR - 0.03, 0)))
 	# Terra escura no vão, onde o sol nunca chega.
-	b.box(Vector3(wide, 0.06, 16), Vector3(mid, ground(mid, 0) + 0.02, 0), "dirt", false)
+	b.box(Vector3(wide, 0.06, 16), Vector3(mid, ground(mid, 0) + 0.02, 0), "c1_dirt", false)
 	Dressing.porch(b)
 	b.box(Vector3(wide + 0.5, 0.1, 16.8), Vector3(mid + 0.1, FLOOR + 2.95, 0), "c1_shingles", true, Vector3(0, 0, -0.07))
 	b.finish()
@@ -421,7 +421,7 @@ func _barn() -> void:
 	var mid := BARN.get_center()
 	var y := ground(mid.x, mid.y)
 	b.paved(BARN.size, Vector3(mid.x, 0, mid.y))
-	b.box(Vector3(18, 0.4, 24), Vector3(mid.x, y - 0.16, mid.y), "dirt")
+	b.box(Vector3(18, 0.4, 24), Vector3(mid.x, y - 0.16, mid.y), "c1_dirt")
 	_seg(b, Vector2(-9, -50), Vector2(9, -50), y, 4.6, "c1_barn", [[9.0, 1.1, 0.0, 2.1]])
 	_seg(b, Vector2(-9, -74), Vector2(9, -74), y, 4.6, "c1_barn")
 	_seg(b, Vector2(-9, -74), Vector2(-9, -50), y, 4.6, "c1_barn")
@@ -536,7 +536,7 @@ func _yard() -> void:
 	b.box(Vector3(2.4, 0.08, 1.4), well + Vector3(0, 2.05, 0), "shingles")
 	for i in range(6):
 		var z := 40.0 + i * 2.2
-		b.box(Vector3(14, 0.16, 0.8), Vector3(-12, ground(-12, z) + 0.05, z), "dirt", false)
+		b.box(Vector3(14, 0.16, 0.8), Vector3(-12, ground(-12, z) + 0.05, z), "c1_dirt", false)
 	# Cerca elétrica junto à porteira: engana o EMF até ser desligada.
 	var box := Vector3(84, ground(84, 47), 47)
 	b.box(Vector3(0.12, 1.4, 0.12), box + Vector3(0, 0.7, 0), "wood_dark")
