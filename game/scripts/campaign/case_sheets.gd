@@ -36,6 +36,12 @@ const SHEETS := {
 			{"place": "alojamento", "line": "“O pessoal dormia no alojamento. Deixaram tudo lá.”"},
 		],
 	},
+	# docs/secoes/C2_WENDIGO.md, seções 9 e 10. O piso é proposta, a calibrar jogando.
+	"case_02_galeria_fechada": {
+		"losses": ["baltazar", "inacio", "acampamento"],
+		"reward": ["pistola_sinalizadora"],
+		"floor": {"dinamite": 3, "galao": 2, "sinalizador": 1, "isqueiro": 1},
+	},
 	"case_03_hospital_alagado": {"reward": ["samples"]},
 	"case_06_lobisomem": {"reward": ["uv"]},
 	"case_07_espantalho": {"reward": ["vigil"]},

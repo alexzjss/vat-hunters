@@ -196,6 +196,7 @@ func enter_case() -> void:
 	state.supplies = {}
 	state.case_seed = _rng.randi_range(1, 0x7fffffff)
 	state.blobs.erase("investigation")
+	state.facts = {}
 	state.memories.erase(state.active_case)
 	_go(Phase.DAY)
 
@@ -296,11 +297,24 @@ func _close_case() -> void:
 	state.memories.erase(state.active_case)
 	state.blobs.erase("investigation")
 	state.active_case = ""
+	state.facts = {}
 	state.supplies = {}
 	state.found = 0.0
 	state.found_at_dawn = 0.0
 	state.road_seconds = 0.0
 	state.call_at = _rng.randf_range(CALL_GAP.x, CALL_GAP.y)
+
+
+## Algo que o caso aberto precisa lembrar nas próximas noites; o parceiro recebe na hora.
+## Como o resto da noite, só vai para o arquivo quando a fase muda.
+func set_fact(key: String, value: Variant) -> void:
+	if has_authority() and not state.active_case.is_empty() and state.facts.get(key) != value:
+		state.facts[key] = value
+		_share()
+
+
+func fact(key: String, default: Variant = null) -> Variant:
+	return state.facts.get(key, default)
 
 
 ## Quem ou o que se perdeu num caso, em qualquer tentativa.

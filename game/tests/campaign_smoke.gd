@@ -43,7 +43,7 @@ func _check(good: bool, what: String) -> bool:
 
 
 func _run() -> void:
-	for step: Callable in [_rules, _supplies, _board, _saves, _light, _mist, _cycle, _hunt, _departure, _folders]:
+	for step: Callable in [_rules, _facts, _under_voice, _supplies, _board, _saves, _light, _mist, _cycle, _hunt, _departure, _folders]:
 		await step.call()
 		if _failed:
 			return
@@ -131,6 +131,39 @@ func _rules() -> void:
 	campaign.advance_road(5000.0)
 	_check(campaign.state.call_case.is_empty(), "sem casos, o rádio fica em silêncio")
 	campaign.free()
+
+
+func _facts() -> void:
+	var campaign := _made()
+	campaign.set_fact("salva", true)
+	_check(campaign.state.facts.is_empty(), "sem caso aberto nada se anota")
+	_to_night(campaign)
+	campaign.set_fact("salva", true)
+	campaign.lose_night()
+	campaign.leave_dawn()
+	var back: RefCounted = campaign.State.from_dict(campaign.state.to_dict())
+	_check(campaign.fact("salva") == true and back.facts == {"salva": true}, "o que mudou na noite vale no dia seguinte e no arquivo")
+	campaign.end_day()
+	campaign.win_night()
+	campaign.leave_dawn()
+	_check(campaign.fact("salva", false) == false, "com o caso encerrado, some")
+	campaign.queue_free()
+
+
+## A segunda voz entra no meio da fala de cima, com legenda própria, e as duas acabam.
+func _under_voice() -> void:
+	var radio := preload("res://scripts/campaign/radio_calls.gd").new()
+	root.add_child(radio)
+	radio.say("Alguém", "Curta.")
+	radio._queue.back().under = {"line": "Por baixo.", "at": 0.5, "voice": ""}
+	radio._process(0.01)
+	_check(radio._under_text.text == "" and radio._left >= 2.5, "a de cima começa só e espera a outra")
+	radio._process(0.6)
+	_check(radio._under_text.text == "Por baixo." and radio._subtitle.text.contains("Curta."), "as duas legendas juntas")
+	for i in range(60):
+		radio._process(0.1)
+	_check(not radio.speaking and radio._under_text.text.is_empty(), "as duas acabam")
+	radio.queue_free()
 
 
 func _supplies() -> void:

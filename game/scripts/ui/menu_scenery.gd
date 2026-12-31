@@ -4,6 +4,7 @@ extends RefCounted
 ## beira do caminho. Modelos e texturas CC0 do Poly Haven (ver CREDITS.md).
 
 const HeroModel := preload("res://scripts/hero_model.gd")
+const Art := preload("res://scripts/world/art.gd")
 const Farm := preload("res://scripts/farm.gd")
 const Forest := preload("res://scripts/farm_forest.gd")
 const Needles := preload("res://shaders/menu_needles.gdshader")
@@ -35,9 +36,9 @@ static func ground(world: Node3D) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = Ground
 	material.set_shader_parameter("albedo", soil.albedo_texture)
-	material.set_shader_parameter("albedo_normal", load("res://assets/textures/forest_floor_normal.jpg"))
-	material.set_shader_parameter("gravel", load("res://assets/textures/gravel_albedo.jpg"))
-	material.set_shader_parameter("gravel_normal", load("res://assets/textures/gravel_normal.jpg"))
+	material.set_shader_parameter("albedo_normal", Art.texture("res://assets/textures/forest_floor_normal.jpg"))
+	material.set_shader_parameter("gravel", Art.texture("res://assets/textures/gravel_albedo.jpg"))
+	material.set_shader_parameter("gravel_normal", Art.texture("res://assets/textures/gravel_normal.jpg"))
 	for piece: Array in [[Vector2(60, 300), Vector3(0, 0, -110), Vector2i(95, 299)], [Vector2(220, 120), Vector3(-140, 0, -200), Vector2i(110, 60)],
 			[Vector2(220, 120), Vector3(140, 0, -200), Vector2i(110, 60)], [Vector2(500, 80), Vector3(0, -0.06, -300), Vector2i(125, 20)],
 			[Vector2(220, 180), Vector3(-140, 0, -50), Vector2i(55, 45)], [Vector2(220, 180), Vector3(140, 0, -50), Vector2i(55, 45)]]:
@@ -130,7 +131,7 @@ static func _trees(result: Array[Array], rng: RandomNumberGenerator) -> void:
 	source.free()
 	var needles := ShaderMaterial.new()
 	needles.shader = Needles
-	needles.set_shader_parameter("branch", load("res://assets/textures/veg/fir_branch.png"))
+	needles.set_shader_parameter("branch", Art.texture("res://assets/textures/veg/fir_branch.png"))
 	var batches: Array[Array] = [[], [], [], [], [], []]
 	for side: float in [-1.0, 1.0]:
 		var z := 0.0

@@ -4,6 +4,7 @@ extends Control
 ## caso resolvido ao próximo, que só então deixa de ser uma silhueta.
 
 const UI := preload("res://scripts/ui_theme.gd")
+const Art := preload("res://scripts/world/art.gd")
 const Dossier := preload("res://scripts/ui/dossier.gd")
 const Sign := preload("res://scripts/ui/road_sign.gd")
 
@@ -228,7 +229,7 @@ func _process(delta: float) -> void:
 
 func _draw_map() -> void:
 	var area := Rect2(Vector2.ZERO, _map.size)
-	_map.draw_texture_rect(load("res://assets/ui/car/paper.png"), area, false)
+	_map.draw_texture_rect(Art.texture("res://assets/ui/car/paper.png"), area, false)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 17
 	# Dobras do mapa e quadrícula.

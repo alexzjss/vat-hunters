@@ -23,6 +23,12 @@ var _subtitle: Label
 var _static: AudioStreamPlayer
 var _voice: AudioStreamPlayer
 var _murmur: AudioStreamWAV
+## A segunda voz de um chamado: som e legenda próprios, mais baixos.
+var _under: AudioStreamPlayer
+var _under_text: Label
+var _under_wait := 0.0
+var _under_left := 0.0
+var _under_line := ""
 
 
 func _ready() -> void:
@@ -54,14 +60,28 @@ func _ready() -> void:
 	_voice.bus = &"Voice"
 	_voice.volume_db = -12.0
 	add_child(_voice)
+	_under = AudioStreamPlayer.new()
+	_under.bus = &"Voice"
+	_under.volume_db = -24.0
+	add_child(_under)
+	_under_text = Sign.text(holder, "", 16, Color(1, 1, 1, 0.45))
+	_under_text.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_under_text.offset_top = -100
+	_under_text.offset_bottom = -72
+	_under_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_under_text.add_theme_color_override("font_outline_color", Color.BLACK)
+	_under_text.add_theme_constant_override("outline_size", 6)
 
 
 ## Uma transmissão do chamado de um caso.
 func play_call(case_id: String, index: int, again := false) -> void:
 	var lines := CallBook.broadcast(case_id, index, again)
 	var caller := CallBook.caller(case_id)
+	var under := CallBook.under(case_id, again)
 	for i in range(lines.size()):
 		say(caller, lines[i], VOICES + "%s_%s%d_%d.ogg" % [case_id, "volta_" if again else "", index, i], hash(caller))
+		if not under.is_empty() and i == mini(int(under.get("during", 0)), lines.size() - 1):
+			_queue.back().under = {"line": under.line, "at": under.get("at", 0.8), "voice": VOICES + case_id + "_fundo.ogg"}
 
 
 ## Qualquer fala. `who` vazio é pensamento: só a legenda, sem rádio.
@@ -81,6 +101,7 @@ func clear() -> void:
 	_rest = 0.0
 	_subtitle.text = ""
 	_voice.stop()
+	_stop_under()
 	speaking = false
 
 
@@ -88,6 +109,7 @@ func _process(delta: float) -> void:
 	_glitch = maxf(0.0, _glitch - delta)
 	var on_air := _glitch > 0.0 or (_left > 0.0 and _subtitle.has_meta(&"radio"))
 	_static.volume_db = move_toward(_static.volume_db, -16.0 if on_air else -60.0, delta * 160.0)
+	_advance_under(delta)
 	if _left > 0.0:
 		_left -= delta
 		if _left <= 0.0:
@@ -126,6 +148,42 @@ func _start(entry: Dictionary) -> void:
 		_voice.stream = _murmur
 		_voice.pitch_scale = 0.85 + 0.4 * (absi(int(entry.seed)) % 100) / 100.0
 	_voice.play()
+	if entry.has("under"):
+		_begin_under(entry.under)
+
+
+func _begin_under(under: Dictionary) -> void:
+	_stop_under()
+	var recorded := Audio.clip(under.voice)
+	if recorded == null and _murmur == null:
+		_murmur = _make_murmur()
+	_under.stream = recorded if recorded != null else _murmur
+	_under.pitch_scale = 1.0 if recorded != null else 0.72
+	_under_line = under.line
+	_under_wait = maxf(float(under.at), 0.01)
+	_under_left = recorded.get_length() if recorded != null else clampf(1.2 + _under_line.length() * 0.07, 2.0, 8.0)
+	# A fala de cima espera a de baixo acabar.
+	_left = maxf(_left, _under_wait + _under_left)
+
+
+## Sempre do mesmo ponto e do mesmo tamanho: é a repetição exata que se estranha.
+func _advance_under(delta: float) -> void:
+	if _under_wait > 0.0:
+		_under_wait -= delta
+		if _under_wait <= 0.0:
+			_under_text.text = _under_line
+			_under.play()
+	elif _under_left > 0.0:
+		_under_left -= delta
+		if _under_left <= 0.0:
+			_stop_under()
+
+
+func _stop_under() -> void:
+	_under_wait = 0.0
+	_under_left = 0.0
+	_under_text.text = ""
+	_under.stop()
 
 
 ## Voz abafada sem palavras: sílabas de duas ressonâncias, com pausas de frase.

@@ -3,6 +3,7 @@ extends RefCounted
 ## O acabamento dos aparelhos do carro: metal, madeira, teclas cromadas e fita de rotulador.
 
 const Sign := preload("res://scripts/ui/road_sign.gd")
+const Art := preload("res://scripts/world/art.gd")
 
 const INK := Color("#14120e")
 const AMBER := Color("#FFB347")
@@ -10,7 +11,7 @@ const TAPE_INK := Color("#EDE9DA")
 
 
 static func texture(name: String) -> Texture2D:
-	return load("res://assets/ui/car/%s.png" % name)
+	return Art.texture("res://assets/ui/car/%s.png" % name)
 
 
 static func skin(name: String, border := 9, pad_x := 16, pad_y := 8) -> StyleBoxTexture:
