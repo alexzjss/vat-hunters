@@ -429,8 +429,8 @@ func _hunt() -> void:
 	await _frames(2)
 	_check(not director.truce, "passada a cena, a caçada vale")
 	director.habits.note(&"hide", 3, 5.0)
-	run.world._sit(true)
 	run.world.local_person().position = run.world.car.position
+	run.world._sit(true)
 	run.campaign.request_hold("retreat", true)
 	await _frames(20)
 	_check(director.truce, "trancando o carro, ela só ronda")
