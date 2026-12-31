@@ -33,6 +33,22 @@ const CALLS := {
 			"note_hints": ["Oficina, São Brás"],
 		},
 	},
+	# docs/secoes/C2_WENDIGO.md, seção 12.
+	"case_02_galeria_fechada": {
+		"caller": "Beto",
+		"lines": [
+			"“Tem alguém nesse canal? Fala baixo, por favor.”",
+			"“É da Mina do Corvo, na serra. Tem um homem pendurado num pinheiro, e ninguém subiu lá.”",
+			"“Não digam que fui eu.”",
+		],
+		"hints": [
+			"“Sou eu de novo. É a estrada da neve, entre Restolho e o hospital. Tem fumaça de chaminé.”",
+			"“Do lado de cima da estrada. Entrem de carro, senão ele não deixa ficar.”",
+		],
+		"under": {"line": "“Aqui… me ajuda. Eu não sinto as pernas.”", "during": 0, "at": 1.4},
+		"note": ["Mina do Corvo, na serra", "Homem no pinheiro"],
+		"note_hints": ["Estrada da neve, entre Restolho e o hospital", "Entrada do lado de cima, fumaça"],
+	},
 }
 
 

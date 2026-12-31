@@ -41,6 +41,12 @@ const SHEETS := {
 		"losses": ["baltazar", "inacio", "acampamento"],
 		"reward": ["pistola_sinalizadora"],
 		"floor": {"dinamite": 3, "galao": 2, "sinalizador": 1, "isqueiro": 1},
+		# C2_FALAS.md, seção 9.
+		"mornings": [
+			"“É o Beto. O Baltazar saiu com a espingarda. Disse que tinham achado um vivo.”",
+			"“É o Beto. A porta da enfermaria está aberta. O Davi não está. O Inácio… está.”",
+		],
+		"defeat": [[2.0, "BETO: “Tem alguém nesse canal? Fala baixo, por favor.”"], [7.4, "“Aqui embaixo!”"]],
 	},
 	"case_03_hospital_alagado": {"reward": ["samples"]},
 	"case_06_lobisomem": {"reward": ["uv"]},
