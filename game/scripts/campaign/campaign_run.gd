@@ -133,7 +133,7 @@ func _on_phase(phase: int) -> void:
 				cycle.hour = _hour_goal
 				# Manhã depois de uma noite perdida: o rádio conta o que houve.
 				var mornings: Array = Sheets.sheet(state.active_case).get("mornings", [])
-				if _live and state.night >= 2 and state.night - 2 < mornings.size() and state.found == state.found_at_dawn:
+				if _live and not state.fresh_loss.is_empty() and state.night >= 2 and state.night - 2 < mornings.size() and state.found == state.found_at_dawn:
 					radio.say(CallBook.caller(state.active_case), mornings[state.night - 2], "", hash(CallBook.caller(state.active_case)))
 		Campaign.Phase.NIGHT:
 			var place: Dictionary = world.case_place(state.active_case)
@@ -464,8 +464,9 @@ func _build_hud() -> void:
 	_prompt = KeyPrompt.new()
 	holder.add_child(_prompt)
 	_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_prompt.offset_left = -95
-	_prompt.offset_right = 95
+	# À esquerda do meio: a tecla do mundo (E) fica no centro.
+	_prompt.offset_left = -270
+	_prompt.offset_right = -80
 	_prompt.offset_top = -92
 	_prompt.offset_bottom = -26
 	_prompt.hide()

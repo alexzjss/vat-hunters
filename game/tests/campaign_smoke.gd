@@ -122,7 +122,7 @@ func _rules() -> void:
 	campaign.end_day()
 	campaign.lose_night()
 	campaign.leave_dawn()
-	_check(campaign.fallen(FARM).size() == 3, "quem já morreu não morre de novo")
+	_check(campaign.fallen(FARM).size() == 3 and campaign.state.fresh_loss.is_empty(), "quem já morreu não morre de novo, nem é notícia")
 	campaign.end_day()
 	campaign.win_night({"segredo": "guardado"})
 	_check(State.from_dict(campaign.state.to_dict()).endings[FARM].segredo == "guardado" and campaign.fallen(FARM).size() == 3, "o mundo lembra o final e os mortos")
