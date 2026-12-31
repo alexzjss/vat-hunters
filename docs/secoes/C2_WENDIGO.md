@@ -1,8 +1,8 @@
 # C2 — O Homem que Voltou (Mina do Corvo)
 
 Situação: **roteiro e planta aprovados pelo Alex em 31/12/2026.** Falas
-aprovadas em [C2_FALAS.md](C2_FALAS.md). **O dia em blocos foi aprovado em 31/12/2026** (seção 16). **A noite em blocos está
-pronta e aguarda a aprovação** (seção 17). *(proposta)* marca o que esta sessão escreveu para ligar as decisões, com
+aprovadas em [C2_FALAS.md](C2_FALAS.md). **O dia em blocos foi aprovado em 31/12/2026** (seção 16). **A noite em blocos foi
+aprovada no mesmo dia** (seção 17). Em curso: a versão final. *(proposta)* marca o que esta sessão escreveu para ligar as decisões, com
 o título. Os tempos se calibram jogando. Complementa o
 [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
 [CASO_2_WENDIGO.md](../casos/CASO_2_WENDIGO.md).
@@ -360,7 +360,7 @@ fraqueza deixa dois galões na boca da mina. Quem marcou prata encontra um saco 
 
 - Só vira isca quem para dois segundos na galeria. Quem passa correndo não o chama.
 - Ele precisa ter passado por dois escoramentos, que rangem um a um: é o sinal de que já se pode disparar.
-- No arrasto a lanterna vai junto, presa ao pulso. Sem ela não se via quem puxava. Na despensa há um pouco
+- **Escolha do Alex:** no arrasto a lanterna vai junto e falha: ele aparece em clarões. Na despensa há um pouco
   de lua pelo respiro.
 - A porta do refeitório é o refúgio: ele não passa da luz enquanto há lenha. Quando ela acaba, Beto pede fogo
   pelo rádio, e quem levar um isqueiro à porta ganha mais 6 min *(duas falas novas)*.
@@ -375,7 +375,8 @@ sem corda desenhada), explosão só com luz, poeira e pedras. Davi ainda não de
 
 **Testado:** `tests/mina_night_smoke.gd` em quatro partes no solo (`--cacada`, `--iscas`, `--perda`, `--ronda`)
 e em dupla na rede local; o dia da Mina, a Fazenda (dia e noite), a campanha e a IA continuam passando. Na
-`--ronda`, um jogador automático anda por 7 a 8 minutos: houve de 3 a 5 aparições ou investidas, e nenhuma o alcançou.
+`--ronda`, um jogador automático anda por 7 a 8 minutos: houve de 3 a 5 aparições ou investidas, e nenhuma o alcançou. Depois, por
+escolha do Alex, os intervalos entre os sinais caíram quase à metade, sem mudar o das investidas.
 **Não testado:** uma pessoa jogando, dificuldade e ritmo, sons ouvidos, 30 fps, Forward+, dois computadores e
 WebRTC.
 

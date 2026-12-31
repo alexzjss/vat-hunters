@@ -8,6 +8,9 @@ func _init() -> void:
 	clips = {&"idle": &"idle_guard", &"strike": &"strike_arm", &"lunge": &"strike_lunge", &"over": &"strike_over", &"still": &"sniff",
 		&"slump": &"cower", &"door": &"door_open", &"back": &"recoil", &"salt": &"cower", &"iron": &"cower", &"fire": &"cower",
 		&"float": &"run", &"stare": &"idle_still"}
+	# Um sinal por minuto, mais ou menos (escolha do Alex). As investidas seguem raras: mine_hunt.gd.
+	silence = Vector2(30, 60)
+	sign_gap = Vector2(18, 38)
 	hunt_speed = 3.7
 	unseen_speed = 5.2
 	walk_speed = 0.806

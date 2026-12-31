@@ -118,6 +118,7 @@ var _clip_time := 0.0
 var _davi_view := {"at": Vector3.ZERO, "yaw": 0.0, "shown": false, "clip": &"idle", "state": 0, "act": 3, "mood": 0, "frozen": false}
 var _far := {}
 var _step := 0
+var _drag_time := 0.0
 var _stopped := false
 
 
@@ -1117,8 +1118,7 @@ func _on_event(kind: StringName, peer: int, value: int) -> void:
 			if hunter != null:
 				hunter.drag_yaw = sync.view.yaw
 				hunter.set_captive(&"dragged")
-				# A lanterna vai junto, presa ao pulso: é ela que mostra quem puxa.
-				hunter.lamp.visible = true
+				_drag_time = 0.0
 			if mine:
 				case.drop_hands()
 				_fade(1.0, 1.2, MineCaptivity.DRAG_SECONDS - 1.3)
@@ -1423,6 +1423,7 @@ func _draw_davi_beast(delta: float) -> void:
 
 ## Quem é arrastado segue atrás dele, de costas no chão.
 func _drag_people(delta: float) -> void:
+	_drag_time += delta
 	for peer: int in sync.view.held:
 		var hunter: Hunter = case.hunters.get(peer)
 		if hunter == null or sync.view.held[peer][0] != Captivity.Phase.GRAB or hunter.captive != &"dragged":
@@ -1432,6 +1433,9 @@ func _drag_people(delta: float) -> void:
 		var yaw: float = _davi_view.yaw if by_davi else sync.view.yaw
 		var goal := stage.to_world(from + Vector3(sin(yaw), 0, cos(yaw)) * 1.6) + Vector3.UP * 0.05
 		hunter.global_position = goal if hunter.global_position.distance_to(goal) > 5.0 else hunter.global_position.lerp(goal, minf(1.0, delta * 8.0))
+		# A lanterna bate no chão, presa ao pulso, e falha: ele aparece em clarões, com breu no meio.
+		# Menos de três clarões por segundo, por quem tem fotossensibilidade.
+		hunter.lamp.visible = _drag_time > 0.7 and sin(_drag_time * 3.1) + 0.7 * sin(_drag_time * 7.3 + 1.0) > 0.15
 		hunter.drag_yaw = lerp_angle(hunter.drag_yaw, yaw, minf(1.0, delta * 5.0))
 
 
