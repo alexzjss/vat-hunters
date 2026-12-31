@@ -67,3 +67,9 @@ sugeriu e ele ainda não aprovou. Complementa o [plano mestre](../PLANO_MUNDO_AB
 | 1ª falha | O chefe. Fica o caderno que mostra que parou a busca |
 | 2ª falha | O que voltou come quem cuidava dele e foge para a mina |
 | 3ª falha | Acampamento vazio, mesa fumegando; o chamado do mais novo se repete no rádio, com a voz da dupla por baixo |
+
+## 4. Antes de escrever código *(técnico, informado pela sessão mestra)*
+
+- Um caso novo entra na lista `CASES` de `main.gd`; o mundo da campanha é a constante `WORLD`, hoje
+  `farm_world.gd`, montado pelo caso da Fazenda. **Combinar com a B2 e a C1** como dois casos
+  convivem no mesmo mapa antes de construir.
