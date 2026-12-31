@@ -4,6 +4,7 @@ extends "res://scripts/ai/hunt_director.gd"
 
 const FarmStage := preload("res://scripts/cases/fazenda/farm_stage.gd")
 const FarmGhost := preload("res://scripts/cases/fazenda/farm_ghost.gd")
+const FarmActs := preload("res://scripts/cases/fazenda/farm_acts.gd")
 const FarmCaptivity := preload("res://scripts/cases/fazenda/farm_captivity.gd")
 
 const FIRST_KNOCK := Vector2(35, 60)
@@ -26,6 +27,7 @@ var _knock_wait := 0.0
 func _init() -> void:
 	brain = FarmGhost.new()
 	captivity = FarmCaptivity.new()
+	acts = FarmActs.new()
 	brain.ending = [[&"sit_fire", 9.0], [&"banish_dissolve", 6.0]]
 	steps = {&"lair_found": 2, &"fire_lit": 2, &"corpse_lifted": 3}
 

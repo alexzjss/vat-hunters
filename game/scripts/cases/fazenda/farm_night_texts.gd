@@ -58,6 +58,9 @@ const HANDFUL := "Um punhado de sal, ainda com a forma da mão dele."
 
 ## Quem vem até a varanda depois da vitória.
 static func visitors(who: String, dead: Array) -> Array:
+	# Vencer na segunda tentativa ainda não tem final aprovado: Teresa já morreu, e só Caio pode vir.
+	if "teresa" in dead and who != "caio":
+		return []
 	match who:
 		"teresa":
 			return ["teresa"] if "olivia" in dead else ["olivia", "teresa"]
@@ -72,6 +75,8 @@ static func visitors(who: String, dead: Array) -> Array:
 
 ## O que se diz na varanda: [quem, fala]; "" é o que se vê.
 static func scene(who: String, dead: Array) -> Array:
+	if "teresa" in dead and who != "caio":
+		return []
 	match who:
 		"teresa":
 			var ask := ["teresa", "“O que vocês vão dizer lá na vila?”"]
@@ -97,6 +102,8 @@ static func reply(told: bool) -> Array:
 ## Cida no rádio, minutos depois, já na estrada.
 static func radio(ending: Dictionary) -> String:
 	var dead: Array = ending.get("dead", [])
+	if "teresa" in dead and not String(ending.get("who", "")) in ["norberto", ""]:
+		return ""
 	match String(ending.get("who", "")):
 		"teresa":
 			return "“A Teresa contou, aqui na venda, em voz alta. Ninguém falou nada. Aí o Caio puxou uma cadeira para ela.”" if ending.get("told", false) \

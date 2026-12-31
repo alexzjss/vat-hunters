@@ -104,6 +104,12 @@ func trunk_side() -> Vector3:
 
 func _part_rito() -> void:
 	var m = case.map
+	for who: String in ["teresa", "olivia", "norberto", "caio", ""]:
+		for dead: Array in [[], ["norberto"], ["norberto", "olivia"], ["norberto", "olivia", "teresa"]]:
+			var here := NightTexts.visitors(who, dead)
+			if here.any(func(guest: String) -> bool: return guest in dead) \
+					or NightTexts.scene(who, dead).any(func(line: Array) -> bool: return line[0] != "" and not line[0] in here):
+				check("final com gente viva: %s %s" % [who, dead], false)
 	_good_day()
 	await dusk()
 	hush()
@@ -123,6 +129,7 @@ func _part_rito() -> void:
 	case.act("door", "barn")
 	await steps(5)
 	check("celeiro abre", m.doors.barn.open)
+	await _check_bodies()
 	await press("examine", m.at(7.4, -60.0, 0.1), case.props.crowbar.global_position, "crowbar")
 	check("pé de cabra", case.inv.has_item(1, "crowbar"))
 	await press("wood", m.at(-6.0, -54.5, 0.1), case.props.pile.global_position + Vector3.UP * 0.25, "barn")
@@ -191,6 +198,25 @@ func _check_ways() -> void:
 		check("canto para o corpo fora da casa", not Stage.HOUSE.has_point(Vector2(spot.x, spot.z)) or stage.room_of(spot) < 0)
 
 
+## A um passo do canto, do lado por onde se chega.
+func beside(spot: Vector3) -> Vector3:
+	var stage: Stage = night.stage
+	var near := stage.graph.get_point_position(stage._nearest(spot))
+	return stage.to_world(spot.move_toward(near, 1.2)) + Vector3.UP * 0.05
+
+
+## De cada canto em que o corpo do parceiro pode cair, dá para mirar nele.
+func _check_bodies() -> void:
+	for spot in night.stage.body_spots:
+		await stand(beside(spot), night.stage.to_world(spot) + Vector3.UP * 0.4)
+		# A cada passo o anfitrião reescreve isto: vale só agora.
+		night.sync.view.held = {2: [Night.Captivity.Phase.MEMORY, 90.0, spot, spot, 0.0, 0.0]}
+		var found: Dictionary = night.target(case.local_hunter.head.global_position, -case.local_hunter.head.global_basis.z)
+		if found.get("do", "") != "rescue":
+			check("corpo ao alcance em %s (achou %s)" % [spot, found], false)
+	night.sync.view.held = {}
+
+
 func _weapons() -> void:
 	var brain = night.hunt.brain
 	for entry: Array in [[Night.SHOTGUN, &"salt", 6.0], [Night.SALT, &"salt", 2.6]]:
@@ -230,6 +256,8 @@ func _hold_out() -> void:
 				night.use_door(1, id)
 			else:
 				var w: Array = Map.WINDOWS[id]
+				# A folha ainda girando taparia a mira.
+				await steps(20)
 				await press("pane", farm(w[0] - w[2] * 1.6, w[1]), case.map.at(w[0], w[1], 1.5, Map.FLOOR), id)
 		if night.state.fuel < 30.0 and night.logs(1) > 0:
 			await press("feed", farm(3.6, -5.5), case.map.at(3, -7.25, 0.45, Map.FLOOR))
@@ -424,7 +452,7 @@ func _duo() -> void:
 	await steps(60)
 	check("o corpo dele no lugar", night._bodies.has(other) and night._bodies[other].visible and not case.hunters[other].visible)
 	var body: Vector3 = night.stage.to_world(night.hunt.captivity.held[other].body)
-	await stand(body + Vector3(0.9, 0.05, 0.9), body + Vector3.UP * 0.4)
+	await stand(beside(night.hunt.captivity.held[other].body), body + Vector3.UP * 0.4)
 	check("mira no corpo (%s)" % [case.target()], case.target().get("do", "") == "rescue")
 	case._interact()
 	check("resgatado", await until(func() -> bool: return not night.hunt.captivity.held.has(other), 400))

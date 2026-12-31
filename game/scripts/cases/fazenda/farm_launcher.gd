@@ -2,6 +2,7 @@
 ## é gravado: as campanhas salvas ficam como estão.
 ##   godot4 --path game res://scenes/fazenda.tscn               do posto, com o chamado
 ##   ... -- --vila | --dia | --noite                            já em São Brás, na fazenda ou no anoitecer
+##   ... -- --noite --sabendo      o mesmo anoitecer depois de um dia bem investigado
 ##   ... -- --host    e, no outro computador,    ... -- --join=ENDEREÇO
 extends Node
 
@@ -18,6 +19,7 @@ var run: Run
 var world: World
 var partner := 0
 var _start := ""
+var _knowing := false
 
 
 func _ready() -> void:
@@ -48,6 +50,8 @@ func _ready() -> void:
 			return
 		elif argument in ["--vila", "--dia", "--noite"]:
 			_start = argument
+		elif argument == "--sabendo":
+			_knowing = true
 	if hosting:
 		network.host_lan(true)
 	else:
@@ -91,7 +95,24 @@ func _skip_ahead() -> void:
 	run.campaign.enter_case()
 	if _start == "--noite":
 		run._finish_scene()
+		if _knowing:
+			_study()
 		run.campaign.end_day()
+
+
+## O quadro certo, a chave no porta-malas e a ajuda dos moradores.
+func _study() -> void:
+	var inv: Node = world.case.inv
+	for id: String in ["key", "stool", "scratches", "porch_photo", "lair_door", "tape_door", "armchair", "help_norberto", "help_caio", "help_cida"]:
+		inv.discover(id, 1)
+	inv.taken["key"] = true
+	inv.taken["key_mark"] = true
+	inv.trunk["key"] = true
+	var answers: Dictionary = world.FarmCase.ANSWERS.duplicate()
+	answers.lair = world.case.lair
+	for question: String in answers:
+		inv.board.answers[question] = answers[question]
+	inv.push()
 
 
 @rpc("authority", "call_remote", "reliable")

@@ -288,6 +288,9 @@ func _household(delta: float) -> void:
 		var spot := stage.to_stage(case.inv.puzzle.placed.corpse[0])
 		if spot.distance_to(Stage.HEARTH) < LAY_REACH:
 			state.laid = true
+			# Entre a poltrona e a pedra da lareira só há um jeito de deitá-lo.
+			case.inv.puzzle.placed["corpse"] = [map.at(Stage.HEARTH.x, Stage.HEARTH.z, 0.02, Map.FLOOR), 0.0]
+			case.inv.push()
 			_gust_wait = GUST_FIRST
 			_share()
 	elif state.laid and carrier != 0:

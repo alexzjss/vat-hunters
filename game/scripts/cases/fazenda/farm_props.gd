@@ -61,7 +61,7 @@ func _fire() -> void:
 	_flames.hide()
 	_glow = OmniLight3D.new()
 	_glow.light_color = AMBER
-	_glow.omni_range = 9.0
+	_glow.omni_range = 11.0
 	_glow.position = Vector3(3, Map.FLOOR + 0.75, -6.7)
 	add_child(_glow)
 	_glow.hide()
@@ -117,6 +117,8 @@ func _wood() -> void:
 
 func _corpse() -> void:
 	corpse = Node3D.new()
+	# Quem o carrega (scene_puzzle.gd) escreve posições do mundo.
+	corpse.top_level = true
 	add_child(corpse)
 	var body := HeroModel.load_model("characters/vengeful_ghost")
 	if body != null and HeroModel.fit(body, PI / 2.0, Vector3.AXIS_Y, 1.8, Vector3.ZERO):
@@ -192,9 +194,9 @@ func _lanterns() -> void:
 		map._box(root, Vector3(0.05, 0.1, 0.05), Vector3.ZERO, flame)
 		var light := OmniLight3D.new()
 		light.light_color = AMBER
-		light.light_energy = 1.1
-		light.omni_range = 6.0
-		light.position.y = 0.1
+		light.light_energy = 3.2
+		light.omni_range = 7.0
+		light.position.y = 0.35
 		root.add_child(light)
 		root.hide()
 		_lamps.append(root)
@@ -271,7 +273,7 @@ func set_fire(lit: bool, fuel: float) -> void:
 	for i in range(3):
 		_logs[i].visible = fuel > 25.0 * i
 	_flames.scale = Vector3.ONE * lerpf(0.45, 1.0, clampf(fuel / 60.0, 0.0, 1.0))
-	_glow.set_meta(&"power", lerpf(0.5, 2.4, clampf(fuel / 50.0, 0.0, 1.0)))
+	_glow.set_meta(&"power", lerpf(1.2, 5.0, clampf(fuel / 50.0, 0.0, 1.0)))
 
 
 func _process(delta: float) -> void:
@@ -305,6 +307,8 @@ func remember(on: bool, clue := 1) -> void:
 		map.set_layer(figure, 1 if on else Folk.PHOTO_LAYER)
 	var smallest: Node3D = map.figures[-1]
 	smallest.position.y = Map.FLOOR + (0.45 if on and clue == 1 else 0.0)
+	# Na terceira ela se encosta no canto da vidraça, e se vê a escada atrás.
+	smallest.position.z = 1.08 if on and clue == 3 else 1.35
 	if not on:
 		return
 	var root := Node3D.new()

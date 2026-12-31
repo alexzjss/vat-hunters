@@ -23,6 +23,7 @@ var _asking := false
 var _asked := false
 var _answered := false
 var _noted := false
+var _glad := false
 var _homes: Dictionary = {}
 var _bodies: Dictionary = {}
 var _papers: Array[Node3D] = []
@@ -63,7 +64,7 @@ func apply_losses() -> void:
 		_paper(village.at("olivia", -2.6, 0.8, -1.2))
 		_cida_by_radio()
 		talk.residents.caio.greeting = Texts.CAIO_AGAIN
-		_body("teresa", village.at("capela", 2.9, 0.12, -4.6), 0.4, true)
+		_body("teresa", village.at("capela", 2.9, 0.12, -4.6), 0.4, "lie")
 		case.inv.bodies["teresa"] = {"at": village.at("capela", 2.9, 0.3, -4.0), "radius": 0.9, "parts": ["teresa_body"]}
 	elif not gone.is_empty():
 		var which := 1 if "olivia" in gone else 0
@@ -72,10 +73,11 @@ func apply_losses() -> void:
 				talk.residents[who].greeting = Texts.MORNINGS[who][which]
 		if "norberto" in gone:
 			# Os joelhos colados na madeira: a varanda esconde as pernas.
-			_body("norberto", map.at(7.75, 0.25, -0.44, Map.FLOOR), PI * 0.5)
+			_body("norberto", map.at(7.75, 0.25, -0.4, Map.FLOOR), PI * 0.5, "kneel")
 			case.inv.bodies["norberto"] = {"at": map.at(7.75, 0.25, 0.7, Map.FLOOR), "radius": 0.7, "parts": ["norberto_hand", "norberto_book"]}
 		if "olivia" in gone:
-			_body("olivia", village.at("olivia", 1.2, -0.42, 0.4), village.places.olivia.pose.basis.get_euler().y + PI)
+			_body("olivia", village.at("olivia", 1.2, -0.42, 0.3), village.places.olivia.pose.basis.get_euler().y + PI, "sit")
+			_table_for_two()
 			case.inv.bodies["olivia"] = {"at": village.at("olivia", 1.2, 0.7, 0.4), "radius": 0.7, "parts": ["olivia_chair"]}
 			_paper(village.at("olivia", -2.6, 0.8, -1.2))
 			talk.residents.teresa.topics["truth"] = Texts.TRUTH_TOPIC.duplicate()
@@ -151,20 +153,57 @@ func _paper(at: Vector3, turn := Basis.IDENTITY) -> void:
 	_papers.append(sheet)
 
 
-func _body(who: String, at: Vector3, yaw: float, lying := false) -> void:
+func _body(who: String, at: Vector3, yaw: float, pose: String) -> void:
 	if _bodies.has(who):
 		return
 	var figure: Node3D = village._figure(FACES[who][0], FACES[who][1])
 	add_child(figure)
 	figure.global_position = at
-	figure.rotation = Vector3(PI * 0.5 if lying else 0.0, yaw, 0)
+	figure.rotation = Vector3(PI * 0.5 if pose == "lie" else 0.0, yaw, 0)
+	if figure.has_meta(&"rig"):
+		_freeze(figure.get_meta(&"rig"), pose)
 	var rime := StandardMaterial3D.new()
-	rime.albedo_color = Color(0.86, 0.93, 1.0, 0.42)
+	rime.albedo_color = Color(0.72, 0.82, 0.92, 0.22)
 	rime.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	rime.roughness = 0.4
 	for part: MeshInstance3D in figure.find_children("*", "MeshInstance3D", true, false):
 		part.material_overlay = rime
 	_bodies[who] = figure
+
+
+## Pose parada, nos ossos do morador: coxa para a frente, joelho para trás.
+func _freeze(rig: RefCounted, pose: String) -> void:
+	var bend := {"kneel": [0.12, -1.6, 0.35], "sit": [1.5, -1.45, 0.12], "lie": [0.0, 0.0, 0.0]}[pose] as Array
+	for limb: String in ["Left", "Right"]:
+		rig._turn(limb + "UpLeg", Quaternion(Vector3.RIGHT, bend[0]))
+		rig._turn(limb + "Leg", Quaternion(Vector3.RIGHT, bend[1]))
+	rig._turn("Spine1", Quaternion(Vector3.RIGHT, -bend[2]))
+	rig._turn("Head", Quaternion(Vector3.RIGHT, -0.35 if pose == "kneel" else 0.0))
+	if pose == "kneel":
+		# A mão que ficou no ar, ainda fechada.
+		rig._turn("RightArm", Quaternion(Vector3.RIGHT, 1.75) * rig._arms[1])
+	elif pose == "sit":
+		for side in range(2):
+			rig._turn(["LeftArm", "RightArm"][side], Quaternion(Vector3.RIGHT, 0.5) * rig._arms[side])
+
+
+## A cadeira virada para a porta e as duas xícaras.
+func _table_for_two() -> void:
+	var chair := Map.worn(Art.prop("painted_wooden_chair_01", 0.95)) as Node3D
+	add_child(chair)
+	chair.global_transform = Transform3D(village.places.olivia.pose.basis, village.at("olivia", 1.2, 0.0, 0.3))
+	_papers.append(chair)
+	for x: float in [-2.35, -2.9]:
+		var cup := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.045
+		mesh.bottom_radius = 0.035
+		mesh.height = 0.08
+		cup.mesh = mesh
+		cup.material_override = Art.skin("white")
+		add_child(cup)
+		cup.global_position = village.at("olivia", x, 0.83, -0.95)
+		_papers.append(cup)
 
 
 func show_bodies(on: bool) -> void:
@@ -190,13 +229,16 @@ func finale() -> void:
 		person.global_position = map.at(8.7, -0.55 + 1.1 * i if guests.size() > 1 else 0.0, 0.0, Map.FLOOR)
 		# De frente para a porta aberta e para quem sai.
 		person.global_rotation.y = PI * 0.5
-	_asking = who == "teresa"
+	_asking = who == "teresa" and "teresa" in guests
 
 
 func _physics_process(delta: float) -> void:
 	if not _on or run.scene != null:
 		return
 	var here: Vector3 = case.local_hunter.global_position
+	if not _glad and _wait > 0.0:
+		_glad = true
+		case._show_notice("“%s”" % Texts.ASIDES.morning)
 	if not _noted and here.distance_to(case.trunk_transform().origin) < 2.6:
 		_noted = true
 		case._show_notice(Texts.HANDFUL if "norberto" in dead() else Texts.NOTE)

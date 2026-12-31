@@ -581,7 +581,7 @@ func _someone_at_trunk() -> bool:
 
 func _update_case(delta: float) -> void:
 	_read_marks(delta)
-	if night == null:
+	if run.campaign.phase == Campaign.Phase.DAY:
 		_comment()
 	if multiplayer.is_server() and not inv.visited.has("andar") and hunters.values().any(func(hunter: Node3D) -> bool:
 			return map.room_at(hunter.global_position) in ["bedroom", "corridor", "girl"]):

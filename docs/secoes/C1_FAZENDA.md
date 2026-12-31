@@ -1,7 +1,7 @@
 # C1 — A Noite em que Ninguém Abriu (Fazenda Vale Frio)
 
 Situação: **roteiro e planta aprovados pelo Alex em 30/12/2026; o dia está jogável em blocos,
-aguardando aprovação** (seção 15). A noite vem depois. Nada disso está na `main`. *(proposta)* marca o que esta sessão escreveu
+e o Alex mandou seguir; a noite também está jogável em blocos, aguardando aprovação** (seção 15). Nada disso está na `main`. *(proposta)* marca o que esta sessão escreveu
 para ligar as decisões; ele aprovou junto, e os tempos se calibram jogando. Complementa o
 [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
 [CASO_1_FAZENDA.md](../casos/CASO_1_FAZENDA.md).
@@ -290,35 +290,74 @@ o EMF reage à criatura. As fitas cabem na regra do gravador: tudo nelas é o qu
 ## 15. Versão em blocos
 
 ![O dia](C1_dia.jpg)
+![A noite](C1_noite.jpg)
 
-**Para jogar**, na pasta do projeto, com o Godot 4.5.1:
+**Para jogar**, na pasta do projeto, com o Godot 4.5.1: `godot4 --path game res://scenes/fazenda.tscn`
+e, depois de `--`, um destes:
 
-- Do posto, com o chamado da Cida em 1 a 2 min: `godot4 --path game res://scenes/fazenda.tscn`
-- Já em São Brás: acrescente `-- --vila`. Já na fazenda: `-- --dia`.
-- Dupla na rede local: um com `-- --host`, o outro com `-- --join=ENDEREÇO`.
+| Opção | Começa |
+|---|---|
+| nenhuma | No posto, com o chamado da Cida em 1 a 2 min |
+| `--vila` ou `--dia` | Já em São Brás, ou na fazenda |
+| `--noite` | No anoitecer, sem nada investigado |
+| `--noite --sabendo` | No anoitecer, com o quadro certo, a chave no porta-malas e a ajuda de Cida, Caio e Norberto |
+| `--host` / `--join=ENDEREÇO` | Dupla na rede local, um de cada lado |
 
-É a campanha de verdade (B2), no mapa de verdade (B1), com a investigação da B3. Nada é gravado
-nas pastas salvas, e o menu e o caso antigo continuam como estavam.
+É a campanha de verdade (B2), no mapa de verdade (B1), com a investigação da B3 e a caçada da B4.
+Nada é gravado nas pastas salvas, e o menu e o caso antigo continuam como estavam.
 
-**Já funciona:** o chamado; o caso abrindo na vila ou na fazenda; os seis moradores com todos os
-assuntos, mentiras, provas e ajuda; exame, rastro, cena da cozinha, banquinho, as quatro
-ferramentas, quatro papéis, objetos neutros; sorteio de covil, chave, corpo, mala e nomes; os dois
-sustos raros; o gelo que segura varanda, celeiro e lápide; o quadro com sete perguntas; a tarde
-caindo com as provas; parceiro que entra ou sai no meio.
+**De dia:** o chamado; os seis moradores com todos os assuntos, mentiras, provas e ajuda; exame,
+rastro, cenas da cozinha e do banquinho, as quatro ferramentas, quatro papéis; sorteio de covil,
+chave, corpo, mala e nomes; o quadro; a tarde que cai com as provas; os dois sustos raros.
 
-**Ainda não:** nada acontece à noite. Falta a caçada inteira, as falhas e os finais.
+**À noite:**
 
-**Diferenças da planta e do roteiro**, para o Alex confirmar:
+| Parte | O que funciona |
+|---|---|
+| Três atos | Ele anda pelos dois andares e pela escada, bate três e uma, senta à mesa, investe. O 2º ato vem ao entrar no covil ou acender o fogo; o 3º, ao erguer o corpo |
+| O dia muda a noite | Covil certo: 2 min 30 s preso pelo sal. Corpo certo: tábuas marcadas, metade do tempo. Norberto: 2 punhados de sal. Caio: uma acha na cozinha |
+| Lugares | Celeiro com lenha, pé de cabra e a lista na geada; caixão com pedras e o pacto |
+| Defesa | Sal na mão ou na soleira, barra de ferro, espingarda, flash, três esconderijos |
+| Captura | Agarrão, lembrança do lado de fora com uma pista por vez, resgate, volta no solo |
+| Ritual | Fogo, chave, tábuas, corpo, cerco com 6 entradas e 60 s (solo: 4 e 45 s), e ele se senta diante do fogo |
+| Falhas | Norberto na soleira e o caderno; Olívia em casa e a carta; Teresa conta a verdade; derrota; segunda tentativa com Caio e o rádio de Cida |
+| Finais | Todos os da seção 10, a escolha de contar ou guardar, e a notícia no rádio 75 s depois, na estrada |
 
-- Duas portas a mais no térreo (escritório–sala e cozinha–jantar). Sem elas cada cômodo teria uma
-  saída só, e o fantasma não poderia segurar uma porta sem encurralar alguém.
-- Uma janela estreita ao lado da porta da frente, para o quinto vulto, o mais baixo.
-- A cicatriz de Teresa pode ser fotografada depois que ela fala da venda, sem limite de tempo.
+**Decidido por esta sessão ao construir**, para o Alex confirmar:
 
-**Provisório:** casas e móveis simples, rostos emprestados de outros casos, carro do comprador em
-caixas, sem vozes.
+- O isqueiro precisa estar na mochila de quem acende a lareira. Ele está sempre no porta-malas.
+- A pilha do celeiro não acaba (3 achas por viagem, 30 s cada): sem isso daria para ficar sem saída.
+- Caio e Norberto, se ajudaram, também deixam um lampião aceso, na cozinha e na varanda.
+- Perto da lareira acesa ele para a caçada por 3 s e vai embora, até o 2º ato.
+- A chave e o corpo atraem: quem os leva é o alvo preferido.
+- Na captura que perde a noite, o agarrão aparece inteiro antes de amanhecer.
+- Na segunda tentativa, Cida responde junto do para-brisa do Maverick.
 
-**Arquivos:** tudo em `game/scripts/cases/fazenda/`. `farm_texts.gd` traz os textos aprovados;
-`farm_map.gd` e `village_map.gd`, os lugares; `farm_case.gd`, as regras; `farm_world.gd` monta o
-caso no mundo sem mexer nas bases. Teste: `tests/fazenda_day_smoke.gd`. Capturas:
-`tools/fazenda_capture.gd`.
+**Diferenças do dia, já aceitas:** duas portas a mais no térreo ("Pode ficar"). A janela estreita ao
+lado da porta e a cicatriz fotografável sem limite de tempo ainda esperam a opinião dele.
+
+**Ainda falta:** o final de quem vence na segunda tentativa, com Teresa já morta (hoje só Caio aparece);
+a vila não muda depois do final (portas fechadas, ou Teresa na venda); o parceiro
+não tem um jeito próprio de bater na porta; o sal de Norberto é entregue, mas seu uso é dos casos
+seguintes.
+
+**Provisório:** móveis e casas simples, rostos emprestados de outros casos, corpos em pose fixa, sem
+vozes.
+
+**Testado aqui:** `tests/fazenda_day_smoke.gd` e `tests/fazenda_night_smoke.gd` (`--rito`, `--perda`,
+`--ronda`; dupla com `--host` e `--join`), sem janela; capturas em OpenGL Compatibility.
+**Não testado:** uma pessoa jogando, ritmo e dificuldade, sons, 30 fps, Forward+, dois
+computadores de verdade e WebRTC.
+
+**Arquivos**, em `game/scripts/cases/fazenda/`:
+
+| Arquivo | O que faz |
+|---|---|
+| `farm_world.gd`, `farm_launcher.gd` | Montam o caso no mundo, sem mexer nas bases |
+| `farm_case.gd`, `farm_texts.gd` | Regras do dia e textos aprovados |
+| `farm_map.gd`, `village_map.gd` | Lugares |
+| `farm_night.gd`, `farm_props.gd` | Regras e objetos da noite |
+| `farm_stage.gd`, `farm_hunt.gd`, `farm_ghost.gd`, `farm_captivity.gd`, `farm_acts.gd` | A casa como ele a conhece e o que ele tem de próprio, sobre a B4 |
+| `farm_morning.gd`, `farm_night_texts.gd` | Manhãs, segunda tentativa e finais |
+
+Capturas: `tools/fazenda_capture.gd` e `tools/fazenda_night_capture.gd`.
