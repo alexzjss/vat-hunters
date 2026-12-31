@@ -32,6 +32,20 @@ func case_place(id: String) -> Dictionary:
 	return Locations.find(id)
 
 
+## [{name, center, radius}], a principal primeiro.
+func case_areas(id: String) -> Array:
+	return case_place(id).get("areas", [])
+
+
+## Falas para quando a dupla trava no caso. Cada seção de caso devolve as suas.
+func stuck_lines(_id: String) -> Array:
+	return []
+
+
+func visited_places() -> Array:
+	return visited.keys()
+
+
 func person(peer: int) -> Node3D:
 	return hunters.get(peer)
 
@@ -93,6 +107,11 @@ func load_state(data: Dictionary) -> void:
 
 func set_phase(phase: int, state: State) -> void:
 	_phase = phase
+	set_lead(state.hunter)
+	for id: int in hunters:
+		# À noite a lanterna tem a força aprovada; o campo é da B3.
+		if &"lamp_power" in hunters[id]:
+			hunters[id].set(&"lamp_power", 2.0 if phase == Campaign.Phase.NIGHT else 1.0)
 	# Nada de caminhão nem vulto de estrada durante um caso.
 	roads_alive = phase == Campaign.Phase.ROAD
 	if phase != Campaign.Phase.ROAD:
@@ -101,7 +120,7 @@ func set_phase(phase: int, state: State) -> void:
 	for id: String in state.lost:
 		ui.map.mark_lost(id)
 	if not state.call_case.is_empty():
-		ui.map.add_note(state.call_case, "\n".join(CallBook.note(state.call_case, state.call_heard)))
+		ui.map.add_note(state.call_case, _note(state))
 	for id: String in ui.map.notes.keys():
 		if id != state.call_case and id != state.active_case:
 			ui.map.notes.erase(id)
@@ -112,15 +131,32 @@ func set_phase(phase: int, state: State) -> void:
 	var place := case_place(state.active_case)
 	if not place.is_empty() and phase != Campaign.Phase.ROAD:
 		# Retomada: o carro tem de estar no lugar do caso.
-		if car.global_position.distance_to(place.center) > float(place.radius):
+		if not _inside_place(place, car.global_position):
 			send_back(place.id)
 		if phase in [Campaign.Phase.NIGHT, Campaign.Phase.DAWN]:
-			_next_seats([0, 0] as Array[int])
+			empty_seats()
 			if phase == Campaign.Phase.DAWN and state.dawn == "failed":
 				# Acorda-se no carro, onde quer que se tenha caído.
 				gather()
 			return
 	_broadcast()
+
+
+## Em qualquer das áreas do lugar: a Fazenda também começa pela vila.
+static func _inside_place(place: Dictionary, at: Vector3) -> bool:
+	for area: Dictionary in place.areas:
+		if Vector2(at.x - area.center.x, at.z - area.center.z).length() <= float(area.radius):
+			return true
+	return false
+
+
+## O chamado de um caso perdido tem outro texto: quem sabe é a CallBook, da B2.
+static func _note(state: State) -> String:
+	var book: Script = CallBook
+	for method: Dictionary in book.get_script_method_list():
+		if method.name == "note_for":
+			return "\n".join(book.call(&"note_for", state) as PackedStringArray)
+	return "\n".join(CallBook.note(state.call_case, state.call_heard))
 
 
 ## O bilhete cresce a cada chamado repetido.
@@ -130,7 +166,7 @@ func _process(delta: float) -> void:
 		return
 	var state: State = run.campaign.state
 	if not state.call_case.is_empty():
-		var text := "\n".join(CallBook.note(state.call_case, state.call_heard))
+		var text := _note(state)
 		if ui.map.notes.get(state.call_case, "") != text:
 			ui.map.add_note(state.call_case, text)
 
@@ -163,6 +199,6 @@ func _physics_process(delta: float) -> void:
 func _ghost_call(seconds: float) -> void:
 	if run == null or run.radio == null:
 		return
-	var name: String = BROTHERS[0 if seats.peers[0] in [0, 1] else 1]
+	var name: String = BROTHERS[brother_of(seats.peers[0])]
 	run.radio.glitch(seconds)
 	run.radio.say("", "“…%s… %s, encosta… já chegamos…”" % [name, name])

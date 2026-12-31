@@ -61,6 +61,43 @@ func until(test: Callable, seconds: float) -> bool:
 	return true
 
 
+## O mundo não gira de novo quem está a pé: isso é do próprio caçador.
+func _mouse_once() -> void:
+	var hunter: Node3D = world.hunters[1]
+	var before := hunter.rotation.y
+	var mode := Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var event := InputEventMouseMotion.new()
+	event.relative = Vector2(40, 0)
+	event.screen_relative = event.relative
+	world._unhandled_input(event)
+	# Sem tela o mouse não é capturado e não há o que medir.
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		check("mundo não gira quem está a pé", is_equal_approx(hunter.rotation.y, before))
+	Input.mouse_mode = mode
+
+
+## Nenhuma pista debaixo d'água, nem nada fixo em cima dela.
+func _roads_clear() -> void:
+	var wet := 0
+	var blocked := 0
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = BoxShape3D.new()
+	(query.shape as BoxShape3D).size = Vector3(4.6, 0.9, 3.6)
+	query.exclude = [world.car.get_rid(), world.hunters[1].get_rid()]
+	var space := world.get_world_3d().direct_space_state
+	for road: Dictionary in World.roads:
+		for i in range(1, road.points.size() - 1):
+			var at: Vector3 = road.points[i]
+			if World.water_level_at(at.x, at.z) > at.y - 1.0:
+				wet += 1
+			query.transform = Transform3D(Basis.looking_at((road.points[i + 1] - road.points[i - 1]) * Vector3(1, 0, 1)), at + Vector3(0, 1.1, 0))
+			if not space.intersect_shape(query, 1).is_empty():
+				blocked += 1
+	check("pistas acima da água", wet == 0)
+	check("pistas sem obstáculo fixo", blocked == 0)
+
+
 func beside(id: int, local: Vector3) -> void:
 	var at: Vector3 = world.car.global_transform * local
 	at.y = maxf(at.y, World.height_at(at.x, at.z)) + 0.1
@@ -92,6 +129,13 @@ func _solo() -> void:
 			and World.water_level_at(place.center.x, place.center.z) < place.center.y)
 	await steps(40)
 	check("chegou no posto", "posto" in entered)
+	_roads_clear()
+	_mouse_once()
+	world.bring_back("motel")
+	await steps(5)
+	check("começa perto do motel", world.car.global_position.distance_to(Locations.ground(900, 560)) < 350.0)
+	world.bring_back("posto")
+	await steps(40)
 	check("carro em pé no chão", absf(world.car.global_position.y - world.height_at(world.car.global_position.x, world.car.global_position.z)) < 0.25)
 
 	beside(1, Vector3(-1.5, 0, 0.1))

@@ -1,6 +1,6 @@
 # B1 — Mundo aberto e Maverick
 
-Situação: **plano e esboço aprovados em 30/12/2026; blocos aprovados em seguida; versão final em produção, numa entrega só.** Respostas dadas em
+Situação: **plano e esboço aprovados em 30/12/2026; blocos aprovados em seguida; versão final aprovada.** Respostas dadas em
 cartões em 30/12/2026. O que está marcado *(proposta)* não foi decidido por ele;
 *(técnico)* é escolha de implementação.
 
@@ -101,64 +101,45 @@ refaz relevo, estradas e desenho.
 | Capela da Curva | Um ex-voto para cada batida na curva. O último tem data de amanhã |
 | Colônia Santa Rita | Doze casas, doze mesas postas. A escola tem treze carteiras |
 
-## 3. Como será feito *(técnico)*
+## 3. Como é feito *(técnico)*
 
-**Terreno.** O relevo é gerado uma vez por uma ferramenta em `game/tools/` e guardado
-como mapa de alturas de 2 m por ponto, mais um mapa de superfície (asfalto, terra,
-lama, neve, mata). Em jogo, blocos de 128 m usam o mesmo arquivo para a malha, com
-menos detalhe ao longe, e para a colisão. Assim desenho, colisão e máscara de
-vegetação nunca divergem. As estradas são curvas em `world/roads.gd`, que também
-geram placas, marcos e o mapa de papel.
+**Terreno.** `game/tools/build_world.py` lê `assets/world/alkor.json` (escrito à mão:
+lugares, estradas, rio, entradas de terra) e grava `alkor_baked.json`, `alkor_height.bin`
+(um ponto a cada 2 m) e `alkor_ground.bin` (distância à pista, piso, neve, mata). Mudou o
+json, rode a ferramenta de novo; ela avisa ponte baixa e chão acima da pista. Desenho,
+colisão, mata e pneus leem os mesmos arquivos. O terreno tem blocos de 200 m, com colisão
+só perto de quem precisa.
 
-**Carregamento.** Um anel de blocos em volta de cada jogador, montado em segundo
-plano, com limite de trabalho por quadro. Mata com `MultiMesh` por bloco e versões
-leves ao longe; a névoa cobre a troca. Cada lugar de caso é uma cena própria,
-carregada em segundo plano a uns 400 m. Se a dupla se separa, o anfitrião mantém a
-colisão em volta dos dois.
+**Carregamento.** Mata em células de 50 m e capim em células de 16 m, montados em segundo
+plano ou um por quadro. A névoa cobre a troca.
 
-**Carro.** `RigidBody3D` com quatro raios de suspensão e atrito por superfície, sem
-`VehicleBody3D`, para controlar derrapagem e lama. Aproveita rodas e portas já
-recortadas da malha, o material da cabine, as mãos no volante e o painel.
+**Carro.** `RigidBody3D` com quatro raios de suspensão e atrito por piso. Volante e tampa
+do porta-malas são recortados da malha do Maverick ao abrir.
 
 **Rede.** Quem dirige simula o carro e envia a posição, como os caçadores fazem hoje
 com o próprio corpo; o anfitrião valida e decide gasolina, atolamento, danos,
 encontros, assentos e chegada nos lugares. O carona fica preso à cabine, então não
 treme com a rede.
 
-**Arquivos.** `world/`: `locations.gd`, `roads.gd`, `terrain.gd`, `streamer.gd`,
-`forest.gd`, `signs.gd`, `places.gd`, `encounters.gd`, `open_world.gd`.
-`car/`: `car_body.gd`, `car_seats.gd`, `car_fuel.gd`, `car_damage.gd`, `car_stuck.gd`,
-`car_cabin_tools.gd`, `paper_map.gd`. O terreno antigo da fazenda continua intacto
-até a C1 ser aprovada.
+**Arquivos.** `world/`: `world_data` (dados), `terrain`, `roads`, `water`, `forest`,
+`undergrowth`, `roadside`, `signs`, `places`, `place_stories` (textos), `traffic`,
+`encounters`, `open_world` (núcleo e regras), `campaign_world` (o mesmo mundo dentro da
+campanha) e `world_run` (cena de teste). `car/`: `car_body`, `car_seats`, `car_fuel`,
+`car_stuck`, `car_dash`, `car_hands`, `car_parts`, `paper_map` e `road_pilot` (motorista
+automático dos testes).
 
 ## 4. Contratos
 
-**Do plano mestre:** `world/locations.gd` com `{id, name, center, radius, parking,
-region}` e os sinais `location_entered(id, peer)` e `location_left(id, peer)`.
-
-**Acréscimos propostos**, a combinar com cada seção depois da aprovação:
-
-| Com | O quê |
+| Com | O que está pronto |
 |---|---|
-| B2 | `open_world.save_state()` e `load_state()`: carro, tanque, danos, marcas a lápis, lembranças e lugares visitados. A B2 grava |
-| B2 | `set_road_closed(true)` na caçada: o mundo bloqueia as saídas do lugar |
-| B2 | O rádio do carro é nosso como objeto; estações, chamados e o walkie-talkie são dela |
-| B2 | Falha de rádio nos encontros: pedimos, ela toca |
-| B3 | Porta-malas: damos o ponto e a tampa no carro; o conteúdo é dela. Galão e suprimentos entram pela mochila dela |
-| B3 | Dossiê no banco do carona: abrimos a tela dela |
-| B4 | Atropelamento e desvio de moradores usam as animações dela |
-| C1 a C7 | Cada lugar entrega terreno, acesso, pátio e área livre. Rumores nos lugares de explorar são escritos pelos casos |
-
-### Pedidos recebidos das outras seções
-
-| De | Pedido | Situação |
-|---|---|---|
-| B2 | Reposicionar carro e pessoas (névoa que devolve, no lugar de estrada fechada) | `open_world.send_back(id)` pronto |
-| B2 | Região de qualquer ponto, para o clima | `region_at(x, z)` pronto |
-| B2 | Bilhete e X no mapa de papel | `paper_map.add_note(id, texto)` e `mark_lost(id)` prontos |
-| B2 | Guardar e abrir o estado | `save_state()` e `load_state(d)` prontos |
-| B3 | Porta-malas, motor ligado, lugares visitados | `car.trunk_point`, `car.engine_on` e `mark_visited(id)` prontos; a tampa que abre fica para a versão final |
-| B4 | Portas, luzes e móveis como nós próprios, nos grupos `ai_*` | na versão final |
+| Todos | `Locations.all()`, `find(id)`, `at(ponto)`: `{id, name, center, radius, areas, parking, region}`. `areas` traz as áreas do lugar; a Fazenda tem duas (a sede e São Brás do Vau). Sinais `location_entered(id, peer)` e `location_left(id, peer)` |
+| Todos | `World.height_at`, `surface_at`, `road_distance`, `water_level_at`, `add_floor` (tira o capim de dentro de uma construção) |
+| B2 | `campaign_world.gd` troca `test_ground.gd` em `run.build(...)`, com a mesma interface, inclusive `car_transform()` e `show_car(on)`. Numa noite perdida todos acordam ao lado do carro. `add_person` e `remove_person` para o parceiro que entra ou cai, `set_lead(irmão)` para o caçador do anfitrião e `empty_seats()` para tirar todos do carro. `case_areas`, `stuck_lines` e `visited_places` respondem à campanha; `_outfit(caçador)` prepara o caçador antes de ele entrar na cena |
+| B2 | `save_state()` / `load_state(d)`, `send_back(id)`, `region_at(Vector3)`, `paper_map.add_note` e `mark_lost`; o encontro de rádio chama `radio.glitch` e `radio.say` |
+| B3 | `car.trunk_point`, `car.trunk_lid`, `car.open_trunk(on)`, `car.engine_on`, `mark_visited(id)` e os sinais `supply_found`, `paper_opened`, `keepsake_found`. Quem está sentado fica com `captive = &"seated"` |
+| B4 | Sinal `person_hit`; lâmpadas no grupo `ai_light` |
+| C1 a C7 | `places.hand_over(id)` tira o volume provisório do lugar. Rumores nos lugares de explorar ficam em `place_stories.gd` (`RUMORS`) |
+| C1 | Morrinho do cemitério em (-1130, 176); porteira aberta em (-928, 218), que continua depois do `hand_over`; rua de terra da vila, de (-456, 256) a (-472, 412). As duas entradas ficam em `lanes`, no `alkor.json` |
 
 ## 5. Etapas
 
@@ -173,29 +154,30 @@ region}` e os sinais `location_entered(id, peer)` e `location_left(id, peer)`.
 
 Cada etapa só começa com a anterior aprovada, e nada vai para a `main` antes disso.
 
-### Versão em blocos: o que há e o que falta
+### Versão final: o que há
 
-![Versão em blocos](B1_blocos.jpg)
+![Versão final](B1_final.jpg)
 
 Abre com `godot4 --path game res://scenes/open_world.tscn` (solo ou rede local).
-Tem o mapa inteiro, física do carro, os dois bancos, gasolina, bombas e galões,
-atolamento, desvirar, resgate do rio, atropelamento, placas, marcos, mapa de papel com
-lápis, janela e lanterna do carona, faróis, buzina e gamepad.
+`-- --at=motel` começa em outro lugar e `-- --hour=22` em outra hora; F3 mostra fps e F4
+muda a hora. O mapa tem 20 km de estrada, os 8 lugares com interior, histórias,
+suprimentos e lembranças, o posto e 3 bombas, trânsito raro e 8 encontros dos 4 tipos.
+O Maverick tem mãos no volante, ponteiros, rádio, retrovisor, danos visuais e porta-malas.
 
-Falta para a versão final: arte, mata e estradas definitivas, danos na lataria, tampa do
-porta-malas, volante e mãos que giram, ponteiros no painel, retrovisor real, rádio,
-dossiê, encontros, outros veículos, moradores que desviam, conteúdo dos 8 lugares e as
-texturas da cabine sem o cache do editor.
+Os 7 lugares de caso têm só volumes provisórios: o conteúdo é das sessões C1 a C7. O
+porta-malas abre, mas o que vai dentro é da B3; as vozes e o walkie-talkie são da B2.
+
+O centro do posto foi de (45, 45) para (22, 62): o prédio ficava em cima da estrada para
+Porto Amaro.
 
 ## 6. Verificação
 
-- Boot sem tela, com e sem cache; todos os testes atuais; e um teste novo do mundo,
-  solo e em dupla (dirigir, trocar de motorista, abastecer, atolar, separar-se).
-- Conferir que todo trecho cabe em 2 a 3 min com um motorista automático.
-- **30 fps não pode ser provado aqui:** o container não tem placa de vídeo. Meço tempo
-  de carregamento, número de objetos e picos por quadro, e o Alex mede o fps num PC.
-- Gamepad físico e dois computadores reais também dependem do Alex.
-
-## 7. Em aberto
-
-- Lista exata dos encontros: proposta com a versão em blocos.
+- `world_smoke.gd` (solo, e `-- --host` / `-- --guest`), `world_campaign_smoke.gd` (igual)
+  e os testes antigos do piloto e da campanha. O primeiro também confere que nenhuma das
+  13 estradas passa sob a água nem tem obstáculo fixo.
+- Motorista automático com física real nos 13 trechos: de 1:50 a 2:47 entre vizinhos, fora
+  Barro Preto à Encruzilhada Sul (0:31).
+- Dirigindo 2,3 km sem tela: 0,9 ms por quadro no meio, 7,2 ms no pior. Isso é só o
+  trabalho do processador; abrir o mundo leva 5 s no container.
+- **Não testado:** fps com placa de vídeo, Forward+, gamepad físico, dois computadores e
+  Windows. O container só tem OpenGL por software.

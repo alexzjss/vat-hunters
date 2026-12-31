@@ -59,7 +59,7 @@ func _ribbon(points: PackedVector3Array, half: float, lift: float, skin: Materia
 		tool.set_uv(Vector2(half, i * 4.0))
 		tool.add_vertex(points[i] + side + Vector3(0, lift, 0))
 	for i in range(points.size() - 1):
-		for k: int in [0, 1, 2, 1, 3, 2]:
+		for k: int in [0, 2, 1, 1, 2, 3]:
 			tool.add_index(i * 2 + k)
 	var node := MeshInstance3D.new()
 	node.mesh = tool.commit()

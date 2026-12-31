@@ -237,6 +237,12 @@ def build():
         lift = np.where(over, np.maximum(rl + 4.5 - ground, 0), 0)
         ground += soften(np.maximum.reduce([np.roll(lift, k) for k in range(-12, 13)]), 80)
         ground = gentle(ground, node_level[road["from"]], node_level[road["to"]], 0.10 if (kind == "snow").any() else 0.07)
+        # A rampa suave não pode afundar a ponte: ela é piso, e os acessos sobem até ela.
+        steepest = 0.10 if (kind == "snow").any() else 0.07
+        if over.any():
+            run = np.arange(len(p)) * 4.0
+            deck = np.max((rl[over] + 3.2)[None, :] - steepest * np.abs(run[:, None] - run[over][None, :]), axis=1)
+            ground = np.maximum(ground, deck)
         roads.append({"path": p, "y": ground, "kind": kind, "time": time, "tight": tight, "bridge": over,
                       "grade": float(np.abs(np.diff(soften(ground, 24))).max() / 4), "from": road["from"], "to": road["to"]})
     ground = np.zeros((N, N, 4), np.uint8)
@@ -249,6 +255,17 @@ def build():
         h = h * (1 - w) + l * w
         ground[..., 1] = np.where(d < road_d, 0 if road["kind"][len(road["kind"]) // 2] == "asphalt" or "asphalt" in road["kind"] else 128, ground[..., 1])
         road_d = np.minimum(road_d, d)
+    # Perto do rio a pista não puxa o relevo; a encosta não pode ficar mais alta que a ponte.
+    for road in roads:
+        spans = np.flatnonzero(road["bridge"])
+        if not len(spans):
+            continue
+        near_span = np.zeros(len(road["path"]), bool)
+        for k in spans:
+            near_span[max(0, k - 8):k + 9] = True
+        d, l = near(road["path"][near_span], road["y"][near_span], 40)
+        roof = l - np.where(near(road["path"][road["bridge"]], road["y"][road["bridge"]], 40)[0] < 6, 0.5, 0.0) + np.maximum(d - 6, 0) * 0.7
+        h = np.where(d < 40, np.minimum(h, roof), h)
     road_d = fine_distance(roads, road_d)
     gz, gx = np.gradient(h, STEP)
     steep = np.hypot(gx, gz)
@@ -270,6 +287,7 @@ def build():
     ground[..., 2] = snow * 255
     ground[..., 3] = forest * 255
     D["_ground"] = ground
+    D["_water"] = level
     D["_lake"] = {"level": float(lake_level), "first": int(lake), "last": int(dam)}
     return h, coast, r, bed, (dam, lake, lake_level), roads, nodes
 
@@ -301,6 +319,12 @@ if __name__ == "__main__":
     (HERE / "alkor_ground.bin").write_bytes(zlib.compress(D["_ground"].tobytes(), 9))
     for r in roads:
         off = np.abs(at(h, r["path"]) - r["y"])[~r["bridge"]]
+        clear = r["y"][r["bridge"]] - at(D["_water"], r["path"][r["bridge"]])
+        if len(clear) and clear.min() < 2.5:
+            print(f"   ATENÇÃO: ponte a {clear.min():.1f} m da água")
+        poke = np.max(at(h, r["path"]) - r["y"])
+        if poke > 1.0:
+            print(f"   ATENÇÃO: o chão passa {poke:.1f} m acima da pista")
         print(f"   pista x terreno {r['from'][:8]}>{r['to'][:8]}: máx {off.max():.2f} m, média {off.mean():.2f}")
     if "--sketch" in sys.argv:
         from world_sketch import draw
