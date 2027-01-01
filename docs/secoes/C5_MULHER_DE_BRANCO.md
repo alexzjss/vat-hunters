@@ -35,3 +35,12 @@ Parte de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md) e com
 | Ficam do caso antigo | A noiva que pede carona; ela no banco do carona. Não foram marcados: o carro que some e volta, e as três silhuetas ao amanhecer |
 | Só deste caso | **O perigo viaja com vocês:** o Maverick é o palco da noite |
 | Limites | Nada é encenado: só o que ficou (tranca por fora, laudo, vestido remendado). As meninas aparecem por desenhos e uma canção, nunca em susto. Vale o aviso geral do jogo, sem aviso próprio |
+
+### Rodada 2: a história
+
+| Tema | Decisão |
+|---|---|
+| Virada | **Quem chamou foi ele:** o marido está vivo e chamou a dupla para se livrar dela |
+| Gancho | **Motorista sumido:** o carro vazio na porta do casarão, o dono desaparecido há dois dias |
+| Marido para a cidade | Morto e homenageado: busto na praça, nome na rua. Contradiz a virada; levado de volta na rodada 3 |
+| Época | Uns 20 anos. As colegas de escola das meninas hoje são adultas |
