@@ -648,3 +648,6 @@ milhões, pedida pela sessão mestra, não foi atingida.
 
 **Testado depois do ajuste:** o dia (A e B, três sorteios); a noite no solo em todas as partes e a ronda em quatro sorteios; a noite em dupla (dois sorteios) e a separação com resgate (solo e
 dupla, dois sorteios), com dois processos na mesma máquina; campanha; dia da Mina; abertura sem cache. **Não testado:** uma pessoa jogando, 30 fps, Forward+, dois computadores, WebRTC.
+
+**Depois da aprovação:** entrou a correção das listras da lanterna (B3, `19c2adb`), conferida em duas cenas de Porto Amaro. Com ela passaram também o dia da Fazenda, da Mina e do
+Hospital (parte A), uma parte da noite de cada um (rito, caçada e caçada), a campanha no mundo, e a abertura e o dia de Porto Amaro com o cache do editor. A casa de Jonas continua num cômodo só.
