@@ -2,7 +2,7 @@
 
 Situação: **roteiro e planta aprovados pelo Alex em 01/01/2027.** Falas aprovadas no mesmo dia, em
 [C4_FALAS.md](C4_FALAS.md). **O dia em blocos foi aprovado em 01/01/2027** (seção 17). **A noite em blocos foi aprovada em 01/01/2027** (seção 18), e a **versão final foi aprovada em 01/01/2027** (seção 19), ainda sem ninguém ter jogado;
-a construção foi liberada em 01/01/2027, com o hospital aprovado. Nada disso está na `main`. *(proposta)* marca o que esta sessão escreveu para ligar as
+a construção foi liberada em 01/01/2027, com o hospital aprovado. **O Alex autorizou em 01/01/2027 a ida à `main` com o caso ligado à campanha**, ciente de que isso publica no GitHub e no itch.io e de que ninguém jogou. *(proposta)* marca o que esta sessão escreveu para ligar as
 decisões, com o título e os nomes novos. Os tempos se calibram jogando. Complementa o
 [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
 [CASO_4_METAMORFO.md](../casos/CASO_4_METAMORFO.md).

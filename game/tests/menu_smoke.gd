@@ -84,7 +84,7 @@ func _run() -> void:
 	# Uma pasta das versões de teste, parada num caso que ainda não existe aqui.
 	var stray := Save.read(0)
 	stray.phase = 1
-	stray.active_case = "case_04_porto_amaro"
+	stray.active_case = "case_05_mulher_de_branco"
 	Save.write(0, stray)
 	_sign("Continuar").pressed.emit()
 	await _frames(4)
