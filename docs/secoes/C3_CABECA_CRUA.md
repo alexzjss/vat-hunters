@@ -494,6 +494,8 @@ ele), `ward_tubs` (última rodada), `ward_morning` e `ward_night_texts`. Captura
 
 ### Primeira metade: lugar, criatura e sons
 
+**Aprovada pelo Alex em 01/01/2027.** A segunda metade (rostos, crianças, vozes, finais) está em construção.
+
 ![Lugar](C3_lugar.jpg)
 
 ![Criatura](C3_criatura.jpg)
