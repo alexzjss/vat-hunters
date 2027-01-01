@@ -66,3 +66,16 @@ substituirá a história de [CASO_4_METAMORFO.md](../casos/CASO_4_METAMORFO.md).
 | Pistas falsas | A que ele planta; Irene e o seguro; Nico e o incêndio; "quem morreu era o monstro" |
 | Falhas | Mortos por engano. 1ª: Otávio, pelos vizinhos. 2ª: Irene, por Evaristo |
 | Derrota | Cada casa com um retrato novo; no rádio, quem responde é a voz da dupla |
+
+### Rodadas 10 e 11: quadro, finais e lugar
+
+| Tema | Decisão |
+|---|---|
+| "O caso" | A morte de Jonas: quem (Evaristo), como (golpe à porta de casa), por quê (tomou-o pela cópia). Pergunta extra: quem era o retratista? |
+| Escolha final | O que dizer a Evaristo: a verdade, ou que matou mesmo o monstro. Resposta errada no quadro: um inocente paga |
+| Fim dele | Com o rosto de volta, posa pela primeira vez sendo ele; no último flash a cadeira está vazia, e sobra a foto |
+| Item | **Lâmina de prata**, feita da prata dos sais do estúdio |
+| Chamado | Com a voz de **Jonas**, enterrado há três dias |
+| Atividades do dia | Comparar retratos; revelar o negativo; repor a mesa de Jonas; seguir os dois rastros da mesma bota |
+| Cidade | **Duas margens de um canal:** cais, galpões e frigorífico; praça, lanchonete, cinema e delegacia. Rua baixa e passarela entre elas |
+| Interiores | Tudo contínuo, uns 9 prédios abertos de 16. Desempenho a medir nos blocos |
