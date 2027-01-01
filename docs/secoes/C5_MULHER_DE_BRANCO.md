@@ -124,3 +124,12 @@ Parte de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md) e com
 | Pistas falsas | Augusto matou as meninas; o quarto de cima, montado para quem perguntasse; Odete, culpada pela cidade |
 | Item | **A fita de cabelo,** no retrovisor do Maverick: uma vez por noite encharca segundos antes de a criatura chegar ao carro. Não ocupa a mochila. Se Helena foi presa, pinga à toa |
 | Derrota | **Todos saíram de carro:** carros em fila na estrada, motores ligados, portas do carona abertas. No rádio, a voz dela, gentil, pede carona |
+
+### Rodada 12: finais, chamado e volta
+
+| Tema | Decisão |
+|---|---|
+| Augusto numa noite perdida | **Continua morto.** A cidade acha o corpo do homem que já enterrou; o rádio fica mudo, e as noites seguintes começam com ela pior |
+| Voz do chamado | **Homem de boa fala,** que diz ser o zelador da serraria. Fala dela com pena ("coitada"), dá ordens como favor e nunca diz o nome dela |
+| Finais | Além de libertar ou prender, **o que a cidade vai dizer,** conforme o quadro. Certo: dizem os nomes, e o busto cai ou é coberto. Odete culpada: vai embora a pé. Augusto culpado pelas meninas: meia verdade confortável. Vazio: a família "se mudou" para sempre |
+| Volta do caso | **Cidade sem carros.** Só ficou a ex-empregada, que nunca aprendeu a dirigir, e é ela quem chama, sem mentira |
