@@ -500,7 +500,7 @@ ele), `ward_tubs` (última rodada), `ward_morning` e `ward_night_texts`. Captura
 
 ![Criatura](C3_criatura.jpg)
 
-Amostra dos sons: [C3_sons.mp3](C3_sons.mp3).
+Amostra dos sons: [C3_sons.mp3](C3_sons.mp3); das vozes: [C3_vozes.mp3](C3_vozes.mp3).
 
 | Parte | O que mudou |
 |---|---|
@@ -542,7 +542,7 @@ ouvidos (aqui não há saída de áudio; conferi só volume, duração e cortes)
 | Final | A água baixa, o sol âmbar entra pelo pátio. Lia corre até o ralo, bate três vezes, espera e pergunta quem ganhou. Se a prova é entregue, Dalva e Ivone (ou Amadeu) sobem no barco e somem na névoa |
 | Luz | O andar de cima ficou mais claro de dia, para se verem os rostos |
 
-**Testado depois dos rostos:** o dia inteiro, a noite em todas as partes, a dupla na rede local, a Fazenda e a Mina de dia, a campanha e a
+**Testado depois dos rostos:** o dia inteiro, a noite em todas as partes, a dupla na rede local, a Fazenda e a Mina de dia, a campanha e, com e sem o cache do editor, a
 abertura. **Não testado:** vozes e sons ouvidos, uma pessoa jogando, 30 fps, Forward+, dois computadores e WebRTC.
 
 **Provisório que fica:** os gestos da boca (ninguém mexe os lábios ao falar, como nos outros casos) e as sobrancelhas de fábrica, um pouco severas.
