@@ -1,12 +1,328 @@
-# C4 — Porto Amaro (Metamorfo)
+# C4 — O Homem dos Retratos (Porto Amaro)
 
-Situação: **em perguntas com o Alex.** Autorizado só roteiro, planta e falas; sem código do
-jogo até o hospital (C3) ser aprovado. Complementa o [plano mestre](../PLANO_MUNDO_ABERTO.md) e
-substituirá a história de [CASO_4_METAMORFO.md](../casos/CASO_4_METAMORFO.md).
+Situação: **roteiro e planta escritos, aguardando a aprovação do Alex.** Depois vêm as falas; a construção só
+começa quando o hospital (C3) for aprovado. *(proposta)* marca o que esta sessão escreveu para ligar as
+decisões, com o título e os nomes novos. Os tempos se calibram jogando. Complementa o
+[plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
+[CASO_4_METAMORFO.md](../casos/CASO_4_METAMORFO.md).
 
 **Este arquivo entrega a história inteira.**
 
-## Respostas do Alex
+## 1. A verdade
+
+O retratista de Porto Amaro fotografou todo mundo, e ninguém nunca o fotografou. Há oito anos um barco
+afundou com cinco homens. Rosália, uma das viúvas, pediu um retrato com o marido morto. Ele vestiu a roupa do homem,
+sentou-se diante do espelho do estúdio e acertou o rosto. Acertou demais.
+
+A cidade passou a alugá-lo. Cada noite ele era o morto de uma casa: marido, filho, mãe. Lurdes marcava as horas num
+caderno de encomendas e recebia. Ele aprendia cada rosto por retrato e pelo espelho, e por isso copia
+**invertido**. De tanto servir, esqueceu o próprio. Uma vez só, entre um rosto e outro, Nico, o aprendiz, o fotografou
+pela porta entreaberta.
+
+**Há três semanas** ele apareceu na rua, distraído, com o rosto de alguém vivo *(proposta)*. A cidade teve medo e
+vergonha. Reuniu-se na lanchonete e pediu a Jonas, um pescador, que queimasse o estúdio. Cada um ajudou: Otávio,
+o farmacêutico, pôs sonífero no café dele; Lurdes trancou a porta por fora; a delegada Moraes segurou os bombeiros. Nico
+queimou as mãos tentando abrir. Ninguém procurou um corpo.
+
+**Há cinco noites** Jonas chegou tarde do mar e bateu em casa. À mesa, com a mulher Irene e o pai Evaristo, já estava
+Jonas. Evaristo alugara o retratista por seis anos para rever a esposa, e jurava que reconhecia a cópia melhor que
+ninguém. Pegou o gancho do cais e matou o que estava na porta. O outro limpou a boca, agradeceu o jantar e saiu.
+
+Moraes escreveu "afogamento", Otávio assinou, e Jonas foi enterrado há três dias. **Agora** a criatura usa o rosto de
+Lurdes, Moraes ou Otávio, um dos três que fecharam a porta, e guarda o verdadeiro. Com a voz de Jonas, chamou
+caçadores armados pelo rádio. Quer que eles façam o que Evaristo fez.
+
+**A regra:** ele sabe o que foi visto, nunca o que foi vivido.
+
+## 2. Por que não é nenhum dos outros
+
+| Fazenda | Mina | Hospital | Porto Amaro |
+|---|---|---|---|
+| Ele quer entrar | Ele tem fome | Ele quer brincar | **Ele quer que vocês errem** |
+| Ninguém abriu a porta | Um culpado que foge | Uma culpada que ama o monstro | Uma cidade que o usou e o queimou |
+| Fecham-se portas | Olha-se para cima | Escuta-se, e para-se | **Olha-se para as pessoas**, comparando |
+| A dupla defende | A dupla arma | A dupla joga | **A dupla está separada** e precisa se reconhecer |
+| O perigo é ele | O perigo é ele | O perigo é ele e quem o ajuda | O perigo é ele **e o próprio engano** |
+
+**Os dois problemas do jogo antigo.** O dia é comparar rostos, revelar um negativo, montar uma mesa e seguir rastros, com
+quatro papéis curtos. E a criatura não surge ao lado do jogador: está sempre à vista, com a cara de outra pessoa.
+
+## 3. Quem é quem *(detalhes: proposta)*
+
+### Seis a fundo
+
+| Pessoa | Hoje | Versão que conta | O que esconde | O que quebra a mentira |
+|---|---|---|---|---|
+| **Evaristo**, 69 | Pescador velho; conserta a mesma rede | "Matei o bicho. Meu filho o mar levou" | No fundo, sabe | A mesa reconstruída; a aliança de Jonas |
+| **Irene**, 38 | Viúva; ia se separar; recebeu o seguro | "O Jonas não voltou do mar" | Viu o da mesa comer com a mão esquerda; tentou segurar o sogro | O prato a mais; a manga rasgada |
+| **Nico**, 21 | Aprendiz; mãos enfaixadas | "Queimei na cozinha" | Tentou abrir a porta; guardou um negativo | A maçaneta derretida com pele; a foto das mãos |
+| **Lurdes**, 60 | Lanchonete; sabe o café de cada um | "Aqui todo mundo se dava" | O caderno; trancou a porta | O caderno; a chave do estúdio no molho dela |
+| **Moraes**, 47 | Delegada, sozinha no posto | "Afogamento. Caso fechado" | O laudo falso; segurou os bombeiros | Botas e camisa de Jonas, secas, no armário de provas |
+| **Otávio**, 63 | Farmacêutico; faz as vezes de médico | "Água nos pulmões" | O sonífero; ele também alugava | O livro de venenos; a foto do corpo |
+
+### Seis curtos
+
+Uma ou duas coisas cada um, sempre do que **viram**: **Rosália**, 66, a primeira cliente; **Vilma**, 55, costureira, que
+ajustava a roupa dos mortos; **Graça**, 44, peixeira, que viu dois Jonas na mesma hora; **Donato**, 58, da balsa; **Celso**,
+50, do cinema; **Zeca**, 30, coveiro. Nenhum diz o nome do retratista: percebem, ao tentar, que não lembram.
+
+Humor inicial: Lurdes, Otávio e Rosália abertos; Irene, Moraes e Nico desconfiados; Evaristo fechado.
+
+## 4. Como saber quem é ele
+
+Sempre há um jeito, e nunca é sorte. O sorteio escolhe a pessoa; as três pistas existem para qualquer uma das três.
+
+| Sinal | De dia | À noite |
+|---|---|---|
+| **Copia invertido** | Foto de hoje ao lado do retrato da casa: pinta, relógio, risca do cabelo, distintivo | De perto, sem câmera: a mão da arma, o lado do relógio |
+| **Só sabe o que foi visto** | Uma pergunta que só o verdadeiro responde, aberta por prova achada **em outra casa**. Ele não erra: muda de assunto com elegância | O sinal combinado entre os dois |
+| **Posa** | Encarado por uns 5 s de perto, fica imóvel e para de respirar | Igual; com frio, não sai vapor da boca |
+
+- **Uma só não basta no quadro:** a câmera dá o lado trocado, mas há uma armadilha. O retrato da vitrine do estúdio foi
+  impresso ao contrário, e faz um inocente parecer invertido. O letreiro ao fundo, lido de trás para frente, denuncia.
+- **O jogo nunca mente:** moradores verdadeiros sempre passam nos três testes. Nenhuma foto falha por acaso.
+- **A foto não resolve sozinha:** prova como a pessoa era no instante do clique. À noite ele troca, e a foto do dia vira passado.
+
+## 5. O dia (25 a 35 min)
+
+A ordem é livre; esta é a que o lugar sugere.
+
+| Onde | O que se faz | Ferramenta ou atividade | Min |
+|---|---|---|---|
+| Lanchonete | Perguntar por Jonas, que chamou no rádio. Silêncio: foi enterrado há três dias | Conversa | 3 |
+| Praça e casas | Os outros moradores; o retrato de cada família na parede | **Câmera, comparar retratos** | 7 a 8 |
+| Lama do canal | Dois rastros da mesma bota, à mesma hora, para lados opostos; num deles os pés estão trocados | Rastro, **EMF** na pele largada | 3 a 4 |
+| Casa de Jonas | Repor pratos, cadeiras e o gancho: quatro lugares para três pessoas, e uma colher à esquerda | Reconstrução | 4 |
+| Delegacia | Botas e camisa secas, com o furo do gancho; a foto do corpo | Exame | 3 |
+| Estúdio queimado | Porta trancada por fora; a maçaneta; vitrine com retratos de gente com data **posterior** à morte | Exploração | 3 |
+| Casa de Nico | Banheiras, luz vermelha, tempo contado: um rosto que ninguém conhece surge no papel | **Revelar o negativo** | 3 a 4 |
+| Cais | Numa grade de ventilação, alguém ensaia frases, com vozes diferentes | **Gravador, termômetro** | 2 a 3 |
+
+**Papéis, quatro e curtos:** caderno de encomendas, laudo de Jonas, livro de venenos, bilhete de encomenda assinado pelo
+retratista. O nome dele só existe por escrito, no bilhete e no verso de outra prova.
+
+**Com 12 moradores o dia pode passar de 35 min** se a dupla conversar com todos. Nada exige isso: cada pergunta do
+quadro se responde com os seis principais ou com objetos. A dupla pode se dividir.
+
+**Ele planta uma prova:** a faca de Jonas na casa de um inocente. Mas a põe na bainha de um canhoto, e Jonas era destro.
+Quem a aponta para vocês, com muita gentileza, é a cópia.
+
+**O sinal.** No Maverick, antes de anoitecer, a dupla escolhe um de seis gestos de lanterna ou mão *(proposta)*. Se um
+deles for feito à vista da cópia, ela o aprende.
+
+**Susto:** no máximo um, e metade dos dias não tem nenhum. Sorteia-se entre a pose que não acaba, a mesma pessoa duas
+vezes e a foto da dupla secando no varal de Nico.
+
+**Se a dupla emperra** por uns 6 min, a voz de Jonas cita pelo rádio um lugar não visitado. A dica é sempre verdadeira:
+ele quer que vocês avancem *(proposta)*.
+
+## 6. O quadro
+
+Cada pergunta tem ao menos dois caminhos, só com EMF, câmera, gravador e termômetro. Em **negrito**, as certas.
+
+| Pergunta | Respostas | Provas que sustentam a certa |
+|---|---|---|
+| O que é? | **Alguém que perdeu o rosto**; fantasma de Jonas; um irmão gêmeo | Retratos com data posterior à morte; pele largada; fita com várias vozes na mesma garganta |
+| Fraqueza | **O retrato dele, com o nome certo** (um entre três nomes); prata; fogo; espelho | Negativo revelado; bilhete assinado; ninguém consegue dizer o nome; o incêndio não o matou |
+| Covil | **Estúdio, frigorífico ou cinema** | Ensaios na grade; cômodo morno onde devia ser frio; fundo pintado visto pela fresta |
+| Quem é a cópia hoje? *(extra)* | **Lurdes, Moraes ou Otávio**; Nico; Irene; ninguém | Os três sinais da seção 4 |
+| Quem matou Jonas? | **Evaristo**; Irene; Nico; a criatura; ninguém | Gancho com cabo gasto pela mão dele; a mesa; Irene, com a prova certa |
+| Como? | **Golpe, à porta de casa**; afogado; queimado | Camisa furada; botas secas; sangue na soleira |
+| Por quê? | **Tomou-o pela cópia**; pelo seguro; pelo incêndio | O quarto prato; dois rastros; o caderno, com seis anos de Evaristo |
+
+### Pistas falsas
+
+- **A que ele planta:** a faca, que cai pela bainha de canhoto.
+- **Irene e o dinheiro:** ia deixar Jonas e recebeu o seguro. Mas a manga dela rasgou segurando o sogro.
+- **Nico e o incêndio:** queimado e fugido. Mas as queimaduras são nas palmas, na altura da maçaneta.
+- **"Quem morreu era o monstro":** meia cidade jura. Mas o morto tem a cicatriz do lado certo, e a aliança com a marca no dedo.
+
+## 7. O que varia a cada campanha
+
+A cópia do dia; o covil; o lugar do negativo; o nome do retratista (um de três) e os sobrenomes, só em papéis; a casa onde a
+faca é plantada; qual retrato da vitrine está ao contrário *(proposta)*.
+
+## 8. A noite (20 a 25 min)
+
+A ficha da B4 continua: 6 a 9 aparições, silêncio depois de susto forte, tudo com causa. Uma cópia vista de longe conta
+como aparição.
+
+### A maré
+
+Ao encerrar o dia, a dupla escolhe quem fica em cada margem. A rua baixa some sob a água. Duas passagens *(proposta)*:
+
+- **Passarela:** o portão está trancado do lado do porto e abre-se de lá, com um rangido que a cidade ouve.
+- **Balsa de cabo:** uma pessoa por vez, puxando a corda por uns 20 s, sem mãos e à vista de todos.
+
+A lanterna atravessa o canal: serve para falar, para apontar e para fazer o sinal.
+
+### Um procura, o outro prepara
+
+O covil fica numa margem; o magnésio e a lâmina de prata, na outra. Como ele pode estar no cinema, que é do lado da
+praça, **as metades trocam de margem conforme o sorteio** *(proposta)*.
+
+| Ato | Quem procura | Quem prepara | O que ele faz | Passa quando |
+|---|---|---|---|---|
+| **1. Assombra** (6 a 8 min) | Segue as vozes e acha o covil | Busca o retrato e o magnésio | Cumprimenta da janela; está em dois lugares; de longe, é o seu parceiro. Não ataca | Alguém entra no covil ou pega o magnésio |
+| **2. Persegue** (7 a 9 min) | Solta originais | Atravessa a cidade armada | Troca de rosto, prende mais gente, comete crimes com a cara de vocês, fere. No máximo uma captura | Os dois se reencontram e levam o retrato ao covil |
+| **3. Confronta** (5 a 8 min) | Juntos | Juntos | Os iguais, em pose | A última fotografia |
+
+### A cópia do parceiro
+
+Ela repete o que o parceiro faz naquele momento, a uns 3 s de atraso e invertida: anda, para, aponta a lanterna, abaixa. Nunca
+fica a menos de 8 m enquanto só observa *(proposta)*. **No reencontro há dois iguais**, e os dois fazem a mesma coisa.
+O sinal a denuncia, porque ela o faz depois e com a outra mão, ou não o conhece. Apontar a prata para o parceiro
+verdadeiro fere.
+
+### O solo
+
+Faz-se uma margem por vez. Ele repete o que **você** fez uns minutos antes, nos mesmos lugares. Você se vê entrar na casa
+de onde acabou de sair. Depois quebra, fere e foge com o seu rosto. Isso se usa a favor: o que você fizer à vista da
+cidade vira álibi quando o outro aparece longe, e **o caminho que você fez é o caminho que ele vai fazer**. Quem anda em
+círculo consegue esperá-lo.
+
+### A cidade armada
+
+Começa com dois moradores de lanterna e cresce por três motivos: um crime dele com a cara de vocês, um inocente ferido, uma
+acusação errada no quadro. Chega a seis, em dois grupos. Eles gritam antes de atirar (1,5 s), perdem vocês no escuro
+e não entram em duas casas: a de Nico e a de quem vocês convenceram. Mostrar a prova certa faz um deles baixar a arma
+e segurar o grupo:
+
+| Quem | Prova |
+|---|---|
+| Graça | O rastro dos dois Jonas |
+| Donato | Um original solto, ao lado de vocês |
+| Irene | A mesa reposta |
+| Evaristo | Nenhuma, à noite |
+
+### O que o dia muda
+
+| Descoberta | Efeito à noite |
+|---|---|
+| Cópia certa no quadro | Ele começa sem aquele rosto, a cidade sai com menos gente, e o original bate na parede ao ouvir vocês. Errada: um inocente passa a noite na cela |
+| Covil certo | A porta lateral já está aberta. Sem isso, procura-se nos três |
+| Fraqueza e nome certos | O retrato está pronto, com o nome no verso. Sem isso, revela-se à noite, na casa de Nico; com o nome errado, ele ri, e a última fotografia custa um flash a mais |
+| Nico convencido | Fica na janela do quarto escuro com a luz vermelha: refúgio |
+| Irene convencida | Destranca a passarela |
+
+**Nada depende do arsenal:** câmera de tripé, magnésio, prata e retrato estão no local.
+
+### Captura
+
+O preso acorda no covil, sentado entre os originais, com uma máscara lisa. Ele sai com o rosto do preso. Um original conta
+algo que só ele viveu, em troca de ser solto, e isso serve depois para reconhecê-lo. Na dupla, o parceiro vê alguém
+voltar cedo demais, e invertido; para soltar o preso, chega ao covil e segura a tecla por 3 s. No solo, corta-se a
+corda em 20 a 30 s e sai-se ferido e sem um item; a cidade já foi atacada por "você".
+
+**Derrubado pelos moradores:** cela da delegacia, e conta como captura. Limites da B4: noite perdida com os dois
+presos ou na 3ª captura somada; no solo, na 2ª.
+
+**Recuo:** no Maverick, que está na praça. Quem está no porto precisa atravessar antes.
+
+## 9. A última fotografia
+
+Tempos *(proposta)*. No estúdio montado no covil: fundo de mar pintado, cadeiras em fila, a câmera de tripé. Sentados,
+imóveis, todos com **o mesmo rosto**: os originais que faltou soltar, de máscara, manequins, e ele.
+
+| Passo | Dupla | Solo |
+|---|---|---|
+| 1. Armar | Um põe o retrato no cavalete, o outro carrega o magnésio | Igual, em sequência |
+| 2. Achar | Cinco na fila. Quem é gente respira e treme; manequim não pisca; ele posa, com a pinta do lado errado | Quatro na fila |
+| 3. Enquadrar | Um segura o retrato diante dele; o outro dispara | Cavalete com rodas; dispara-se por um cabo, a uns 3 m |
+| 4. Repetir | Três flashes certos. A cada um cai um rosto: o do dia, o de um de vocês, o último | Dois flashes |
+
+Entre um flash e outro as luzes apagam por uns 6 s, ele ataca e troca de cadeira. **Flash em inocente** cega quem é gente
+por uns segundos e gasta uma carga. São cinco cargas; acabadas, há mais na outra margem. A prata o
+prende na cadeira por uns 5 s.
+
+**O nome.** Antes do último flash, vira-se o retrato e mostra-se o verso. Com o nome certo, ele para.
+
+**O fim.** O rosto volta, comum, um pouco envelhecido. Ele ajeita o cabelo, endireita as costas e sorri para a câmera,
+pela primeira vez sendo ele. O clarão passa, e a cadeira está vazia. Na mão de vocês, a foto.
+
+## 10. Falhas, derrota e volta
+
+| Quando | O que se perde | O que fica |
+|---|---|---|
+| 1ª falha | **Otávio**, morto pelos vizinhos. Se era o copiado, o verdadeiro tinha se soltado e voltava para casa *(proposta)* | No bolso, a receita do sonífero; no rosto, a cicatriz do lado certo |
+| 2ª falha | **Irene**, morta por Evaristo na mesma soleira | Uma carta: "o da mesa pegou a colher com a outra mão" |
+| 3ª falha | Todos: portas abertas e um retrato novo em cada sala | No rádio alguém chama, e responde a voz da dupla, educada: está tudo resolvido em Porto Amaro. X no mapa |
+
+Original não solto até o fim da noite também se perde *(proposta: numa noite que falha, fica vivo no covil até a
+seguinte)*. Depois da 1ª falha a cópia do dia é sorteada de novo entre os que restam dos três; as provas antigas
+mostram quem ela **foi**.
+
+**A volta:** as janelas cheias de gente parada, que de perto são retratos em tamanho real. Só Nico é de verdade, e dorme num
+carro velho do cais. Como faltam moradores, os papéis e os lugares bastam, e a cópia se esconde entre os
+retratos *(proposta)*. Mesma história, novo sorteio.
+
+**Piso por noite** *(proposta)*: cinco cargas de magnésio, a lâmina, um retrato, filme para oito fotos.
+
+## 11. Finais
+
+Imagem comum: a maré baixa, o sol âmbar entra pela rua molhada, e os originais voltam para casa. Em cada porta alguém
+olha a mão em que a pessoa usa o relógio antes de abraçar.
+
+| "Quem matou Jonas" no quadro | Final |
+|---|---|
+| **Evaristo** | A dupla escolhe. **A verdade:** ele pousa o gancho, senta no lugar de Jonas e não levanta mais dali. **"Foi o monstro":** ele dorme bem. Irene faz a mala sem dizer nada |
+| **Irene** | A cidade a põe para fora, e Evaristo carrega a mala dela |
+| **Nico** | A delegacia enfim prende alguém. O quarto escuro é lacrado |
+| **A criatura ou ninguém** | Evaristo vira herói, com o gancho pendurado na lanchonete |
+
+Se Irene morreu, a verdade já não precisa ser dita: Evaristo pergunta se dessa vez acertou. Com um inocente morto pela
+dupla, a cidade não os acompanha até o carro, e o nome dele fica no lugar do de Jonas *(proposta)*.
+
+*(proposta)* Ao passar de novo: quem contou vê a rede de Evaristo abandonada no cais; quem mentiu o vê remendando-a.
+
+**Item: a lâmina de prata**, 2 casas na mochila. Nico a fundiu com a prata que sobra dos banhos de revelação.
+
+## 12. O chamado *(falas: proposta)*
+
+Voz calma, de Jonas, com as frases perfeitas demais: nenhuma hesitação, e uma pausa antes de cada uma, como quem posa.
+
+| Vez | Fala | Bilhete no mapa |
+|---|---|---|
+| 1ª | "Boa tarde. Aqui é o Jonas, de Porto Amaro." "Ontem me viram em dois lugares, na mesma hora. Eu só estava em um." "Venham armados. Perguntem por mim." | Porto Amaro, litoral. Jonas, visto em dois lugares |
+| 2ª | "Aqui é o Jonas. Do posto, é asfalto até o mar. Há uma bomba de gasolina na entrada." | Asfalto até o mar, bomba na entrada |
+| 3ª em diante | "Aqui é o Jonas. Deixem o carro na praça, antes do canal. Todos vão recebê-los bem." | Praça, antes do canal |
+
+O chamado não cita outro caso, porque a ordem é sorteada.
+
+## 13. Planta *(proposta)*
+
+![Planta de Porto Amaro](C4_planta.jpg)
+
+- **Lugar:** círculo de 150 m de raio, da B1. Entra-se pelo oeste, e o mar fica a leste.
+- **Praça** (oeste): 9 prédios. **Porto** (leste): 7. Abertos, nove: lanchonete, delegacia, farmácia, cinema, casa de
+  Jonas, casa de Nico, estúdio, frigorífico e o galpão das redes.
+- **Canal** de uns 20 m, que na maré alta cobre a rua baixa.
+- **O terreno de hoje não serve:** é um platô plano 17 m acima do mar, com a costa a mais de 180 m do centro. Pede-se à
+  B1 que o rebaixe, abra o canal e traga o mar até o cais.
+- `tools/porto_planta.py` refaz o desenho a partir do relevo e das estradas reais.
+
+## 14. O que o caso pede às bases
+
+Só lista; **nada foi enviado**. Os pedidos seguem quando a construção for liberada.
+
+| Base | Pedido |
+|---|---|
+| B1 | Rebaixar o lugar: praça a uns 6 m, porto a uns 3 m, rampa na chegada, mar até o cais; canal com maré (nível que sobe à noite); reposicionar quem cair na água |
+| B2 | Chamado, dicas e derrota com a voz de Jonas; cada caçador começa a noite numa margem; recuo com os dois separados; cópia do dia, originais e perdas guardados entre noites |
+| B3 | Comparar duas fotos lado a lado, inclusive com retrato de parede; bancada de revelação; escolha do sinal no carro; gesto de lanterna e de mão; câmera de tripé |
+| B4 | Cópia que repete ao vivo o parceiro, ou o próprio jogador com atraso, invertida; troca de rosto; moradores como segundo grupo que persegue; cativeiro com máscara; os 8 movimentos próprios já listados |
+| C6, C7 | "Jonas" e "Irene" aparecem nos casos antigos 6 e 7: trocar lá, ou aqui, ao reescrevê-los |
+
+## 15. Conflitos e riscos
+
+- **Exceção ao plano, já escolhida pelo Alex:** quem foi copiado é sorteado. O crime e a história continuam fixos.
+- **Exceção ao plano, já escolhida:** 12 moradores, contra 5 ou 6 nos outros. São 12 rostos no MakeHuman, sem crédito
+  Tripo, e até uns oito em cena ao mesmo tempo. Desempenho a medir nos blocos.
+- **Duração:** 12 moradores e oito lugares podem estourar os 35 min de dia.
+- **Dupla separada** é nova: nenhum caso testou os dois longe um do outro a noite toda, nem o resgate com água no meio.
+- **Voz:** quem conversa por fora do jogo tem menos dúvida nos atos 1 e 2. O reencontro foi pensado para isso.
+
+## 16. Registro das respostas
 
 ### Rodada 1: o que fica
 
