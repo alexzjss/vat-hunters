@@ -52,3 +52,12 @@ Parte de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md) e com
 | Augusto | **Morto só no papel:** enterrado há uns anos com honras e caixão vazio; esconde-se dela e chama pelo rádio com nome falso |
 | Esconderijo | **Na serraria:** um quarto atrás das máquinas paradas, protegido por sal e ferro. O casarão fica só para ela e as meninas |
 | Motorista | **Ela o matou.** Afogado no rio, a centenas de metros do carro seco; de dia segue-se o rastro molhado até o corpo. Não há resgate |
+
+### Rodada 4: regra, chamado e gente
+
+| Tema | Decisão |
+|---|---|
+| A regra dela | **Mata quem se deixa seduzir;** quem resiste vive |
+| Por que ele chama agora | **Ela o achou:** pegadas molhadas em volta da serraria há dias, e o sal está acabando |
+| Quem sabe que ele vive | **Uma pessoa só,** que leva comida e acha que protege um homem bom; muda de lado quando vê o que ele fez |
+| Moradores | **Seis, cada um calou algo:** ex-empregada que ouviu, médico do laudo, delegado que arquivou, amante de Augusto, pedreiro da parede, colega de escola de Clara (uns 28 anos) |
