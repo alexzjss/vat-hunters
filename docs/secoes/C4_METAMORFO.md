@@ -1,8 +1,8 @@
 # C4 — O Homem dos Retratos (Porto Amaro)
 
 Situação: **roteiro e planta aprovados pelo Alex em 01/01/2027.** Falas aprovadas no mesmo dia, em
-[C4_FALAS.md](C4_FALAS.md). **Sessão parada, à espera da liberação:** a construção só
-começa quando o hospital (C3) for aprovado. *(proposta)* marca o que esta sessão escreveu para ligar as
+[C4_FALAS.md](C4_FALAS.md). **O dia em blocos está pronto, à espera do Alex** (seção 17);
+a construção foi liberada em 01/01/2027, com o hospital aprovado. Nada disso está na `main`. *(proposta)* marca o que esta sessão escreveu para ligar as
 decisões, com o título e os nomes novos. Os tempos se calibram jogando. Complementa o
 [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
 [CASO_4_METAMORFO.md](../casos/CASO_4_METAMORFO.md).
@@ -304,7 +304,7 @@ O chamado não cita outro caso, porque a ordem é sorteada.
 
 ## 14. O que o caso pede às bases
 
-Só lista; **nada foi enviado**. Os pedidos seguem quando a construção for liberada.
+À B1 foi pedido só o terreno, já entregue (d7bcd83 na branch dela) e junto aqui. O resto ainda não foi enviado.
 
 | Base | Pedido |
 |---|---|
@@ -417,3 +417,57 @@ falas: **gentil e evasivo**; a cópia é a mais amável de todos e nunca hesita,
 
 Falas aprovadas no mesmo dia, com dois acertos: a diferença entre a pessoa e a cópia é **mais sutil** (o verdadeiro
 tropeça menos, e quem confirma é a foto ou a pergunta íntima), e a última frase dele é **"Saí bem?"**.
+
+Antes de entrarem no jogo, o Alex viu o trecho das falas depois do ajuste: **"Sim, pode usar"** (01/01/2027).
+
+## 17. Versão em blocos: o dia
+
+![O dia](C4_dia.jpg)
+
+**Para jogar**, na pasta do projeto: `godot4 --path game res://scenes/porto.tscn` (do posto, com o chamado de Jonas) ou o mesmo
+com `-- --dia` (já na praça). Dupla na rede local: `-- --host` e `-- --join=ENDEREÇO`. Nada é gravado, e o jogo publicado
+não muda.
+
+**Funciona:** o chamado de Jonas; a praça, o porto e o canal no terreno novo, com nove prédios sem tela de carga; os doze moradores
+com todos os assuntos; Lurdes, Moraes ou Otávio sorteado como cópia, com as falas dela, o corpo espelhado e a pose que trava; a foto de hoje
+ao lado do retrato; a pergunta íntima; o negativo revelado em três banheiras, com o tempo certo na primeira; a mesa de Jonas; os
+dois rastros; as quatro ferramentas; a fresta do covil; os três sustos raros; o sinal da dupla; o quadro; o anoitecer.
+
+**A dupla separada, provada cedo:** ao anoitecer a maré sobe e cada um começa numa margem. A passarela abre só do lado do porto;
+a balsa leva um por vez, em 20 s; quem entra na água volta à margem de onde veio. Quem é capturado acorda no covil, e o parceiro atravessa,
+entra a pé e o solta em 3 s. Não há criatura à noite ainda.
+
+**Decidido ao construir** *(proposta)*:
+
+- Fotografar um dos três põe a foto e o retrato na mesma página. O retrato fica em branco até alguém olhar o quadro na parede.
+- A foto da comparação é sempre de frente, qualquer que seja o ângulo de quem clicou.
+- Marca de cada um: pinta sob o olho (Lurdes), distintivo e cicatriz (Moraes), relógio e risca do cabelo (Otávio).
+- Na primeira banheira, soltar entre 5 e 8 s revela; antes, nada; depois, o papel escurece e é preciso outra folha.
+- Os seis sinais: duas piscadas, três piscadas, facho no chão, facho em círculo, mão aberta, mão no peito.
+- O dossiê guarda a fala como foi dita, inclusive a da cópia.
+- Recibo da balsa: uma prova a mais para o covil, fora do lugar dele. Já estava nas falas aprovadas.
+- A aliança de Jonas ficou com Zeca, e não na cova, para poder ser mostrada.
+
+**Em aberto:** quem aponta a faca plantada. O roteiro diz que é a cópia, mas não há fala para isso.
+
+**Provisório:** rostos emprestados de outros casos; marcas de bolinhas e placas; prédios vazios; sem sons próprios; canal com muro liso.
+Depois de retomar uma partida salva, a foto de hoje some da página até ser tirada de novo.
+
+**Custo dos moradores**, medido na praça em OpenGL Compatibility a 960 x 540, sem placa de vídeo:
+
+| Em cena | Chamadas de desenho | Triângulos |
+|---|---|---|
+| Nenhum | 954 | 0,97 milhão |
+| 4 | 1.098 | 1,38 milhão |
+| 8 | 1.170 | 1,75 milhão |
+| 12 | 1.275 | 2,15 milhões |
+
+Cada um custa uns 27 desenhos e 0,1 milhão de triângulos. Oito em cena ficam abaixo do pior caso dos outros (Mina, 2,8 milhões; Hospital,
+2.300 desenhos). No dia inteiro, de 149 a 2.163 desenhos e de 0,45 a 2,9 milhões de triângulos. A cidade monta em 1 s. Os rostos finais podem pesar mais.
+
+**Testado:** `tests/porto_day_smoke.gd`, em solo (três sorteios, todas as provas achadas) e em dupla na rede local; `tests/porto_split_smoke.gd`, a
+separação e o resgate, com o covil em cada margem, e em solo. O dia da Fazenda, da Mina e do Hospital (parte A) e os testes da campanha continuam passando, e o jogo abre
+sem o cache do editor. **Não testado:** uma pessoa jogando, ritmo, sons ouvidos, 30 fps, Forward+, dois computadores, WebRTC e a abertura com cache.
+
+**Arquivos:** `scripts/cases/porto/` (`port_map`, `port_case`, `port_folk`, `port_album`, `port_tide`, `port_captivity`, `port_guest`, `port_launcher`);
+`tools/porto_textos.py` gera os textos a partir de `C4_FALAS.md`; `game/tools/porto_retratos.gd` tira os retratos; capturas em `game/tools/porto_capture.gd`.

@@ -1,7 +1,7 @@
 ## Capturas de Porto Amaro, com janela:
 ##   godot4 --path game --rendering-method gl_compatibility --fixed-fps 60 \
 ##     --script res://tools/porto_capture.gd -- PASTA [partes…]
-## Partes: out, houses, people, close, cost. Escreve também o custo de cada quadro.
+## Partes: out, houses, people, close, cost, night. Escreve também o custo de cada quadro.
 extends SceneTree
 
 const Launcher := preload("res://scripts/cases/porto/port_launcher.gd")
@@ -42,7 +42,7 @@ func _run() -> void:
 		case._said[id] = true
 	case.notice_time = 0.0
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	for part: String in ["out", "houses", "people", "close", "cost"]:
+	for part: String in ["out", "houses", "people", "close", "cost", "night"]:
 		if args.size() < 2 or part in args.slice(1):
 			await call("_shoot_" + part)
 	print("CAPTURAS OK")
@@ -163,3 +163,14 @@ func _shoot_cost() -> void:
 		await snap("32_praca_%d" % count)
 	for who: String in all:
 		map.send_home(who)
+
+
+## O canal cheio, da praça para o porto.
+func _shoot_night() -> void:
+	launcher.run.campaign.end_day()
+	await steps(5)
+	launcher.run._finish_scene()
+	await steps(40)
+	light(true)
+	await stand(at(8, 44), at(44, 52, 0.6))
+	await snap("41_canal_cheio")
