@@ -44,3 +44,11 @@ Parte de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md) e com
 | Gancho | **Motorista sumido:** o carro vazio na porta do casarão, o dono desaparecido há dois dias |
 | Marido para a cidade | Morto e homenageado: busto na praça, nome na rua. Contradiz a virada; levado de volta na rodada 3 |
 | Época | Uns 20 anos. As colegas de escola das meninas hoje são adultas |
+
+### Rodada 3: marido e motorista
+
+| Tema | Decisão |
+|---|---|
+| Augusto | **Morto só no papel:** enterrado há uns anos com honras e caixão vazio; esconde-se dela e chama pelo rádio com nome falso |
+| Esconderijo | **Na serraria:** um quarto atrás das máquinas paradas, protegido por sal e ferro. O casarão fica só para ela e as meninas |
+| Motorista | **Ela o matou.** Afogado no rio, a centenas de metros do carro seco; de dia segue-se o rastro molhado até o corpo. Não há resgate |
