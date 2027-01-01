@@ -26,3 +26,12 @@ Parte de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md) e com
 | À noite, a névoa devolve quem sai do local; o caso antigo usa uma estrada longa | Plano mestre x caso antigo | a perguntar |
 
 ## Registro das respostas
+
+### Rodada 1: o que fica
+
+| Tema | Decisão |
+|---|---|
+| Origem | **Mantida: ela afogou as filhas e nega.** Escolhida com o aviso da semelhança com o piloto de *Supernatural*; o que a afasta dele é a cidade cúmplice, o quarto murado e o que vier nas próximas rodadas |
+| Ficam do caso antigo | A noiva que pede carona; ela no banco do carona. Não foram marcados: o carro que some e volta, e as três silhuetas ao amanhecer |
+| Só deste caso | **O perigo viaja com vocês:** o Maverick é o palco da noite |
+| Limites | Nada é encenado: só o que ficou (tranca por fora, laudo, vestido remendado). As meninas aparecem por desenhos e uma canção, nunca em susto. Vale o aviso geral do jogo, sem aviso próprio |
