@@ -294,6 +294,8 @@ O chamado não cita outro caso, porque a ordem é sorteada.
 
 ![Planta de Porto Amaro](C4_planta.jpg)
 
+A planta foi refeita em 01/01/2027, com salas menores e prédios mais próximos (seção 20).
+
 - **Lugar:** círculo de 150 m de raio, da B1. Entra-se pelo oeste, e o mar fica a leste.
 - **Praça** (oeste): 9 prédios. **Porto** (leste): 7. Abertos, nove: lanchonete, delegacia, farmácia, cinema, casa de
   Jonas, casa de Nico, estúdio, frigorífico e o galpão das redes.
@@ -602,3 +604,47 @@ dupla, com dois processos na mesma máquina; a separação no solo; as três pro
 
 **Arquivos:** `assets/models/townsfolk/c4_*.glb`, `assets/audio/porto/voz_*`, `assets/textures/porto/`; `port_folk.gd`, `port_case.gd`, `port_night.gd`, `port_morning.gd`,
 `port_stage.gd`; `tools/porto_sinais.py`, `tools/gerar_moradores.py` (compartilhado: só ganhou o elenco `porto`); `game/tools/porto_gente.gd`, `game/tools/porto_retratos.gd`.
+
+## 20. Tamanho e distância *(aguardando o Alex)*
+
+![Antes e depois](C4_escala.jpg)
+
+**Pedido do Alex em 01/01/2027:** interiores menores e prédios da praça mais próximos. O recado só chegou a esta sessão depois da aprovação da versão final; perguntado de novo,
+ele escolheu "Fazer os dois". Margens, canal, passarela, balsa, rua baixa, Maverick e função de cada prédio não mudaram. O terreno também não.
+
+| Prédio | Antes (m) | Depois (m) |
+|---|---|---|
+| Lanchonete | 13 x 12 x 3,4 | 10,4 x 8,5 x 3,0 |
+| Farmácia | 13 x 10 x 3,4 | 10,8 x 7,0 x 3,0 |
+| Delegacia | 13 x 11 x 3,3 | 10,2 x 8,0 x 3,0 |
+| Casa de Jonas | 13 x 10 x 3,1 | 9,8 x 7,25 x 2,75 |
+| Casa de Nico | 12 x 9 x 2,9 | 10,6 x 8,0 x 2,7 |
+| Cinema | 17 x 24 x 6,2 | 14,2 x 21,9 x 5,4 |
+| Estúdio | 14 x 18 x 3,5 | 12,7 x 16,2 x 3,1 |
+| Frigorífico | 18 x 28 x 5,2 | 15,0 x 20,8 x 4,8 |
+| Galpão das redes | 12 x 15 x 3,8 | 10,7 x 12,5 x 3,4 |
+| Casas fechadas | 11 x 9 x 3,0 | 9,0 x 7,5 x 2,8 |
+
+| Caminho, de porta a porta, em linha reta | Antes | Depois |
+|---|---|---|
+| Lanchonete à farmácia | 18 m, 4 s | 12 m, 3 s |
+| Lanchonete à delegacia | 21 m, 5 s | 12 m, 3 s |
+| Casa de Jonas à de Nico | 29 m, 7 s | 12 m, 3 s |
+| Maverick ao cemitério | 40 m, 10 s | 20 m, 5 s |
+| Estúdio ao frigorífico | 44 m, 11 s | 21 m, 5 s |
+| Volta da praça (seis paradas) | 208 m, 51 s | 131 m, 32 s |
+| Volta do porto (quatro paradas) | 119 m, 29 s | 56 m, 14 s |
+
+Tempos calculados a 4,1 m/s, o passo normal. O cemitério ficou 21 m mais perto. A sala do fundo dos três covis continua com 9 m de fundo, para a fila da última fotografia. O cinema
+perdeu uma fileira, e o galpão, uma rede e um barril. A luminária foi para o lado da porta, porque a placa desceu.
+
+**Como funciona:** `port_fit.gd` tira faixas vazias entre os móveis. Os arquivos continuam escrevendo posições no molde, e móveis, pistas, rotas da noite e cenário se movem juntos.
+
+**Travamento consertado:** quando um morador armado chegava a certos pontos de passagem, um laço em `port_mob.gd` não terminava e a partida congelava. O defeito já estava na versão
+aprovada; as ruas mais juntas só o fizeram aparecer sempre.
+
+**Medido** em OpenGL Compatibility a 960 x 540, sem placa de vídeo: pior cena com 3,6 milhões de triângulos e 2.781 chamadas (a fila); antes, 3,4 milhões e 2.569. A meta de 2,8
+milhões, pedida pela sessão mestra, não foi atingida.
+
+**Testado depois do ajuste:** o dia (A e B, três sorteios); a noite no solo em todas as partes e a ronda em quatro sorteios; a noite em dupla (dois sorteios) e a separação com resgate (solo e
+dupla, dois sorteios), com dois processos na mesma máquina; campanha; dia da Mina; abertura sem cache. **Não testado:** uma pessoa jogando, 30 fps, Forward+, dois computadores, WebRTC.

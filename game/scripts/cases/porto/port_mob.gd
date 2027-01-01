@@ -195,8 +195,11 @@ func _walk(one: Dictionary, to: Vector3, speed: float, delta: float) -> void:
 	if one.again <= 0.0 or (one.path as PackedVector3Array).is_empty():
 		one.again = 0.5
 		one.path = stage.path(one.at, to)
-	while (one.path as PackedVector3Array).size() > 1 and (one.at as Vector3).distance_to(one.path[0]) < 0.3:
-		(one.path as PackedVector3Array).remove_at(0)
+	# Numa variável: `as` devolve uma cópia, e tirar dela não encurtaria o caminho guardado.
+	var steps: PackedVector3Array = one.path
+	while steps.size() > 1 and (one.at as Vector3).distance_to(steps[0]) < 0.3:
+		steps.remove_at(0)
+	one.path = steps
 	var next: Vector3 = (one.at as Vector3).move_toward(Vector3(one.path[0].x, 0, one.path[0].z), speed * delta)
 	_face(one, next)
 	one.at = next

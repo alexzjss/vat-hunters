@@ -331,10 +331,10 @@ func _declare_square() -> void:
 	_mark("newspaper", map.nameless() + Vector3(0, 0.1, 0.4), 0.5)
 	_paper_prop(map.nameless() + Vector3(0, 0.03, 0.4))
 	# Porta de Rosália e de Vilma.
-	_mark("ribbon", _wall("rosalia", -1.6, 1.25, 4.66), 0.45)
-	_paper_prop(_wall("rosalia", -1.6, 1.25, 4.62), true, map.turn("rosalia"))
-	_neutral("dummy", _wall("vilma", 1.6, 1.0, 5.1), 0.6)
-	_dummy(_wall("vilma", 1.6, -0.2, 5.1))
+	_mark("ribbon", _wall("rosalia", -1.6, 1.25, 3.91), 0.45)
+	_paper_prop(_wall("rosalia", -1.6, 1.25, 3.87), true, map.turn("rosalia"))
+	_neutral("dummy", _wall("vilma", 1.6, 1.0, 4.35), 0.6)
+	_dummy(_wall("vilma", 1.6, -0.2, 4.35))
 
 
 func _declare_houses() -> void:
@@ -360,12 +360,12 @@ func _declare_houses() -> void:
 	# Nico.
 	_mark("covered_mirror", _wall("nico", -5.75, 1.4, 0.6), 0.5)
 	_mark("salts", _wall("nico", -4.9, 0.9, 3.6), 0.5)
-	_mark("knife", {"nico": _wall("nico", 2.0, 0.84, 2.6), "rosalia": _wall("rosalia", 3.6, 0.3, 4.9), "galpao": _wall("galpao", 3.0, 0.96, -6.4)}[knife_spot], 0.4)
+	_mark("knife", {"nico": _wall("nico", 2.0, 0.84, 2.6), "rosalia": _wall("rosalia", 3.6, 0.3, 4.15), "galpao": _wall("galpao", 3.0, 0.96, -6.4)}[knife_spot], 0.4)
 	_emf("knife", inv.points.knife.at)
 	_knife(inv.points.knife.at)
 	_mark("negative", {"nico": _wall("nico", 4.6, 0.5, -3.4), "cinema": _wall("cinema", 3.7, 1.12, 9.6), "galpao": _wall("galpao", 4.4, 0.96, -6.3)}[negative_spot], 0.45)
 	_paper_prop(inv.points.negative.at)
-	_paper({"lanchonete": _wall("lanchonete", 4.4, 0.8, 3.1), "vilma": _wall("vilma", -3.6, 0.35, 4.9), "cinema": _wall("cinema", 1.9, 1.07, 9.6)}[letter_spot], "letter")
+	_paper({"lanchonete": _wall("lanchonete", 4.4, 0.8, 3.1), "vilma": _wall("vilma", -3.6, 0.35, 4.15), "cinema": _wall("cinema", 1.9, 1.07, 9.6)}[letter_spot], "letter")
 
 
 func _declare_port() -> void:
@@ -377,8 +377,8 @@ func _declare_port() -> void:
 	# Estúdio.
 	_mark("window", map.window_at(1).origin, 0.55)
 	_mark("flipped", map.window_at(Map.WINDOW.find(flipped)).origin + Vector3(0, -0.2, 0), 0.22)
-	_mark("plate", _wall("studio", 1.2, 2.9, 9.25), 0.8)
-	_sign_text("Foto " + names[1], _wall("studio", 1.2, 3.0, 9.27), map.turn("studio"), 90)
+	_mark("plate", _wall("studio", 1.2, 2.5, 9.25), 0.8)
+	_sign_text("Foto " + names[1], _wall("studio", 1.2, 2.6, 9.27), map.turn("studio"), 90)
 	_mark("client", _wall("studio", -2.2, 1.5, 9.14), 0.4)
 	map.frame("client", "jonas", Transform3D(Basis(Vector3.UP, map.turn("studio")), _wall("studio", -2.2, 1.66, 9.14)), 0.95)
 	_sign_text(names[2], _wall("studio", -2.2, 1.06, 9.2), map.turn("studio"), 36)
@@ -388,11 +388,11 @@ func _declare_port() -> void:
 	# Galpão, cinema e portas do porto.
 	_mark("hook", _wall("galpao", 5.6, 1.5, -2.0), 0.5)
 	_emf("hook", _wall("galpao", 5.6, 1.5, -2.0))
-	_neutral("buoy", _wall("galpao", 5.85, 1.9, 3.6), 0.5)
+	_neutral("buoy", _wall("galpao", 5.85, 1.5, 1.2), 0.5)
 	_neutral("ticket", _wall("cinema", 2.0, 1.1, 10.3), 0.35)
-	_mark("receipt", _wall("donato", -1.6, 1.3, 4.66), 0.4)
-	_paper_prop(_wall("donato", -1.6, 1.3, 4.62), true, map.turn("donato"))
-	_mark("badge", _wall("donato", 3.4, 0.2, 4.9), 0.45)
+	_mark("receipt", _wall("donato", -1.6, 1.3, 3.91), 0.4)
+	_paper_prop(_wall("donato", -1.6, 1.3, 3.87), true, map.turn("donato"))
+	_mark("badge", _wall("donato", 3.4, 0.2, 4.15), 0.45)
 
 
 func _declare_mud() -> void:
@@ -859,7 +859,7 @@ func _seen_twice() -> void:
 		return
 	var double := Folk.figure("lurdes", true)
 	map.add_child(double)
-	var from := map.spot(-50.0, 58.0)
+	var from := map.spot(-50.0, 31.0)
 	double.global_position = from
 	double.basis = Basis(Vector3.UP, PI) * Basis.from_scale(Vector3(-1, 1, 1))
 	var walked := 0.0
@@ -867,7 +867,7 @@ func _seen_twice() -> void:
 		await get_tree().process_frame
 		var delta := get_process_delta_time()
 		walked += delta * 1.1
-		double.global_position = map.spot(-50.0 - maxf(0.0, walked - 7.0), 58.0 + minf(walked, 7.0))
+		double.global_position = map.spot(-50.0 - maxf(0.0, walked - 7.0), 31.0 + minf(walked, 7.0))
 		double.basis = Basis(Vector3.UP, PI if walked < 7.0 else PI * 0.5) * Basis.from_scale(Vector3(-1, 1, 1))
 		double.get_meta(&"rig").animate(delta, 1.1)
 	double.queue_free()

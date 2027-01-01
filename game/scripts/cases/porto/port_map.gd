@@ -8,6 +8,7 @@ const Builder := preload("res://scripts/world/builder.gd")
 const Art := preload("res://scripts/world/art.gd")
 const FarmMap := preload("res://scripts/cases/fazenda/farm_map.gd")
 const Folk := preload("res://scripts/cases/porto/port_folk.gd")
+const Fit := preload("res://scripts/cases/porto/port_fit.gd")
 const Dressing := preload("res://scripts/cases/porto/port_dressing.gd")
 
 const PLACE := "case_04_porto_amaro"
@@ -15,17 +16,18 @@ const POND := "canal_porto"
 ## Nível do canal de dia, com a lama à vista, e na maré da noite.
 const LOW := 0.4
 const HIGH := 2.8
-## Prédio -> [x da fachada, z do meio, para que lado olha (1 leste), tamanho, parede, entra-se].
+## Prédio -> [x da fachada, z do meio, para que lado olha (1 leste), molde, parede, entra-se].
+## O molde é onde se escrevem as posições; o tamanho construído é menor (port_fit.gd).
 const BUILDINGS := {
-	"lanchonete": [-41.0, -20.5, -1.0, Vector3(13, 3.4, 12), "siding", true], "farmacia": [-41.0, -38.5, -1.0, Vector3(13, 3.4, 10), "plaster_green", true],
-	"delegacia": [-62.0, -18.5, 1.0, Vector3(13, 3.3, 11), "brick", true], "cinema": [-41.0, 15.5, -1.0, Vector3(17, 6.2, 24), "plaster", true],
-	"jonas": [-64.0, 27.5, 1.0, Vector3(13, 3.1, 10), "siding_pale", true], "nico": [-66.0, 56.0, 1.0, Vector3(12, 2.9, 9), "planks", true],
-	"vilma": [-41.0, -67.5, -1.0, Vector3(11, 3.0, 9), "siding_pale", false], "rosalia": [-65.0, -67.5, 1.0, Vector3(11, 3.0, 9), "whitewash", false],
-	"fechada_1": [-41.0, 56.5, -1.0, Vector3(11, 3.0, 9), "siding", false],
-	"icehouse": [72.0, -39.0, -1.0, Vector3(18, 5.2, 28), "red_iron", true], "studio": [72.0, 5.0, -1.0, Vector3(14, 3.5, 18), "wood_dark", true],
-	"galpao": [57.0, 30.0, 1.0, Vector3(12, 3.8, 15), "planks", true], "donato": [55.0, -81.5, 1.0, Vector3(11, 3.0, 9), "planks", false],
-	"fechada_2": [72.0, -67.5, -1.0, Vector3(11, 3.0, 9), "iron", false], "fechada_3": [55.0, -27.5, 1.0, Vector3(11, 3.0, 9), "siding", false],
-	"fechada_4": [72.0, 34.5, -1.0, Vector3(11, 3.0, 9), "iron", false],
+	"lanchonete": [-44.0, -16.2, -1.0, Vector3(13, 3.0, 12), "siding", true], "farmacia": [-44.0, -28.6, -1.0, Vector3(13, 3.0, 10), "plaster_green", true],
+	"delegacia": [-56.0, -16.0, 1.0, Vector3(13, 3.0, 11), "brick", true], "cinema": [-44.0, 6.6, -1.0, Vector3(17, 5.4, 24), "plaster", true],
+	"jonas": [-56.0, 18.0, 1.0, Vector3(13, 2.75, 10), "siding_pale", true], "nico": [-56.0, 30.5, 1.0, Vector3(12, 2.7, 9), "planks", true],
+	"vilma": [-44.0, -41.0, -1.0, Vector3(9, 2.8, 7.5), "siding_pale", false], "rosalia": [-56.0, -41.0, 1.0, Vector3(9, 2.8, 7.5), "whitewash", false],
+	"fechada_1": [-44.0, 21.0, -1.0, Vector3(9, 2.8, 7.5), "siding", false],
+	"icehouse": [68.2, -20.0, -1.0, Vector3(18, 4.8, 28), "red_iron", true], "studio": [68.2, 1.0, -1.0, Vector3(14, 3.1, 18), "wood_dark", true],
+	"galpao": [57.4, 12.0, 1.0, Vector3(12, 3.4, 15), "planks", true], "donato": [57.4, -36.0, 1.0, Vector3(9, 2.8, 7.5), "planks", false],
+	"fechada_2": [68.2, -34.0, -1.0, Vector3(9, 2.8, 7.5), "iron", false], "fechada_3": [57.4, -22.0, 1.0, Vector3(9, 2.8, 7.5), "siding", false],
+	"fechada_4": [68.2, 14.0, -1.0, Vector3(9, 2.8, 7.5), "iron", false],
 }
 ## Os três lugares em que ele pode ter montado o estúdio: sempre a sala do fundo.
 const LAIRS := ["studio", "icehouse", "cinema"]
@@ -34,17 +36,17 @@ const BACK := 9.0
 const HOMES := {
 	"lurdes": ["lanchonete", -0.6, -2.5, 0.0], "moraes": ["delegacia", 0.4, -1.6, 0.0], "otavio": ["farmacia", 0.6, -1.7, 0.0],
 	"evaristo": ["galpao", -2.4, -2.2, 0.5], "irene": ["jonas", 3.6, -2.4, -0.6], "nico": ["nico", 2.6, -1.0, -0.5],
-	"rosalia": ["rosalia", 1.7, 5.3, 0.0], "vilma": ["vilma", -1.7, 5.3, 0.0], "graca": ["icehouse", -3.0, 6.0, 0.4],
-	"donato": ["donato", 1.7, 5.3, 0.0], "celso": ["cinema", 5.4, 9.6, 0.3], "zeca": ["", 0.0, 0.0, 0.0],
+	"rosalia": ["rosalia", 1.7, 4.55, 0.0], "vilma": ["vilma", -1.7, 4.55, 0.0], "graca": ["icehouse", -3.0, 6.0, 0.4],
+	"donato": ["donato", 1.7, 4.55, 0.0], "celso": ["cinema", 5.4, 9.6, 0.3], "zeca": ["", 0.0, 0.0, 0.0],
 }
-const GRAVES := Vector2(-105, 8)
+const GRAVES := Vector2(-84, 8)
 const CAR := Vector2(-58, 3)
 ## Meio do canal: z -> x.
 const CHANNEL := [[-112.0, 18.0], [-70.0, 22.0], [-30.0, 20.0], [10.0, 24.0], [50.0, 34.0], [96.0, 62.0], [136.0, 104.0], [160.0, 150.0]]
 ## Retratos da vitrine, da esquerda para a direita de quem olha.
 const WINDOW := ["lurdes", "moraes", "otavio"]
 
-## Prédio -> {pose: Transform3D no mundo, floor, size}.
+## Prédio -> {pose: Transform3D no mundo, floor, size: molde, real: o que foi construído}.
 var places: Dictionary = {}
 var people: Dictionary = {}
 ## Um dos três, ou "" antes do sorteio.
@@ -52,6 +54,8 @@ var copy := ""
 var built_in := 0
 ## Folha da sala do fundo de cada covil.
 var back_doors: Dictionary = {}
+## O recheio de cada prédio, que some para quem está na sala do fundo de outro.
+var _inner: Dictionary = {}
 var _frames: Dictionary = {}
 var _set: Node3D
 var _prisoner: Array[Node3D] = []
@@ -85,8 +89,10 @@ func channel(z: float) -> float:
 	return CHANNEL[-1][1]
 
 
+## Ponto de um prédio, em medidas do molde.
 func at(building: String, x: float, lift: float, z: float) -> Vector3:
-	return (places[building].pose as Transform3D) * Vector3(x, places[building].floor + lift, z)
+	var spot := Fit.place(building, places[building].size, Vector3(x, 0, z))
+	return (places[building].pose as Transform3D) * Vector3(spot.x, places[building].floor + lift, spot.z)
 
 
 func turn(building: String) -> float:
@@ -96,7 +102,7 @@ func turn(building: String) -> float:
 func inside(point: Vector3) -> String:
 	for id: String in places:
 		var p: Vector3 = (places[id].pose as Transform3D).affine_inverse() * point
-		var size: Vector3 = places[id].size
+		var size: Vector3 = places[id].real
 		if absf(p.x) < size.x * 0.5 and absf(p.z) < size.z * 0.5 and p.y > -1.0 and p.y < size.y + 1.0:
 			return id
 	return ""
@@ -106,15 +112,16 @@ func inside(point: Vector3) -> String:
 
 func _building(id: String) -> void:
 	var entry: Array = BUILDINGS[id]
-	var size: Vector3 = entry[3]
+	var mold: Vector3 = entry[3]
+	var size := Fit.real(id, mold)
 	var side: float = entry[2]
 	var x: float = entry[0] - side * size.z * 0.5
 	var here := spot(x, entry[1])
 	var pose := Transform3D(Basis(Vector3.UP, side * PI * 0.5), here - global_position)
-	var b := Builder.new(self, pose)
+	var b := _fitted(id, pose, mold)
 	b.reach = 420.0
 	var enter: bool = entry[5]
-	var gap := size.x * 0.3
+	var gap := Fit.place(id, mold, Vector3(mold.x * 0.3, 0, 0)).x
 	# Os vãos das casas abertas levam vidro de verdade (port_dressing.gd).
 	var kind := "open" if enter else "window"
 	var wide := 2.6 if id in ["icehouse", "galpao"] else (1.9 if id == "cinema" else 1.25)
@@ -136,16 +143,20 @@ func _building(id: String) -> void:
 	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2.ZERO]:
 		high = maxf(high, b.ground(corner.x * size.x * 0.5, corner.y * size.z * 0.5))
 	var y := high + 0.09
-	places[id] = {"pose": global_transform * pose, "floor": y, "size": size}
+	places[id] = {"pose": global_transform * pose, "floor": y, "size": mold, "real": size}
 	var foot := b.ground(0.0, size.z * 0.5 + 1.6)
 	var drop := maxf(y - foot, 0.02)
 	b.box(Vector3(wide + 0.6, 0.1, sqrt(2.56 + drop * drop)), Vector3(0, foot + drop * 0.5 - 0.05, size.z * 0.5 + 0.8), "concrete", true, Vector3(atan2(drop, 1.6), 0, 0))
 	if id in LAIRS:
-		_back_room(b, id, y, size)
+		b.on = true
+		_back_room(b, id, y, mold)
+		b.on = false
 	if enter:
 		# O forro esconde o telhado por dentro.
 		b.box(Vector3(size.x - 0.1, 0.06, size.z - 0.1), Vector3(0, y + size.y - 0.05, 0), "tar" if id == "studio" else "c4_board", false)
-		call("_fill_" + id, b, y, size)
+		b.on = true
+		call("_fill_" + id, b, y, mold)
+		b.on = false
 		for i: int in [0, 2]:
 			if look.front[i].kind == "open":
 				Dressing.window(b, look.front[i], y, size.z * 0.5, "" if id in ["icehouse", "galpao"] else "c4_lace", not id in ["icehouse", "galpao", "studio"], "c4_ember" if id == "studio" else "c4_trim")
@@ -154,27 +165,39 @@ func _building(id: String) -> void:
 	Dressing.weather(b.root, id, global_position.y + pose.origin.y + y)
 	if enter:
 		# O recheio some de longe; as paredes, não.
-		var inner := Builder.new(self, pose)
-		Dressing.inside(inner, id, y, size, look.front)
+		var inner := _fitted(id, pose, mold)
+		inner.on = true
+		Dressing.inside(inner, id, y, mold, look.front)
 		inner.finish()
 		Dressing.weather(inner.root, id, global_position.y + pose.origin.y + y)
 		Dressing.reach(inner, Dressing.NEAR)
+		_inner[id] = inner.root
 
 
-func _sign(b: Builder, text: String, y: float, size: Vector3, high := 0.5) -> void:
+func _fitted(id: String, pose: Transform3D, mold: Vector3) -> Fit:
+	var b := Fit.new(self, pose)
+	b.id = id
+	b.mold = mold
+	return b
+
+
+func _sign(b: Fit, text: String, y: float, mold: Vector3, high := 0.5) -> void:
+	var size := Fit.real(b.id, mold)
+	b.on = false
 	b.box(Vector3(minf(size.x * 0.6, text.length() * 0.42 + 0.8), 0.62, 0.08), Vector3(0, y + size.y - high, size.z * 0.5 + 0.16), "wood_dark", false)
 	b.text(text, Vector3(0, y + size.y - high, size.z * 0.5 + 0.22), 0.0, 90, Color("#d8c9a4"), 0.0045)
+	b.on = true
 
 
 ## A divisória da sala do fundo, com a porta fechada de dia.
-func _back_room(b: Builder, id: String, y: float, size: Vector3) -> void:
+func _back_room(b: Fit, id: String, y: float, size: Vector3) -> void:
 	var z := -size.z * 0.5 + BACK
 	var skin := "tar" if id == "studio" else "planks"
 	b.wall(size.x - 0.2, size.y - 0.1, Transform3D(Basis.IDENTITY, Vector3(0, y, z)), skin, [{"x": size.x * 0.28, "w": 1.1, "y": 0.0, "h": 2.1, "kind": "open"}])
 	var hinge := AnimatableBody3D.new()
 	hinge.sync_to_physics = false
 	b.root.add_child(hinge)
-	hinge.position = Vector3(size.x * 0.28 - 0.55, y, z)
+	hinge.position = b.fit(Vector3(size.x * 0.28 - 0.55, y, z))
 	var leaf := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(1.1, 2.1, 0.07)
@@ -199,7 +222,7 @@ func open_back(id: String, open: bool) -> void:
 	(back_doors[id] as Node3D).rotation.y = 1.9 if open else 0.0
 
 
-func _fill_lanchonete(b: Builder, y: float, size: Vector3) -> void:
+func _fill_lanchonete(b: Fit, y: float, size: Vector3) -> void:
 	b.box(Vector3(7.0, 1.02, 0.62), Vector3(-1.2, y + 0.51, -1.5), "paint_cream")
 	b.box(Vector3(7.2, 0.05, 0.8), Vector3(-1.2, y + 1.05, -1.5), "wood_dark", false)
 	b.box(Vector3(0.44, 0.3, 0.36), Vector3(1.6, y + 1.22, -1.55), "metal", false)
@@ -217,7 +240,7 @@ func _fill_lanchonete(b: Builder, y: float, size: Vector3) -> void:
 	b.lamp(Vector3(0, y + 2.8, 3.4), Color("#ffb566"), 3.1, 9.5)
 
 
-func _fill_farmacia(b: Builder, y: float, size: Vector3) -> void:
+func _fill_farmacia(b: Fit, y: float, size: Vector3) -> void:
 	b.box(Vector3(6.0, 1.0, 0.6), Vector3(0, y + 0.5, -0.8), "white")
 	b.box(Vector3(6.2, 0.05, 0.75), Vector3(0, y + 1.02, -0.8), "wood_dark", false)
 	for h: float in [0.5, 1.1, 1.7, 2.3]:
@@ -229,7 +252,7 @@ func _fill_farmacia(b: Builder, y: float, size: Vector3) -> void:
 	b.lamp(Vector3(0, y + 2.8, 0.6), Color("#ffd9a0"), 4.1, 10.5)
 
 
-func _fill_delegacia(b: Builder, y: float, size: Vector3) -> void:
+func _fill_delegacia(b: Fit, y: float, size: Vector3) -> void:
 	b.box(Vector3(1.9, 0.05, 0.9), Vector3(0.4, y + 0.77, -0.6), "wood_dark")
 	for x: float in [-0.45, 1.25]:
 		b.box(Vector3(0.1, 0.75, 0.8), Vector3(x, y + 0.37, -0.6), "wood_dark", false)
@@ -237,7 +260,7 @@ func _fill_delegacia(b: Builder, y: float, size: Vector3) -> void:
 	for i in range(16):
 		b.tube(0.018, 2.9, Vector3(-2.6, y + 1.45, -5.2 + i * 0.24), "metal", false, Vector3.ZERO, -1.0, 7)
 	b.block(Vector3(0.08, 2.9, 3.7), Transform3D(Basis.IDENTITY, Vector3(-2.6, y + 1.45, -3.4)))
-	b.wall(3.8, 3.2, Transform3D(Basis.IDENTITY, Vector3(-4.5, y, -1.5)), "brick")
+	b.wall(3.8, 2.95, Transform3D(Basis.IDENTITY, Vector3(-4.5, y, -1.5)), "brick")
 	b.box(Vector3(1.9, 0.42, 0.7), Vector3(-5.0, y + 0.21, -4.9), "concrete")
 	# O armário de provas.
 	b.box(Vector3(1.7, 0.9, 0.5), Vector3(4.6, y + 0.45, -4.6), "metal")
@@ -251,11 +274,11 @@ func _fill_delegacia(b: Builder, y: float, size: Vector3) -> void:
 	b.lamp(Vector3(1.2, y + 2.7, -1.0), Color("#ffe0b0"), 4.1, 10.5)
 
 
-func _fill_cinema(b: Builder, y: float, size: Vector3) -> void:
+func _fill_cinema(b: Fit, y: float, size: Vector3) -> void:
 	# Saguão e bilheteria; a plateia é curta, e o resto é a sala do fundo.
 	b.box(Vector3(2.6, 1.05, 1.4), Vector3(2.8, y + 0.52, 9.9), "paint_red")
 	b.wall(size.x - 0.2, 3.4, Transform3D(Basis.IDENTITY, Vector3(0, y, 7.0)), "plaster", [{"x": -3.6, "w": 1.8, "y": 0.0, "h": 2.2, "kind": "open"}])
-	for row in range(5):
+	for row in range(4):
 		for x: float in [-4.6, 3.4]:
 			b.box(Vector3(5.4, 0.44, 0.5), Vector3(x, y + 0.22, 5.2 - row * 1.5), "c4_velvet")
 			b.box(Vector3(5.4, 0.55, 0.1), Vector3(x, y + 0.7, 5.44 - row * 1.5), "c4_velvet", false)
@@ -265,7 +288,7 @@ func _fill_cinema(b: Builder, y: float, size: Vector3) -> void:
 	b.lamp(Vector3(0, y + 4.6, 2.4), Color("#ffb566"), 2.0, 11.5)
 
 
-func _fill_jonas(b: Builder, y: float, _size: Vector3) -> void:
+func _fill_jonas(b: Fit, y: float, _size: Vector3) -> void:
 	b.box(Vector3(1.9, 0.06, 1.15), Vector3(-1.0, y + 0.76, -0.6), "wood")
 	for x: float in [-1.8, -0.2]:
 		for z: float in [-1.05, -0.15]:
@@ -289,9 +312,9 @@ func _fill_jonas(b: Builder, y: float, _size: Vector3) -> void:
 	b.lamp(Vector3(-0.8, y + 2.5, -0.4), Color("#ffb566"), 4.1, 10.0)
 
 
-func _fill_nico(b: Builder, y: float, _size: Vector3) -> void:
+func _fill_nico(b: Fit, y: float, _size: Vector3) -> void:
 	# O quarto escuro é metade da casa: uma porta com cortina, luz vermelha.
-	b.wall(8.8, 2.8, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-1.0, y, 0)), "planks", [{"x": -1.4, "w": 1.1, "y": 0.0, "h": 2.1, "kind": "open"}])
+	b.wall(8.8, 2.65, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-1.0, y, 0)), "planks", [{"x": -1.4, "w": 1.1, "y": 0.0, "h": 2.1, "kind": "open"}])
 	b.box(Vector3(3.6, 0.06, 0.7), Vector3(-3.6, y + 0.86, -3.8), "wood_dark")
 	for x: float in [-5.3, -1.9]:
 		b.box(Vector3(0.08, 0.85, 0.6), Vector3(x, y + 0.42, -3.8), "wood_dark", false)
@@ -311,7 +334,7 @@ func _fill_nico(b: Builder, y: float, _size: Vector3) -> void:
 	b.lamp(Vector3(2.6, y + 2.3, 0.4), Color("#ffb566"), 3.1, 8.5)
 
 
-func _fill_icehouse(b: Builder, y: float, size: Vector3) -> void:
+func _fill_icehouse(b: Fit, y: float, size: Vector3) -> void:
 	for i in range(4):
 		b.box(Vector3(1.5, 0.8, 1.0), Vector3(6.6, y + 0.4, 11.0 - i * 2.2), "white")
 		b.box(Vector3(1.4, 0.04, 0.9), Vector3(6.6, y + 0.82, 11.0 - i * 2.2), "glass", false)
@@ -326,10 +349,10 @@ func _fill_icehouse(b: Builder, y: float, size: Vector3) -> void:
 	b.lamp(Vector3(0, y + 4.0, -1.0), Color("#dfe8ea"), 2.4, 11.5)
 
 
-func _fill_studio(b: Builder, y: float, size: Vector3) -> void:
+func _fill_studio(b: Fit, y: float, size: Vector3) -> void:
 	# A placa caída para um lado, a vitrine e o quarto escuro, tudo queimado.
-	b.box(Vector3(3.6, 0.7, 0.07), Vector3(1.2, y + 3.0, size.z * 0.5 + 0.2), "tar", false, Vector3(0, 0, 0.09))
-	b.wall(5.0, 3.3, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-2.0, y, 2.6)), "tar", [{"x": 1.2, "w": 1.0, "y": 0.0, "h": 2.1, "kind": "open"}])
+	b.box(Vector3(3.6, 0.7, 0.07), Vector3(1.2, y + 2.6, size.z * 0.5 + 0.2), "tar", false, Vector3(0, 0, 0.09))
+	b.wall(5.0, 3.05, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-2.0, y, 2.6)), "tar", [{"x": 1.2, "w": 1.0, "y": 0.0, "h": 2.1, "kind": "open"}])
 	# A folha do quarto escuro, encostada na parede, com a maçaneta derretida.
 	b.box(Vector3(0.95, 2.05, 0.06), Vector3(-1.5, y + 1.02, 2.1), "wood_dark", true, Vector3(0, 0.5, 0))
 	b.tube(0.045, 0.1, Vector3(-1.2, y + 1.0, 2.02), "rust", false, Vector3(PI * 0.5, 0, 0))
@@ -338,18 +361,18 @@ func _fill_studio(b: Builder, y: float, size: Vector3) -> void:
 	for i in range(7):
 		b.box(Vector3(0.12, 0.1, 1.2 + 0.4 * (i % 3)), Vector3(0.6 + (i % 4) * 1.5, y + 0.06, 2.0 + 1.3 * (i / 2)), "tar", false, Vector3(0.05, i * 1.1, 0))
 	b.box(Vector3(3.2, 0.9, 0.4), Vector3(-4.2, y + 0.45, 8.3), "tar")
-	b.lamp(Vector3(3.0, y + 2.9, 5.0), Color("#ffb566"), 1.5, 10.5)
+	b.lamp(Vector3(3.0, y + 2.7, 5.0), Color("#ffb566"), 1.5, 10.5)
 
 
-func _fill_galpao(b: Builder, y: float, size: Vector3) -> void:
+func _fill_galpao(b: Fit, y: float, size: Vector3) -> void:
 	b.block(Vector3(2.0, 0.6, 1.4), Transform3D(Basis.IDENTITY, Vector3(-3.6, y + 0.3, -3.6)))
 	b.box(Vector3(0.5, 0.45, 0.5), Vector3(-2.4, y + 0.22, -3.0), "planks")
 	b.box(Vector3(3.0, 0.9, 0.7), Vector3(3.6, y + 0.45, -6.4), "wood_dark")
 	b.tube(0.02, 1.5, Vector3(5.6, y + 1.5, -2.0), "wood", false, Vector3(0.12, 0, 0))
 	b.tube(0.012, 0.22, Vector3(5.6, y + 2.28, -1.86), "metal", false, Vector3(1.0, 0, 0))
-	for i in range(3):
-		b.prop("world/barrel_03", Vector3(4.6, y, 1.4 + i * 1.1), i, 0.95, Vector3(0.6, 0.95, 0.6))
-	b.lamp(Vector3(-1.0, y + 3.2, -1.0), Color("#ffb566"), 3.7, 10.5)
+	for i in range(2):
+		b.prop("world/barrel_03", Vector3(4.6, y, 0.3 + i * 1.0), i, 0.95, Vector3(0.6, 0.95, 0.6))
+	b.lamp(Vector3(-1.0, y + 3.0, -1.0), Color("#ffb566"), 3.7, 10.5)
 	_sign(b, "REDES", y, size)
 
 
@@ -501,7 +524,7 @@ func _square() -> void:
 	var g := global_position
 	Dressing.street(b, -50.0, -78.0, 66.0, 7.0)
 	Dressing.street(b, 62.5, -88.0, 44.0, 6.0)
-	for a: Array in [[Vector3(-58, 0, -50), Vector3(-58, 0, -58)], [Vector3(-71, 0, 40), Vector3(-79, 0, 40)], [Vector3(46, 0, -72), Vector3(46, 0, -80)]]:
+	for a: Array in [[Vector3(-58, 0, -50), Vector3(-58, 0, -58)], [Vector3(-71, 0, 40), Vector3(-79, 0, 40)], [Vector3(46, 0, -44), Vector3(46, 0, -52)]]:
 		Dressing.washing(b, a[0], a[1], int(a[0].z))
 	Dressing.lamps(b, -45.6, -66.0, 54.0, 1.0)
 	Dressing.lamps(b, 66.4, -74.0, 26.0, 1.0)
@@ -516,8 +539,8 @@ func _square() -> void:
 				path.append(Vector3(x, b.ground(x, z), z))
 				z += 4.0
 			Dressing.chain(b, path)
-	for z: float in [-3.0, 12.0]:
-		b.prop("vila/painted_wooden_bench", spot(-59.5, z) - g, PI * 0.5, 1.5, Vector3(1.6, 0.5, 0.5))
+	for z: float in [-7.0, 9.5]:
+		b.prop("vila/painted_wooden_bench", spot(-57.0, z) - g, PI * 0.5, 1.5, Vector3(1.6, 0.5, 0.5))
 	# O cemitério: muro baixo e lápides sem leitura de longe.
 	for i in range(11):
 		var at_grave := spot(GRAVES.x - 8.0 + (i % 4) * 4.6, GRAVES.y - 7.0 + (i / 4) * 5.4) - g
@@ -649,9 +672,9 @@ func _stage(lair: String) -> void:
 	if _set != null:
 		_set.queue_free()
 	_set = Node3D.new()
-	_set.transform = Transform3D(Basis(Vector3.UP, turn(lair)), at(lair, 0, 0, 0) - global_position)
+	_set.transform = Transform3D(Basis(Vector3.UP, turn(lair)), (places[lair].pose as Transform3D) * Vector3(0, places[lair].floor, 0) - global_position)
 	add_child(_set)
-	var size: Vector3 = places[lair].size
+	var size: Vector3 = places[lair].real
 	# Encostado na divisória, de frente para a fresta do fundo.
 	var z := -size.z * 0.5 + BACK - 0.5
 	var b := Builder.new(_set)
@@ -724,6 +747,9 @@ func _process(delta: float) -> void:
 	var eye := get_viewport().get_camera_3d()
 	if eye == null or eye.global_position.distance_to(global_position) > 260.0:
 		return
+	var den := _den(eye.global_position)
+	for id: String in _inner:
+		(_inner[id] as Node3D).visible = den == "" or den == id
 	for who: String in people:
 		var person: Node3D = people[who]
 		if who in led or not person.has_meta(&"rig") or not person.is_visible_in_tree():
@@ -742,6 +768,16 @@ func _process(delta: float) -> void:
 		var to := person.to_local(eye.global_position)
 		rig.glance = atan2(-to.x, -to.z) if far < 5.0 and to.z < 0.4 else 0.0
 		rig.animate(delta, 0.0)
+
+
+## O covil em cuja sala do fundo está este ponto, ou "". De lá não se vê dentro de nenhuma outra casa.
+func _den(point: Vector3) -> String:
+	for id: String in LAIRS:
+		var p: Vector3 = (places[id].pose as Transform3D).affine_inverse() * point
+		var size: Vector3 = places[id].real
+		if absf(p.x) < size.x * 0.5 and p.z > -size.z * 0.5 and p.z < -size.z * 0.5 + BACK:
+			return id
+	return ""
 
 
 func posing(who: String) -> bool:

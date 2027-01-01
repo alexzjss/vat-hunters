@@ -5,6 +5,7 @@ extends RefCounted
 
 const Art := preload("res://scripts/world/art.gd")
 const Builder := preload("res://scripts/world/builder.gd")
+const Fit := preload("res://scripts/cases/porto/port_fit.gd")
 const Bedding := preload("res://scripts/cases/hospital/ward_bedding.gd")
 const Mine := preload("res://scripts/cases/mina/mine_dressing.gd")
 const Farm := preload("res://scripts/cases/fazenda/farm_dressing.gd")
@@ -20,7 +21,9 @@ const PAINT := {
 }
 ## Cortina de cada casa: a mesma, com a mesma dobra.
 const LACE := "c4_lace"
-const NEAR := 46.0
+## Luminária ao lado da porta: x e altura.
+const PORCH := Vector2(-0.95, 1.95)
+const NEAR := 36.0
 const CLOSE := 20.0
 
 static var _walls: Dictionary = {}
@@ -118,6 +121,7 @@ static func _noise() -> ImageTexture:
 static func reach(b: Builder, far: float) -> void:
 	for piece: Node in b.root.find_children("*", "GeometryInstance3D", true, false):
 		(piece as GeometryInstance3D).visibility_range_end = far
+		(piece as GeometryInstance3D).visibility_range_end_margin = minf(far * 0.1, 30.0)
 
 
 # --- janelas ---
@@ -189,10 +193,11 @@ static func outside(b: Builder, id: String, y: float, size: Vector3) -> void:
 		_marquee(b, y, size)
 	# Capacho, alinhado.
 	b.box(Vector3(0.8, 0.02, 0.46), Vector3(0, y + 0.01, front + 0.42), "c4_rope", false, Vector3(atan2(y - step, 1.6) * 0.9, 0, 0))
-	# Luminária, igual em todas as portas.
-	b.box(Vector3(0.1, 0.16, 0.05), Vector3(0, y + 2.52, front + 0.1), "c4_brass", false)
-	b.tube(0.02, 0.24, Vector3(0, y + 2.62, front + 0.22), "c4_brass", false, Vector3(PI * 0.5, 0, 0), -1.0, 6)
-	b.tube(0.15, 0.1, Vector3(0, y + 2.6, front + 0.35), "c4_trim", false, Vector3.ZERO, 0.05, 12)
+	# Luminária, igual em todas as portas; embaixo da placa.
+	var side := PORCH.x if id != "cinema" else -1.35
+	b.box(Vector3(0.1, 0.16, 0.05), Vector3(side, y + PORCH.y + 0.02, front + 0.1), "c4_brass", false)
+	b.tube(0.02, 0.24, Vector3(side, y + PORCH.y + 0.12, front + 0.22), "c4_brass", false, Vector3(PI * 0.5, 0, 0), -1.0, 6)
+	b.tube(0.15, 0.1, Vector3(side, y + PORCH.y + 0.1, front + 0.35), "c4_trim", false, Vector3.ZERO, 0.05, 12)
 
 
 static func _marquee(b: Builder, y: float, size: Vector3) -> void:
@@ -204,13 +209,14 @@ static func _marquee(b: Builder, y: float, size: Vector3) -> void:
 		b.tube(0.03, 2.6, Vector3(side * size.x * 0.3, y + 4.4, front + 0.9), "metal", false, Vector3(0.8, 0, 0), -1.0, 6)
 		for k in range(2):
 			# Cartazes iguais, dos dois lados da porta.
-			b.box(Vector3(0.9, 1.3, 0.04), Vector3(side * (2.2 + k * 4.6), y + 1.7, front + 0.1), "c4_brass", false)
+			var across := side * (2.45 if k == 0 else size.x * 0.5 - 0.7)
+			b.box(Vector3(0.9, 1.3, 0.04), Vector3(across, y + 1.7, front + 0.1), "c4_brass", false)
 			var poster := MeshInstance3D.new()
 			var quad := QuadMesh.new()
 			quad.size = Vector2(0.8, 1.2)
 			poster.mesh = quad
 			poster.material_override = _photo(["lurdes", "moraes", "otavio", "jonas"][k + (2 if side > 0.0 else 0)])
-			poster.position = Vector3(side * (2.2 + k * 4.6), y + 1.7, front + 0.125)
+			poster.position = Vector3(across, y + 1.7, front + 0.125)
 			poster.visibility_range_end = NEAR
 			b.root.add_child(poster)
 
@@ -234,6 +240,12 @@ static func _burnt_front(b: Builder, y: float, size: Vector3) -> void:
 
 ## Papel de parede ou tábua nas paredes, lambri e rodapé. `gaps` são os vãos da frente.
 static func lining(b: Builder, y: float, size: Vector3, skin: String, dado: String, gaps: Array, shallow := 0.0) -> void:
+	var fitted := b as Fit
+	var was: bool = fitted != null and fitted.on
+	if was:
+		# As paredes são as construídas, não as do molde.
+		size = Fit.real(fitted.id, size)
+		fitted.on = false
 	var tall := size.y - 0.12
 	var inset := 0.1
 	# `shallow`: quanto do fundo fica sem forro (a sala do covil).
@@ -253,6 +265,8 @@ static func lining(b: Builder, y: float, size: Vector3, skin: String, dado: Stri
 			_panel(b, face[0] - 0.2, 0.0, 0.92, pose, dado, cuts, 0.03)
 			_rail(b, face[0] - 0.2, 0.94, pose, cuts)
 		_rail(b, face[0] - 0.2, 0.06, pose, cuts)
+	if was:
+		fitted.on = true
 
 
 static func _panel(b: Builder, long: float, low: float, high: float, pose: Transform3D, skin: String, cuts: Array, thick: float) -> void:
@@ -303,8 +317,17 @@ static func _rail(b: Builder, long: float, lift: float, pose: Transform3D, cuts:
 ## Retratos da família: mesma moldura, mesma altura, mesma distância. `who` são arquivos de
 ## textures/porto; a frente olha para `out`.
 static func portraits(b: Builder, from: Vector3, step: Vector3, out: float, who: Array) -> void:
-	for i in range(who.size()):
-		var at := from + step * i
+	var fitted := b as Fit
+	var was: bool = fitted != null and fitted.on
+	var last := from + step * (who.size() - 1)
+	if was:
+		from = fitted.fit(from)
+		last = fitted.fit(last)
+		fitted.on = false
+	# Na parede encolhida cabem menos, sempre na mesma distância.
+	var count := mini(who.size(), int(from.distance_to(last) / 0.8) + 1)
+	for i in range(count):
+		var at := from.lerp(last, float(i) / maxi(count - 1, 1))
 		b.box(Vector3(0.54, 0.66, 0.022), at, "wood_dark", false, Vector3(0, out, 0))
 		b.box(Vector3(0.47, 0.59, 0.006), at + Vector3(0, 0, 0.011).rotated(Vector3.UP, out), "c4_linen", false, Vector3(0, out, 0))
 		var print_node := MeshInstance3D.new()
@@ -316,6 +339,8 @@ static func portraits(b: Builder, from: Vector3, step: Vector3, out: float, who:
 		print_node.rotation.y = out
 		print_node.visibility_range_end = CLOSE
 		b.root.add_child(print_node)
+	if was:
+		fitted.on = true
 
 
 static var _photos: Dictionary = {}
@@ -420,10 +445,10 @@ static func _pharmacy(b: Builder, y: float, size: Vector3, gaps: Array) -> void:
 	# A balança de pesar gente.
 	b.box(Vector3(0.42, 0.06, 0.5), Vector3(4.6, y + 0.03, 3.42), "c4_trim", false)
 	b.tube(0.16, 0.05, Vector3(4.6, y + 1.62, 3.0), "c4_brass", false, Vector3(PI * 0.5, 0, 0))
-	for x: float in [-5.0, -3.6]:
+	for x: float in [-5.1, -2.5]:
 		Farm.aged(b.prop("painted_wooden_chair_01", Vector3(x, y, 4.1), PI, 0.95, Vector3(0.5, 0.9, 0.5)))
 	pot(b, Vector3(-4.3, y, 4.3))
-	b.prop("fazenda/mantel_clock_01", Vector3(-3.4, y + 2.75, -4.6), 0.0, 0.34)
+	b.prop("fazenda/mantel_clock_01", Vector3(-2.85, y + 1.05, -0.8), 0.0, 0.34)
 	portraits(b, Vector3(-6.37, y + 1.85, -2.6), Vector3(0, 0, 1.2), PI * 0.5, ["otavio", "lurdes", "jonas", "moraes"])
 	portraits(b, Vector3(6.37, y + 1.85, -1.4), Vector3(0, 0, 1.2), -PI * 0.5, ["jonas", "otavio", "lurdes"])
 
@@ -473,7 +498,7 @@ static func _jonas(b: Builder, y: float, size: Vector3, gaps: Array) -> void:
 	b.box(Vector3(2.6, 0.012, 1.8), Vector3(-4.6, y + 0.036, 0.0), "c4_plaid", false)
 	# A marca de um quadro tirado, entre os outros.
 	portraits(b, Vector3(-2.2, y + 1.85, -4.885), Vector3(0.9, 0, 0), 0.0, ["jonas"])
-	portraits(b, Vector3(1.4, y + 1.85, -4.885), Vector3(0.9, 0, 0), 0.0, ["jonas"])
+	portraits(b, Vector3(1.2, y + 1.85, -4.885), Vector3(0.9, 0, 0), 0.0, ["jonas"])
 	b.box(Vector3(0.54, 0.66, 0.004), Vector3(0.5, y + 1.85, -4.884), "c4_clean", false)
 
 
@@ -505,7 +530,7 @@ static func _cinema(b: Builder, y: float, size: Vector3, gaps: Array) -> void:
 		Bedding.curtain(b, Vector3(-2.6 + side * 3.3, y + 4.4, -2.7), Vector3(-2.6 + side * 2.2, y + 4.4, -2.7), 3.5, "c4_velvet", 5)
 	Bedding.curtain(b, Vector3(-6.0, y + 4.5, -2.66), Vector3(0.8, y + 4.5, -2.66), 0.6, "c4_velvet", 8)
 	b.box(Vector3(1.5, 0.014, 9.4), Vector3(-0.6, y + 0.037, 2.0), "c4_velvet", false)
-	for row in range(5):
+	for row in range(4):
 		for x: float in [-4.6, 3.4]:
 			for k in range(7):
 				b.box(Vector3(0.06, 0.3, 0.5), Vector3(x - 2.7 + k * 0.9, y + 0.56, 5.18 - row * 1.5), "wood_dark", false)
@@ -515,8 +540,8 @@ static func _cinema(b: Builder, y: float, size: Vector3, gaps: Array) -> void:
 		b.tube(0.14, 0.03, Vector3(-1.6 + i * 1.2, y + 0.015, 8.0), "c4_brass", false)
 		if i < 2:
 			Mine.wire(b, Vector3(-1.6 + i * 1.2, y + 0.95, 8.0), Vector3(-0.4 + i * 1.2, y + 0.95, 8.0), 0.18)
-	pot(b, Vector3(-7.6, y, 11.2))
-	pot(b, Vector3(7.6, y, 8.0))
+	pot(b, Vector3(-8.0, y, 11.6))
+	pot(b, Vector3(8.0, y, 7.5))
 
 
 static func _studio(b: Builder, y: float, size: Vector3) -> void:
@@ -532,7 +557,7 @@ static func _studio(b: Builder, y: float, size: Vector3) -> void:
 		b.box(Vector3(0.16, 0.16, 4.6), Vector3(1.4 + i * 1.5, y + 2.7 - 0.24 * (i % 2), 4.4), "c4_ember", false, Vector3(0.18 * (i % 2), 0.08 * i, 0))
 	# Câmeras de estúdio derretidas e molduras sem foto.
 	for i in range(5):
-		b.box(Vector3(0.4, 0.52, 0.03), Vector3(6.3 - 0.06 * i, y + 0.3, 5.6 + i * 0.16), "c4_ember", false, Vector3(0.12 * i, PI * 0.5 + 0.1 * i, 0))
+		b.box(Vector3(0.4, 0.52, 0.03), Vector3(6.3 - 0.06 * i, y + 0.3, 4.4 + i * 0.16), "c4_ember", false, Vector3(0.12 * i, PI * 0.5 + 0.1 * i, 0))
 	b.box(Vector3(0.3, 0.3, 0.3), Vector3(5.6, y + 0.9, 7.4), "c4_ember", false, Vector3(0.3, 0.4, 0.2))
 	for i in range(3):
 		b.tube(0.02, 1.0, Vector3(5.6 + sin(i * 2.1) * 0.24, y + 0.42, 7.4 + cos(i * 2.1) * 0.24), "c4_ember", false, Vector3(cos(i * 2.1) * -0.4, 0, sin(i * 2.1) * 0.4), -1.0, 6)
@@ -572,7 +597,7 @@ static func fish(b: Builder, at: Vector3, yaw: float, long: float, hung := false
 static func _nets(b: Builder, y: float, size: Vector3, gaps: Array) -> void:
 	lining(b, y, size, "planks", "", gaps)
 	# Redes penduradas em ordem, com as boias na mesma altura.
-	for i in range(4):
+	for i in range(3):
 		net(b, Vector3(-5.5, y + 2.6, -5.6 + i * 2.6), Vector3(-5.5, y + 2.6, -3.5 + i * 2.6), 2.2, i)
 	Bedding.lump(b, Vector3(2.0, 0.55, 1.4), Vector3(-3.6, y + 0.4, -3.6), 0.2, "c4_net", 5)
 	for i in range(6):
@@ -583,8 +608,8 @@ static func _nets(b: Builder, y: float, size: Vector3, gaps: Array) -> void:
 	b.prop("hospital/metal_tool_chest", Vector3(4.6, y + 0.9, -6.5), 0.1, 0.5)
 	b.prop("vila/wooden_ladder", Vector3(-5.2, y, 6.2), 0.3, 1.4)
 	for i in range(3):
-		_crab_pot(b, Vector3(2.0 + i * 0.75, y, 6.7))
-		_crab_pot(b, Vector3(2.0 + i * 0.75, y + 0.42, 6.7))
+		_crab_pot(b, Vector3(2.45 + i * 0.72, y, 6.7))
+		_crab_pot(b, Vector3(2.45 + i * 0.72, y + 0.42, 6.7))
 
 
 ## Rede pendurada entre dois pontos: malha de fios, com barriga.

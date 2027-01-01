@@ -35,9 +35,9 @@ func build(of: Map, chamber: String) -> void:
 	# Pela janela do banheiro, nos fundos.
 	jail_out = inside("delegacia", -4.4, -7.4)
 	hides = [
-		{"at": inside("lanchonete", 3.2, -4.9), "front": inside("lanchonete", 3.2, -3.6)}, {"at": inside("jonas", -5.6, 4.0), "front": inside("jonas", -4.3, 3.4)},
+		{"at": inside("lanchonete", 3.2, -4.9), "front": inside("lanchonete", 3.2, -2.5)}, {"at": inside("jonas", -5.6, 4.0), "front": inside("jonas", -4.3, 3.4)},
 		{"at": inside("galpao", 4.6, 5.8), "front": inside("galpao", 3.4, 5.0)}, {"at": inside("icehouse", -7.9, 11.6), "front": inside("icehouse", -6.6, 10.8)},
-		{"at": inside("cinema", 7.4, 10.8), "front": inside("cinema", 6.2, 10.4)},
+		{"at": inside("cinema", 7.4, 10.8), "front": inside("cinema", 5.4, 10.4)},
 	]
 	guarded = []
 	_points()
@@ -92,14 +92,19 @@ func room_name(at: Vector3) -> String:
 ## Está na sala do fundo do covil.
 func in_lair(at: Vector3) -> bool:
 	var p: Vector3 = (map.places[lair_id].pose as Transform3D).affine_inverse() * (at + map.global_position)
-	var size: Vector3 = Map.BUILDINGS[lair_id][3]
+	var size: Vector3 = map.places[lair_id].real
 	return absf(p.x) < size.x * 0.5 and p.z < -size.z * 0.5 + Map.BACK and p.z > -size.z * 0.5
 
 
 func _segment(id: String, from: Vector2, to: Vector2, gaps: Array[float] = []) -> void:
 	var a := inside(id, from.x, from.y)
 	var b := inside(id, to.x, to.y)
-	add_wall(Vector2(a.x, a.z), Vector2(b.x, b.z), gaps)
+	# Os vãos vêm no molde, contados de `from`.
+	var real: Array[float] = []
+	for gap in gaps:
+		var p := from + (to - from).normalized() * gap
+		real.append(a.distance_to(inside(id, p.x, p.y)))
+	add_wall(Vector2(a.x, a.z), Vector2(b.x, b.z), real)
 
 
 func _house(id: String) -> void:

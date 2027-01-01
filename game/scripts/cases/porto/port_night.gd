@@ -1501,7 +1501,8 @@ func _glow(color: Color, power: float) -> StandardMaterial3D:
 func _porches() -> void:
 	for id: String in PORCHES:
 		var size: Vector3 = Map.BUILDINGS[id][3]
-		var at := map.at(id, 0.0, 2.75, size.z * 0.5 + 0.35)
+		var shed := id in ["icehouse", "galpao"]
+		var at := map.at(id, 1.75 if shed else Map.Dressing.PORCH.x, 2.3 if shed else Map.Dressing.PORCH.y, size.z * 0.5 + 0.35)
 		var lamp := OmniLight3D.new()
 		lamp.light_color = PORCHES[id]
 		lamp.light_energy = 2.2

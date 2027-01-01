@@ -42,7 +42,7 @@ func _run() -> void:
 		case._said[id] = true
 	case.notice_time = 0.0
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	for part: String in ["out", "houses", "people", "close", "cost", "night", "mob", "double", "lair", "row", "end", "again", "face", "detail"]:
+	for part: String in ["out", "houses", "people", "close", "cost", "night", "mob", "double", "lair", "row", "end", "again", "face", "detail", "scale"]:
 		if args.size() < 2 or part in args.slice(1):
 			await call("_shoot_" + part)
 	print("CAPTURAS OK")
@@ -101,8 +101,26 @@ func _shoot_out() -> void:
 	await snap("06_estudio")
 	await stand(at(104, 18), at(108, -40, 1.0))
 	await snap("07_cais")
-	await stand(at(-98, 22), at(-105, 8, 0.6))
+	await stand(at(map.GRAVES.x + 7, map.GRAVES.y + 14), at(map.GRAVES.x, map.GRAVES.y, 0.6))
 	await snap("08_cemiterio")
+
+
+## As mesmas vistas de antes e de depois do ajuste de tamanho e distância.
+func _shoot_scale() -> void:
+	await stand(at(-61, 9), at(-46, -12, 1.5))
+	await snap("60_do_maverick")
+	await stand(at(-50, 14), at(-50, -20, 1.5))
+	await snap("61_rua_para_o_norte")
+	await stand(at(-50, -48), at(-50, -10, 1.5))
+	await snap("62_rua_para_o_sul")
+	await stand(at(62, -40), at(62, 0, 1.5))
+	await snap("63_rua_do_porto")
+	await stand(at(4, 4), at(60, 0, 2.0))
+	await snap("64_de_margem_a_margem")
+	for house: Array in [["lanchonete", 0.0], ["farmacia", 0.0], ["delegacia", 0.0], ["jonas", 0.0], ["nico", 0.0]]:
+		var z: float = map.BUILDINGS[house[0]][3].z * 0.5
+		await stand(map.at(house[0], 0.0, 0.05, z - 0.3), map.at(house[0], 0.0, 1.2, -z))
+		await snap("65_porta_" + house[0])
 
 
 func _inside(name: String, house: String, from: Vector2, to: Vector3) -> void:
@@ -111,7 +129,7 @@ func _inside(name: String, house: String, from: Vector2, to: Vector3) -> void:
 
 
 func _shoot_houses() -> void:
-	await _inside("11_lanchonete", "lanchonete", Vector2(3.0, 5.0), Vector3(-1, 1.2, -3))
+	await _inside("11_lanchonete", "lanchonete", Vector2(3.7, 5.3), Vector3(-1, 1.2, -3))
 	await _inside("12_farmacia", "farmacia", Vector2(-3.6, 4.0), Vector3(1, 1.3, -3))
 	await _inside("13_delegacia", "delegacia", Vector2(1.5, 4.6), Vector3(0.4, 1.3, -3))
 	await _inside("14_jonas", "jonas", Vector2(-3.8, 2.6), Vector3(0.4, 0.8, -1))

@@ -256,7 +256,7 @@ func _go_rescue(victim: int) -> void:
 	# Pela porta da frente e pela do fundo, a pé.
 	var size: Vector3 = map.places[case.lair].size
 	var door := size.x * 0.28
-	check("entrou no covil a pé", await walk(([plan(-50, -50), plan(-50, 15.5)] if case.lair == "cinema" else [plan(62, 48), plan(62, Map.BUILDINGS[case.lair][1])]) + [map.at(case.lair, 0, 0, size.z * 0.5 + 4.0), map.at(case.lair, 0, 0, size.z * 0.5 - 1.2)] + _inner(door, size) + [map.at(case.lair, 2.6, 0, -size.z * 0.5 + 6.2)]))
+	check("entrou no covil a pé", await walk(([plan(-50, -50), plan(-50, Map.BUILDINGS.cinema[1])] if case.lair == "cinema" else [plan(62, 48), plan(62, Map.BUILDINGS[case.lair][1])]) + [map.at(case.lair, 0, 0, size.z * 0.5 + 4.0), map.at(case.lair, 0, 0, size.z * 0.5 - 1.2)] + _inner(door, size) + [map.at(case.lair, 2.6, 0, -size.z * 0.5 + 6.2)]))
 	await stand(cell + (case.local_hunter.global_position - cell).normalized() * 1.3, cell + Vector3.UP * 1.1)
 	check("o preso está ao alcance", case.target() == {"do": "rescue", "id": str(victim)})
 	case._interact()
