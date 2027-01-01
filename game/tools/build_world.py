@@ -147,6 +147,57 @@ def gentle(v, first, last, slope):
     return ((v[None, :] + gap).min(1) + (v[None, :] - gap).max(1)) / 2
 
 
+def region(shape):
+    """Dentro do polígono, e a distância até a borda dele."""
+    edge = np.array(shape + shape[:1], float)
+    q, _ = profile([[x, z, 0] for x, z in edge])
+    inside = np.zeros((N, N), bool)
+    for a, b in zip(edge[:-1], edge[1:]):
+        cross = (a[1] > Z) != (b[1] > Z)
+        inside ^= cross & (X < (b[0] - a[0]) * (Z - a[1]) / (b[1] - a[1] + 1e-9) + a[0])
+    return inside, q
+
+
+def profile(path):
+    """Distância ao traçado [x, z, altura] e a altura dele no ponto mais próximo."""
+    dist, level = np.full((N, N), 1e6), np.zeros((N, N))
+    p = np.array(path, float)
+    for a, b in zip(p[:-1], p[1:]):
+        u = b[:2] - a[:2]
+        t = np.clip(((X - a[0]) * u[0] + (Z - a[1]) * u[1]) / (u @ u), 0, 1)
+        q = np.hypot(X - a[0] - t * u[0], Z - a[1] - t * u[1])
+        level = np.where(q < dist, a[2] + (b[2] - a[2]) * t, level)
+        dist = np.minimum(dist, q)
+    return dist, level
+
+
+def sculpt(h, road_d):
+    """O chão que um caso desenhou: patamares, costa, canais e rampas, nesta ordem."""
+    canals = {c["id"]: np.array(c["path"], float) for c in D.get("canals", [])}
+    for t in D.get("terraces", []):
+        inside, q = region(t["shape"])
+        w = np.where(inside, 1.0, 1 - smooth(0, t["blend"], q))
+        line = canals[t["side"][0]]
+        middle = np.interp(Z, line[:, 1], line[:, 0])
+        w = np.where((X > middle) == (t["side"][1] == "east"), w, 0) * smooth(5, 16, road_d)
+        h = h + (t["height"] - h) * w
+    for c in D.get("coasts", []):
+        inside, q = region(c["shape"])
+        h = np.where(inside, np.minimum(h, c["depth"] - 0.06 * np.minimum(q, 60)), np.minimum(h, c["depth"] + 3.0 * q))
+    for c in D.get("canals", []):
+        q, _ = profile([[x, z, 0] for x, z in c["path"]])
+        # Degrau de um quadrado só: com 2 m por ponto, é o que não se sobe andando.
+        h = np.where(q < c["half"], np.minimum(h, c["floor"]), np.minimum(h, c["top"] + 1.1 * np.maximum(q - c["half"] - 2, 0)))
+    for g in D.get("grades", []):
+        path = [list(p) for p in g["path"]]
+        if g.get("from_road"):
+            path[0][2] = float(at(h, np.array(path[0][:2], float)))
+        q, level = profile(path)
+        w = (1 - smooth(g["half"], g["half"] + g["blend"], q)) * smooth(3, 8, road_d) if g["blend"] else (q < g["half"]) * 1.0
+        h = h + (level - h) * w if g["blend"] else np.where(q < g["half"], np.minimum(h, level), h)
+    return h
+
+
 def base_height():
     edge = 170 * noise(7, 90) + 60 * noise(18, 91)
     north = smooth(-350, -1850, Z + edge)
@@ -281,14 +332,12 @@ def build():
     for p in D.get("levels", []):
         q = np.hypot(X - p["at"][0], Z - p["at"][1])
         h = h + (float(at(h, np.array(p["at"], float))) - h) * (1 - smooth(p["radius"], p["radius"] * 1.7, q))
+    h = sculpt(h, fine_distance(roads, road_d))
     # Bacias alagadas: o fundo desce em 5 m a partir da borda do desenho.
     for p in D.get("ponds", []):
-        edge = np.array(p["shape"] + p["shape"][:1], float)
-        q = fine_distance([{"path": edge}], np.full((N, N), 1e6))
-        inside = np.zeros((N, N), bool)
-        for a, b in zip(edge[:-1], edge[1:]):
-            cross = (a[1] > Z) != (b[1] > Z)
-            inside ^= cross & (X < (b[0] - a[0]) * (Z - a[1]) / (b[1] - a[1] + 1e-9) + a[0])
+        if p.get("tide"):
+            continue
+        inside, q = region(p["shape"])
         h = np.where(inside, np.minimum(h, h + (p["floor"] - h) * smooth(0, 5, q)), h)
         rim = h[~inside & (q < 6)].min()
         if rim < p["level"] + 0.15:
