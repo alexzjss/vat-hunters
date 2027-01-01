@@ -101,8 +101,8 @@ ficam na **mesma** seção.
 | B4 | IA, diretor de ritmo e animações | — |
 | C1 | Fazenda e vila (fantasma): **publicada em 31/12/2026** | B1 a B4 na `main` |
 | C2 | Wendigo: **publicado em 31/12/2026** | C1 aprovado |
-| C3 | Cabeça-Crua: **aprovada e enviada à `main` em 01/01/2027** (`dc8fde5`); mínimo de quatro rodadas de estátua | C2 aprovado |
-| C4 | Metamorfo: **dia em blocos aprovado em 01/01/2027**, noite em blocos espera aprovação; 12 moradores, exceção aprovada; interiores menores e praça mais próxima ainda por fazer, antes da arte | C3 aprovado |
+| C3 | Cabeça-Crua: **publicada em 01/01/2027** (build 172); mínimo de quatro rodadas de estátua | C2 aprovado |
+| C4 | Metamorfo: **versão final aprovada em 01/01/2027** (`65ff97f`), publicação não autorizada; 12 moradores, exceção aprovada; vencer solta todos os originais. Em aberto com o Alex: interiores menores e praça mais próxima, pedidos e não feitos. Levar junto a correção da lanterna da B3 (`19c2adb`) | C3 aprovado |
 | C5 | Mulher de Branco | C4 aprovado |
 | C6 | Lobisomem (trocar os nomes Jonas e Irene, usados no C4) | C5 aprovado |
 | C7 | Espantalho (idem) | C6 aprovado |
