@@ -14,8 +14,8 @@ var worn := 0
 var pose: Dictionary = {}
 ## No reencontro ele fica ao lado do parceiro de verdade.
 var close := false
-## Parado demais na luz, posa: nem respira.
-var _before := Vector3.ZERO
+## Quem estava na cena no último quadro.
+var _around: Array[Dictionary] = []
 
 
 func _here() -> PortStage:
@@ -27,6 +27,15 @@ func hunt(peer: int, roar := false) -> void:
 	close = false
 	echo.stop()
 	super(peer, roar)
+	# Investe para onde a presa está, mesmo que ela tenha apagado a lanterna.
+	for prey in _around:
+		if prey.id == peer:
+			_last_seen = prey.at
+
+
+func tick(delta: float, preys: Array[Dictionary]) -> void:
+	_around = preys
+	super(delta, preys)
 
 
 func vanish(seconds := 0.0) -> void:

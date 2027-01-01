@@ -50,7 +50,7 @@ const SHARE_EVERY := 0.5
 const WALK_EVERY := 1.0 / 12.0
 const ESCORT_SPEED := 2.9
 const PROOF_REACH := 7.5
-const TIMES := {"force": 4.0, "mag": 1.0, "blade": 0.6, "untie": 2.0, "rescue": 3.4, "trust": 1.0, "frame": 0.8, "name": 1.2, "proof": 0.8, "irene": 0.8, "gate": 1.5, "raft": 0.8}
+const TIMES := {"force": 4.0, "mag": 1.0, "blade": 0.6, "untie": 2.0, "rescue": 3.4, "trust": 1.0, "frame": 0.8, "arm": 1.6, "name": 1.2, "proof": 0.8, "irene": 0.8, "gate": 1.5, "raft": 0.8}
 ## Quem ele pode prender, fora os três: gente que não se arma nem ajuda.
 const POOL := ["vilma", "rosalia"]
 
@@ -343,8 +343,6 @@ func _household(delta: float) -> void:
 	_tick_knock(delta)
 	if state.row.get("on", false):
 		row.tick(delta)
-	else:
-		_try_row()
 
 
 ## Quem está atrás da parede bate ao ouvir a dupla, se ela já sabe quem falta.
@@ -585,9 +583,9 @@ func seat_at(i: int) -> Vector3:
 	return stage.to_world(stage.seats[i]) + Vector3.UP * 1.15
 
 
-## Retrato, magnésio e todos os que estão livres, dentro do covil, no terceiro ato.
+## Armar a câmera: retrato, magnésio e todos os que estão livres, dentro do covil, no terceiro ato.
 func _try_row() -> void:
-	if hunt.act < 3 or hunt.captivity.someone_inside() or hunt.brain.hunting() or not solo() and not state.met:
+	if state.row.get("on", false) or hunt.act < 3 or hunt.captivity.someone_inside() or hunt.brain.hunting() or not solo() and not state.met:
 		return
 	var free := hunt.hunters.filter(func(prey: Dictionary) -> bool: return prey.free)
 	if free.is_empty() or not free.all(func(prey: Dictionary) -> bool: return stage.in_lair(prey.at)):
@@ -738,6 +736,8 @@ func _offers() -> Array[Dictionary]:
 			if state.row.aim >= 0 and has(_me, "mag") > 0:
 				out.append({"do": "shoot", "at": camera_at(), "radius": 0.5, "reach": 2.4})
 	else:
+		if sync.view.act >= 3 and has(_me, "print") > 0:
+			out.append({"do": "arm", "at": camera_at(), "radius": 0.5, "reach": 2.4})
 		for i in range(state.held.size()):
 			out.append({"do": "untie", "id": state.held[i], "at": stage.to_world(stage.seats[i]) + Vector3.UP * 1.0, "radius": 0.42, "reach": 2.2})
 	for entry: Array in crowd:
@@ -768,7 +768,7 @@ func act(what: String, id: String) -> bool:
 		"hide": sync.ask(&"hide", int(id))
 		"leave": sync.ask(&"leave")
 		"rescue": pass
-		"mag", "blade", "print", "force", "frame", "name", "shoot", "untie", "proof", "irene", "trust": _do.rpc_id(1, what, id)
+		"mag", "blade", "print", "force", "arm", "frame", "name", "shoot", "untie", "proof", "irene", "trust": _do.rpc_id(1, what, id)
 		_: return false
 	return true
 
@@ -843,6 +843,9 @@ func _do(what: String, id: String) -> void:
 			tide._open.rpc(true, peer)
 		"trust":
 			_trust(peer, id)
+		"arm":
+			if has(peer, "print") > 0 and near.call(camera_at(), 3.4):
+				_try_row()
 		"frame":
 			if not state.row.get("on", false) or has(peer, "print") < 1 or not near.call(seat_at(int(id)), 3.2):
 				return

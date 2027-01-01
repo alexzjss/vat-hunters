@@ -9,7 +9,6 @@ const Folk := preload("res://scripts/cases/porto/port_folk.gd")
 const Album := preload("res://scripts/cases/porto/port_album.gd")
 const Tide := preload("res://scripts/cases/porto/port_tide.gd")
 const Night := preload("res://scripts/cases/porto/port_night.gd")
-const NightTexts := preload("res://scripts/cases/porto/port_night_texts.gd")
 const Morning := preload("res://scripts/cases/porto/port_morning.gd")
 const Builder := preload("res://scripts/world/builder.gd")
 
@@ -239,9 +238,6 @@ func _declare() -> void:
 		entry.text = _fill(entry.text)
 		entry.cards = entry.cards.map(func(card: String) -> String: return lair if card == "lair" else card)
 		inv.catalog[id] = entry
-	for id: String in NightTexts.LOSSES:
-		inv.catalog[id] = NightTexts.LOSSES[id].duplicate(true)
-		inv.catalog[id]["optional"] = true
 	inv.catalog["knife"].place = {"nico": "Casa de Nico", "rosalia": "Porta de Rosália", "galpao": "Galpão das redes"}[knife_spot]
 	inv.catalog["negative"].place = {"nico": "Casa de Nico", "cinema": "Cinema", "galpao": "Galpão das redes"}[negative_spot]
 	inv.catalog["letter"].place = {"lanchonete": "Lanchonete", "vilma": "Porta de Vilma", "cinema": "Cinema"}[letter_spot]

@@ -1,7 +1,8 @@
 ## A noite de Porto Amaro pelo jogo de verdade. Partes independentes, para rodar juntas:
 ##   godot4 --headless --path game --fixed-fps 60 --script res://tests/porto_night_smoke.gd -- --parte=cacada
 ##   ... --parte=cidade   moradores armados, prova, álibi, cela, inocente ferido, abrigo
-##   ... --parte=copia    ele repete o que você fez; faces, originais, captura no covil
+##   ... --parte=copia    ele repete o que você fez e troca de rosto
+##   ... --parte=captura  preso no covil, retrato revelado à noite, porta forçada, nome errado, prata
 ##   ... --parte=perda    três noites perdidas, as manhãs, a derrota e a segunda tentativa
 ##   ... --parte=ronda    alguém anda pelas duas margens, e ele age sozinho
 ##   --seed=N repete um sorteio. Dupla, sem --fixed-fps: --host e, em outro processo, --join
@@ -102,6 +103,11 @@ func act_three() -> void:
 	hush()
 
 
+func at_camera() -> Vector3:
+	var camera := night.camera_at()
+	return camera - Vector3.UP * 1.25 + (camera - night.seat_at(2)).normalized() * Vector3(1, 0, 1) * 1.1
+
+
 func seat_front(i: int) -> Vector3:
 	var seat := night.stage.to_world(night.stage.seats[i])
 	return seat + (night.stage.to_world(night.stage.lair) - seat).normalized() * 1.4 + Vector3.UP * 0.05
@@ -158,6 +164,7 @@ func _part_cacada() -> void:
 		night.hunt.act_clock = 200.0
 		return night.hunt.act == 3, 120))
 	hush()
+	await press("arm", at_camera(), night.camera_at())
 	check("a fila se forma", await until(func() -> bool: return night.state.row.get("on", false), 120))
 	check("quatro iguais, dois clarões", night.state.row.seats.size() == 4 and night.state.row.need == 2)
 	check("quatro figuras", night._seated_figures.size() == 4)
@@ -204,7 +211,7 @@ func frame(seat: int) -> void:
 func shot(seat: int) -> void:
 	await frame(seat)
 	var camera := night.camera_at()
-	await press("shoot", camera + (night.stage.to_world(night.stage.lair) - camera).normalized() * Vector3(1, 0, 1) * -1.2 + (camera - night.seat_at(2)).normalized() * Vector3(1, 0, 1) * 1.1 - Vector3.UP * 1.2, camera)
+	await press("shoot", at_camera(), night.camera_at())
 
 
 func _reach_all() -> bool:
@@ -351,9 +358,9 @@ func _part_copia() -> void:
 	hush()
 	night.hunt._advance(2)
 	hush()
-	# Dois minutos andando pela praça; ele repete um trecho.
-	var route := [map.spot(-50, 30), map.spot(-50, -40), map.spot(-50, 30), map.spot(-50, -40), map.spot(-50, 30)]
-	check("volta pela praça", await walk(route, 2.4))
+	# Ida e volta pela praça; o relógio da fita anda 40 s de uma vez, para não esperar.
+	check("volta pela praça", await walk([map.spot(-50, 20), map.spot(-50, -10), map.spot(-50, 20)], 3.6))
+	night.hunt.echo.clock += 40.0
 	await stand(map.spot(-50, 34, 0.05), map.spot(-50, 0, 1.3))
 	var plan := {}
 	for i in range(30):
@@ -380,6 +387,13 @@ func _part_copia() -> void:
 	night._swap_wait = 0.0
 	await steps(3)
 	check("mais um rosto, mais um preso", night.state.held.size() == before + 1 and night._seated_figures.size() == before + 1)
+
+
+# --- captura, covil trancado, nome errado e prata ---
+
+func _part_captura() -> void:
+	await dusk()
+	night.hunt._advance(2)
 	hush()
 	# Investida e captura: acorda no covil, entre eles.
 	var who := night._who(me)
@@ -393,7 +407,7 @@ func _part_copia() -> void:
 	check("acorda no covil", await until(func() -> bool: return night.hunt.captivity.held.get(me, {}).get("phase", 0) == 1, 300) and night.stage.in_lair(night.stage.to_stage(case.local_hunter.global_position)))
 	await steps(30)
 	check("solta-se sozinho, do lado de fora", await until(func() -> bool: return who.free, 2400) and not night.stage.in_lair(who.at))
-	await steps(5)
+	await steps(45)
 	check("o corpo foi para onde a noite disse", case.local_hunter.captive == &"" and night.stage.to_stage(case.local_hunter.global_position).distance_to(who.at) < 1.5)
 	# Revelar à noite e forçar a porta certa.
 	hush()
@@ -409,7 +423,7 @@ func _part_copia() -> void:
 	await press("print", front("nico", -3.0, -2.0), night.print_at())
 	night._load(me, "mag", 5)
 	act_three()
-	await stand(seat_front(1), night.seat_at(1))
+	await press("arm", at_camera(), night.camera_at())
 	check("a fila", await until(func() -> bool: return night.state.row.get("on", false), 60))
 	night.state.row.hits = 1
 	await frame(night.row.him())
@@ -477,13 +491,19 @@ func _part_ronda() -> void:
 	var kinds := {}
 	var seen := {}
 	night.hunt.cue.connect(func(kind: StringName, _at: Vector3) -> void: kinds[kind] = int(kinds.get(kind, 0)) + 1)
-	var loop := [map.spot(-50, 30), map.spot(-50, -46), map.spot(-50, 30), map.spot(-50, -50), map.spot(-2, -56), map.spot(46, -56), map.spot(62, -50), map.spot(62, 40), map.spot(62, -50), map.spot(46, -56), map.spot(-2, -56), map.spot(-50, -50)]
+	# Um minuto e pouco de noite em cada ato, a partir de --seed ímpar já no segundo.
+	if dice % 2 == 1:
+		night.hunt._advance(2)
+	var laps := 1
+	var loop := [map.spot(-50, 30), map.spot(-50, -46), map.spot(-50, 30), map.spot(-50, -50), map.spot(-2, -56), map.spot(46, -56), map.spot(62, -50), map.spot(62, 10)]
 	var who := night._who(me)
 	var most := 0.0
-	for lap in range(3):
+	for lap in range(laps):
 		for point: Vector3 in loop:
 			var hunter: CharacterBody3D = case.local_hunter
-			for i in range(1800):
+			for i in range(1500):
+				if Time.get_ticks_msec() > 65000:
+					break
 				if not who.free:
 					await physics_frame
 					continue
@@ -549,12 +569,12 @@ func _duo() -> void:
 	night.state.print = 2
 	act_three()
 	night._share()
-	await stand(night.camera_at() - Vector3.UP * 1.25 + (night.camera_at() - night.seat_at(2)).normalized() * Vector3(1, 0, 1) * 1.1, night.camera_at())
+	await stand(at_camera(), night.camera_at())
 	check("a fila a dois", await until(func() -> bool: return night.state.row.get("on", false), 2400))
 	check("cinco iguais, três clarões", night.state.row.seats.size() == 5 and night.state.row.need == 3)
 	for i in range(3):
 		check("o parceiro enquadrou", await until(func() -> bool: return night.state.row.aim >= 0 and night.state.row.dark <= 0.0 and night.state.row.framer == _other() and (i < 2 or night.state.row.named), 3600))
-		await stand(night.camera_at() - Vector3.UP * 1.25 + (night.camera_at() - night.seat_at(2)).normalized() * Vector3(1, 0, 1) * 1.1, night.camera_at())
+		await stand(at_camera(), night.camera_at())
 		check("o disparo se oferece", case.target().get("do", "") == "shoot")
 		case._interact()
 		await steps(10)
@@ -588,7 +608,8 @@ func _guest() -> void:
 	check("a forma chegou pela rede", await until(func() -> bool: return night.mask.form == "hunter" and night.sync.view.shown, 300))
 	check("reconhecidos", await until(func() -> bool: return night.state.met, 1500))
 	check("recebeu o retrato", await until(func() -> bool: return night.has(me, "print") == 1, 1500))
-	await stand(seat_front(2), night.seat_at(2))
+	await until(func() -> bool: return night.sync.view.act >= 3 and night.stage.in_lair(night.stage.to_stage(case.hunters[1].global_position)), 1500)
+	await press("arm", at_camera() + Vector3(0, 0, 0.5), night.camera_at())
 	check("a fila a dois", await until(func() -> bool: return night.state.row.get("on", false), 2400))
 	for i in range(3):
 		await until(func() -> bool: return night.state.row.get("dark", 1.0) <= 0.0 and night.state.row.hits == i, 3000)

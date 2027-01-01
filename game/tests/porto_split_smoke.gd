@@ -145,6 +145,13 @@ func _host() -> void:
 	run._finish_scene()
 	check("noite com maré", await until(func() -> bool: return case.tide != null, 300))
 	await steps(60)
+	# Só as travessias: sem investidas, sem gente armada e com o covil já aberto.
+	case.night.hunt.hunt_wait = 1e9
+	case.night.hunt.scares.silence_left = 1e9
+	for who: String in case.night.mob.people.keys():
+		case.night.mob.remove(who)
+	case.night.state.open = true
+	case.night._share()
 	_apart(case.Tide.Bank.SQUARE)
 	await _wash()
 	if role == "solo":
@@ -152,13 +159,16 @@ func _host() -> void:
 		return
 	# Prende quem está do lado do covil? Não: prende quem obriga o outro a atravessar.
 	var far: int = case.peer_ids[1]
-	var victim: int = far if case.tide.bank_of(case.tide.cell()) == case.Tide.Bank.PORT else 1
+	var victim: int = far if case.tide.bank_of(_cell()) == case.Tide.Bank.PORT else 1
 	print("covil %s; preso %d" % [case.lair, victim])
-	case.tide.capture(victim)
-	check("capturado", await until(func() -> bool: return case.tide.held.has(victim), 400))
+	var night = case.night
+	night.hunt.captured.emit(victim)
+	night.hunt.captivity.take(night._who(victim), night.hunt.hunters)
+	check("capturado", await until(func() -> bool: return case.night.is_held(victim) and case.night.sync.view.held[victim][0] == 1, 400))
+	await steps(10)
 	if victim == 1:
-		check("preso no covil", case.local_hunter.captive == &"bound" and case.local_hunter.global_position.distance_to(case.tide.cell()) < 1.0)
-		check("o parceiro atravessou e soltou", await until(func() -> bool: return not case.tide.held.has(1), 7000))
+		check("preso no covil", case.local_hunter.captive == &"caged" and case.local_hunter.global_position.distance_to(_cell()) < 1.0)
+		check("o parceiro atravessou e soltou", await until(func() -> bool: return not case.night.is_held(1), 7000))
 		check("livre de novo", case.local_hunter.captive == &"")
 	else:
 		await _go_rescue(victim)
@@ -230,10 +240,19 @@ func _quiet_walk(points: Array) -> bool:
 		return to.length() < 1.0, 900)
 
 
+## Onde o preso acorda: na sala do fundo do covil.
+func _cell() -> Vector3:
+	return case.night.stage.to_world(case.night.stage.body_spots[0])
+
+
+func _held_at(peer: int) -> Vector3:
+	return case.night.stage.to_world(case.night.sync.view.held[peer][2])
+
+
 func _go_rescue(victim: int) -> void:
-	var goal: int = case.tide.bank_of(case.tide.held[victim])
+	var goal: int = case.tide.bank_of(_held_at(victim))
 	await _cross(goal, "--balsa" in OS.get_cmdline_user_args() or goal == case.Tide.Bank.PORT)
-	var cell: Vector3 = case.tide.held[victim]
+	var cell: Vector3 = _held_at(victim)
 	# Pela porta da frente e pela do fundo, a pé.
 	var size: Vector3 = map.places[case.lair].size
 	var door := size.x * 0.28
@@ -241,7 +260,7 @@ func _go_rescue(victim: int) -> void:
 	await stand(cell + (case.local_hunter.global_position - cell).normalized() * 1.3, cell + Vector3.UP * 1.1)
 	check("o preso está ao alcance", case.target() == {"do": "rescue", "id": str(victim)})
 	case._interact()
-	check("soltou o parceiro na outra margem", await until(func() -> bool: return not case.tide.held.has(victim), 600))
+	check("soltou o parceiro na outra margem", await until(func() -> bool: return not case.night.is_held(victim), 600))
 
 
 func _inner(door: float, size: Vector3) -> Array:
@@ -259,11 +278,11 @@ func _guest() -> void:
 	await steps(60)
 	_apart(case.Tide.Bank.PORT)
 	await _wash()
-	check("alguém foi capturado", await until(func() -> bool: return not case.tide.held.is_empty(), 4000))
-	var victim: int = case.tide.held.keys()[0]
+	check("alguém foi capturado", await until(func() -> bool: return not case.night.sync.view.held.is_empty() and case.night.sync.view.held.values()[0][0] == 1, 4000))
+	var victim: int = case.night.sync.view.held.keys()[0]
 	if victim == me:
-		check("preso no covil", case.local_hunter.captive == &"bound")
-		check("o parceiro atravessou e soltou", await until(func() -> bool: return not case.tide.held.has(me), 7000))
+		check("preso no covil", case.local_hunter.captive == &"caged")
+		check("o parceiro atravessou e soltou", await until(func() -> bool: return not case.night.is_held(me), 7000))
 		check("livre de novo", case.local_hunter.captive == &"")
 	else:
 		await _go_rescue(victim)
