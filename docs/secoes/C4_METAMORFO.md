@@ -1,6 +1,6 @@
 # C4 — O Homem dos Retratos (Porto Amaro)
 
-Situação: **roteiro e planta escritos, aguardando a aprovação do Alex.** Depois vêm as falas; a construção só
+Situação: **roteiro e planta aprovados pelo Alex em 01/01/2027.** Falas em [C4_FALAS.md](C4_FALAS.md). A construção só
 começa quando o hospital (C3) for aprovado. *(proposta)* marca o que esta sessão escreveu para ligar as
 decisões, com o título e os nomes novos. Os tempos se calibram jogando. Complementa o
 [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
@@ -159,7 +159,7 @@ A lanterna atravessa o canal: serve para falar, para apontar e para fazer o sina
 ### Um procura, o outro prepara
 
 O covil fica numa margem; o magnésio e a lâmina de prata, na outra. Como ele pode estar no cinema, que é do lado da
-praça, **as metades trocam de margem conforme o sorteio** *(proposta)*.
+praça, **as metades trocam de margem conforme o sorteio** (aprovado).
 
 | Ato | Quem procura | Quem prepara | O que ele faz | Passa quando |
 |---|---|---|---|---|
@@ -289,7 +289,7 @@ Voz calma, de Jonas, com as frases perfeitas demais: nenhuma hesitação, e uma 
 
 O chamado não cita outro caso, porque a ordem é sorteada.
 
-## 13. Planta *(proposta)*
+## 13. Planta *(aprovada)*
 
 ![Planta de Porto Amaro](C4_planta.jpg)
 
@@ -408,3 +408,8 @@ Só lista; **nada foi enviado**. Os pedidos seguem quando a construção for lib
 | Voz na dupla | Continua valendo. O difícil é o reencontro: **dois iguais ao mesmo tempo** |
 | Derrubado pelos moradores | Cela da delegacia; conta como captura. No solo, sai-se pela janela do banheiro, ferido e sem um item |
 | Ferir inocente | 1º erro: cai, e o cerco cresce. 2º na mesma pessoa: morre, e o final muda |
+
+### Aprovação (01/01/2027)
+
+Roteiro e planta aprovados, com o que estava como proposta. As tarefas trocam de margem conforme o sorteio. Tom das
+falas: **gentil e evasivo**; a cópia é a mais amável de todos e nunca hesita, e o verdadeiro tropeça nas palavras.
