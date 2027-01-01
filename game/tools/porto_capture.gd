@@ -1,7 +1,7 @@
 ## Capturas de Porto Amaro, com janela:
 ##   godot4 --path game --rendering-method gl_compatibility --fixed-fps 60 \
 ##     --script res://tools/porto_capture.gd -- PASTA [partes…]
-## Partes: out, houses, people, close, cost, night, mob, double, lair, row, end, again. Escreve também o custo de cada quadro.
+## Partes: out, houses, people, close, cost, night, mob, double, lair, row, end, again, face, detail. Escreve também o custo de cada quadro.
 extends SceneTree
 
 const Launcher := preload("res://scripts/cases/porto/port_launcher.gd")
@@ -42,7 +42,7 @@ func _run() -> void:
 		case._said[id] = true
 	case.notice_time = 0.0
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	for part: String in ["out", "houses", "people", "close", "cost", "night", "mob", "double", "lair", "row", "end", "again"]:
+	for part: String in ["out", "houses", "people", "close", "cost", "night", "mob", "double", "lair", "row", "end", "again", "face", "detail"]:
 		if args.size() < 2 or part in args.slice(1):
 			await call("_shoot_" + part)
 	print("CAPTURAS OK")
@@ -305,3 +305,32 @@ func _shoot_again() -> void:
 	await snap("51_papel_na_janela")
 	await stand(map.people.nico.global_position + Vector3(-2.2, 0.05, 0.6), map.people.nico.global_position + Vector3.UP * 1.3)
 	await snap("52_nico_no_cais")
+
+
+## À noite, alguém atrás do vidro, e ele de perto.
+func _shoot_face() -> void:
+	var night := await _dark()
+	night.set_physics_process(false)
+	night.mask = {"form": case.copy, "worn": 0, "pose": {}}
+	night.sync.view.merge({"at": night.stage.inside("jonas", 3.9, 4.2), "yaw": map.turn("jonas") + PI, "shown": true, "state": 2, "clip": &"idle"}, true)
+	await stand(map.at("jonas", 3.2, -0.7, 9.4), map.at("jonas", 3.9, 1.5, 5.0))
+	await snap("53_na_janela")
+	night.mask = {"form": "self", "worn": 0, "pose": {}}
+	night.sync.view.merge({"at": Vector3(-49.7, 0, 4.9), "yaw": atan2(-0.1, -1.0) , "clip": &"watch"}, true)
+	await stand(at(-50, 8), at(-49.7, 4.9, 1.45))
+	await snap("54_de_perto")
+	night.sync.view.shown = false
+	night.set_physics_process(true)
+
+
+func _shoot_detail() -> void:
+	await stand(map.at("lanchonete", 3.9, -0.9, 9.2), map.at("lanchonete", 2.4, 1.3, 6.0))
+	await snap("55_fachada")
+	await stand(map.at("cinema", 3.0, -0.9, 21.0), map.at("cinema", 0.0, 3.0, 12.0))
+	await snap("56_cinema")
+	await stand(Vector3(map.global_position.x + 112, 4.0, map.global_position.z - 20.0), Vector3(map.global_position.x + 124, 2.0, map.global_position.z - 16.5))
+	await snap("57_barcos")
+	await stand(map.at("jonas", -3.4, 0.05, 3.9), map.at("jonas", 1.0, 1.2, -2.0))
+	await snap("58_casa_de_jonas")
+	await stand(at(-66, -46), at(-50, -58, 1.2))
+	await snap("59_varal")

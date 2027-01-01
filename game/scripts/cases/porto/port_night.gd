@@ -16,6 +16,7 @@ const Tide := preload("res://scripts/cases/porto/port_tide.gd")
 const Texts := preload("res://scripts/cases/porto/port_night_texts.gd")
 const DayTexts := preload("res://scripts/cases/porto/port_texts.gd")
 const Metamorfo := preload("res://scripts/cases/porto/port_profile.gd")
+const Marks := preload("res://scripts/cases/porto/port_marks.gd")
 const Body := preload("res://scripts/creatures/metamorfo_body.gd")
 const Sync := preload("res://scripts/ai/hunt_sync.gd")
 const Brain := preload("res://scripts/ai/creature_brain.gd")
@@ -1185,6 +1186,7 @@ func say(id: String) -> void:
 func _build_view() -> void:
 	_body = Body.new()
 	add_child(_body)
+	Marks.wear(_body)
 	_body.hide()
 	var layer := CanvasLayer.new()
 	layer.layer = 4

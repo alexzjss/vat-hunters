@@ -71,7 +71,7 @@ func shutter_light(prey: Dictionary) -> Dictionary:
 
 # --- se vê ---
 
-## Alguém da cidade parado no vão de uma porta, olhando para fora.
+## Alguém da cidade parado atrás de uma vidraça, entre as cortinas, olhando.
 func at_the_window(prey: Dictionary) -> Dictionary:
 	for window in stage.windows:
 		var gap: float = (window.outside as Vector3).distance_to(prey.at)

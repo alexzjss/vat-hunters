@@ -94,7 +94,7 @@ func _plant(id: String, at: Vector3) -> void:
 		case.inv.plant(id, Texts.LOSSES[id].duplicate(true), {"kind": "paper", "at": at, "radius": 0.5, "evidence": id})
 
 
-## Gente parada atrás das vidraças; de perto, papel em tamanho real.
+## Gente parada atrás das vidraças, entre as cortinas; de perto, papel em tamanho real.
 func _portraits() -> void:
 	if "portraits" in _shown:
 		return
@@ -108,11 +108,14 @@ func _portraits() -> void:
 		var file := "res://assets/textures/porto/retrato_%s.jpg" % entry[0]
 		var paint := StandardMaterial3D.new()
 		paint.albedo_texture = Map.portrait(entry[0] if ResourceLoader.exists(file) or FileAccess.file_exists(file) else "jonas")
+		paint.albedo_color = Color(1.5, 1.42, 1.25)
+		paint.uv1_scale = Vector3(0.62, 0.62, 1)
+		paint.uv1_offset = Vector3(0.19, 0.05, 0)
 		paint.roughness = 0.8
 		board.material_override = paint
 		add_child(board)
 		var size: Vector3 = Map.BUILDINGS[entry[1]][3]
-		board.global_position = map.at(entry[1], entry[2] * size.x * 0.3, 1.5, size.z * 0.5 + 0.11)
+		board.global_position = map.at(entry[1], entry[2] * size.x * 0.3, 1.5, size.z * 0.5 - 0.26)
 		board.global_rotation.y = map.turn(entry[1])
 		_added.append(board)
 	var root := Node3D.new()

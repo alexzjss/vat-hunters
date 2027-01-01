@@ -31,7 +31,7 @@ static func load_skins() -> void:
 	if Art._skins.has("c4_lace"):
 		return
 	for entry: Array in [["c4_floral", "hosp_flor", 0.5, "#e6ddcc", 1.0], ["c4_stripe", "hosp_listra", 0.5, "#d5d8d2", 1.0], ["c4_plaid", "hosp_xadrez", 0.5, "#d8c8b8", 1.0],
-			["c4_ochre", "c1_paper_ochre", 1.9, "#d9cdb4", 0.92], ["c4_green", "c1_paper_green", 1.9, "#cfd4c2", 0.92], ["c4_board", "c1_siding", 1.5, "#b9b4a4", 0.85],
+			["c4_ochre", "c1_paper_ochre", 1.9, "#d9cdb4", 0.92], ["c4_clean", "c1_paper_ochre", 1.9, "#fff6dc", 0.92], ["c4_green", "c1_paper_green", 1.9, "#cfd4c2", 0.92], ["c4_board", "c1_siding", 1.5, "#b9b4a4", 0.85],
 			["c4_panel", "c1_siding", 1.1, "#8c9384", 0.7], ["c4_tile", "hosp_tile", 1.8, "#a9aca6", 0.45], ["c4_rose", "plaster", 2.4, "#8c6258", 0.95], ["c4_cobble", "vila_cobble", 2.6, "#a3a19a", 0.85], ["c4_lino", "hosp_floor", 1.6, "#7d705f", 0.55]]:
 		var made := StandardMaterial3D.new()
 		made.albedo_texture = Art.map(entry[1])
@@ -201,7 +201,14 @@ static func _marquee(b: Builder, y: float, size: Vector3) -> void:
 		for k in range(2):
 			# Cartazes iguais, dos dois lados da porta.
 			b.box(Vector3(0.9, 1.3, 0.04), Vector3(side * (2.2 + k * 4.6), y + 1.7, front + 0.1), "c4_brass", false)
-			b.box(Vector3(0.78, 1.18, 0.02), Vector3(side * (2.2 + k * 4.6), y + 1.7, front + 0.125), "paper", false)
+			var poster := MeshInstance3D.new()
+			var quad := QuadMesh.new()
+			quad.size = Vector2(0.8, 1.2)
+			poster.mesh = quad
+			poster.material_override = _photo(["lurdes", "moraes", "otavio", "jonas"][k + (2 if side > 0.0 else 0)])
+			poster.position = Vector3(side * (2.2 + k * 4.6), y + 1.7, front + 0.125)
+			poster.visibility_range_end = NEAR
+			b.root.add_child(poster)
 
 
 static func _burnt_front(b: Builder, y: float, size: Vector3) -> void:
@@ -316,6 +323,9 @@ static func _photo(who: String) -> StandardMaterial3D:
 		made.albedo_texture = Art.texture("res://assets/textures/porto/retrato_%s.jpg" % who)
 		made.albedo_color = Color(1.5, 1.42, 1.25)
 		made.roughness = 0.5
+		# Mais perto do rosto do que na vitrine.
+		made.uv1_scale = Vector3(0.66, 0.66, 1)
+		made.uv1_offset = Vector3(0.17, 0.05, 0)
 		_photos[who] = made
 	return _photos[who]
 
@@ -460,7 +470,7 @@ static func _jonas(b: Builder, y: float, size: Vector3, gaps: Array) -> void:
 	# A marca de um quadro tirado, entre os outros.
 	portraits(b, Vector3(-2.2, y + 1.85, -4.885), Vector3(0.9, 0, 0), 0.0, ["jonas"])
 	portraits(b, Vector3(1.4, y + 1.85, -4.885), Vector3(0.9, 0, 0), 0.0, ["jonas"])
-	b.box(Vector3(0.54, 0.66, 0.004), Vector3(0.5, y + 1.85, -4.884), "c4_linen", false)
+	b.box(Vector3(0.54, 0.66, 0.004), Vector3(0.5, y + 1.85, -4.884), "c4_clean", false)
 
 
 static func _nico(b: Builder, y: float, _size: Vector3, gaps: Array) -> void:
