@@ -536,7 +536,9 @@ caçadores) e em dupla na rede local, do anoitecer à vitória, com o covil em c
 | Som dele | **Papel e obturador:** papel molhado que se descola, o estalo do obturador, respiração presa de quem posa. Ao atacar, várias vozes começam a mesma frase e nenhuma termina |
 | Janelas | **Vidro de verdade:** vê-se para dentro, com cortinas e luz âmbar em algumas; ele aparece atrás do vidro, e na volta os retratos ficam do lado de dentro |
 
-### Primeira metade: lugar, criatura e sons *(pronta, à espera do Alex)*
+### Primeira metade: lugar, criatura e sons 
+
+**Aprovada pelo Alex em 01/01/2027.**
 
 ![Lugar](C4_lugar.jpg)
 
@@ -555,7 +557,7 @@ Amostra dos sons: [C4_sons.mp3](C4_sons.mp3).
 
 Nenhum modelo novo: tudo é geometria no código ou modelo CC0 que o jogo já tinha. Zero crédito Tripo.
 
-**Texto novo** *(proposta)*: o letreiro do cinema, "HOJE O RETRATO HOJE".
+**Texto novo** (aprovado): o letreiro do cinema, "HOJE O RETRATO HOJE".
 
 **Medido** em OpenGL Compatibility a 960 x 540, sem placa de vídeo: de 68 a 2.665 chamadas de desenho e de 0,25 a 3,6 milhões de triângulos. A fila com o
 rosto do caçador é o pior caso, com 4,9 milhões. Passa um pouco do Hospital (2.390 chamadas e 3,2 milhões); a fila será aliviada na segunda metade, junto com os rostos.
@@ -568,3 +570,8 @@ janelas. Parece vir da lanterna (`hunter.gd`), que não é desta seção; não c
 
 **Arquivos:** `port_dressing.gd`, `port_sounds.gd`, `port_marks.gd`, `port_flakes.gd`, `shaders/port_wall.gdshader`; `tools/porto_marcas.py`, `tools/gerar_audio_porto.py`;
 `game/tools/porto_criatura.gd`.
+
+### Segunda metade: a gente *(em construção)*
+
+**Decisão do Alex em 01/01/2027:** vozes em murmúrio com timbre próprio, como na Mina e no Hospital. A cópia usa a mesma voz, lisa demais: ritmo sempre igual, sem
+respirar. Quem confirma continua sendo a foto.
