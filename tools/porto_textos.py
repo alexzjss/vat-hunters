@@ -32,8 +32,8 @@ DEEP = {"Lurdes": ["lurdes", 0, 1.06, "Lanchonete"], "Moraes": ["moraes", 1, 1.0
 TWIN = ("Lurdes", "Moraes", "Otávio")
 SHORT = {"Rosália": ["rosalia", 1.1, "Porta de Rosália"], "Vilma": ["vilma", 1.16, "Porta de Vilma"], "Graça": ["graca", 1.05, "Frigorífico"],
     "Donato": ["donato", 0.84, "Porta de Donato"], "Celso": ["celso", 0.95, "Cinema"], "Zeca": ["zeca", 0.92, "Cemitério"]}
-TOPICS = {"lurdes": ["jonas", "town", "studio", "portraitist", "orders", "channel"], "moraes": ["jonas", "two_places", "fire", "clothes", "call", "ferry"],
-    "otavio": ["corpse", "nico", "sleep", "coffee", "blow", "newspaper"], "evaristo": ["jonas", "net", "wife", "monster"],
+TOPICS = {"lurdes": ["jonas", "town", "studio", "portraitist", "orders", "channel", "knife"], "moraes": ["jonas", "two_places", "fire", "clothes", "call", "ferry", "knife"],
+    "otavio": ["corpse", "nico", "sleep", "coffee", "blow", "newspaper", "knife"], "evaristo": ["jonas", "net", "wife", "monster"],
     "irene": ["night", "insurance", "leaving", "father", "table", "knocker"], "nico": ["hands", "master", "learning", "door", "negative", "name"]}
 NEUTRAL = {"Cardápio da lanchonete": "menu", "Ingresso antigo": "ticket", "Manequim da costureira": "dummy", "Cartaz de regata": "regatta",
     "Cinzeiro da delegacia": "ashtray", "Boia com nome de barco": "buoy", "Balança da farmácia": "scale"}
@@ -191,7 +191,7 @@ cards = {v: k for k, v in CARDS.items() if v != "lair"}
 OUT.parent.mkdir(exist_ok=True)
 OUT.write_text("""## Textos de Porto Amaro, aprovados pelo Alex em docs/secoes/C4_FALAS.md. Arquivo gerado por
 ## tools/porto_textos.py: mude o documento e rode a ferramenta. "lair" vira o covil sorteado;
-## {retratista}, {antigo dono}, {cliente} e {covil}, os da campanha. Em Lurdes, Moraes e Otávio,
+## {retratista}, {antigo dono}, {cliente}, {covil} e {casa da faca}, os da campanha. Em Lurdes, Moraes e Otávio,
 ## `copy` é o que diz a cópia. As frases dos caçadores vêm em [dupla, solo].
 extends RefCounted
 

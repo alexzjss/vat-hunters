@@ -1,7 +1,7 @@
 # C4 — O Homem dos Retratos (Porto Amaro)
 
 Situação: **roteiro e planta aprovados pelo Alex em 01/01/2027.** Falas aprovadas no mesmo dia, em
-[C4_FALAS.md](C4_FALAS.md). **O dia em blocos está pronto, à espera do Alex** (seção 17);
+[C4_FALAS.md](C4_FALAS.md). **O dia em blocos foi aprovado em 01/01/2027** (seção 17), e a noite em blocos está em construção;
 a construção foi liberada em 01/01/2027, com o hospital aprovado. Nada disso está na `main`. *(proposta)* marca o que esta sessão escreveu para ligar as
 decisões, com o título e os nomes novos. Os tempos se calibram jogando. Complementa o
 [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
@@ -448,7 +448,8 @@ entra a pé e o solta em 3 s. Não há criatura à noite ainda.
 - Recibo da balsa: uma prova a mais para o covil, fora do lugar dele. Já estava nas falas aprovadas.
 - A aliança de Jonas ficou com Zeca, e não na cova, para poder ser mostrada.
 
-**Em aberto:** quem aponta a faca plantada. O roteiro diz que é a cópia, mas não há fala para isso.
+**Aprovado pelo Alex em 01/01/2027.** A comparação de fotos está no ponto. Lurdes, Moraes e Otávio ganharam o assunto "A faca de Jonas",
+com seis falas aprovadas: a cópia diz onde ela está.
 
 **Provisório:** rostos emprestados de outros casos; marcas de bolinhas e placas; prédios vazios; sem sons próprios; canal com muro liso.
 Depois de retomar uma partida salva, a foto de hoje some da página até ser tirada de novo.

@@ -100,7 +100,8 @@ func _moods() -> Dictionary:
 
 
 func _fill(text: String) -> String:
-	return text.replace("{retratista}", names[0]).replace("{antigo dono}", names[1]).replace("{cliente}", names[2]).replace("{covil}", Texts.CARDS[lair])
+	return text.replace("{retratista}", names[0]).replace("{antigo dono}", names[1]).replace("{cliente}", names[2]).replace("{covil}", Texts.CARDS[lair]) \
+		.replace("{casa da faca}", {"nico": "na casa do Nico", "rosalia": "na porta da Rosália", "galpao": "no galpão das redes"}[knife_spot])
 
 
 func ending() -> Dictionary:
@@ -176,7 +177,7 @@ func _resident(who: String) -> Dictionary:
 		person[key] = person["copy_" + key]
 	for topic: String in person.topics:
 		var entry: Dictionary = person.topics[topic]
-		entry.line = entry.copy
+		entry.line = _fill(entry.copy)
 		if entry.has("evidence"):
 			inv.catalog[entry.evidence].text = entry.copy
 	for proof: String in person.proofs:

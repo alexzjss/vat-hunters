@@ -17,7 +17,8 @@ verdadeiro tropeça de vez em quando. Complementa [C4_METAMORFO.md](C4_METAMORFO
 - **Lurdes, Moraes e Otávio têm duas versões.** Quem for a cópia usa a coluna "Se for a cópia"; os outros dois, a
   coluna do verdadeiro. Onde a célula diz "igual", as palavras são as mesmas, ditas sem nenhuma pausa.
 - **A fala só levanta suspeita.** O verdadeiro tropeça em uma ou duas respostas, e só no que dói. Quem confirma é a
-  comparação das fotos ou a pergunta íntima, a última linha de cada tabela.
+  comparação das fotos ou a pergunta íntima.
+- **{casa da faca}** é “na casa do Nico”, “na porta da Rosália” ou “no galpão das redes” (aprovado depois do dia em blocos).
 - **A cópia não erra um fato.** Quando não sabe, elogia, oferece algo ou devolve a pergunta. Nunca diz "não sei".
 - Fora das aspas é gesto. Nenhum texto do jogo diz quem é a cópia nem se uma resposta está certa.
 
@@ -36,6 +37,7 @@ verdadeiro tropeça de vez em quando. Complementa [C4_METAMORFO.md](C4_METAMORFO
 | O retratista | Com “Vitrine do estúdio” | “Era um homem… Como ele era?” | “Um homem prestativo. Por que a pergunta?” | Lurdes: como ele era |
 | O caderno | Aberto por prova | “Alguém tinha que marcar a hora. Senão brigavam por ele.” | “Alguém tinha que anotar. As pessoas ficavam felizes.” | Lurdes: o caderno |
 | O canal | Com “Fita de Rosália” | “Foi a Rosália que contou? Ela me puxou pelo cabelo. A gente jurou.” | “A Rosália conta cada coisa. Mais café?” | Lurdes: o canal |
+| A faca de Jonas | Com “Botas e camisa” | “Ele cortava pão com aquilo, aqui no balcão. Sumiu, não foi?” | “Não estava com ele? Alguém comentou que viu {casa da faca}.” | — |
 
 | Prova mostrada | Verdadeira | Se for a cópia | Abre |
 |---|---|---|---|
@@ -56,6 +58,7 @@ verdadeiro tropeça de vez em quando. Complementa [C4_METAMORFO.md](C4_METAMORFO
 | A roupa dele | Aberto por prova | “Está seca. Eu sei. Fui eu que dobrei.” | “Roupa seca, em três dias.” | Moraes: a roupa seca |
 | O telefonema | Aberto por prova | “Liguei e disse que era alarme falso. Depois… depois esperei.” | “Liguei e disse que era alarme falso. Era o que a cidade queria.” | Moraes: alarme falso |
 | A balsa | Com “Distintivo na balsa” | “O Donato guardou? Joguei na água duas vezes. Ele puxou com a rede.” | “O Donato guarda de tudo.” | Moraes: a balsa |
+| A faca de Jonas | Com “Botas e camisa” | “Não veio com o corpo. Eu anotei, e depois… risquei.” | “Não veio com o corpo. Parece que foi vista {casa da faca}.” | — |
 
 | Prova mostrada | Verdadeira | Se for a cópia | Abre |
 |---|---|---|---|
@@ -76,6 +79,7 @@ verdadeiro tropeça de vez em quando. Complementa [C4_METAMORFO.md](C4_METAMORFO
 | O café dele | Aberto por prova | “Dez gotas. Ele não ia sentir. Foi o que… foi o que eu disse a eles.” | “Dez gotas. Ele não ia sentir nada.” | Otávio: dez gotas |
 | O golpe | Aberto por prova | “Foi no pescoço. Gancho. Escrevi água porque a delegada já tinha escrito.” | “Foi no pescoço. Gancho. O Evaristo precisava de paz.” | Otávio: o gancho |
 | O jornal | Com “Jornal no túmulo” | “Ele gostava da página de esportes. Eu leio para ele. Não digam o nome aqui, por favor.” | “Leio o jornal todo dia. Chega atrasado.” | Otávio: o jornal |
+| A faca de Jonas | Com “Botas e camisa” | “Não vi faca nenhuma. Vi só o que me mostraram.” | “Não vi. Mas ouvi que está {casa da faca}. Não quero criar problema.” | — |
 
 | Prova mostrada | Verdadeiro | Se for a cópia | Abre |
 |---|---|---|---|

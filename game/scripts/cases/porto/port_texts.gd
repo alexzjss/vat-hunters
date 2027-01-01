@@ -1,6 +1,6 @@
 ## Textos de Porto Amaro, aprovados pelo Alex em docs/secoes/C4_FALAS.md. Arquivo gerado por
 ## tools/porto_textos.py: mude o documento e rode a ferramenta. "lair" vira o covil sorteado;
-## {retratista}, {antigo dono}, {cliente} e {covil}, os da campanha. Em Lurdes, Moraes e Otávio,
+## {retratista}, {antigo dono}, {cliente}, {covil} e {casa da faca}, os da campanha. Em Lurdes, Moraes e Otávio,
 ## `copy` é o que diz a cópia. As frases dos caçadores vêm em [dupla, solo].
 extends RefCounted
 
@@ -163,6 +163,12 @@ const RESIDENTS := {
 "evidence": "lurdes_channel",
 "needs": "ribbon",
 },
+"knife": {
+"name": "A faca de Jonas",
+"line": "“Ele cortava pão com aquilo, aqui no balcão. Sumiu, não foi?”",
+"copy": "“Não estava com ele? Alguém comentou que viu {casa da faca}.”",
+"needs": "boots",
+},
 },
 "proofs": {
 "orders": {
@@ -230,6 +236,12 @@ const RESIDENTS := {
 "evidence": "moraes_ferry",
 "needs": "badge",
 },
+"knife": {
+"name": "A faca de Jonas",
+"line": "“Não veio com o corpo. Eu anotei, e depois… risquei.”",
+"copy": "“Não veio com o corpo. Parece que foi vista {casa da faca}.”",
+"needs": "boots",
+},
 },
 "proofs": {
 "boots": {
@@ -296,6 +308,12 @@ const RESIDENTS := {
 "copy": "“Leio o jornal todo dia. Chega atrasado.”",
 "evidence": "otavio_newspaper",
 "needs": "newspaper",
+},
+"knife": {
+"name": "A faca de Jonas",
+"line": "“Não vi faca nenhuma. Vi só o que me mostraram.”",
+"copy": "“Não vi. Mas ouvi que está {casa da faca}. Não quero criar problema.”",
+"needs": "boots",
 },
 },
 "proofs": {
