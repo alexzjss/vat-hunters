@@ -102,7 +102,7 @@ ficam na **mesma** seção.
 | C1 | Fazenda e vila (fantasma): **publicada em 31/12/2026** | B1 a B4 na `main` |
 | C2 | Wendigo: **publicado em 31/12/2026** | C1 aprovado |
 | C3 | Cabeça-Crua: **publicada em 01/01/2027** (build 172); mínimo de quatro rodadas de estátua | C2 aprovado |
-| C4 | Metamorfo: **versão final aprovada em 01/01/2027** (`dd01216`, com a correção da lanterna, interiores menores e praça mais próxima), publicação não autorizada; 12 moradores, exceção aprovada; vencer solta todos os originais. | C3 aprovado |
+| C4 | Metamorfo: **versão final aprovada em 01/01/2027**  e **publicado** (`eaf5ecd`, build 173), com a correção da lanterna, interiores menores e praça mais próxima; 12 moradores, exceção aprovada; vencer solta todos os originais. | C3 aprovado |
 | C5 | Mulher de Branco: **em roteiro** (só perguntas, roteiro, planta e falas, com o ok do Alex em 01/01/2027) | C4 aprovado |
 | C6 | Lobisomem (trocar os nomes Jonas e Irene, usados no C4) | C5 aprovado |
 | C7 | Espantalho (idem) | C6 aprovado |
