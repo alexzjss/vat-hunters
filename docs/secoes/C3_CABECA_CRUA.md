@@ -460,7 +460,7 @@ lábios mal se lê; **todos os sons são emprestados** do que o jogo já tinha, 
 caixas; os rostos continuam emprestados, e de perto a lanterna os estoura.
 
 **Testado:** `tests/hospital_night_smoke.gd`, nas partes `--cacada`, `--rodadas`, `--captura`, `--erros`, `--perda` e `--ronda`, e em dupla na rede local.
-O dia do hospital, o dia da Fazenda, a caçada da Mina e os dois testes da campanha foram repetidos depois. **Não testado:** uma pessoa jogando, o
+O dia do hospital, o dia da Fazenda, a caçada da Mina e os dois testes da campanha foram repetidos depois. A abertura sem tela e a caçada passam com e sem o cache do editor. **Não testado:** uma pessoa jogando, o
 susto e o ritmo de verdade, os sons ouvidos, 30 fps, Forward+, dois computadores e WebRTC.
 
 **Medido** em OpenGL Compatibility a 960 x 540, sem placa de vídeo: de 318 a 2.074 chamadas de desenho e de 0,25 a 2,6 milhões de triângulos.
