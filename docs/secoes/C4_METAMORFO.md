@@ -1,7 +1,7 @@
 # C4 — O Homem dos Retratos (Porto Amaro)
 
 Situação: **roteiro e planta aprovados pelo Alex em 01/01/2027.** Falas aprovadas no mesmo dia, em
-[C4_FALAS.md](C4_FALAS.md). **O dia em blocos foi aprovado em 01/01/2027** (seção 17). **A noite em blocos foi aprovada em 01/01/2027** (seção 18), e a versão final está em construção;
+[C4_FALAS.md](C4_FALAS.md). **O dia em blocos foi aprovado em 01/01/2027** (seção 17). **A noite em blocos foi aprovada em 01/01/2027** (seção 18), e a **versão final foi aprovada em 01/01/2027** (seção 19), ainda sem ninguém ter jogado;
 a construção foi liberada em 01/01/2027, com o hospital aprovado. Nada disso está na `main`. *(proposta)* marca o que esta sessão escreveu para ligar as
 decisões, com o título e os nomes novos. Os tempos se calibram jogando. Complementa o
 [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
@@ -571,7 +571,7 @@ janelas. Parece vir da lanterna (`hunter.gd`), que não é desta seção; não c
 **Arquivos:** `port_dressing.gd`, `port_sounds.gd`, `port_marks.gd`, `port_flakes.gd`, `shaders/port_wall.gdshader`; `tools/porto_marcas.py`, `tools/gerar_audio_porto.py`;
 `game/tools/porto_criatura.gd`.
 
-### Segunda metade: a gente *(pronta, aguardando o Alex)*
+### Segunda metade: a gente *(aprovada pelo Alex em 01/01/2027)*
 
 **Decisão do Alex em 01/01/2027:** vozes em murmúrio com timbre próprio, como na Mina e no Hospital. A cópia usa a mesma voz, lisa demais: ritmo sempre igual, sem
 respirar. Quem confirma continua sendo a foto.
@@ -588,7 +588,7 @@ Amostra das vozes: [C4_vozes.mp3](C4_vozes.mp3). As três primeiras (Lurdes, Mor
 | Vozes | 108 sílabas: 13 pessoas, e a versão lisa de Lurdes, Moraes, Otávio, Vilma e Rosália |
 | Sinal (V) | As mãos do caçador fazem o gesto combinado, e quem está em volta o vê |
 | Cidade armada | Os cinco seguram a espingarda com as duas mãos e a lanterna junto ao cano |
-| Final | Os libertados voltam às portas de casa, e um vizinho pergunta “Diz uma coisa que só você sabe.” O gancho de Evaristo está em cena *(proposta)* |
+| Final | Os libertados voltam às portas de casa, e um vizinho pergunta “Diz uma coisa que só você sabe.” O gancho de Evaristo está em cena (aprovado) |
 
 Zero crédito Tripo.
 
