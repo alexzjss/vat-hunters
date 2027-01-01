@@ -12,6 +12,8 @@ const ROAD_HALF := 3.3
 ## Raio dos trechos de lama funda e neve alta.
 const TRAP_RADIUS := 8.0
 const SEA_LEVEL := 0.0
+## O mar agora: sobe com a maré de um canal (`tide` em `ponds`).
+static var sea_level := SEA_LEVEL
 
 static var layout: Dictionary
 static var roads: Array
@@ -46,7 +48,7 @@ static func ready() -> bool:
 		for p: Array in entry.shape:
 			shape.append(Vector2(p[0], p[1]))
 			area = area.expand(Vector2(p[0], p[1]))
-		ponds[entry.id] = {"shape": shape, "area": area, "level": float(entry.level)}
+		ponds[entry.id] = {"shape": shape, "area": area, "level": float(entry.level), "tide": entry.get("tide", false)}
 	ground = _unpack("alkor_ground.bin", SIDE * SIDE * 4)
 	heights = _unpack("alkor_height.bin", SIDE * SIDE * 4).to_float32_array()
 	traps.clear()
@@ -182,7 +184,7 @@ static func pond_level_at(x: float, z: float) -> float:
 
 ## Nível da água naquele ponto, ou -INF longe de rio, lago e mar.
 static func water_level_at(x: float, z: float) -> float:
-	var level := maxf(SEA_LEVEL if x > 900.0 else -INF, pond_level_at(x, z))
+	var level := maxf(sea_level if x > 900.0 else -INF, pond_level_at(x, z))
 	var nearest := 1e9
 	var at := -1
 	for i in range(0, river.size(), 4):

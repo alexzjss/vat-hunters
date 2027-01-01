@@ -12,6 +12,7 @@ const GATE := 40.0
 
 ## Pontos que os casos podem usar: nome -> Transform3D.
 var marks: Dictionary = {}
+var sea: MeshInstance3D
 
 
 func build() -> void:
@@ -24,15 +25,17 @@ func build() -> void:
 	for i in range(lake.size()):
 		lake[i].y = World.lake.level
 	_ribbon(lake, 74.0, 0.0, _skin(Vector2(0.004, 0.006), 0.16))
-	var sea := MeshInstance3D.new()
+	sea = MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(6000, 9000)
 	sea.mesh = plane
 	sea.material_override = _skin(Vector2(0.012, 0.02), 0.6)
 	sea.position = Vector3(3900, World.SEA_LEVEL, 0)
 	add_child(sea)
-	for id: String in World.ponds:
-		_pond(id)
+	# Um mundo novo começa com a água do mapa, não com a da partida anterior.
+	for entry: Dictionary in World.layout.get("ponds", []):
+		World.ponds[entry.id].level = float(entry.level)
+		_pond(entry.id)
 	_dam(World.river[last], World.river[last] - World.river[last - 4], World.lake.level)
 	for road: Dictionary in World.roads:
 		var start := -1
@@ -71,6 +74,9 @@ func _pond(id: String) -> void:
 
 func set_level(id: String, level: float) -> void:
 	World.ponds[id].level = level
+	if World.ponds[id].tide:
+		World.sea_level = maxf(World.SEA_LEVEL, level - 0.02)
+		sea.position.y = World.sea_level
 	var node := get_node("pond_" + id) as Node3D
 	node.visible = level > -1000.0
 	node.position.y = level if node.visible else 0.0
