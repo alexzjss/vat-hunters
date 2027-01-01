@@ -553,7 +553,7 @@ abertura. **Não testado:** vozes e sons ouvidos, uma pessoa jogando, 30 fps, Fo
 ### Aprovação final
 
 O Alex aprovou a versão final em 01/01/2027, avisado de que ninguém jogou o caso e de que o som, os 30 fps e dois computadores não foram
-conferidos. **A publicação é perguntada em separado e ainda não foi autorizada.**
+conferidos. A publicação foi perguntada em separado e autorizada depois dos consertos de arte, abaixo.
 
 ### Consertos de arte antes da publicação
 
@@ -582,4 +582,4 @@ Prates, Osório e Dalva também deixaram de estourar na lanterna.
 
 **Arquivos:** `ward_bedding.gd`, `ward_shelter.gd`, `tools/gerar_tecidos.py`, elenco `hospital` em `tools/gerar_moradores.py`; parte `near` em `game/tools/hospital_capture.gd`.
 
-**A publicação continua dependendo do sim do Alex.**
+**O Alex aprovou os consertos e autorizou a publicação em 01/01/2027**, avisado do que não foi testado. A B2 põe o caso em `CASES`; a sessão mestra leva à main.
