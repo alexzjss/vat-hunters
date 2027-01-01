@@ -52,3 +52,17 @@ substituirá a história de [CASO_4_METAMORFO.md](../casos/CASO_4_METAMORFO.md).
 | Solo | **Ele copia o jogador:** repete o que ele fez minutos antes, nos mesmos lugares, e comete crimes com o rosto dele. O álibi é estar em outro lugar |
 | A cidade | **Cerco armado:** os moradores atacam de verdade, e é preciso fugir sem ferir |
 | Covil | Sorteado: porão do estúdio queimado, frigorífico de peixe ou velho cinema, com estúdio improvisado dentro |
+
+### Rodadas 8 e 9: fim, falhas e elenco
+
+| Tema | Decisão |
+|---|---|
+| Cerco | Cresce com a desconfiança. Foge-se correndo, no escuro e escondido, ou mostra-se a prova certa a um morador, que baixa a arma e segura os outros |
+| Desmascarar | **A última fotografia:** no estúdio do covil, iguais em pose; acha-se o falso, um segura o retrato, o outro dispara a câmera. A cada flash cai um rosto, até o dele |
+| Captura | **Ele fica com o seu rosto.** O preso acorda entre os originais, com uma máscara sem feições; um original o ajuda. Na dupla, o parceiro precisa notar a troca. No solo, sai-se sozinho, e a cidade já foi atacada com o seu rosto |
+| Originais | Um preso ao anoitecer; a cada rosto novo da noite, mais um. Quem não for solto se perde |
+| Seis a fundo | Evaristo (pai), Irene (viúva), Nico (aprendiz), Lurdes (caderno), Moraes (delegada), Otávio (farmacêutico) |
+| Cópia do dia | Lurdes, Moraes ou Otávio |
+| Pistas falsas | A que ele planta; Irene e o seguro; Nico e o incêndio; "quem morreu era o monstro" |
+| Falhas | Mortos por engano. 1ª: Otávio, pelos vizinhos. 2ª: Irene, por Evaristo |
+| Derrota | Cada casa com um retrato novo; no rádio, quem responde é a voz da dupla |
