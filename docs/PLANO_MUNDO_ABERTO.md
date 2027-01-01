@@ -70,7 +70,7 @@ Quando a dupla decide, anoitece e começa a caçada.
 | Outros tipos | Conversar com moradores, reconstruir a cena, rastrear na mata, examinar corpos e amostras |
 | Conclusão | Quadro com duas partes: "A criatura" e "O caso". Fotos, provas e frases são ligadas ali. Substitui a ficha |
 | Erro | O quadro não avisa. Fraqueza errada não mata; a noite é mais difícil, mas traz pistas para corrigir |
-| Variação | História fixa; mudam lugar das pistas, covil, objeto-chave e alguns nomes |
+| Variação | História fixa; mudam lugar das pistas, covil, objeto-chave e alguns nomes. Exceção do Metamorfo: quem foi copiado é sorteado entre três moradores |
 | Mochila | Por jogador, com espaços por tamanho: uns 8 espaços, pequeno 1, médio 2, grande 3; dá 4 a 5 itens. Substitui os 3 itens |
 | Moradores | Só texto, com sons de fala |
 
@@ -101,11 +101,11 @@ ficam na **mesma** seção.
 | B4 | IA, diretor de ritmo e animações | — |
 | C1 | Fazenda e vila (fantasma): **publicada em 31/12/2026** | B1 a B4 na `main` |
 | C2 | Wendigo: **publicado em 31/12/2026** | C1 aprovado |
-| C3 | Cabeça-Crua: **roteiro e falas aprovados, em construção** | C2 aprovado |
-| C4 | Metamorfo: **em roteiro** (adiantado com o ok do Alex) | Construção: C3 aprovado |
+| C3 | Cabeça-Crua: **versão em blocos aprovada, arte final em construção** | C2 aprovado |
+| C4 | Metamorfo: **roteiro e planta aprovados em 01/01/2027**, falas em escrita; 12 moradores, exceção aprovada | Construção: C3 aprovado |
 | C5 | Mulher de Branco | C4 aprovado |
-| C6 | Lobisomem | C5 aprovado |
-| C7 | Espantalho | C6 aprovado |
+| C6 | Lobisomem (trocar os nomes Jonas e Irene, usados no C4) | C5 aprovado |
+| C7 | Espantalho (idem) | C6 aprovado |
 
 ### Como cada seção trabalha
 
