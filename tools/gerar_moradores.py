@@ -73,7 +73,7 @@ MINA = [
 # Hospital São Lázaro. Lia e Tino são as primeiras crianças da campanha: corpo, rosto e roupa de criança.
 HOSPITAL = [
     ("c3_dalva", 0.0, 0.84, 0.60, "caucasian", "old_caucasian_female", "ponytail01", (0.56, 0.54, 0.52), "female_elegantsuit01", (0.27, 0.35, 0.39), False, "shoes01"),
-    ("c3_prates", 1.0, 0.83, 0.46, "caucasian", "old_caucasian_male", "short04", (0.44, 0.42, 0.40), "male_worksuit01", (0.13, 0.15, 0.13), False, "shoes03"),
+    ("c3_prates", 1.0, 0.83, 0.46, "caucasian", "old_caucasian_male", "short04", (0.44, 0.42, 0.40), "male_worksuit01", (0.17, 0.19, 0.165), False, "shoes03"),
     ("c3_ivone", 0.0, 0.52, 0.42, "african", "middleage_african_female", "afro01", (0.05, 0.036, 0.03), "male_casualsuit05", (0.26, 0.085, 0.07), True, "shoes05"),
     ("c3_rubens", 1.0, 0.68, 0.80, "caucasian", "middleage_caucasian_male", "short01", (0.20, 0.15, 0.11), "male_casualsuit01", (0.15, 0.20, 0.25), False, "shoes03"),
     ("c3_amadeu", 1.0, 0.92, 0.50, "asian", "old_asian_male", "short03", (0.24, 0.23, 0.22), "male_casualsuit05", (0.17, 0.19, 0.21), True, "shoes05"),
@@ -105,8 +105,8 @@ APRONS = {"c1_cida": (0.46, 0.43, 0.37), "c2_zulmira": (0.40, 0.37, 0.31)}
 # Sobrancelha mais leve, de criança.
 BROWS = {"c3_lia": "eyebrow006", "c3_tino": "eyebrow010", "c3_ivone": "eyebrow011", "c3_neide": "eyebrow010", "c3_dalva": "eyebrow006", "c3_couto": "eyebrow009", "c3_osorio": "eyebrow012", "c3_amadeu": "eyebrow012"}
 # Cor média da pele (0–255): medida para se ler igual na lanterna e no lampião.
-TONE = {"c3_lia": (176, 131, 106), "c3_tino": (116, 74, 52), "c3_ivone": (126, 82, 59), "c3_couto": (88, 59, 44), "c3_dalva": (178, 140, 118),
-        "c3_neide": (182, 138, 112), "c3_osorio": (186, 148, 124), "c3_rubens": (170, 124, 98), "c3_prates": (172, 126, 102), "c3_amadeu": (160, 118, 90)}
+TONE = {"c3_lia": (176, 131, 106), "c3_tino": (116, 74, 52), "c3_ivone": (126, 82, 59), "c3_couto": (88, 59, 44), "c3_dalva": (160, 123, 101),
+        "c3_neide": (182, 138, 112), "c3_osorio": (146, 112, 92), "c3_rubens": (170, 124, 98), "c3_prates": (140, 99, 78), "c3_amadeu": (160, 118, 90)}
 AMPUTATED = {"c3_amadeu": "Right"}
 CASTS = {"sao_bras": SAO_BRAS, "porto_amaro": PEOPLE, "barro_preto": BARRO_PRETO, "remanso": REMANSO, "vale": VALE, "mina": MINA, "hospital": HOSPITAL}
 
@@ -450,7 +450,7 @@ OUTFITS = {
     "c3_lia": ((0.60, 0.45, 0.14), (0.25, 0.29, 0.36), (0.50, 0.49, 0.45), 0.25),
     "c3_tino": ((0.47, 0.23, 0.16), (0.27, 0.29, 0.33), None, 0.0),
     "c3_couto": ((0.43, 0.36, 0.23), (0.19, 0.18, 0.17), None, 0.9),
-    "c3_osorio": ((0.47, 0.50, 0.51), (0.27, 0.27, 0.27), None, 0.35),
+    "c3_osorio": ((0.37, 0.39, 0.40), (0.24, 0.24, 0.24), None, 0.3),
 }
 
 
@@ -587,7 +587,7 @@ for name, gender, age, weight, race, skin, hair, hair_color, suit, suit_color, j
                 if "diffuse" in image.name.lower():
                     if name in OUTFITS and color == suit_color:
                         outfit(image, name, suit)
-                    elif name.startswith("c3_") and kind == "Hair":
+                    elif name.startswith("c3_") and (kind == "Hair" or suit == "male_worksuit01" and color == suit_color):
                         strands(image, color)
                     else:
                         tint(image, color, keep.get(color, False))
