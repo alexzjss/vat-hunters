@@ -1,7 +1,7 @@
 # C4 — O Homem dos Retratos (Porto Amaro)
 
 Situação: **roteiro e planta aprovados pelo Alex em 01/01/2027.** Falas aprovadas no mesmo dia, em
-[C4_FALAS.md](C4_FALAS.md). **O dia em blocos foi aprovado em 01/01/2027** (seção 17), e a noite em blocos está em construção;
+[C4_FALAS.md](C4_FALAS.md). **O dia em blocos foi aprovado em 01/01/2027** (seção 17). **A noite em blocos está pronta e espera a aprovação dele** (seção 18);
 a construção foi liberada em 01/01/2027, com o hospital aprovado. Nada disso está na `main`. *(proposta)* marca o que esta sessão escreveu para ligar as
 decisões, com o título e os nomes novos. Os tempos se calibram jogando. Complementa o
 [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
@@ -435,7 +435,7 @@ dois rastros; as quatro ferramentas; a fresta do covil; os três sustos raros; o
 
 **A dupla separada, provada cedo:** ao anoitecer a maré sobe e cada um começa numa margem. A passarela abre só do lado do porto;
 a balsa leva um por vez, em 20 s; quem entra na água volta à margem de onde veio. Quem é capturado acorda no covil, e o parceiro atravessa,
-entra a pé e o solta em 3 s. Não há criatura à noite ainda.
+entra a pé e o solta em 3 s. A noite inteira está na seção 18.
 
 **Decidido ao construir** *(proposta)*:
 
@@ -472,3 +472,52 @@ sem o cache do editor. **Não testado:** uma pessoa jogando, ritmo, sons ouvidos
 
 **Arquivos:** `scripts/cases/porto/` (`port_map`, `port_case`, `port_folk`, `port_album`, `port_tide`, `port_captivity`, `port_guest`, `port_launcher`);
 `tools/porto_textos.py` gera os textos a partir de `C4_FALAS.md`; `game/tools/porto_retratos.gd` tira os retratos; capturas em `game/tools/porto_capture.gd`.
+
+## 18. Versão em blocos: a noite
+
+![A noite](C4_noite.jpg)
+
+**Para jogar:** `godot4 --path game res://scenes/porto.tscn -- --noite` (o anoitecer sem saber nada) ou `-- --noite --sabendo` (depois de um
+dia bem investigado). Dupla: `-- --host` e `-- --join=ENDEREÇO`. À noite, **[V] faz o sinal combinado**.
+
+**Funciona, do anoitecer ao amanhecer:**
+
+- **Ele:** treze aparições e sinais, mais seis repetições com outro rosto, uns um por minuto. Usa o rosto do dia, troca de rosto do segundo ato em
+  diante e larga todos quando ataca. A forma que aparece nessa hora é a sem rosto.
+- **Sozinho:** espera parado, de lanterna acesa, até você olhar; então refaz um trecho do que você andou, espelhado no corpo, e quebra alguma coisa com a sua cara.
+- **Dupla:** repete o parceiro com 3 s de atraso, na outra margem. No reencontro há dois iguais por até 75 s. O sinal, a prata ou chegar perto e segurar
+  [E] resolvem; escolher o errado faz ele atacar. Sinal que ele já viu, ele sabe fazer.
+- **Cidade armada:** um a três no começo, conforme o quadro, e até cinco. Gritam, esperam 1,5 s e atiram; perdem vocês no escuro. Quem está vendo vocês não acredita no
+  crime cometido longe. O rastro convence Graça; um original solto, a aliança ou a conversa do dia convencem Donato. Cair leva à cela.
+- **Covil:** porta aberta se o quadro acertou; senão, força-se. Os originais soltos falam, e o último solto vem junto.
+- **A última fotografia:** quatro ou cinco iguais, dois ou três clarões, nome no verso, escuro de 6 s com ataque. Quem é gente respira e treme.
+- **Depois:** as três perdas, as manhãs, as provas novas, a cópia sorteada de novo, a derrota no rádio, a volta com retratos nas janelas, os finais, a escolha
+  diante de Evaristo e a notícia na estrada.
+
+**Decidido ao construir** *(proposta)*:
+
+- **Cinco armados, e não seis:** só cinco moradores têm falas aprovadas.
+- **Vencer solta todos os originais.** O roteiro dizia que quem não foi solto se perde. Numa noite que falha, eles continuam no covil.
+- **O retrato fica sempre na casa de Nico**, na praça. Só o magnésio e a prata trocam de margem com o covil (farmácia e Nico, ou galpão e estúdio).
+- A fila só se forma quando alguém arma a câmera, com todos no covil.
+- Sem mostrar o nome, ou com o nome errado, o último clarão não basta: falta mais um.
+- Junto com o sinal, no Maverick, se escolhe quem fica na praça.
+- No solo, o item perdido fica no covil e pode ser buscado.
+- Com alguém da dupla preso, a cidade persegue e não atira.
+- Ele olha das portas: o vidro das janelas ainda é opaco.
+- Textos novos, fora das falas aprovadas: “O que dizer a Evaristo?”, “Foi o monstro. O senhor acertou.”, “Quem fica na praça?”, “Ninguém segura o retrato.”,
+  “Não cabe na mochila.”
+
+**Provisório:** sinais de mão com gestos emprestados; espingardas de blocos; sem sons próprios; câmera, cavalete e carro de Nico em caixas; retratos das
+janelas de poucos rostos; as luzes das portas.
+
+**Custo:** a noite acrescenta 0,3 ms por quadro de contas. Nas capturas (OpenGL Compatibility, 960 x 540, sem placa de vídeo), até 2.505 desenhos e 4,4 milhões de
+triângulos, na fila com o rosto do caçador: são cinco modelos inteiros dele, e isso precisa baixar na versão final.
+
+**Testado:** `tests/porto_night_smoke.gd` em seis partes no solo (a noite inteira, a cidade, a cópia, a captura, as três perdas e doze minutos só nas contas, também com dois
+caçadores) e em dupla na rede local, do anoitecer à vitória, com o covil em cada margem. `tests/porto_split_smoke.gd`, o dia de Porto Amaro, da Fazenda, da Mina e do Hospital
+(parte A), a noite da Mina e os testes da campanha passam, e o jogo abre sem o cache do editor. `tools/porto_confere.py` compara as falas da noite com o documento.
+**Não testado:** uma pessoa jogando, ritmo e medo de verdade, sons ouvidos, 30 fps, Forward+, dois computadores e WebRTC.
+
+**Arquivos:** `port_night` (junta tudo), `port_hunt`, `port_brain`, `port_acts`, `port_echo`, `port_profile`, `port_stage`, `port_mob`, `port_row`, `port_captivity`,
+`port_morning`, `port_night_texts`.
