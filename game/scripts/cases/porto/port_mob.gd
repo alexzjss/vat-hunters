@@ -19,15 +19,19 @@ const SIGHT_DARK := 7.5
 const CONE := 62.0
 ## Do grito ao primeiro tiro.
 const WARN := 1.5
-const AGAIN := 3.4
+const AGAIN := 4.6
 const RANGE := 11.0
 const LOSE := 5.0
 const SEEK := 9.0
-const DAMAGE := 28
+const DAMAGE := 26
+## Ninguém corre atrás para sempre.
+const TIRED := 22.0
 
 var stage: PortStage
 var rng := RandomNumberGenerator.new()
 var people: Dictionary = {}
+## Com alguém da dupla já preso, a cidade grita e persegue, mas não atira.
+var soft := false
 ## Margem em que alguém convencido segura os outros.
 var held_bank := {0: false, 1: false}
 
@@ -116,7 +120,14 @@ func _step(who: String, one: Dictionary, delta: float, hunters: Array[Dictionary
 				one.last = prey.at
 				_face(one, prey.at)
 				var gap: float = (one.at as Vector3).distance_to(prey.at)
-				if one.wait <= 0.0 and gap < RANGE and stage.clear(one.at, prey.at):
+				one.ran = float(one.get("ran", 0.0)) + delta
+				if one.ran > TIRED:
+					one.mood = Mood.SEEK
+					one.wait = SEEK
+					one.ran = 0.0
+					shouted.emit(who, 1)
+					return
+				if not soft and one.wait <= 0.0 and gap < RANGE and stage.clear(one.at, prey.at):
 					one.mood = Mood.CHASE
 					one.wait = AGAIN
 					# Correndo de lado, erra-se; parado na luz, não.

@@ -372,6 +372,9 @@ func _port() -> void:
 	await talk("evaristo", ["wife", "monster"], ["hook"])
 	await talk("evaristo", ["monster"])
 	check("Evaristo diz que matou o bicho", case.inv.found.has("evaristo_monster"))
+	if part == "B":
+		# A aliança se acha na praça, na outra metade do teste.
+		case.inv.discover("ring", me)
 	await talk("graca", ["saw"], ["tracks"])
 	await talk("donato", ["saw"], ["ring"])
 	await talk("celso", ["saw"])

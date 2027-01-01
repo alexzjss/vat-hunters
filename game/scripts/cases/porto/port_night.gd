@@ -333,6 +333,7 @@ func _household(delta: float) -> void:
 	if hunt.over:
 		return
 	_crime_wait -= delta
+	mob.soft = hunt.captivity.someone_inside()
 	mob.tick(delta if not hunt.truce else 0.0, hunt.hunters)
 	_tick_escort(delta)
 	for prey in hunt.hunters:

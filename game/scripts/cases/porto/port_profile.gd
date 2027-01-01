@@ -6,8 +6,8 @@ extends "res://scripts/ai/creature_profile.gd"
 func _init() -> void:
 	id = &"metamorfo"
 	# Um sinal por minuto, mais ou menos, como o Alex pediu na Mina.
-	silence = Vector2(35, 65)
-	sign_gap = Vector2(20, 40)
+	silence = Vector2(28, 52)
+	sign_gap = Vector2(14, 30)
 	seen_min = 6
 	seen_max = 9
 	hunt_speed = 3.5
@@ -36,6 +36,12 @@ func _init() -> void:
 		_scare(&"double", [&"moving", &"calm", &"split"], [1, 2], true, true),
 		_scare(&"double_again", [&"moving", &"calm", &"split"], [1, 2], true, true),
 		_scare(&"faceless", [&"moving", &"calm", &"searching"], [2, 3], true, true),
+		_scare(&"greets_again", [&"moving", &"calm", &"searching", &"split"], all, false, false),
+		_scare(&"glass_again", [&"moving", &"calm", &"split"], [2, 3], false, false),
+		_scare(&"chair_again", [&"searching", &"calm", &"moving"], all, false, false),
+		_scare(&"shutter_again", [&"moving", &"calm", &"split"], [2, 3], false, true),
+		_scare(&"window_again", [&"moving", &"calm", &"searching", &"split"], early, true, true),
+		_scare(&"street_again", [&"moving", &"calm", &"split"], [1, 2, 3], true, false),
 		_scare(&"turns_away", [&"moving", &"calm"], [2, 3], true, false),
 	]
 

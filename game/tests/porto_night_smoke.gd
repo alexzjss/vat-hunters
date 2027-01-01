@@ -4,7 +4,7 @@
 ##   ... --parte=copia    ele repete o que você fez e troca de rosto
 ##   ... --parte=captura  preso no covil, retrato revelado à noite, porta forçada, nome errado, prata
 ##   ... --parte=perda    três noites perdidas, as manhãs, a derrota e a segunda tentativa
-##   ... --parte=ronda    alguém anda pelas duas margens, e ele age sozinho
+##   ... --parte=ronda    doze minutos de noite só nas contas, sozinho ou com --dois
 ##   --seed=N repete um sorteio. Dupla, sem --fixed-fps: --host e, em outro processo, --join
 extends "res://tests/porto_split_smoke.gd"
 
@@ -483,49 +483,72 @@ func _part_perda() -> void:
 
 # --- ele age sozinho ---
 
+## Doze minutos de noite só nas contas, sem o mundo: um caçador (ou dois, com --dois) anda pela
+## própria margem e, às vezes, atravessa. Mede também quanto custa cada passo.
 func _part_ronda() -> void:
-	launcher.study()
 	await dusk()
-	case._set_flashlight(true)
-	case.local_hunter.lamp.show()
+	night.set_physics_process(false)
+	night.sync.set_physics_process(false)
+	var hunt := night.hunt
+	var stage := night.stage
+	if "--dois" in OS.get_cmdline_user_args():
+		hunt.hunters.append(Night.Sync.new_prey(77, Vector3(62, 0, 0)))
+		hunt.captivity.set_party(2)
 	var kinds := {}
 	var seen := {}
-	night.hunt.cue.connect(func(kind: StringName, _at: Vector3) -> void: kinds[kind] = int(kinds.get(kind, 0)) + 1)
-	# Um minuto e pouco de noite em cada ato, a partir de --seed ímpar já no segundo.
-	if dice % 2 == 1:
-		night.hunt._advance(2)
-	var laps := 1
-	var loop := [map.spot(-50, 30), map.spot(-50, -46), map.spot(-50, 30), map.spot(-50, -50), map.spot(-2, -56), map.spot(46, -56), map.spot(62, -50), map.spot(62, 10)]
-	var who := night._who(me)
-	var most := 0.0
-	for lap in range(laps):
-		for point: Vector3 in loop:
-			var hunter: CharacterBody3D = case.local_hunter
-			for i in range(1500):
-				if Time.get_ticks_msec() > 65000:
-					break
-				if not who.free:
-					await physics_frame
-					continue
-				var to := (point - hunter.global_position) * Vector3(1, 0, 1)
-				if to.length() < 0.8:
-					break
-				hunter.velocity = to.normalized() * 2.8 + Vector3(0, hunter.velocity.y - 0.28, 0)
-				hunter.rotation.y = lerp_angle(hunter.rotation.y, atan2(-to.x, -to.z), 0.05)
-				hunter.move_and_slide()
-				var start := Time.get_ticks_usec()
-				if night.hunt.brain.shown:
-					seen["%s ato %d" % [night.hunt.last, night.hunt.act]] = true
-				await physics_frame
-				most = maxf(most, (Time.get_ticks_usec() - start) / 1000.0)
-				if night.hunt.over or night._stopped:
-					break
-			if night.hunt.over or night._stopped:
-				break
-		if night.hunt.over or not is_instance_valid(night) or night._stopped:
-			break
-	print("ronda: %.0f s de noite, ato %d, sinais %s, aparições %s, capturas %d, armados %d" % [night.hunt.clock, night.hunt.act, kinds, seen.keys(), night.hunt.captivity.count, night.mob.people.size()])
-	check("ele agiu", kinds.size() >= 3 and seen.size() >= 2)
+	var log := []
+	hunt.cue.connect(func(kind: StringName, _at: Vector3) -> void: kinds[kind] = int(kinds.get(kind, 0)) + 1)
+	hunt.brain.noticed.connect(func() -> void:
+		var what := "%s %s" % [hunt.last, hunt.brain.form]
+		seen[what] = int(seen.get(what, 0)) + 1
+		log.append(hunt.clock))
+	var shots := [0]
+	night.mob.fired.connect(func(_who: String, _peer: int, _hit: bool) -> void: shots[0] += 1)
+	var goals := {}
+	var paths := {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = dice
+	var delta := 1.0 / 30.0
+	var start := Time.get_ticks_usec()
+	var worst := 0
+	var ticks := 0
+	while hunt.clock < 720.0 and not hunt.over and Time.get_ticks_msec() < 75000:
+		if hunt.clock > 180.0 and hunt.act == 1 or hunt.clock > 480.0 and hunt.act == 2:
+			hunt._advance(hunt.act + 1)
+		for who in hunt.hunters:
+			who.safe = false
+			if not who.free:
+				continue
+			if not paths.has(who.id) or paths[who.id].is_empty():
+				var goal := stage.spot_where(rng, func(at: Vector3) -> bool: return at.distance_to(who.at) < 45.0 and (stage.bank(at) == stage.bank(who.at) or hunt.clock > 300.0))
+				paths[who.id] = Array(stage.path(who.at, goal))
+				goals[who.id] = rng.randf_range(0.0, 6.0)
+			who.moving = goals[who.id] <= 0.0
+			goals[who.id] -= delta
+			if who.moving:
+				var next: Vector3 = (who.at as Vector3).move_toward(Vector3(paths[who.id][0].x, 0, paths[who.id][0].z), 2.6 * delta)
+				var way: Vector3 = next - who.at
+				if way.length() > 0.001:
+					var turn := lerp_angle(atan2(-who.ahead.x, -who.ahead.z), atan2(-way.x, -way.z), 0.1)
+					who.ahead = Vector3(-sin(turn), 0, -cos(turn))
+				who.at = next
+				if who.at.distance_to(Vector3(paths[who.id][0].x, 0, paths[who.id][0].z)) < 0.1:
+					paths[who.id].pop_front()
+			# Quem apanha foge e se cura um pouco.
+			who.health = mini(100, int(who.health) + (1 if ticks % 20 == 0 else 0))
+		var before := Time.get_ticks_usec()
+		hunt.tick(delta)
+		night.mob.tick(delta, hunt.hunters)
+		night.mob.soft = hunt.captivity.someone_inside()
+		if Time.get_ticks_usec() - before > 40000:
+			print("  lento: %.0f ms aos %.0f s, estado %d, pendente %s" % [(Time.get_ticks_usec() - before) / 1000.0, hunt.clock, hunt.brain.state, hunt._pending.get("scare", {}).get("id", "")])
+		worst = maxi(worst, Time.get_ticks_usec() - before)
+		ticks += 1
+	print("ronda: %.0f s de noite, ato %d, sinais %s" % [hunt.clock, hunt.act, kinds])
+	print("aparições %s em %s" % [seen, log.map(func(at: float) -> int: return int(at))])
+	print("registro %s" % [hunt.scares.log_lines.map(func(one: Dictionary) -> String: return "%d %s%s" % [one.at, one.id, "*" if one.seen else ""])])
+	print("capturas %d, tiros %d; passo %.2f ms em média, %.1f no pior" % [hunt.captivity.count, shots[0], (Time.get_ticks_usec() - start) / 1000.0 / ticks, worst / 1000.0])
+	check("sinais e aparições", kinds.size() >= 3 and hunt.scares.seen >= 5 and hunt.scares.seen <= 9 and hunt.scares.log_lines.size() >= 8)
 
 
 # --- dupla ---

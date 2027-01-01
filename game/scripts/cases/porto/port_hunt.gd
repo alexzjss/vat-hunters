@@ -88,6 +88,22 @@ func _after_show(witnessed: bool) -> void:
 	_current = {}
 
 
+## Repetir alguém é o que ele faz de melhor: quando a cena permite, passa na frente do resto.
+func _try_scare() -> void:
+	var prey := _favorite()
+	if not prey.is_empty() and prey.hidden < 0 and scares.may_be_seen(act):
+		for scare in profile.scares:
+			if not scare.id in [&"double", &"double_again"] or scare.id in scares.used or not act in scare.acts:
+				continue
+			var plan := _plan_echo(prey)
+			if not plan.is_empty():
+				_pending = {"scare": scare, "prey": prey.id, "plan": plan}
+				brain.go(plan.go)
+				return
+			break
+	super()
+
+
 ## Em dupla, o parceiro; sozinho, o que o próprio jogador fez ali minutos antes.
 func _plan_echo(prey: Dictionary) -> Dictionary:
 	var here := stage as PortStage

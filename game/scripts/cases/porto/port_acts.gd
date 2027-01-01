@@ -104,6 +104,32 @@ func double_again(prey: Dictionary) -> Dictionary:
 	return double(prey)
 
 
+# Os mesmos gestos numa segunda vez da noite, em outro lugar e com outro rosto.
+
+func greets_again(prey: Dictionary) -> Dictionary:
+	return greets(prey)
+
+
+func glass_again(prey: Dictionary) -> Dictionary:
+	return glass_breaks(prey)
+
+
+func chair_again(prey: Dictionary) -> Dictionary:
+	return chair_drags(prey)
+
+
+func shutter_again(prey: Dictionary) -> Dictionary:
+	return shutter_light(prey)
+
+
+func window_again(prey: Dictionary) -> Dictionary:
+	return at_the_window(prey)
+
+
+func street_again(prey: Dictionary) -> Dictionary:
+	return end_of_street(prey)
+
+
 func faceless(prey: Dictionary) -> Dictionary:
 	var spot := _in_view(prey, 7.0, 16.0)
 	if not spot.is_finite():

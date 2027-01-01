@@ -82,20 +82,26 @@ func _perform(delta: float, preys: Array[Dictionary]) -> void:
 		super(delta, preys)
 		return
 	if not _witnessed:
+		# Espera parado, com a lanterna acesa, até alguém olhar; só então começa a repetir.
+		pose = {"pitch": 0.0, "lamp": true, "sign": -1}
+		_patience -= delta
+		_nudge -= delta
 		if preys.any(seen_by):
 			_witnessed = true
+			if not echo.now.solo:
+				echo.begin_partner(worn, at, yaw, float(echo.now.left), float(echo.now.delay))
 			noticed.emit()
-		else:
-			_patience -= delta
-			_nudge -= delta
-			if _nudge <= 0.0:
-				_nudge = NUDGE
-				sounded.emit(&"nudge", at)
+		elif _patience <= 0.0:
+			vanish()
+			show_over.emit(false)
+		elif _nudge <= 0.0:
+			_nudge = NUDGE
+			sounded.emit(&"nudge", at)
+		return
 	var next := echo.tick(delta)
-	if next.is_empty() or not _witnessed and _patience <= 0.0:
-		var seen := _witnessed
+	if next.is_empty():
 		vanish()
-		show_over.emit(seen)
+		show_over.emit(true)
 		return
 	pose = {"pitch": next.pitch, "lamp": next.lamp, "sign": next.sign}
 	yaw = next.yaw
