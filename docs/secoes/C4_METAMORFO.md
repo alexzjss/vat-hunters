@@ -524,3 +524,16 @@ caçadores) e em dupla na rede local, do anoitecer à vitória, com o covil em c
 
 **Arquivos:** `port_night` (junta tudo), `port_hunt`, `port_brain`, `port_acts`, `port_echo`, `port_profile`, `port_stage`, `port_mob`, `port_row`, `port_captivity`,
 `port_morning`, `port_night_texts`.
+
+## 19. Versão final
+
+**Decisões do Alex em 01/01/2027:**
+
+| Tema | Decisão |
+|---|---|
+| Cidade | **Arrumada demais:** porto pobre e salgado, com tinta que descasca, redes e ferrugem, mas tudo em ordem: toalhas passadas, vasos iguais, um retrato em cada parede. A cidade também posa. Só o estúdio queimado destoa |
+| Corpo dele | **Retratista gasto:** o mesmo modelo, com queimaduras nas mãos e no pescoço, pele fina que se solta em folhas, como papel de foto molhado, e restos da roupa de quem ele foi. Zero crédito Tripo |
+| Som dele | **Papel e obturador:** papel molhado que se descola, o estalo do obturador, respiração presa de quem posa. Ao atacar, várias vozes começam a mesma frase e nenhuma termina |
+| Janelas | **Vidro de verdade:** vê-se para dentro, com cortinas e luz âmbar em algumas; ele aparece atrás do vidro, e na volta os retratos ficam do lado de dentro |
+
+### Primeira metade: lugar, criatura e sons *(em construção)*
