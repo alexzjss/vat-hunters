@@ -75,6 +75,21 @@ const CALLS := {
 			"note_hints": ["Na passarela"],
 		},
 	},
+	# docs/secoes/C4_METAMORFO.md, seção 12. Quem chama é a criatura, com a voz do morto.
+	"case_04_porto_amaro": {
+		"caller": "Jonas",
+		"lines": [
+			"“Boa tarde. Aqui é o Jonas, de Porto Amaro.”",
+			"“Ontem me viram em dois lugares, na mesma hora. Eu só estava em um.”",
+			"“Venham armados. Perguntem por mim.”",
+		],
+		"hints": [
+			"“Aqui é o Jonas. Do posto, é asfalto até o mar. Há uma bomba de gasolina na entrada.”",
+			"“Aqui é o Jonas. Deixem o carro na praça, antes do canal. Todos vão recebê-los bem.”",
+		],
+		"note": ["Porto Amaro, litoral", "Jonas, visto em dois lugares"],
+		"note_hints": ["Asfalto até o mar, bomba na entrada", "Praça, antes do canal"],
+	},
 }
 
 
