@@ -3,6 +3,8 @@ extends RefCounted
 
 const Builder := preload("res://scripts/world/builder.gd")
 const Art := preload("res://scripts/world/art.gd")
+const Bedding := preload("res://scripts/cases/hospital/ward_bedding.gd")
+const Shelter := preload("res://scripts/cases/hospital/ward_shelter.gd")
 const BLANKETS := ["h_blanket", "h_linen", "h_blanket_red"]
 
 
@@ -10,7 +12,8 @@ static func furnish(id: String, b: Builder, c: Vector3) -> void:
 	match id:
 		"children":
 			for i in range(3):
-				bed(b, c + Vector3(-3.9 + i * 3.4, 0, -2.6), i, 0.78)
+				var cot := c + Vector3(-3.9 + i * 3.4, 0, -2.6)
+				bed(b, cot, i, 0.78, false, 0.0, Shelter.is_taken(id, cot, c))
 			b.box(Vector3(1.6, 0.5, 1.0), c + Vector3(3.6, 0.25, 1.4), "h_plank")
 			for i in range(6):
 				b.box(Vector3.ONE * 0.13, c + Vector3(3.2 + 0.2 * (i % 4), 0.57 + 0.13 * (i / 4), 1.3 + 0.17 * (i % 2)), ["paint_red", "paint_blue", "paint_yellow"][i % 3], false, Vector3(0, i, 0))
@@ -23,15 +26,15 @@ static func furnish(id: String, b: Builder, c: Vector3) -> void:
 			b.tube(0.04, 0.07, c + Vector3(-2.2, 1.07, -0.8), "black", false)
 			b.prop("hospital/vintage_cabinet_01", c + Vector3(4.4, 0, -3.4), 0.0, 1.9, Vector3(1.0, 1.9, 0.5))
 			b.prop("hospital/Shelf_01", c + Vector3(1.6, 0, -3.6), 0.0, 1.9, Vector3(1.1, 1.9, 0.5))
-			for i in range(5):
-				b.box(Vector3(0.7, 0.13, 0.5), c + Vector3(-5.6, 0.1 + i * 0.14, 1.6), BLANKETS[i % 3], i == 0, Vector3(0, 0.05 * i, 0))
+			for i in range(2):
+				Bedding.stack(b, c + Vector3(-6.05, 0, 0.75 + i * 0.6), PI * 0.5, 8 - i * 2, i, Vector2(0.54, 0.5))
 			b.box(Vector3(1.2, 0.06, 0.6), c + Vector3(4.9, 0.8, 0.6), "h_plank")
 			for x: float in [4.4, 5.4]:
 				b.box(Vector3(0.07, 0.78, 0.5), c + Vector3(x, 0.39, 0.6), "h_plank")
 			b.tube(0.11, 0.26, c + Vector3(4.8, 0.96, 0.6), "chrome", false)
 		"old_ward":
 			for i in range(3):
-				bed(b, c + Vector3(-3.9 + i * 3.2, 0, 2.7), i + 1, 1.0, i == 0)
+				bed(b, c + Vector3(-3.9 + i * 3.2, 0, 2.7), i + 1, 1.0, i == 0, PI)
 		"bathroom":
 			for i in range(4):
 				b.box(Vector3(0.08, 2.1, 1.7), c + Vector3(-5.6 + i * 1.5, 1.05, 3.2), "h_plank")
@@ -53,19 +56,22 @@ static func furnish(id: String, b: Builder, c: Vector3) -> void:
 			b.box(Vector3(0.5, 0.76, 0.5), c + Vector3(3.4, 0.38, 3.5), "h_plank")
 		"big_ward":
 			for i in range(6):
-				bed(b, c + Vector3(-10.6 + i * 3.7, 0, -2.9), i, 1.0)
+				var cot := c + Vector3(-10.6 + i * 3.7, 0, -2.9)
+				bed(b, cot, i, 1.0, false, 0.0, Shelter.is_taken(id, cot, c))
 			for i in range(4):
-				bed(b, c + Vector3(-1.4 + i * 3.6, 0, 2.7), i + 2, 1.0)
+				var cot := c + Vector3(-1.4 + i * 3.6, 0, 2.7)
+				bed(b, cot, i + 2, 1.0, false, PI, Shelter.is_taken(id, cot, c))
 			# Lençóis em cordas, entre as famílias.
 			for i in range(3):
-				b.box(Vector3(0.03, 1.7, 2.6), c + Vector3(-5.1 + i * 7.3, 1.35, -2.7), BLANKETS[i], false)
+				Bedding.curtain(b, c + Vector3(-5.1 + i * 7.3, 2.19, -3.95), c + Vector3(-5.1 + i * 7.3, 2.19, -1.45), 1.72, ["h_stripe", "h_quilt", "h_linen"][i], i)
 				b.box(Vector3(0.02, 0.02, 4.2), c + Vector3(-5.1 + i * 7.3, 2.2, -2.2), "wood", false)
 			# O rádio do barco, em cima de um caixote.
 			b.box(Vector3(0.7, 0.7, 0.5), c + Vector3(10.6, 0.35, -0.6), "h_plank")
 			b.prop("vila/vintage_radio_transceiver", c + Vector3(10.6, 0.7, -0.6), -PI * 0.5, 0.42)
 			b.box(Vector3(0.16, 0.12, 0.01), c + Vector3(9.2, 1.45, -3.98), "paper", false)
 			for i in range(3):
-				b.box(Vector3(0.5, 0.35, 0.3), c + Vector3(-9.0 + i * 6.0, 0.18, -0.9), "cloth", false, Vector3(0, i, 0))
+				b.box(Vector3(0.5, 0.33, 0.3), c + Vector3(-9.0 + i * 6.0, 0.17, -0.9), "h_plank", false, Vector3(0, i, 0))
+				Bedding.pad(b, Vector3(0.48, 0.05, 0.3), c + Vector3(-9.0 + i * 6.0, 0.33, -0.9), i, ["h_floral", "h_plaid", "h_wool"][i], i, 5.0)
 		"canteen":
 			for i in range(3):
 				table(b, c + Vector3(-6.0 + i * 5.4, 0, 0.6), 3.0)
@@ -182,13 +188,11 @@ static func furnish(id: String, b: Builder, c: Vector3) -> void:
 				b.box(Vector3(0.9, 0.8, 0.12), c + Vector3(-1.2 + (i % 3) * 1.1, 0.6 + 1.0 * (i / 3), 4.05), "chrome", false)
 
 
-static func bed(b: Builder, at: Vector3, seed_value: int, size := 1.0, bare := false) -> void:
-	b.prop("hospital/old_bed_frame", at, 0.0, 2.0 * size, Vector3(0.95, 0.6, 1.95) * size)
-	b.box(Vector3(0.8, 0.16, 1.8) * size, at + Vector3(0, 0.5 * size, 0), "h_linen", false)
-	if bare:
-		return
-	b.box(Vector3(0.84, 0.07, 1.1) * size, at + Vector3(0, 0.6 * size, 0.33 * size), BLANKETS[seed_value % 3], false, Vector3(0, 0.05 * sin(seed_value * 3.0), 0))
-	b.box(Vector3(0.52, 0.12, 0.32) * size, at + Vector3(0.04, 0.62 * size, -0.68 * size), "h_gauze", false, Vector3(0, 0.2 * sin(seed_value * 2.0), 0))
+static func bed(b: Builder, at: Vector3, seed_value: int, size := 1.0, bare := false, yaw := 0.0, taken := false) -> void:
+	b.prop("hospital/old_bed_frame", at, yaw, 2.0 * size, Vector3(0.95, 0.6, 1.95) * size)
+	Bedding.pad(b, Vector3(0.82, 0.17, 1.82) * size, at + Vector3(0, 0.42 * size, 0), yaw, "h_stripe" if bare or seed_value % 2 else "h_linen", seed_value, 9.0, 0.16)
+	if not bare:
+		Bedding.bedding(b, at, yaw, 0.40 * size, 0.585 * size, 1.84 * size, seed_value, Bedding.SLEPT if taken else [Bedding.MADE, Bedding.TOSSED][(seed_value / 2) % 2], size)
 
 
 static func table(b: Builder, at: Vector3, long: float) -> void:

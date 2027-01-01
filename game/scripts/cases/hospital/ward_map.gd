@@ -9,6 +9,8 @@ const Art := preload("res://scripts/world/art.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const Rooms := preload("res://scripts/cases/hospital/ward_rooms.gd")
 const Dressing := preload("res://scripts/cases/hospital/ward_dressing.gd")
+const Shelter := preload("res://scripts/cases/hospital/ward_shelter.gd")
+const Bedding := preload("res://scripts/cases/hospital/ward_bedding.gd")
 const Rig := preload("res://scripts/cases/hospital/ward_rig.gd")
 const Folk := preload("res://scripts/creatures/townsfolk.gd")
 
@@ -80,6 +82,8 @@ var daylight: Array[OmniLight3D] = []
 var built_in := 0
 ## Cômodo cujas lâmpadas estão quebradas à noite.
 var broken := ""
+## Gente do abrigo que dorme de dia. Sai com as famílias.
+var sleepers: Array[Node3D] = []
 var _tub_water: Array[Node3D] = []
 var _photo_arm: Node3D
 
@@ -181,9 +185,17 @@ func pipe_at(lair: String, level: int) -> Vector3:
 const LOOKS := {
 	"h_wall": ["hosp_wall", 2.4, "#b3b8a8", 0.95, 0.0], "h_tile": ["hosp_tile", 1.6, "#8fa39a", 0.5, 0.0], "h_floor": ["hosp_floor", 2.0, "#a8a598", 0.55, 0.0],
 	"h_ceiling": ["hosp_ceiling", 2.0, "#a8a598", 1.0, 0.0], "h_concrete": ["hosp_concrete", 3.0, "#8d8b84", 0.8, 0.0], "h_rust": ["hosp_rust", 1.1, "#8f8478", 0.8, 0.3],
-	"h_plank": ["hosp_plank", 1.2, "#8f8272", 0.9, 0.0], "h_linen": ["hosp_fabric", 0.5, "#b3ab93", 1.0, 0.0], "h_blanket": ["hosp_fabric", 0.5, "#6d7f8c", 1.0, 0.0],
-	"h_blanket_red": ["hosp_fabric", 0.5, "#7d4a3c", 1.0, 0.0], "h_gauze": ["hosp_fabric", 0.3, "#a39a82", 1.0, 0.0], "h_front": ["hosp_wall", 3.4, "#a9ab9e", 0.95, 0.0],
+	"h_plank": ["hosp_plank", 1.2, "#8f8272", 0.9, 0.0], "h_linen": ["hosp_fabric", 0.5, "#c9b48c", 1.0, 0.0], "h_blanket": ["hosp_fabric", 0.5, "#7f8a88", 1.0, 0.0],
+	"h_blanket_red": ["hosp_fabric", 0.5, "#a65a42", 1.0, 0.0], "h_gauze": ["hosp_fabric", 0.3, "#b3a282", 1.0, 0.0], "h_front": ["hosp_wall", 3.4, "#a9ab9e", 0.95, 0.0],
+	"h_plaid": ["hosp_xadrez", 0.62, "#e2d0bb", 1.0, 0.0], "h_stripe": ["hosp_listra", 0.5, "#cdc0a6", 1.0, 0.0], "h_quilt": ["hosp_retalho", 0.7, "#dccdb6", 1.0, 0.0],
+	"h_floral": ["hosp_flor", 0.6, "#cfbf9f", 1.0, 0.0], "h_wool": ["hosp_fabric", 0.35, "#a39461", 1.0, 0.0], "h_hair": ["hosp_fabric", 0.14, "#1c1613", 0.8, 0.0],
+	"h_hair_gray": ["hosp_fabric", 0.14, "#8b877f", 0.8, 0.0], "h_hair_brown": ["hosp_fabric", 0.14, "#3d2a1d", 0.8, 0.0], "h_jug": ["hosp_wall", 3.0, "#5f7f92", 0.3, 0.0],
+	"h_amber": ["hosp_wall", 3.0, "#5a3216", 0.2, 0.0], "h_boot": ["hosp_fabric", 0.3, "#3b2d22", 0.7, 0.0], "h_box": ["hosp_fabric", 0.9, "#9a6d3e", 0.95, 0.0], "h_orange": ["hosp_fabric", 0.5, "#d06a34", 0.95, 0.0],
 }
+
+
+## Panos estampados: a trama é a do linho.
+const PRINTS := ["hosp_xadrez", "hosp_listra", "hosp_retalho", "hosp_flor"]
 
 
 func _load_skins() -> void:
@@ -194,7 +206,7 @@ func _load_skins() -> void:
 		var skin := StandardMaterial3D.new()
 		skin.albedo_color = Color(look[2])
 		skin.albedo_texture = Art.map(look[0])
-		skin.normal_texture = Art.map(look[0], "normal")
+		skin.normal_texture = Art.map("hosp_fabric" if look[0] in PRINTS else look[0], "normal")
 		skin.normal_enabled = skin.normal_texture != null
 		skin.roughness = look[3]
 		skin.metallic = look[4]
@@ -305,8 +317,12 @@ func _room(id: String) -> void:
 		_fixture(b, Vector3(x + (i + 0.5) * w / maxi(1, int(w / 9.0)), CEILING, -(y + d * 0.5)), r[6])
 	Rooms.furnish(id, b, Vector3(mid, 0, -(y + d * 0.5)))
 	Dressing.dress(id, b, Vector3(mid, 0, -(y + d * 0.5)))
+	Shelter.dress(id, b, Vector3(mid, 0, -(y + d * 0.5)))
 	Dressing.near(b)
 	b.finish()
+	for spot: Array in Shelter.asleep(id):
+		var c := Vector3(mid, 0, -(y + d * 0.5))
+		sleepers.append(Bedding.sleeper(b.root, c + spot[0], spot[1], spot[2], spot[3], spot[4], spot[5], spot[6]))
 
 
 func _pane(b: Builder, at_wall: Vector3) -> void:
@@ -649,6 +665,11 @@ func _process(_delta: float) -> void:
 
 ## Quem está perto da câmera respira e olha, dentro ou fora do prédio.
 func _breathe(eye: Camera3D, _delta: float) -> void:
+	var here: bool = (people.lia as Node3D).visible and floors[2].is_ancestor_of(people.lia)
+	for node in sleepers:
+		node.visible = here
+		if here and node.is_visible_in_tree():
+			node.scale.y = 1.0 + 0.016 * sin(Time.get_ticks_msec() * 0.0014 * float(node.get_meta(&"beat")))
 	for who: String in people:
 		var person: Node3D = people[who]
 		if person.visible and person.has_meta(&"rig") and not person.has_meta(&"walks") and eye.global_position.distance_to(person.global_position) < 16.0:

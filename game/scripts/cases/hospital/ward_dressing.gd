@@ -4,10 +4,11 @@ extends RefCounted
 
 const Art := preload("res://scripts/world/art.gd")
 const Builder := preload("res://scripts/world/builder.gd")
+const Bedding := preload("res://scripts/cases/hospital/ward_bedding.gd")
 const WEATHER := preload("res://shaders/hospital_wall.gdshader")
 ## Pele -> [descasca, mofo, é piso ou teto].
 const WORN := {"h_wall": [1.0, 1.0, 0.0], "h_tile": [0.0, 0.8, 0.0], "h_floor": [0.0, 0.3, 1.0], "h_ceiling": [0.9, 1.3, 1.0], "h_concrete": [0.0, 0.7, 0.0], "h_front": [0.93, 0.5, 0.0]}
-const CLOTHS := ["h_blanket", "h_linen", "h_blanket_red", "cloth"]
+const CLOTHS := ["h_blanket", "h_stripe", "h_floral", "h_linen", "h_plaid", "h_wool"]
 ## Objetos pequenos somem a esta distância; as paredes continuam.
 const NEAR := 24.0
 
@@ -16,10 +17,32 @@ static var _worn: Dictionary = {}
 
 ## Troca as peles lisas pelas gastas. Depois de tudo montado.
 static func weather(root: Node) -> void:
+	_soil(root)
 	for piece: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		for skin: String in WORN:
 			if piece.material_override != null and piece.material_override == Art._skins.get(skin):
 				piece.material_override = worn(skin)
+
+
+## Cadeira e estante brancas de fábrica saltam no escuro: encardido de trinta anos.
+static func _soil(root: Node) -> void:
+	for piece: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var from := piece.mesh.resource_name.to_lower() + piece.name.to_lower() if piece.mesh != null else ""
+		if not ("monobloc" in from or "painted_wooden_chair" in from or "shelf_01" in from):
+			continue
+		for surface in range(piece.mesh.get_surface_count()):
+			var skin := piece.get_active_material(surface) as BaseMaterial3D
+			if skin == null:
+				continue
+			if not _dirty.has(skin):
+				var made := skin.duplicate() as BaseMaterial3D
+				made.albedo_color *= Color(0.60, 0.56, 0.48)
+				made.roughness = 0.9
+				_dirty[skin] = made
+			piece.set_surface_override_material(surface, _dirty[skin])
+
+
+static var _dirty: Dictionary = {}
 
 
 ## Faixa de gaze em volta de um corpo: oval, torta e de borda irregular.
@@ -94,28 +117,7 @@ static func _rng(id: String) -> RandomNumberGenerator:
 
 ## Pano pendurado num varal, com barriga e dobras.
 static func hanging(b: Builder, a: Vector3, c: Vector3, drop: float, skin: String, seed_value: int) -> void:
-	var across := 9
-	var down := 5
-	var way := c - a
-	var out := way.cross(Vector3.UP).normalized()
-	var point := func(i: int, j: int) -> Vector3:
-		var u := float(i) / across
-		var v := float(j) / down
-		return a + way * u + Vector3.DOWN * (drop * v * (1.0 + 0.05 * sin(u * 9.0 + seed_value)) + 0.06 * sin(u * PI)) + out * 0.05 * v * sin(u * 13.0 + seed_value)
-	# Malha lisa, dos dois lados.
-	for face: float in [1.0, -1.0]:
-		var tool := SurfaceTool.new()
-		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for i in range(across):
-			for j in range(down):
-				for corner: Array in ([[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]] if face > 0.0 else [[0, 0], [1, 1], [1, 0], [0, 0], [0, 1], [1, 1]]):
-					var u: int = i + corner[0]
-					var v: int = j + corner[1]
-					var along: Vector3 = (point.call(u + 1, v) as Vector3) - (point.call(u - 1, v) as Vector3)
-					var fall: Vector3 = (point.call(u, v + 1) as Vector3) - (point.call(u, v - 1) as Vector3)
-					tool.set_normal(along.cross(fall).normalized() * -face)
-					tool.add_vertex(point.call(u, v))
-		b.add(tool.commit(), Transform3D.IDENTITY, skin)
+	Bedding.curtain(b, a, c, drop, skin, seed_value)
 
 
 static func line(b: Builder, a: Vector3, c: Vector3) -> void:
@@ -164,11 +166,9 @@ static func dress(id: String, b: Builder, c: Vector3) -> void:
 		"children":
 			line(b, c + Vector3(-5.2, 2.15, 0.4), c + Vector3(1.6, 2.15, 0.4))
 			for i in range(5):
-				hanging(b, c + Vector3(-4.8 + i * 1.2, 2.14, 0.4), c + Vector3(-4.2 + i * 1.2, 2.14, 0.4), 0.45 + 0.15 * (i % 2), CLOTHS[i % 4], i)
+				hanging(b, c + Vector3(-4.8 + i * 1.2, 2.14, 0.4), c + Vector3(-4.2 + i * 1.2, 2.14, 0.4), 0.45 + 0.15 * (i % 2), CLOTHS[i % 6], i)
 			b.prop("hospital/rubber_duck_toy", c + Vector3(4.2, 0, 2.6), 0.8, 0.1)
 			b.prop("hospital/painted_wooden_stool", c + Vector3(2.2, 0, 2.4), 0.3, 0.45)
-			for i in range(3):
-				b.box(Vector3(0.9, 0.06, 1.7), c + Vector3(-3.2 + i * 1.4, 0.03, 2.6), CLOTHS[(i + 1) % 3], false, Vector3(0, 0.1 * sin(i * 3.0), 0))
 			candle(b, c + Vector3(3.6, 0.5, 1.75), true)
 			papers(b, c + Vector3(3.4, 0, 2.2), Vector2(1.2, 0.8), 7, id)
 		"nurse":
@@ -178,7 +178,7 @@ static func dress(id: String, b: Builder, c: Vector3) -> void:
 			b.prop("hospital/tea_set_01", c + Vector3(5.1, 0.83, 0.6), 0.4, 0.5)
 			b.prop("hospital/vintage_crutches_01", c + Vector3(6.1, 0, -2.2), 0.2, 1.25)
 			candle(b, c + Vector3(-2.7, 0.78, -1.15), true)
-			hanging(b, c + Vector3(-6.3, 2.3, -2.2), c + Vector3(-4.2, 2.3, -2.2), 1.9, "h_linen", 4)
+			Bedding.curtain(b, c + Vector3(-6.3, 2.3, -2.2), c + Vector3(-4.2, 2.3, -2.2), 1.9, "h_linen", 4)
 			line(b, c + Vector3(-6.4, 2.31, -2.2), c + Vector3(-4.1, 2.31, -2.2))
 			sign_plate(b, "ENFERMAGEM", c + Vector3(-1.0, 2.5, 4.36), PI)
 		"old_ward":
@@ -211,10 +211,7 @@ static func dress(id: String, b: Builder, c: Vector3) -> void:
 				# Livre diante de quem conversa: Ivone e Amadeu.
 				if i % 4 == 2 or absf(x + 0.4 - 7.6) < 1.9 or absf(x + 0.4 + 8.6) < 1.5:
 					continue
-				hanging(b, c + Vector3(x, 2.24, 0.2), c + Vector3(x + 0.55 + 0.3 * (i % 3), 2.24, 0.2), 0.5 + 0.3 * (i % 3), CLOTHS[i % 4], i * 3)
-			for i in range(7):
-				b.box(Vector3(0.85, 0.07, 1.75), c + Vector3(-9.8 + i * 1.25, 0.035, 2.8), CLOTHS[i % 3], false, Vector3(0, 0.06 * sin(i * 5.0), 0))
-				b.box(Vector3(0.45, 0.1, 0.28), c + Vector3(-9.8 + i * 1.25, 0.11, 3.5), "h_gauze", false)
+				hanging(b, c + Vector3(x, 2.24, 0.2), c + Vector3(x + 0.55 + 0.3 * (i % 3), 2.24, 0.2), 0.5 + 0.3 * (i % 3), CLOTHS[i % 6], i * 3)
 			b.prop("world/vintage_suitcase", c + Vector3(-3.6, 0, -1.4), 0.4, 0.6)
 			b.prop("hospital/painted_wooden_chair_01", c + Vector3(6.4, 0, -1.1), 2.6, 0.9)
 			b.prop("hospital/plastic_monobloc_chair_01", c + Vector3(-7.2, 0, -1.0), 0.7, 0.82)
@@ -325,14 +322,15 @@ static func corridor(level: int, b: Builder, x: float, w: float) -> void:
 		line(b, c + Vector3(-w * 0.4, 2.5, 1.1), c + Vector3(w * 0.4, 2.5, 1.1))
 		for i in range(int(w / 4.0)):
 			var p := c + Vector3(-w * 0.36 + i * 3.1, 2.49, 1.1)
-			hanging(b, p, p + Vector3(0.7, 0, 0), 0.55 + 0.2 * (i % 2), CLOTHS[(i + 1) % 4], i + int(x))
+			hanging(b, p, p + Vector3(0.7, 0, 0), 0.55 + 0.2 * (i % 2), CLOTHS[(i + 1) % 6], i + int(x))
 		for i in range(int(w / 6.0)):
 			b.box(Vector3(0.36, 0.3, 0.3), c + Vector3(-w * 0.4 + i * 5.3, 0.15, 1.2), ["h_plank", "cloth"][i % 2], false, Vector3(0, i, 0))
 		rubble(b, c + Vector3(w * 0.3, 0, -0.9), 0.5, 7, id)
 		if x == 0.0:
-			# O lampião dos pequenos.
-			b.prop("world/vintage_oil_lamp", Vector3(0.55, 0, -8.9), 0.4, 0.34)
-			b.lamp(Vector3(0.9, 0.75, -9.2), Color("#ffb765"), 1.5, 5.5)
+			# O lampião dos pequenos, num banquinho à frente deles: a luz pega o rosto dos dois.
+			b.prop("hospital/painted_wooden_stool", Vector3(2.75, 0, -8.85), 0.3, 0.42)
+			b.prop("world/vintage_oil_lamp", Vector3(2.75, 0.42, -8.85), 0.4, 0.34)
+			b.lamp(Vector3(2.9, 0.95, -9.25), Color("#ffc283"), 1.35, 5.5)
 	else:
 		papers(b, c, Vector2(w * 0.45, 1.2), int(w * 0.5), id)
 		silt(b, c + Vector3(-w * 0.45, -0.05, -1.15), Vector3(1.5, 0.22, 0.6), hash(id) % 99)
@@ -437,7 +435,7 @@ static func flotsam(level: int, sheet: Node3D, size: Vector2, tower: float) -> v
 		elif i % 11 == 0:
 			b.box(Vector3(rng.randf_range(0.3, 0.9), 0.03, 0.12), at, "h_plank", false, Vector3(0, rng.randf() * TAU, 0))
 		elif i % 7 == 0:
-			b.box(Vector3(0.4, 0.012, 0.3), at, CLOTHS[i % 4], false, Vector3(0, rng.randf() * TAU, 0))
+			b.box(Vector3(0.4, 0.012, 0.3), at, CLOTHS[i % 6], false, Vector3(0, rng.randf() * TAU, 0))
 		else:
 			b.box(Vector3(0.21, 0.003, 0.29), at, "paper", false, Vector3(rng.randf_range(-0.02, 0.02), rng.randf() * TAU, 0))
 	b.finish()
