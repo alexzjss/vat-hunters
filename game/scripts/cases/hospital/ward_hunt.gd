@@ -239,7 +239,10 @@ func _play(delta: float) -> void:
 				_start_count()
 		Step.COUNT:
 			_count()
-			if step == Step.COUNT and _peek.x >= 0.0 and _time > _peek.x and _time < _peek.y:
+			var peeking := step == Step.COUNT and _peek.x >= 0.0 and _time > _peek.x and _time < _peek.y
+			if step == Step.COUNT:
+				brain.clip = &"cheat" if peeking else &"count"
+			if peeking:
 				_watch_still(delta)
 		Step.STOP:
 			if trick == &"provoke" and not _provoked and _time > 3.0:

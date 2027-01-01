@@ -12,6 +12,7 @@ const Tubs := preload("res://scripts/cases/hospital/ward_tubs.gd")
 const Texts := preload("res://scripts/cases/hospital/ward_night_texts.gd")
 const Rawhead := preload("res://scripts/cases/hospital/rawhead_profile.gd")
 const Body := preload("res://scripts/creatures/rawhead_body.gd")
+const Marks := preload("res://scripts/cases/hospital/rawhead_marks.gd")
 const Sync := preload("res://scripts/ai/hunt_sync.gd")
 const Brain := preload("res://scripts/ai/creature_brain.gd")
 const Captivity := preload("res://scripts/ai/captivity.gd")
@@ -46,22 +47,21 @@ const BOARDS := {"abrigo": [2, 36.4], "infantil": [2, 13.0], "consultas": [1, 13
 const PHONES := [[2, 22.8], [1, 22.8], [0, 22.8], [0, 36.4]]
 const IVONE_WALK := ["phones", "lobby", "kitchen", "chapel", "dressings", "xray"]
 
-## Arquivo, volume, tom, alcance. "/" é a pasta de sons do jogo; sem nada, a do fantasma. Tudo provisório.
+## Arquivo, volume, tom, alcance e, se houver, quantas variações. Sem barra, é som do hospital.
 const SOUNDS := {
-	&"laugh": ["/items/talk_2", 5.0, 1.75, 45.0], &"breath": ["breath_curious", 3.0, 1.3, 12.0], &"tap": ["knock", -4.0, 1.5, 30.0], &"splash": ["/mina/pour", 0.0, 1.5, 26.0],
-	&"call": ["knock", 6.0, 0.9, 200.0], &"angry": ["slam", 6.0, 1.1, 200.0], &"sniff": ["breath_irritated", 2.0, 1.5, 14.0], &"bored": ["breath_furious", 4.0, 1.5, 22.0],
-	&"rage": ["scream", 4.0, 1.35, 50.0], &"warn": ["warn", 3.0, 1.3, 26.0], &"swing": ["swing", 3.0, 1.2, 26.0], &"flee": ["/mina/pour", 3.0, 1.9, 30.0], &"startled": ["breath_afraid", 7.0, 1.6, 40.0],
-	&"bubbles": ["/mina/drip", 6.0, 0.6, 24.0], &"fall": ["/items/shell_drop", 6.0, 0.7, 24.0], &"nudge": ["knock", -8.0, 1.7, 18.0], &"hush": ["breath_curious", 0.0, 1.8, 12.0],
-	&"body": ["knock", 4.0, 0.75, 60.0], &"grab": ["grab", 5.0, 1.2, 40.0], &"salt": ["hurt_salt", 5.0, 1.4, 40.0], &"iron": ["hurt_iron", 5.0, 1.4, 40.0], &"release": ["release", 4.0, 1.0, 30.0],
-	&"bulb": ["bulb", -4.0, 1.0, 20.0], &"click": ["/items/flash_click", 2.0, 0.7, 20.0], &"gate": ["/creak", 4.0, 0.7, 60.0], &"cut": ["slam", 5.0, 1.4, 90.0], &"take": ["/items/pickup", 0.0, 1.0, 10.0],
-	&"knot": ["/mina/rope", 0.0, 1.2, 10.0], &"shock": ["/items/flash_buzz", 10.0, 0.7, 90.0], &"music": ["/cantiga", 6.0, 1.0, 40.0], &"tub_beat": ["hand", 3.0, 1.3, 26.0], &"creak": ["/creak", 0.0, 1.0, 20.0],
-	&"generator": ["/mina/generator", 4.0, 1.0, 70.0], &"pan": ["/iron", 8.0, 1.3, 90.0], &"radio": ["/radio_am", 4.0, 1.0, 60.0], &"alarm": ["/items/vigil_bell", 8.0, 1.2, 90.0], &"bell": ["/items/vigil_bell", 10.0, 0.6, 120.0],
-	&"chalk": ["/items/chalk_1", 2.0, 0.9, 30.0],
-	&"hand": ["hand", 2.0, 1.0, 14.0], &"touch": ["hand", -3.0, 1.0, 14.0], &"dark": ["slam", 8.0, 0.5, 200.0],
+	&"laugh": ["laugh", 4.0, 1.0, 45.0, 3], &"breath": ["breath", 4.0, 1.0, 12.0, 2], &"tap": ["knock", -6.0, 1.3, 30.0, 3], &"splash": ["splash", 2.0, 1.0, 30.0, 2],
+	&"angry": ["angry", 7.0, 1.0, 200.0], &"sniff": ["sniff", 4.0, 1.0, 15.0], &"bored": ["bored", 5.0, 1.0, 24.0], &"chase": ["chase", 4.0, 1.0, 26.0, 2],
+	&"rage": ["found", 5.0, 1.0, 50.0], &"warn": ["warn", 5.0, 1.0, 26.0], &"swing": ["swing", 4.0, 1.0, 26.0], &"flee": ["splash", 4.0, 1.15, 30.0, 2], &"startled": ["startled", 6.0, 1.0, 40.0],
+	&"bubbles": ["bubbles", 5.0, 1.0, 24.0, 2], &"fall": ["fall", 4.0, 1.0, 24.0], &"nudge": ["tub_beat", 0.0, 1.2, 18.0, 2], &"hush": ["hush", 2.0, 1.0, 12.0], &"chalk": ["/items/chalk_1", 2.0, 0.9, 30.0],
+	&"grab": ["grab", 6.0, 1.0, 40.0], &"salt": ["hurt", 6.0, 1.0, 45.0], &"iron": ["hurt", 6.0, 1.05, 45.0], &"release": ["splash", 4.0, 0.9, 30.0, 2],
+	&"bulb": ["/ghost/bulb", -4.0, 1.0, 20.0], &"click": ["switch", 3.0, 1.0, 24.0], &"gate": ["gate", 5.0, 1.0, 60.0], &"cut": ["cut", 6.0, 1.0, 90.0], &"take": ["/items/pickup", 0.0, 1.0, 10.0],
+	&"knot": ["knot", 0.0, 1.0, 10.0, 2], &"shock": ["shock", 7.0, 1.0, 90.0], &"music": ["music_box", 4.0, 1.0, 40.0], &"creak": ["gate", -4.0, 1.3, 20.0], &"phone": ["phone_line", 0.0, 1.0, 10.0],
+	&"generator": ["/mina/generator", 4.0, 1.0, 70.0], &"pan": ["pan", 6.0, 1.0, 90.0], &"radio": ["radio", 5.0, 1.0, 60.0], &"alarm": ["alarm", 5.0, 1.0, 90.0], &"bell": ["bell", 7.0, 1.0, 120.0],
+	&"hand": ["tub_beat", 2.0, 1.0, 14.0, 2], &"touch": ["tub_beat", -3.0, 1.1, 14.0, 2], &"dark": ["dark", 8.0, 1.0, 200.0],
 }
-const MODES := {&"count": Body.Mode.HUSH, &"stare": Body.Mode.PEEK, &"peek": Body.Mode.PEEK, &"run": Body.Mode.CRAWL, &"creep": Body.Mode.SNIFF, &"lunge": Body.Mode.LUNGE,
+const MODES := {&"count": Body.Mode.COUNT, &"cheat": Body.Mode.CHEAT, &"stare": Body.Mode.PEEK, &"peek": Body.Mode.GIGGLE, &"run": Body.Mode.GALLOP, &"emerge": Body.Mode.EMERGE, &"creep": Body.Mode.SNIFF, &"lunge": Body.Mode.LUNGE,
 	&"strike": Body.Mode.LUNGE, &"over": Body.Mode.LUNGE, &"salt": Body.Mode.STUNNED, &"iron": Body.Mode.STUNNED, &"back": Body.Mode.STUNNED, &"slump": Body.Mode.REST, &"listen": Body.Mode.LURK,
-	&"grab": Body.Mode.DROWN, &"hush": Body.Mode.HUSH, &"rise": Body.Mode.PEEK, &"scream": Body.Mode.LUNGE, &"still": Body.Mode.PEEK, &"idle": Body.Mode.LURK}
+	&"grab": Body.Mode.DROWN, &"hush": Body.Mode.FINISH, &"rise": Body.Mode.EMERGE, &"scream": Body.Mode.LUNGE, &"still": Body.Mode.PEEK, &"idle": Body.Mode.LURK}
 
 var case: Node3D
 var run: Node
@@ -108,6 +108,9 @@ var _osorio: Node3D
 var _shade: Body
 var _was := Vector3.ZERO
 var _numbers := 0
+var _tread := Vector3.ZERO
+var _foot := 0
+var _pant := 0.0
 
 
 func _ready() -> void:
@@ -628,6 +631,7 @@ func _announce(line: String) -> void:
 func _over_speaker(line: String) -> void:
 	if map.level_at(case.local_hunter.global_position) < 0 or holds_me():
 		return
+	_sound("speaker_on", case.local_hunter.global_position + Vector3(0, 1.0, -4.0), -6.0, 1.0, 40.0)
 	_caption("Dalva, no alto-falante: " + line if line.begins_with("“") else line, "dalva", case.local_hunter.global_position + Vector3(0, 2.0, -3.0))
 
 
@@ -739,7 +743,7 @@ func act(what: String, id: String) -> bool:
 				_choose_ward(true)
 			else:
 				case._show_notice(Texts.NOBODY)
-				ItemAudio.play(self, "tape_button", -4.0)
+				_play(&"phone", stage.to_stage(case.local_hunter.global_position))
 		"plea":
 			var left := pleas_left()
 			if left.is_empty():
@@ -1101,9 +1105,11 @@ func _piece(at: Vector3) -> Builder:
 func _build_view() -> void:
 	creature = Body.new()
 	add_child(creature)
+	Marks.wear(creature)
 	creature.hide()
 	_shade = Body.new()
 	add_child(_shade)
+	Marks.wear(_shade)
 	_shade.hide()
 	# Quadros das alas e telefones.
 	for ward: String in BOARDS:
@@ -1229,7 +1235,7 @@ func _draw_creature(delta: float) -> void:
 	_shade.visible = bound
 	if bound:
 		_glide(_shade, stage.to_world(mine[3]), mine[4], delta)
-		_shade.animate(delta, 0.4, Body.Mode.PEEK if rope().get("looking", true) else Body.Mode.LURK)
+		_shade.animate(delta, 0.4, Body.Mode.HOLD_DOWN if rope().get("looking", true) else Body.Mode.COUNT)
 		on = false
 	map.fingers.visible = on and view.clip == &"fingers"
 	if map.fingers.visible:
@@ -1254,9 +1260,26 @@ func _draw_creature(delta: float) -> void:
 	var before := creature.global_position
 	_glide(creature, at, view.yaw, delta)
 	var speed := creature.global_position.distance_to(before) / maxf(delta, 0.001)
+	if statue < 0:
+		_tramp(delta, speed)
 	# Depois do fim, nem respira.
-	if statue < 0 or view.state == Brain.State.BANISH or creature.mode != Body.Mode.HUSH:
+	if statue < 0 or view.state == Brain.State.BANISH or creature.mode != Body.Mode.FINISH:
 		creature.animate(delta, minf(speed, 5.0), MODES.get(clip, Body.Mode.LURK))
+
+
+## Os pés dele: descalços no piso, ou na água, e o fôlego de quem brinca de pega.
+func _tramp(delta: float, speed: float) -> void:
+	var here := creature.global_position
+	if here.distance_to(_tread) > 1.25:
+		if here.distance_to(_tread) < 3.0:
+			_foot += 1
+			var deep := stage.depth(sync.view.at) > 0.07
+			_sound(("run_%d" if speed > 2.0 else "wade_%d") % (1 + _foot % 3) if deep else "barefoot_%d" % (1 + _foot % 3), here, 3.0 if speed > 2.0 else -3.0, 0.88, 30.0)
+		_tread = here
+	_pant -= delta
+	if sync.view.state == Brain.State.HUNT and _pant <= 0.0:
+		_pant = randf_range(3.2, 5.0)
+		_play(&"chase", sync.view.at)
 
 
 func _glide(body: Node3D, at: Vector3, yaw: float, delta: float) -> void:
@@ -1305,36 +1328,36 @@ func _play(kind: StringName, at: Vector3) -> void:
 	if name.begins_with("beat_"):
 		# O número cresce no tom: quem conta junto percebe o salto.
 		_numbers += 1
-		_sound("knock", _through(here, me), 5.0, 0.62 + 0.07 * int(name.trim_prefix("beat_")), 200.0)
+		_sound(name, _through(here, me), 4.0, 1.0, 200.0)
 		return
 	if name.begins_with("say_"):
 		if map.level_at(me) >= 0:
 			case._show_notice("“%s”" % Texts.NUMBERS[int(name.trim_prefix("say_")) - 1])
 			case.notice_time = 1.0
-		_sound("/items/talk_%d" % (1 + int(name.trim_prefix("say_")) % 3), _through(here, me), 2.0, 1.45, 200.0)
+		_sound(name, _through(here, me), 4.0, 1.0, 200.0)
 		return
 	match kind:
 		&"call", &"three":
 			for i in range(3):
-				get_tree().create_timer(0.01 + i * 0.42).timeout.connect(_sound.bind("knock", _through(here, me), 6.0 if kind == &"call" else -2.0, 0.9, 200.0 if kind == &"call" else 34.0))
+				get_tree().create_timer(0.01 + i * 0.42).timeout.connect(_sound.bind("knock_%d" % (i + 1), _through(here, me), 5.0 if kind == &"call" else -4.0, 0.9, 200.0 if kind == &"call" else 34.0))
 			if kind == &"call":
 				get_tree().create_timer(1.9).timeout.connect(_play.bind(&"laugh", at))
 			return
 		&"steps":
 			for i in range(5):
-				get_tree().create_timer(0.01 + i * 0.24).timeout.connect(_sound.bind("step_%d" % (1 + i % 3), here, 3.0, 1.5, 24.0))
+				get_tree().create_timer(0.01 + i * 0.24).timeout.connect(_sound.bind("barefoot_%d" % (1 + i % 3), here, 3.0, 1.0, 24.0))
 			return
 		&"body":
 			# As batidas de quem está preso sobem pelo cano: ouvem-se em todos os andares, junto dele.
 			for i in range(3):
-				get_tree().create_timer(0.01 + i * 0.5).timeout.connect(_sound.bind("knock", Vector3(here.x, me.y + 1.0 if map.level_at(me) >= 0 else here.y, here.z), 4.0, 0.75, 46.0))
+				get_tree().create_timer(0.01 + i * 0.5).timeout.connect(_sound.bind("body_%d" % (i + 1), Vector3(here.x, me.y + 1.0 if map.level_at(me) >= 0 else here.y, here.z), 4.0, 0.75, 46.0))
 			return
 		&"tub_beat":
-			_sound("hand", here + Vector3.UP, 2.0, 1.3, 26.0)
+			_sound("tub_beat_1", here + Vector3.UP, 3.0, 1.0, 26.0)
 			# A água leva a batida para as vizinhas.
 			for i: int in tubs.usable():
 				if tubs.on_stage(i).distance_to(at) > 0.5 and tubs.on_stage(i).distance_to(at) < 6.0:
-					get_tree().create_timer(0.09).timeout.connect(_sound.bind("hand", tubs.center(i), -4.0, 1.22, 22.0))
+					get_tree().create_timer(0.09).timeout.connect(_sound.bind("tub_beat_2", tubs.center(i), -4.0, 0.95, 22.0))
 			return
 		&"splash", &"flee":
 			if stage.room_name(at) == "baths":
@@ -1347,7 +1370,10 @@ func _play(kind: StringName, at: Vector3) -> void:
 	var pitch: float = sound[2]
 	if kind == &"warn":
 		pitch = 2.0 / maxf(hunt.profile.warning[clampi(int(sync.view.act) - 1, 0, 2)], 0.5)
-	_sound(sound[0], here, sound[1], pitch, sound[3])
+	var file: String = sound[0]
+	if sound.size() > 4:
+		file += "_%d" % randi_range(1, sound[4])
+	_sound(file, here, sound[1], pitch, sound[3])
 
 
 ## O som corre pelos canos: chega de perto do ouvido, na direção certa, mesmo de outro andar.
@@ -1359,7 +1385,7 @@ func _sound(file: String, at: Vector3, volume: float, pitch: float, reach: float
 	if not is_inside_tree() or _stopped:
 		return
 	if not _streams.has(file):
-		_streams[file] = Audio.clip("res://assets/audio/%s.ogg" % (file.substr(1) if file.begins_with("/") else "ghost/" + file))
+		_streams[file] = Audio.clip("res://assets/audio/%s.ogg" % (file.substr(1) if file.begins_with("/") else "hospital/" + file))
 	if _streams[file] == null:
 		return
 	var voice := AudioStreamPlayer3D.new()
@@ -1373,7 +1399,7 @@ func _sound(file: String, at: Vector3, volume: float, pitch: float, reach: float
 	voice.global_position = at + Vector3.UP
 	voice.finished.connect(voice.queue_free)
 	voice.play()
-	if file == "/cantiga" or file == "/mina/generator" or file == "/radio_am":
-		get_tree().create_timer(8.0).timeout.connect(func() -> void:
+	if file == "/mina/generator":
+		get_tree().create_timer(5.0).timeout.connect(func() -> void:
 			if is_instance_valid(voice):
 				voice.queue_free())

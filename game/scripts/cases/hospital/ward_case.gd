@@ -8,6 +8,7 @@ const Game := preload("res://scripts/cases/hospital/ward_game.gd")
 const Night := preload("res://scripts/cases/hospital/ward_night.gd")
 const NightTexts := preload("res://scripts/cases/hospital/ward_night_texts.gd")
 const Morning := preload("res://scripts/cases/hospital/ward_morning.gd")
+const Sounds := preload("res://scripts/cases/hospital/ward_sounds.gd")
 const Trail := preload("res://scripts/investigation/trail.gd")
 const Builder := preload("res://scripts/world/builder.gd")
 
@@ -36,6 +37,7 @@ var map: Map
 var game: Game
 var night: Night
 var morning: Morning
+var sounds: Sounds
 var trail: Trail
 ## O que mudou nesta campanha, igual nos dois computadores.
 var lair := "laundry"
@@ -74,6 +76,9 @@ func _settled() -> void:
 	morning.case = self
 	morning.run = run
 	add_child(morning)
+	sounds = Sounds.new()
+	sounds.case = self
+	add_child(sounds)
 	_lay_trail()
 	map.sink(sluice_shut() and inv.night, 0.0, true)
 	map.couto_pose(false)
@@ -202,6 +207,7 @@ func leave() -> void:
 	if night != null:
 		night.stop()
 	morning.leave()
+	sounds.leave()
 	_step_outside()
 	game.stop()
 	super()
@@ -603,7 +609,7 @@ func _play_knock(column: String, level: int, answered: bool) -> void:
 		for floor_number: int in [1, 2]:
 			var from := map.pipe_at(column, floor_number) + Vector3(0, -1.1, 0)
 			if column == lair:
-				knock_at(from, ECHO_AFTER + i * KNOCK_GAP, -9.0, 0.5, "hand")
+				knock_at(from, ECHO_AFTER + i * KNOCK_GAP, -9.0, 0.7, "tub_beat_1")
 			else:
 				knock_at(from, ECHO_AFTER + i * KNOCK_GAP, -5.0, 0.72)
 				knock_at(from, ECHO_AFTER + i * KNOCK_GAP + 0.16, -13.0, 0.72)
@@ -612,11 +618,11 @@ func _play_knock(column: String, level: int, answered: bool) -> void:
 			knock_at(map.pipe_at(column, level), 1.9 + i * 0.3, 2.0, 1.0)
 
 
-func knock_at(at: Vector3, wait: float, volume: float, pitch: float, clip := "knock") -> void:
+func knock_at(at: Vector3, wait: float, volume: float, pitch: float, clip := "knock_2") -> void:
 	get_tree().create_timer(maxf(wait, 0.01)).timeout.connect(func() -> void:
 		if not is_inside_tree():
 			return
-		var player := Audio.spatial(self, Audio.clip("res://assets/audio/ghost/%s.ogg" % clip), volume, 16.0, at, &"SFX")
+		var player := Audio.spatial(self, Audio.clip("res://assets/audio/hospital/%s.ogg" % clip), volume, 16.0, at, &"SFX")
 		player.pitch_scale = pitch
 		player.finished.connect(player.queue_free)
 		player.play())

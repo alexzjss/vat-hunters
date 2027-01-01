@@ -452,7 +452,7 @@ rodadas de estátua jogadas até o fim naquela noite.
 
 - **Como se entende:** há quatro rodas de giz na parede do quarto dele e na sala das banheiras, e cada rodada risca uma. Dar corda na
   caixa antes da hora não o faz sentar: ele responde com as três batidas e quer jogar. Um caçador diz, uma vez: “Ele ainda quer
-  jogar.” *(frase nova, a aprovar)*
+  jogar.” (aprovada)
 - **Sem espera parada:** é a própria caixa que o chama para a rodada seguinte, 12 s depois da anterior.
 - **Variação:** a primeira é limpa, e as três seguintes trazem trapaças que ainda não apareceram.
 - **Não trava:** rodada interrompida por captura ou isca não conta e pode ser chamada de novo; quem entra depois recebe o placar; se
@@ -480,3 +480,14 @@ susto e o ritmo de verdade, os sons ouvidos, 30 fps, Forward+, dois computadores
 
 **Arquivos:** `ward_night` (a noite), `ward_hunt` (rodadas), `ward_brain`, `ward_captivity`, `ward_acts`, `rawhead_profile`, `ward_stage` (o prédio para
 ele), `ward_tubs` (última rodada), `ward_morning` e `ward_night_texts`. Capturas: `game/tools/hospital_night_capture.gd`.
+
+## 19. Versão final
+
+**Decisões do Alex em 01/01/2027:**
+
+| Tema | Decisão |
+|---|---|
+| Hospital | Fechado há anos, com enchente nova: reboco descascado, mofo, linha da enchente, lama e papéis boiando; em cima, a vida do abrigo |
+| Criatura | O mesmo modelo com quatro marcas: âncora no antebraço direito, costuras, trapos de camisola e pulseira com o nome Miguel. Zero crédito Tripo |
+| Voz dele | Criança em corpo grande: riso e respiração de menino, com um peito molhado por baixo; na perseguição, ofegante e contente |
+| Frase nova | “Ele ainda quer jogar.” entra |
