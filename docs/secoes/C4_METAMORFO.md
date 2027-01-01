@@ -40,3 +40,15 @@ substituirá a história de [CASO_4_METAMORFO.md](../casos/CASO_4_METAMORFO.md).
 | Moradores | **Doze** (pedido do Alex): 6 a fundo, com segredo e mentira, e 6 curtos, testemunhas. Qualquer um pode ser copiado à noite; de dia, um de três |
 | Sinais justos | Copia **invertido** (aprendeu por retrato e espelho); só sabe **o que foi visto**; **posa**, imóvel e sem respirar, quando acha que o olham |
 | Ele de dia | Conversa com a dupla como morador, ajuda e planta uma prova falsa; dá para descobrir antes do anoitecer |
+
+### Rodadas 6 e 7: a noite
+
+| Tema | Decisão |
+|---|---|
+| Dupla isolada | Os dois ficam **separados nos atos 1 e 2**; reencontram-se e se reconhecem para começar o ato 3. O resgate continua valendo |
+| O que separa | **A maré** cobre a rua baixa: um no lado do porto, outro no lado da praça. Veem-se de longe pela lanterna; há uma ou duas passagens |
+| Cópia do parceiro | **Repete ao vivo** o que o parceiro verdadeiro faz longe dali, com segundos de atraso e invertido |
+| Como se reconhecer | Um **sinal combinado** de dia, com lanterna ou mão. Ele aprende o que vê; então é preciso combinar outro |
+| Solo | **Ele copia o jogador:** repete o que ele fez minutos antes, nos mesmos lugares, e comete crimes com o rosto dele. O álibi é estar em outro lugar |
+| A cidade | **Cerco armado:** os moradores atacam de verdade, e é preciso fugir sem ferir |
+| Covil | Sorteado: porão do estúdio queimado, frigorífico de peixe ou velho cinema, com estúdio improvisado dentro |
