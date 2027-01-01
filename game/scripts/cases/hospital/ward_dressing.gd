@@ -262,6 +262,7 @@ static func dress(id: String, b: Builder, c: Vector3) -> void:
 			b.prop("hospital/steel_frame_shelves_01", c + Vector3(4.6, 0, -2.2), PI * 0.5, 1.9, Vector3(0.5, 1.9, 1.0))
 			b.prop("world/russian_food_cans_01", c + Vector3(0.7, 0.78, 0.9), 0.3, 0.35)
 		"power":
+			_engine(b, c + Vector3(1.8, 0.3, -2.4))
 			b.prop("hospital/portable_generator", c + Vector3(4.6, 0.3, 0.9), 0.4, 0.62, Vector3(0.7, 0.6, 0.5))
 			b.prop("world/barrel_03", c + Vector3(5.5, 0.3, -0.9), 0.0, 0.9, Vector3(0.6, 0.9, 0.6))
 			b.prop("world/metal_jerrycan", c + Vector3(5.2, 0.3, 0.1), 0.6, 0.45)
@@ -287,6 +288,28 @@ static func dress(id: String, b: Builder, c: Vector3) -> void:
 			_flooded(b, c, Vector2(7.0, 3.8), id)
 		"baths", "gallery", "laundry", "linen", "boiler", "store", "lockers", "cold":
 			_drowned(id, b, c)
+
+
+## O motor do gerador, por cima do bloco de ward_rooms.gd: grades, tampas, correia e escape.
+static func _engine(b: Builder, at: Vector3) -> void:
+	b.box(Vector3(3.1, 0.14, 1.5), at + Vector3(0, 0.07, 0), "h_rust", false)
+	for i in range(11):
+		b.box(Vector3(0.05, 0.62, 0.04), at + Vector3(-1.2 + i * 0.085, 0.72, 0.67), "black", false)
+	b.box(Vector3(1.06, 0.74, 0.03), at + Vector3(-0.77, 0.72, 0.655), "h_rust", false)
+	for x: float in [0.25, 0.95]:
+		b.box(Vector3(0.58, 0.8, 0.035), at + Vector3(x, 0.72, 0.665), "metal", false)
+		b.box(Vector3(0.04, 0.16, 0.05), at + Vector3(x + 0.2, 0.72, 0.69), "chrome", false)
+	for i in range(4):
+		b.tube(0.15, 0.2, at + Vector3(-0.95 + i * 0.45, 1.38, -0.05), "h_rust", false)
+		b.tube(0.05, 0.16, at + Vector3(-0.95 + i * 0.45, 1.52, -0.05), "chrome", false)
+		b.tube(0.018, 0.5, at + Vector3(-0.95 + i * 0.45, 1.5, 0.22), "black", false, Vector3(0.9, 0, 0))
+	b.tube(0.06, 1.7, at + Vector3(-0.28, 1.42, -0.4), "h_rust", false, Vector3(0, 0, PI * 0.5))
+	b.tube(0.38, 0.09, at + Vector3(-1.48, 0.75, 0), "h_rust", false, Vector3(0, 0, PI * 0.5), -1.0, 24)
+	b.tube(0.1, 0.13, at + Vector3(-1.5, 0.75, 0), "chrome", false, Vector3(0, 0, PI * 0.5))
+	b.box(Vector3(0.7, 0.4, 0.2), at + Vector3(0.85, 1.52, 0.3), "metal", false, Vector3(-0.3, 0, 0))
+	for i in range(3):
+		b.tube(0.06, 0.02, at + Vector3(0.63 + i * 0.22, 1.56, 0.415), "white", false, Vector3(PI * 0.5 - 0.3, 0, 0), -1.0, 16)
+	silt(b, at + Vector3(0.4, -0.02, 0.95), Vector3(1.2, 0.05, 0.5), 5)
 
 
 static func corridor(level: int, b: Builder, x: float, w: float) -> void:

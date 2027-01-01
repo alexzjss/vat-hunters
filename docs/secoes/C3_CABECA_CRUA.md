@@ -491,3 +491,33 @@ ele), `ward_tubs` (última rodada), `ward_morning` e `ward_night_texts`. Captura
 | Criatura | O mesmo modelo com quatro marcas: âncora no antebraço direito, costuras, trapos de camisola e pulseira com o nome Miguel. Zero crédito Tripo |
 | Voz dele | Criança em corpo grande: riso e respiração de menino, com um peito molhado por baixo; na perseguição, ofegante e contente |
 | Frase nova | “Ele ainda quer jogar.” entra |
+
+### Primeira metade: lugar, criatura e sons
+
+![Lugar](C3_lugar.jpg)
+
+![Criatura](C3_criatura.jpg)
+
+Amostra dos sons: [C3_sons.mp3](C3_sons.mp3).
+
+| Parte | O que mudou |
+|---|---|
+| Paredes, pisos e tetos | Um material próprio (`hospital_wall.gdshader`): tinta que descasca até a massa, mofo que desce do teto, escorrido de ferrugem, a linha da enchente em cada andar e a lama abaixo dela. Por fora também |
+| Andar de cima | Varais com roupa, cobertores no chão, velas, cadeiras, panelas, malas, sacos, placas |
+| Térreo | Papéis e objetos boiando, lama nos cantos, estantes, cadeiras, fios pendurados, velas na capela, o motor do gerador com grades e cilindros |
+| Subsolo | Água turva com objetos que sobem e descem com ela; banheiras com torneira, correias e o cabo da corrente; caldeira, necrotério, armários abertos |
+| Cabeça-Crua | Âncora no antebraço direito, que é mais claro que o resto; costuras em ombros, cotovelos, coxas, pescoço e costas; camisola listrada em trapos, aberta atrás; pulseira “MIGUEL, 7 anos” no pulso esquerdo |
+| Poses próprias | Contar de rosto coberto, espiar na trapaça, rir com a mão na boca, galope de quatro, sair do ralo, ajeitar o preso e o dedo nos lábios, de pé |
+| Couto | As faixas agora envolvem o corpo, com as pontas soltas |
+| Sons | 81 próprios: água nos passos, canos com dez notas para a conta, os dez números na voz dele, riso, fôlego, perseguição, iscas, caixa de música com melodia própria, choque, o ar de cada andar. Só o gerador e três toques curtos são do que o jogo já tinha |
+
+Na captura, quando ele vira de costas, cobre o rosto: é assim que se sabe que dá para soltar o nó.
+
+**Medido** em OpenGL Compatibility a 960 x 540, sem placa de vídeo: de 265 a 2.000 chamadas de desenho e de 0,3 a 2,3 milhões de triângulos. O
+hospital monta em cerca de 2 s. O pior caso é o corredor do térreo.
+
+**Testado depois da arte:** o dia inteiro, a noite em todas as partes, a dupla na rede local, a campanha e a abertura. **Não testado:** sons
+ouvidos (aqui não há saída de áudio; conferi só volume, duração e cortes), uma pessoa jogando, 30 fps, Forward+, dois computadores e WebRTC.
+
+**Arquivos:** `ward_dressing.gd`, `ward_sounds.gd`, `rawhead_marks.gd`, `rawhead_body.gd`, `shaders/hospital_wall.gdshader`;
+`tools/animacoes/miguel.py`, `tools/gerar_audio_hospital.py`; `game/tools/hospital_criatura.gd`.
