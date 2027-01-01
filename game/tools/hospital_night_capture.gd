@@ -165,5 +165,16 @@ func _shoot_manha() -> void:
 	await steps(700)
 	launcher.run._finish_scene()
 	await steps(20)
-	await stand(Map.DOOR_OUT + Vector3(0, 0.05, 1.9), map.people.lia.global_position + Vector3.UP * 1.2)
-	await snap("n_manha")
+	await light(false)
+	await stand(Map.DOOR_OUT + Vector3(0.6, 0.05, 3.4), Vector3(979.0, 42.0, -643.0))
+	await steps(170)
+	await snap("f_ralo")
+	await steps(260)
+	await snap("f_gente")
+	case.morning._lines = []
+	case.morning._wait = 0.0
+	await steps(20)
+	case.morning._choose("deliver")
+	await stand(Map.DOOR_OUT + Vector3(-1.0, 0.05, 0.4), Vector3(990.0, 41.0, -634.0))
+	await steps(840)
+	await snap("f_barco")

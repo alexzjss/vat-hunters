@@ -1,8 +1,9 @@
 """Sons originais do Hospital São Lázaro, sintetizados aqui (sem fontes externas): água, canos, a
 criança no corpo grande, as iscas, a última rodada e o ar de cada andar.
 Usa as ferramentas dos outros gerar_audio_*.py sem refazer os sons deles.
-Uso: python tools/gerar_audio_hospital.py (precisa de numpy, scipy e ffmpeg)."""
+Uso: python tools/gerar_audio_hospital.py [vozes] (precisa de numpy, scipy e ffmpeg)."""
 
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -294,9 +295,39 @@ def things():
         save(f"settle_{i + 1}", room(unit(formant(stick_slip(n, 9 + 4 * i, 19, 0.7), 260 + 60 * i, 30) + 0.5 * formant(stick_slip(n, 9, 19, 0.7), 900, 90)) * curve(n, (0, 0), (0.5, 1), (1.6, 0.5), (n, 0)), 2.6, 0.5, 1300), 0.6)
 
 
+# pessoa -> [altura da voz em Hz, aspereza, ar, tamanho da garganta (1 = adulto médio)]
+PEOPLE = {"dalva": (186, 0.07, 0.46, 1.1), "prates": (98, 0.26, 0.24, 0.92), "ivone": (196, 0.09, 0.2, 1.1), "rubens": (132, 0.08, 0.2, 0.98), "amadeu": (106, 0.18, 0.4, 0.94),
+          "neide": (204, 0.1, 0.34, 1.13), "lia": (296, 0.03, 0.26, 1.32), "tino": (338, 0.04, 0.3, 1.44)}
+SOUNDS = [((700, 1200), "m"), ((420, 1950), "t"), ((320, 780), "n"), ((520, 1750), "r"), ((620, 1050), "b"), ((300, 2200), "s")]
+
+
+def people():
+    """Sílabas abafadas, sem palavra, como na Mina: a frase nasce no jogo, no ritmo da legenda. Dalva
+    tem também a voz do alto-falante."""
+    for who, (pitch, rough, air, size) in PEOPLE.items():
+        for i, ((f1, f2), start) in enumerate(SOUNDS):
+            n = (0.2 + 0.03 * (i % 3)) * (0.86 if size > 1.25 else 1.0)
+            glide = pitch * np.interp(t(n), [0, 0.05, n], [0.94, 1.05, 0.9]) * drift(n, 14, 0.015 + rough * 0.1)
+            shape = [(f1 * size, 95, 1.0), (f2 * size, 130, 0.55), (2600 * size, 240, 0.22), (3500 * size, 320, 0.1)]
+            voice = throat(glottis(glide, rough) + air * 0.12 * noise(n)[: len(glide)], shape)
+            body = unit(voice) * curve(n, (0, 0), (0.035, 1), (n * 0.6, 0.8), (n, 0))
+            onset = {"m": unit(under(voice, 420)) * curve(n, (0, 0.8), (0.06, 0)), "n": unit(under(voice, 600)) * curve(n, (0, 0.8), (0.05, 0)),
+                     "t": unit(over(noise(n), 2500)) * curve(n, (0, 0.5), (0.02, 0)), "s": unit(over(noise(n), 4000)) * curve(n, (0, 0.35), (0.07, 0)),
+                     "b": unit(under(noise(n), 300)) * curve(n, (0, 0.9), (0.03, 0)), "r": body * 0.4 * (np.sin(2 * np.pi * 26 * t(n)) > 0) * curve(n, (0, 1), (0.08, 0))}[start]
+            clear = body + onset[: len(body)]
+            save(f"voz_{who}_{i + 1}", room(under(clear, 3200), 0.12, 0.12, 2400), 0.7)
+            if who == "dalva":
+                save(f"voz_dalva_fio_{i + 1}", room(voice_through(clear) + 0.03 * noise(n)[: len(clear)], 1.6, 0.4, 2600), 0.75)
+
+
+ONLY = set(sys.argv[1:])
+if ONLY == {"vozes"}:
+    people()
+    raise SystemExit("OK vozes")
 water()
 pipes()
 him()
 song()
 things()
+people()
 print("OK", len(list(OUT.glob("*.ogg"))), "sons")

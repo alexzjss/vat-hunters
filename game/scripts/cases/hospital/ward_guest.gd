@@ -10,7 +10,7 @@ const NightTexts := preload("res://scripts/cases/hospital/ward_night_texts.gd")
 const NEWS_AFTER := 75.0
 const HOSPITAL := "case_03_hospital_alagado"
 ## Quanto da luz de fora sobra em cada andar, de dia.
-const INDOORS := [0.03, 0.32, 0.46]
+const INDOORS := [0.03, 0.42, 0.85]
 
 var ward: WardMap
 var _shade := 1.0

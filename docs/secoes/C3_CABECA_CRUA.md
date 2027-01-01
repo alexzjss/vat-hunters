@@ -523,3 +523,29 @@ ouvidos (aqui não há saída de áudio; conferi só volume, duração e cortes)
 
 **Arquivos:** `ward_dressing.gd`, `ward_sounds.gd`, `rawhead_marks.gd`, `rawhead_body.gd`, `shaders/hospital_wall.gdshader`;
 `tools/animacoes/miguel.py`, `tools/gerar_audio_hospital.py`; `game/tools/hospital_criatura.gd`.
+
+### Segunda metade: a gente
+
+![Elenco](C3_elenco.jpg)
+
+![No jogo](C3_gente.jpg)
+
+**Decisões do Alex em 01/01/2027:** crianças comuns, sem nada de estranho; vozes em murmúrio com timbre próprio, como na Mina.
+
+| Parte | O que mudou |
+|---|---|
+| Rostos | Dez próprios, no MakeHuman (CC0): os seis adultos, Lia, Tino, Couto e Osório. Zero crédito Tripo |
+| Crianças | Corpo, rosto e roupa de criança. Lia, 9 anos, de casaco amarelo gasto e cabelo preso; Tino, 5, de gorro e malha vermelha. Balançam o corpo, não param quietos. Um lampião marca o canto deles no corredor. Só aparecem de dia, no galpão e no final, sempre bem |
+| Amadeu | Sem o antebraço direito, com a manga vazia. É o braço claro, com a âncora, que está no Cabeça-Crua |
+| Couto e Osório | Têm rosto próprio, de pé, com o dedo nos lábios. Couto é parecido com a irmã |
+| Vozes | Seis sílabas por pessoa, no ritmo da legenda. Dalva tem também a voz do alto-falante, chiada e com eco. Uma gravação em `audio/voice/hospital/` toma o lugar |
+| Final | A água baixa, o sol âmbar entra pelo pátio. Lia corre até o ralo, bate três vezes, espera e pergunta quem ganhou. Se a prova é entregue, Dalva e Ivone (ou Amadeu) sobem no barco e somem na névoa |
+| Luz | O andar de cima ficou mais claro de dia, para se verem os rostos |
+
+**Testado depois dos rostos:** o dia inteiro, a noite em todas as partes, a dupla na rede local, a Fazenda e a Mina de dia, a campanha e a
+abertura. **Não testado:** vozes e sons ouvidos, uma pessoa jogando, 30 fps, Forward+, dois computadores e WebRTC.
+
+**Provisório que fica:** os gestos da boca (ninguém mexe os lábios ao falar, como nos outros casos) e as sobrancelhas de fábrica, um pouco severas.
+
+**Arquivos:** elenco `hospital` em `tools/gerar_moradores.py`; `tools/gerar_audio_hospital.py vozes`; `ward_rig.gd`, `ward_morning.gd`;
+`game/tools/hospital_gente.gd`.

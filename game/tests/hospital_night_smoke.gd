@@ -254,6 +254,7 @@ func _porch(fate: String) -> void:
 	case.morning._choose(fate)
 	await steps(30)
 	check("a escolha fica", launcher.run.campaign.state.endings[Guest.HOSPITAL].get("fate", "") == fate)
+	check("o barco leva as duas", await until(func() -> bool: return case.morning._sailing > 1.0 and case.morning._aboard.size() == 2, 3000) == (fate == "deliver"))
 	launcher.run.campaign.leave_dawn()
 	await steps(5)
 	check("de volta à estrada", world.case == null and launcher.run.campaign.phase == Campaign.Phase.ROAD)

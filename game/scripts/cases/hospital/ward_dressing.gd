@@ -207,9 +207,10 @@ static func dress(id: String, b: Builder, c: Vector3) -> void:
 		"big_ward":
 			line(b, c + Vector3(-11.6, 2.25, 0.2), c + Vector3(11.2, 2.25, 0.2))
 			for i in range(13):
-				if i % 4 == 2:
-					continue
 				var x := -11.0 + i * 1.65
+				# Livre diante de quem conversa: Ivone e Amadeu.
+				if i % 4 == 2 or absf(x + 0.4 - 7.6) < 1.9 or absf(x + 0.4 + 8.6) < 1.5:
+					continue
 				hanging(b, c + Vector3(x, 2.24, 0.2), c + Vector3(x + 0.55 + 0.3 * (i % 3), 2.24, 0.2), 0.5 + 0.3 * (i % 3), CLOTHS[i % 4], i * 3)
 			for i in range(7):
 				b.box(Vector3(0.85, 0.07, 1.75), c + Vector3(-9.8 + i * 1.25, 0.035, 2.8), CLOTHS[i % 3], false, Vector3(0, 0.06 * sin(i * 5.0), 0))
@@ -328,6 +329,10 @@ static func corridor(level: int, b: Builder, x: float, w: float) -> void:
 		for i in range(int(w / 6.0)):
 			b.box(Vector3(0.36, 0.3, 0.3), c + Vector3(-w * 0.4 + i * 5.3, 0.15, 1.2), ["h_plank", "cloth"][i % 2], false, Vector3(0, i, 0))
 		rubble(b, c + Vector3(w * 0.3, 0, -0.9), 0.5, 7, id)
+		if x == 0.0:
+			# O lampião dos pequenos.
+			b.prop("world/vintage_oil_lamp", Vector3(0.55, 0, -8.9), 0.4, 0.34)
+			b.lamp(Vector3(0.9, 0.75, -9.2), Color("#ffb765"), 1.5, 5.5)
 	else:
 		papers(b, c, Vector2(w * 0.45, 1.2), int(w * 0.5), id)
 		silt(b, c + Vector3(-w * 0.45, -0.05, -1.15), Vector3(1.5, 0.22, 0.6), hash(id) % 99)

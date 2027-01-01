@@ -632,7 +632,7 @@ func _over_speaker(line: String) -> void:
 	if map.level_at(case.local_hunter.global_position) < 0 or holds_me():
 		return
 	_sound("speaker_on", case.local_hunter.global_position + Vector3(0, 1.0, -4.0), -6.0, 1.0, 40.0)
-	_caption("Dalva, no alto-falante: " + line if line.begins_with("“") else line, "dalva", case.local_hunter.global_position + Vector3(0, 2.0, -3.0))
+	_caption("Dalva, no alto-falante: " + line if line.begins_with("“") else line, "dalva_fio", case.local_hunter.global_position + Vector3(0, 2.0, -3.0))
 
 
 # --- o que se faz com [E] ---
@@ -1071,9 +1071,8 @@ func _line(text: String, at: Vector3) -> void:
 func _caption(text: String, who: String, at: Vector3) -> void:
 	case._show_notice(text)
 	case.notice_time = 2.4 + text.length() * 0.05
-	if case.inv.talk.residents.has(who):
-		for i in range(mini(text.split(" ", false).size(), 14)):
-			ItemAudio.play_at(self, "talk_%d" % (1 + absi(hash(text) + i * 7) % 3), at, -5.0, 24.0, float(case.inv.talk.residents[who].get("voice", 1.0)) * (1.0 + 0.09 * sin(i * 2.3)), i * 0.16)
+	if not who.is_empty():
+		case.say_as(who, text, at, 0.0, 30.0)
 
 
 # --- desenho ---
@@ -1148,7 +1147,7 @@ func _build_view() -> void:
 		b.finish()
 		_lure_nodes[id] = b.root
 	# Osório, de pé entre as caixas.
-	_osorio = map._figure("c2_lauro", 1.7, "couto")
+	_osorio = map._figure("c3_osorio", 1.7, "couto")
 	add_child(_osorio)
 	_osorio.global_position = osorio_at()
 	_osorio.rotation.y = 0.15

@@ -9,8 +9,18 @@ const Builder := preload("res://scripts/world/builder.gd")
 ## Diante do galpão, quem saiu de barco: [x, z, giro].
 const SHED := {"rubens": [892.6, -639.4, -PI * 0.5], "amadeu": [894.6, -636.6, -0.6], "neide": [892.4, -642.6, -PI * 0.5], "lia": [894.2, -640.8, -PI * 0.5], "tino": [893.8, -641.9, -PI * 0.5]}
 ## Diante da porta, no final.
-const PORCH := {"dalva": [980.2, -642.8], "ivone": [977.8, -642.9], "rubens": [976.6, -643.2], "amadeu": [981.4, -643.0], "neide": [981.9, -642.2], "prates": [976.3, -642.0], "lia": [979.4, -643.3], "tino": [978.6, -643.4]}
+const PORCH := {"dalva": [980.2, -642.8], "ivone": [977.8, -642.9], "rubens": [976.6, -643.2], "amadeu": [981.4, -643.0], "neide": [981.9, -642.2], "prates": [976.3, -642.0], "lia": [980.6, -643.3], "tino": [978.6, -643.4]}
 const PORCH_Y := 41.0
+## O ralo do pátio, e o tempo até Lia chegar nele, bater e desistir.
+const GRATE := Vector2(978.1, -642.0)
+const LIA_FROM := Vector2(980.6, -643.3)
+const LIA_RUNS := 1.6
+const LIA_KNOCKS := [2.5, 2.95, 3.4]
+const LIA_WAITS := 7.5
+## Onde o barco de quem vai embora encosta, e para onde some.
+const BOAT := Vector2(983.6, -641.6)
+const BOAT_AWAY := Vector2(1012.0, -612.0)
+const BOAT_SECONDS := 22.0
 
 var case: Node3D
 var run: Node
@@ -23,6 +33,11 @@ var _asked := false
 var _answered := false
 var _added: Array[Node3D] = []
 var _shown: Array[String] = []
+var _play := -1.0
+var _knocked := 0
+var _boat: Node3D
+var _sailing := -1.0
+var _aboard: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -150,8 +165,97 @@ func finale() -> void:
 			person.global_position.y = PORCH_Y
 	if not "dalva" in gone:
 		_lines = Texts.GIRL.duplicate()
+		_wait = LIA_WAITS
+		_play = 0.0
 	_lines.append_array(Texts.scene(end))
 	_asking = Texts.has_choice(end)
+	# A água baixa, e o sol entra pelo pátio.
+	case.world.set_pond("patio_hospital", 40.35)
+	_scenery()
+
+
+func _scenery() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	_added.append(root)
+	var b := Builder.new(root)
+	b.reach = 120.0
+	b.tube(0.24, 0.02, Vector3(GRATE.x, PORCH_Y + 0.01, GRATE.y), "h_rust", false, Vector3.ZERO, -1.0, 18)
+	for i in range(5):
+		b.box(Vector3(0.022, 0.02, 0.38), Vector3(GRATE.x - 0.14 + i * 0.07, PORCH_Y + 0.025, GRATE.y), "black", false)
+	for at: Array in [[Vector3(973.2, 40.45, -640.4), 0.4], [Vector3(969.4, 40.45, -638.2), -0.5]]:
+		_hull(b, at[0], at[1])
+	b.finish()
+	_boat = Node3D.new()
+	root.add_child(_boat)
+	_boat.global_position = Vector3(BOAT.x, 40.45, BOAT.y)
+	var hull := Builder.new(_boat)
+	_hull(hull, Vector3.ZERO, 0.0)
+	hull.lamp(Vector3(1.3, 0.9, 0), Color("#ffb35a"), 0.8, 4.0)
+	hull.finish()
+	_boat.rotation.y = -0.8
+	var sun := OmniLight3D.new()
+	sun.light_color = Color("#ffb877")
+	sun.light_energy = 2.6
+	sun.omni_range = 16.0
+	root.add_child(sun)
+	sun.global_position = Vector3(986.0, 45.0, -634.0)
+
+
+static func _hull(b: Builder, at: Vector3, yaw: float) -> void:
+	var turn := Vector3(0, yaw, 0)
+	b.box(Vector3(3.6, 0.08, 1.1), at, "h_plank", false, turn)
+	for side: float in [-1.0, 1.0]:
+		b.box(Vector3(3.7, 0.5, 0.06), at + Vector3(0, 0.25, 0.56 * side).rotated(Vector3.UP, yaw), "h_plank", false, turn + Vector3(0.2 * side, 0, 0))
+		b.box(Vector3(0.06, 0.5, 1.1), at + Vector3(1.82 * side, 0.25, 0).rotated(Vector3.UP, yaw), "h_plank", false, turn)
+	for x: float in [-0.8, 0.7]:
+		b.box(Vector3(0.28, 0.05, 1.05), at + Vector3(x, 0.34, 0).rotated(Vector3.UP, yaw), "wood", false, turn)
+
+
+func _process(delta: float) -> void:
+	if not _on or run.scene != null:
+		return
+	if _play >= 0.0:
+		_lia(delta)
+	if _sailing >= 0.0:
+		_sailing += delta
+		var t := clampf(_sailing / BOAT_SECONDS, 0.0, 1.0)
+		var spot := BOAT.lerp(BOAT_AWAY, t * t)
+		_boat.global_position = Vector3(spot.x, 40.45 + 0.03 * sin(_sailing * 1.3), spot.y)
+		for i in range(_aboard.size()):
+			_aboard[i].global_position = _boat.to_global(Vector3(-0.5 + 1.1 * i, 0.05, 0))
+			_aboard[i].global_rotation.y = _boat.global_rotation.y - PI * 0.5
+			_aboard[i].visible = t < 1.0
+		_boat.visible = t < 1.0
+
+
+## Ela corre até o ralo, bate três vezes e espera.
+func _lia(delta: float) -> void:
+	var lia: Node3D = map.people.lia
+	_play += delta
+	var t := clampf(_play / LIA_RUNS, 0.0, 1.0)
+	var goal := GRATE + Vector2(0.45, -0.1)
+	var at := LIA_FROM.lerp(goal, t)
+	lia.global_position = Vector3(at.x, PORCH_Y, at.y)
+	var way := goal - LIA_FROM if t < 1.0 else GRATE - goal
+	var yaw := atan2(-way.x, -way.y)
+	if _play > LIA_WAITS - 1.0:
+		var to: Vector3 = case.local_hunter.global_position - lia.global_position
+		yaw = atan2(-to.x, -to.z)
+	lia.global_rotation.y = lerp_angle(lia.global_rotation.y, yaw, minf(1.0, delta * 9.0))
+	if lia.has_meta(&"rig"):
+		lia.set_meta(&"walks", true)
+		lia.get_meta(&"rig").animate(delta, 2.6 if t < 1.0 else 0.0)
+	if _knocked < LIA_KNOCKS.size() and _play > LIA_KNOCKS[_knocked]:
+		_knocked += 1
+		case.knock_at(Vector3(GRATE.x, PORCH_Y, GRATE.y), 0.0, 0.0, 1.2, "knock_%d" % _knocked)
+
+
+## Quem aceitou o convite vai embora com Dalva, e o barco some na névoa.
+func _sail() -> void:
+	_aboard = [map.people.dalva]
+	_aboard.append(map.people.amadeu if "ivone" in dead() else map.people.ivone)
+	_sailing = 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -169,14 +273,21 @@ func _physics_process(delta: float) -> void:
 	elif _asking and not _asked:
 		_asked = true
 		_ask.rpc()
+	elif _answered and _sailing < 0.0 and _end().get("fate", "") == "deliver":
+		_sailing = 0.0
+		_set_sail.rpc()
 
 
 @rpc("authority", "call_local", "reliable")
 func _speak(who: String, line: String) -> void:
 	case._show_notice((String(case.Texts.RESIDENTS[who].name) if case.Texts.RESIDENTS.has(who) else "Tino") + ": " + line)
 	case.notice_time = 2.4 + line.length() * 0.06
-	if case.inv.talk.residents.has(who):
-		case._murmur(who, line)
+	case.say_as(who, line, (map.people[who] as Node3D).global_position + Vector3.UP * 1.3, -3.0, 16.0)
+
+
+@rpc("authority", "call_local", "reliable")
+func _set_sail() -> void:
+	_sail()
 
 
 @rpc("authority", "call_local", "reliable")
@@ -227,4 +338,5 @@ func leave() -> void:
 		if person.get_parent() != map.floors[Map.PEOPLE[who][2]]:
 			person.reparent(map.floors[Map.PEOPLE[who][2]])
 		person.show()
+		person.remove_meta(&"walks")
 		map.send_home(who)

@@ -57,11 +57,11 @@ const BARN := Vector2(887, -641)
 ## Da beira seca à porta, no mundo.
 const WALK := [Vector2(898, -624), Vector2(916, -630), Vector2(930, -624), Vector2(946, -634), Vector2(964, -630), Vector2(979, -641.5)]
 const TUBS := [Vector2(38, 17.4), Vector2(43.5, 17.4), Vector2(49, 17.4), Vector2(38, 13.9), Vector2(43.5, 13.9), Vector2(49, 13.9)]
-## Morador -> [modelo emprestado, altura, andar, x, y, giro].
+## Morador -> [modelo, altura, andar, x, y, giro].
 const PEOPLE := {
-	"dalva": ["c1_olivia", 1.62, 2, 15.0, 15.4, PI], "prates": ["c1_norberto", 1.74, 1, 49.2, 15.6, PI], "ivone": ["c1_teresa", 1.68, 2, 37.4, 15.0, PI],
-	"rubens": ["sales", 1.76, 2, 28.0, 4.2, 0.0], "amadeu": ["c1_simao", 1.72, 2, 53.6, 16.6, PI], "neide": ["c1_cida", 1.6, 2, 4.2, 4.2, 0.0],
-	"lia": ["c1_teresa", 1.3, 2, 2.4, 10.9, -PI * 0.5], "tino": ["c1_caio", 1.08, 2, 1.4, 9.1, -PI * 0.5],
+	"dalva": ["c3_dalva", 1.62, 2, 15.0, 15.4, PI], "prates": ["c3_prates", 1.74, 1, 49.2, 15.6, PI], "ivone": ["c3_ivone", 1.68, 2, 37.4, 15.0, PI],
+	"rubens": ["c3_rubens", 1.76, 2, 28.0, 4.2, 0.0], "amadeu": ["c3_amadeu", 1.72, 2, 53.6, 16.6, PI], "neide": ["c3_neide", 1.6, 2, 4.2, 4.2, 0.0],
+	"lia": ["c3_lia", 1.3, 2, 2.4, 10.9, -PI * 0.5], "tino": ["c3_tino", 1.08, 2, 1.4, 9.1, -PI * 0.5],
 }
 
 var people: Dictionary = {}
@@ -360,7 +360,7 @@ func _corridor(level: int) -> void:
 				spill.light_color = Color("#a3b0ba")
 				spill.omni_range = 9.0
 				spill.position = Vector3(x + (i + 0.5) * w / maxi(1, int(w / 12.0)), 1.6, -10)
-				spill.set_meta(&"share", 0.5)
+				spill.set_meta(&"share", 0.8)
 				b.root.add_child(spill)
 				daylight.append(spill)
 		Dressing.corridor(level, b, x, w)
@@ -543,6 +543,7 @@ func _figure(model_name: String, tall: float, who: String) -> Node3D:
 	var model := HeroModel.load_model("townsfolk/" + model_name)
 	if model != null and HeroModel.fit(model, PI, Vector3.AXIS_Y, tall, Vector3.ZERO):
 		figure.add_child(model)
+		_dim(model)
 		var rig := Rig.new()
 		rig.who = who
 		if rig.bind(model, figure, hash(who) % 7):
@@ -551,6 +552,18 @@ func _figure(model_name: String, tall: float, who: String) -> Node3D:
 	elif model != null:
 		model.free()
 	return figure
+
+
+## A pele de fábrica do MakeHuman estoura na lanterna.
+func _dim(model: Node) -> void:
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for surface in range(mesh.mesh.get_surface_count()):
+			var skin := mesh.get_active_material(surface) as BaseMaterial3D
+			if skin != null:
+				skin = skin.duplicate() as BaseMaterial3D
+				skin.albedo_color *= Color(0.84, 0.81, 0.78)
+				skin.roughness = maxf(skin.roughness, 0.75)
+				mesh.set_surface_override_material(surface, skin)
 
 
 func home(id: String) -> Vector3:
@@ -566,7 +579,7 @@ func send_home(id: String) -> void:
 
 ## Couto, de pé, preso ao cano por faixas, com o dedo nos lábios.
 func _couto() -> void:
-	couto = _figure("c2_lauro", 1.76, "couto")
+	couto = _figure("c3_couto", 1.76, "couto")
 	floors[0].add_child(couto)
 	couto.global_position = inn(0, COUTO.x, 0.0, COUTO.y)
 	var b := _builder(0)

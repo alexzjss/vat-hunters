@@ -12,10 +12,10 @@ const WAYS := {
 	"rubens": {"arm": [0.3, 0.34], "in": [0.24, 0.26], "elbow": [1.0, 1.05], "spine": 0.1, "head": 0.14, "curl": 0.5, "look": 0.7},
 	"amadeu": {"arm": [0.02, 0.1], "in": [0.05, 0.3], "elbow": [0.2, 0.8], "spine": 0.12, "head": 0.1, "curl": 0.5, "look": 0.6},
 	"neide": {"arm": [0.02, 0.04], "in": [0.4, 0.42], "elbow": [1.1, 1.0], "spine": 0.08, "head": 0.1, "curl": 0.4, "look": 0.7},
-	"lia": {"arm": [-0.1, -0.1], "in": [0.05, 0.05], "elbow": [0.3, 0.3], "spine": -0.03, "head": -0.1, "curl": 0.3, "look": 1.0},
+	"lia": {"arm": [-0.22, -0.22], "in": [0.02, 0.02], "elbow": [0.16, 0.16], "play": 1.0, "spine": -0.03, "head": -0.1, "curl": 0.3, "look": 1.0},
 	# De rosto na parede, contando.
 	"lia_count": {"arm": [0.9, 0.9], "in": [0.62, 0.62], "elbow": [1.6, 1.6], "spine": 0.12, "head": 0.3, "curl": 0.3, "look": 0.0},
-	"tino": {"arm": [0.0, 0.0], "in": [0.1, 0.1], "elbow": [0.4, 0.4], "spine": 0.02, "head": -0.12, "curl": 0.5, "look": 1.0},
+	"tino": {"arm": [-0.1, -0.1], "in": [0.04, 0.04], "elbow": [0.22, 0.22], "play": 1.5, "spine": 0.02, "head": -0.12, "curl": 0.5, "look": 1.0},
 	# Dedo nos lábios; o outro braço colado ao corpo.
 	"couto": {"arm": [0.0, 0.42], "in": [0.02, 0.8], "elbow": [0.08, 1.8], "spine": -0.02, "head": 0.1, "curl": 0.8, "look": 0.0, "still": true},
 	"couto_moved": {"arm": [0.75, 0.42], "in": [0.05, 0.8], "elbow": [0.3, 1.8], "spine": -0.02, "head": -0.05, "curl": 0.3, "look": 0.0, "still": true},
@@ -49,6 +49,12 @@ func animate(delta: float, speed: float) -> void:
 			_turn(limb + "UpLeg", Quaternion(Vector3.FORWARD, turn * STANCE))
 			_turn(limb + "Foot", Quaternion(Vector3.FORWARD, -turn * STANCE))
 		_curl(limb, way.curl)
-	_turn("Spine1", Quaternion(Vector3.RIGHT, -float(way.spine) + breath))
+	# Criança não fica quieta: balança o corpo, e os braços vão atrás.
+	var swing := sin(_clock * 1.9 * float(way.get("play", 0.0))) * (0.11 if way.has("play") else 0.0) * (0.6 + 0.4 * sin(_clock * 0.37))
+	if way.has("play") and _gait < 0.5:
+		for side in range(2):
+			var limb := "Left" if side == 0 else "Right"
+			_turn(limb + "Arm", Quaternion(Vector3.RIGHT, float(way.arm[side]) + swing * (2.0 if side == 0 else -2.0)) * _arms[side])
+	_turn("Spine1", Quaternion(Vector3.UP, swing * 1.4) * Quaternion(Vector3.RIGHT, -float(way.spine) + breath))
 	_seen = lerpf(_seen, clampf(glance * float(way.look), -1.0, 1.0), 1.0 - exp(-2.5 * delta))
 	_turn("Head", Quaternion(Vector3.UP, _seen) * Quaternion(Vector3.RIGHT, -float(way.head) + float(way.spine) * 0.7))
