@@ -115,3 +115,12 @@ Parte de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md) e com
 | Desmascarar Augusto | **Três caminhos:** caixão vazio; cama morna e comida fresca na serraria parada; uma frase que ele repete no rádio e que a cidade lembra |
 | Cúmplice | **O pedreiro:** murou o quarto sem perguntar; quando entende, dá a marreta e a chave da serraria |
 | Susto de dia | Sorteia-se entre o cinto preso com o assento molhado, a mancha branca no retrovisor e o vulto na janela que não existe por dentro |
+
+### Rodada 11: quadro, item e derrota
+
+| Tema | Decisão |
+|---|---|
+| "O caso" | **A morte das meninas.** Quem: Helena. Como: na banheira, em casa. Por quê: na véspera de Augusto levá-las para sempre; o texto nunca trata isso como justificativa. Extra: **quem é a voz do rádio?** |
+| Pistas falsas | Augusto matou as meninas; o quarto de cima, montado para quem perguntasse; Odete, culpada pela cidade |
+| Item | **A fita de cabelo,** no retrovisor do Maverick: uma vez por noite encharca segundos antes de a criatura chegar ao carro. Não ocupa a mochila. Se Helena foi presa, pinga à toa |
+| Derrota | **Todos saíram de carro:** carros em fila na estrada, motores ligados, portas do carona abertas. No rádio, a voz dela, gentil, pede carona |
