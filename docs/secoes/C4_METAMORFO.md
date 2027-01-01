@@ -79,3 +79,16 @@ substituirá a história de [CASO_4_METAMORFO.md](../casos/CASO_4_METAMORFO.md).
 | Atividades do dia | Comparar retratos; revelar o negativo; repor a mesa de Jonas; seguir os dois rastros da mesma bota |
 | Cidade | **Duas margens de um canal:** cais, galpões e frigorífico; praça, lanchonete, cinema e delegacia. Rua baixa e passarela entre elas |
 | Interiores | Tudo contínuo, uns 9 prédios abertos de 16. Desempenho a medir nos blocos |
+
+### Rodadas 12 e 13: dia, metades e conflitos
+
+| Tema | Decisão |
+|---|---|
+| Pego de dia | Liga-se no quadro quem é a cópia. Certo: à noite ele começa sem aquele rosto, a cidade desconfia menos e o original é mais fácil de achar. Errado: um inocente passa a noite trancado |
+| Sustos de dia | A pose que não acaba; a mesma pessoa duas vezes; o retrato com vocês no varal |
+| Duas metades | No porto, achar o covil e soltar originais; na praça, buscar o retrato e o magnésio entre moradores armados. No solo, um lado por vez |
+| Volta do caso | Cidade cheia demais: retratos em tamanho real nas janelas. Só Nico é de verdade |
+| Quadro | A extra é "quem é a cópia hoje?". Quem ele era entra em "fraqueza": a certa é o retrato com o nome verdadeiro |
+| Voz na dupla | Continua valendo. O difícil é o reencontro: **dois iguais ao mesmo tempo** |
+| Derrubado pelos moradores | Cela da delegacia; conta como captura. No solo, sai-se pela janela do banheiro, ferido e sem um item |
+| Ferir inocente | 1º erro: cai, e o cerco cresce. 2º na mesma pessoa: morre, e o final muda |
