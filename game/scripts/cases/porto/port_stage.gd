@@ -61,6 +61,11 @@ func to_world(at: Vector3) -> Vector3:
 	var g := map.global_position
 	var spot := Vector3(g.x + at.x, 0, g.z + at.z)
 	spot.y = World.height_at(spot.x, spot.z)
+	# O calçamento das duas ruas fica um palmo acima da terra (port_dressing.gd).
+	for street: Array in [[-50.0, -78.0, 66.0, 3.5], [62.5, -88.0, 44.0, 3.0]]:
+		var off := absf(at.x - street[0]) / street[3]
+		if off < 1.0 and at.z > street[1] and at.z < street[2]:
+			spot.y += 0.045 + 0.04 * (1.0 - off * off)
 	var half := map.channel(at.z)
 	if absf(at.z - BRIDGE) < 1.2 and absf(at.x - half) < 13.0:
 		spot.y = map.bridge_height(at.x)

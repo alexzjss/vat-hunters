@@ -1,5 +1,5 @@
 """Gera moradores com MPFB (assets CC0 do MakeHuman).
-uso: python gerar_moradores.py <mpfb.zip> <pasta dos assets> <pasta de saída> [porto_amaro|barro_preto|remanso|vale|sao_bras|mina|hospital]
+uso: python gerar_moradores.py <mpfb.zip> <pasta dos assets> <pasta de saída> [porto_amaro|barro_preto|remanso|vale|sao_bras|mina|hospital|porto]
 "porto_amaro" (padrão), "barro_preto", "remanso" (Remanso Fundo) e "vale" (a Nora) e "sao_bras" (a Fazenda)."""
 import os, sys
 import bpy, addon_utils
@@ -85,6 +85,24 @@ HOSPITAL = [
     ("c3_osorio", 1.0, 0.90, 0.38, "caucasian", "old_caucasian_male", "short01", (0.62, 0.60, 0.56), "male_casualsuit03", (0.30, 0.33, 0.35), False, "shoes04"),
 ]
 # nome -> {casaco: (cor, comprimento 0..1, abertura, gola), gorro: cor, cachecol: cor}
+# Porto Amaro no mundo aberto: todos de roupa passada, de cores gastas pelo sal. Jonas puxa ao pai; o
+# retratista é o rosto comum que ninguém lembra.
+PORTO = [
+    ("c4_lurdes", 0.0, 0.84, 0.64, "caucasian", "old_caucasian_female", "ponytail01", (0.36, 0.30, 0.25), "female_elegantsuit01", (0.45, 0.20, 0.18), False, "shoes01"),
+    ("c4_moraes", 0.0, 0.64, 0.50, "african", "middleage_african_female", "ponytail01", (0.06, 0.045, 0.04), "male_casualsuit01", (0.17, 0.20, 0.27), False, "shoes04"),
+    ("c4_otavio", 1.0, 0.86, 0.44, "caucasian", "old_caucasian_male", "short02", (0.50, 0.48, 0.45), "male_elegantsuit01", (0.34, 0.33, 0.28), False, "shoes04"),
+    ("c4_evaristo", 1.0, 0.94, 0.56, "caucasian", "old_caucasian_male", "short04", (0.60, 0.58, 0.55), "male_casualsuit05", (0.19, 0.23, 0.27), True, "shoes05"),
+    ("c4_irene", 0.0, 0.55, 0.38, "caucasian", "middleage_caucasian_female", "long01", (0.15, 0.085, 0.055), "male_casualsuit03", (0.20, 0.20, 0.22), True, "shoes02"),
+    ("c4_nico", 1.0, 0.36, 0.34, "asian", "young_asian_male", "short02", (0.045, 0.035, 0.03), "male_casualsuit01", (0.27, 0.27, 0.24), False, "shoes05"),
+    ("c4_rosalia", 0.0, 0.92, 0.48, "african", "old_african_female", "ponytail01", (0.36, 0.35, 0.34), "female_elegantsuit01", (0.09, 0.09, 0.10), False, "shoes01"),
+    ("c4_vilma", 0.0, 0.74, 0.58, "asian", "middleage_asian_female", "long01", (0.10, 0.085, 0.075), "female_elegantsuit01", (0.30, 0.34, 0.27), False, "shoes02"),
+    ("c4_graca", 0.0, 0.60, 0.74, "african", "middleage_african_female", "afro01", (0.05, 0.04, 0.035), "male_casualsuit03", (0.27, 0.34, 0.37), True, "shoes05"),
+    ("c4_donato", 1.0, 0.80, 0.68, "african", "old_african_male", "short01", (0.30, 0.29, 0.28), "male_worksuit01", (0.24, 0.215, 0.15), False, "shoes05"),
+    ("c4_celso", 1.0, 0.70, 0.62, "caucasian", "middleage_caucasian_male", "short02", (0.17, 0.11, 0.08), "male_elegantsuit01", (0.17, 0.13, 0.11), False, "shoes04"),
+    ("c4_zeca", 1.0, 0.46, 0.46, "african", "young_african_male", "short01", (0.045, 0.04, 0.035), "male_worksuit01", (0.20, 0.22, 0.17), False, "shoes03"),
+    ("c4_jonas", 1.0, 0.60, 0.50, "caucasian", "middleage_caucasian_male", "short04", (0.21, 0.15, 0.10), "male_casualsuit05", (0.17, 0.21, 0.26), True, "shoes05"),
+    ("c4_retratista", 1.0, 0.64, 0.42, "caucasian", "middleage_caucasian_male", "short01", (0.18, 0.15, 0.12), "male_elegantsuit01", (0.12, 0.11, 0.10), False, "shoes04"),
+]
 GEAR = {
     "c2_davi": {"coat": ((0.23, 0.17, 0.085), 0.62, 0.0, True), "scarf": (0.36, 0.33, 0.27)},
     "c2_baltazar": {"coat": ((0.075, 0.08, 0.085), 0.85, 0.16, True), "beanie": (0.11, 0.10, 0.09)},
@@ -103,12 +121,15 @@ HATS = {"c1_norberto": ("fedora01", (0.12, 0.09, 0.06))}
 APRONS = {"c1_cida": (0.46, 0.43, 0.37), "c2_zulmira": (0.40, 0.37, 0.31)}
 # Braço amputado abaixo do cotovelo: sobra o coto, e a manga cai vazia.
 # Sobrancelha mais leve, de criança.
-BROWS = {"c3_lia": "eyebrow006", "c3_tino": "eyebrow010", "c3_ivone": "eyebrow011", "c3_neide": "eyebrow010", "c3_dalva": "eyebrow006", "c3_couto": "eyebrow009", "c3_osorio": "eyebrow012", "c3_amadeu": "eyebrow012"}
+BROWS = {"c4_lurdes": "eyebrow006", "c4_moraes": "eyebrow011", "c4_otavio": "eyebrow012", "c4_irene": "eyebrow010", "c4_rosalia": "eyebrow006", "c4_vilma": "eyebrow010", "c4_graca": "eyebrow011", "c4_celso": "eyebrow009", "c4_zeca": "eyebrow012", "c4_retratista": "eyebrow010",
+         "c3_lia": "eyebrow006", "c3_tino": "eyebrow010", "c3_ivone": "eyebrow011", "c3_neide": "eyebrow010", "c3_dalva": "eyebrow006", "c3_couto": "eyebrow009", "c3_osorio": "eyebrow012", "c3_amadeu": "eyebrow012"}
 # Cor média da pele (0–255): medida para se ler igual na lanterna e no lampião.
-TONE = {"c3_lia": (176, 131, 106), "c3_tino": (116, 74, 52), "c3_ivone": (126, 82, 59), "c3_couto": (88, 59, 44), "c3_dalva": (160, 123, 101),
+TONE = {"c4_lurdes": (168, 128, 106), "c4_moraes": (104, 68, 50), "c4_otavio": (164, 130, 108), "c4_evaristo": (150, 106, 82), "c4_irene": (172, 134, 112), "c4_nico": (158, 120, 92),
+        "c4_rosalia": (96, 64, 48), "c4_vilma": (164, 124, 96), "c4_graca": (116, 76, 55), "c4_donato": (82, 55, 42), "c4_celso": (170, 126, 104), "c4_zeca": (92, 60, 44), "c4_jonas": (158, 114, 90), "c4_retratista": (166, 130, 110),
+        "c3_lia": (176, 131, 106), "c3_tino": (116, 74, 52), "c3_ivone": (126, 82, 59), "c3_couto": (88, 59, 44), "c3_dalva": (160, 123, 101),
         "c3_neide": (182, 138, 112), "c3_osorio": (146, 112, 92), "c3_rubens": (170, 124, 98), "c3_prates": (140, 99, 78), "c3_amadeu": (160, 118, 90)}
 AMPUTATED = {"c3_amadeu": "Right"}
-CASTS = {"sao_bras": SAO_BRAS, "porto_amaro": PEOPLE, "barro_preto": BARRO_PRETO, "remanso": REMANSO, "vale": VALE, "mina": MINA, "hospital": HOSPITAL}
+CASTS = {"sao_bras": SAO_BRAS, "porto_amaro": PEOPLE, "barro_preto": BARRO_PRETO, "remanso": REMANSO, "vale": VALE, "mina": MINA, "hospital": HOSPITAL, "porto": PORTO}
 
 
 def weave(name, color, side=256, ribs=0):
@@ -442,6 +463,15 @@ CUTS = {
 }
 # nome -> (casaco ou camisa, calça ou saia, camisa de baixo, quanto fica das listras)
 OUTFITS = {
+    "c4_lurdes": ((0.44, 0.20, 0.17), (0.20, 0.17, 0.16), None, 0.08),
+    "c4_moraes": ((0.19, 0.23, 0.30), (0.13, 0.15, 0.19), None, 0.15),
+    "c4_evaristo": ((0.21, 0.25, 0.28), (0.22, 0.20, 0.17), (0.50, 0.46, 0.38), 0.2),
+    "c4_jonas": ((0.20, 0.25, 0.29), (0.19, 0.22, 0.28), (0.48, 0.45, 0.38), 0.25),
+    "c4_rosalia": ((0.13, 0.13, 0.145), (0.11, 0.11, 0.12), None, 0.06),
+    "c4_graca": ((0.27, 0.33, 0.35), (0.19, 0.20, 0.22), None, 0.05),
+    "c4_irene": ((0.15, 0.15, 0.17), (0.12, 0.12, 0.135), None, 0.05),
+    "c4_nico": ((0.30, 0.285, 0.24), (0.17, 0.18, 0.21), None, 0.6),
+    "c4_vilma": ((0.27, 0.31, 0.25), (0.17, 0.16, 0.14), None, 0.08),
     "c3_dalva": ((0.43, 0.50, 0.53), (0.22, 0.26, 0.30), None, 0.10),
     "c3_ivone": ((0.37, 0.13, 0.12), (0.20, 0.23, 0.28), (0.55, 0.50, 0.42), 0.12),
     "c3_rubens": ((0.25, 0.32, 0.40), (0.24, 0.21, 0.18), None, 0.9),
@@ -575,7 +605,7 @@ for name, gender, age, weight, race, skin, hair, hair_color, suit, suit_color, j
              ("Eyebrows", asset("eyebrows", BROWS.get(name, "eyebrow001")), None),
              ("Hair", asset("hair", hair), hair_color),
              ("Clothes", asset("clothes", suit), suit_color),
-             ("Clothes", asset("clothes", shoes), (0.13, 0.11, 0.095) if name.startswith("c3_") and shoes == "shoes05" else None)]
+             ("Clothes", asset("clothes", shoes), (0.13, 0.11, 0.095) if name.startswith(("c3_", "c4_")) and shoes == "shoes05" else None)]
     if name in HATS:
         parts.append(("Clothes", asset("clothes", HATS[name][0]), HATS[name][1]))
     keep = {suit_color: jeans}
@@ -587,7 +617,7 @@ for name, gender, age, weight, race, skin, hair, hair_color, suit, suit_color, j
                 if "diffuse" in image.name.lower():
                     if name in OUTFITS and color == suit_color:
                         outfit(image, name, suit)
-                    elif name.startswith("c3_") and (kind == "Hair" or suit == "male_worksuit01" and color == suit_color):
+                    elif name.startswith(("c3_", "c4_")) and (kind == "Hair" or suit == "male_worksuit01" and color == suit_color):
                         strands(image, color)
                     else:
                         tint(image, color, keep.get(color, False))
@@ -635,7 +665,7 @@ for name, gender, age, weight, race, skin, hair, hair_color, suit, suit_color, j
         meshes.append(cloth)
     if name == "c3_dalva":
         meshes += nurse(rig, meshes, name)
-    if name in ("c3_lia", "c3_ivone"):
+    if name in ("c3_lia", "c3_ivone", "c4_graca"):
         # A franja de Lia sobe da vista, e o cabelo de Ivone ganha volume.
         from mathutils import Vector
         hairs = next(o for o in meshes if hair in o.name)
@@ -656,7 +686,7 @@ for name, gender, age, weight, race, skin, hair, hair_color, suit, suit_color, j
             else:
                 p = middle + Vector(((p.x - middle.x) * 1.34, (p.y - middle.y) * (1.34 if p.y > middle.y else 1.06), (p.z - middle.z) * 1.26))
             v.co = back @ p
-        if name == "c3_ivone":
+        if name in ("c3_ivone", "c4_graca"):
             meshes.append(mane(rig, body, hairs, name))
     if name == "c3_lia":
         # A trança cai por fora do casaco, não por dentro.
@@ -784,7 +814,7 @@ for name, gender, age, weight, race, skin, hair, hair_color, suit, suit_color, j
     # O MPFB exporta tudo como mistura alfa: a ordem de desenho quebra. Pele e
     # roupa ficam opacas; cabelo e sobrancelha, recortados.
     for material in bpy.data.materials:
-        if not material.use_nodes or material.name.startswith(("c2_", "c3_")):
+        if not material.use_nodes or material.name.startswith(("c2_", "c3_", "c4_")):
             continue
         tree = material.node_tree
         for node in [n for n in tree.nodes if n.type == "BSDF_PRINCIPLED"]:
@@ -794,7 +824,7 @@ for name, gender, age, weight, race, skin, hair, hair_color, suit, suit_color, j
                 tree.links.remove(link)
             alpha.default_value = 1.0
             strand = any(w in material.name.lower() for w in ("short", "bob", "long", "ponytail", "braid", "afro", "brow"))
-            if name.startswith("c3_"):
+            if name.startswith(("c3_", "c4_")):
                 # Nada brilha como plástico: pele e pano foscos, cabelo quase.
                 for entry, value in (("Roughness", 0.72 if strand else 0.85), ("Metallic", 0.0), ("Specular IOR Level", 0.25)):
                     for link in list(node.inputs[entry].links):

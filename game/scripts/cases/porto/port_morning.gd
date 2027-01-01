@@ -109,8 +109,8 @@ func _portraits() -> void:
 		var paint := StandardMaterial3D.new()
 		paint.albedo_texture = Map.portrait(entry[0] if ResourceLoader.exists(file) or FileAccess.file_exists(file) else "jonas")
 		paint.albedo_color = Color(1.5, 1.42, 1.25)
-		paint.uv1_scale = Vector3(0.62, 0.62, 1)
-		paint.uv1_offset = Vector3(0.19, 0.05, 0)
+		paint.uv1_scale = Vector3(0.9, 0.9, 1)
+		paint.uv1_offset = Vector3(0.05, 0.06, 0)
 		paint.roughness = 0.8
 		board.material_override = paint
 		add_child(board)
@@ -154,8 +154,55 @@ func finale() -> void:
 			person.global_position = map.at("lanchonete", spots[who].x, 0.0, spots[who].y)
 			person.global_position.y = map.World.height_at(person.global_position.x, person.global_position.z)
 			person.basis = Basis(Vector3.UP, map.turn("lanchonete") + PI)
+	_homecoming(end)
+	if spots.has("evaristo") and map.people.evaristo.visible:
+		# O gancho, encostado na parede ao lado dele.
+		var hook := _piece(map.at("lanchonete", 0.75, 0.0, 6.4))
+		hook.tube(0.02, 1.5, Vector3(0, 0.95, 0), "wood", false, Vector3(0.14, 0, 0))
+		hook.tube(0.012, 0.22, Vector3(0, 1.72, 0.1), "metal", false, Vector3(1.0, 0, 0))
+		hook.finish()
 	# O retrato, já pendurado, com o rosto de quem ninguém conhecia.
 	map.frame("end", "portraitist", Transform3D(Basis(Vector3.UP, map.turn("lanchonete")), map.at("lanchonete", 0.4, 1.9, -5.84)), 0.8)
+
+
+## Em cada porta alguém confere antes de abraçar.
+const DOORS := [["otavio", "farmacia", "rosalia"], ["moraes", "delegacia", "vilma"], ["lurdes", "lanchonete", "graca"]]
+var _doors: Array = []
+
+
+func _homecoming(end: Dictionary) -> void:
+	for entry: Array in DOORS:
+		if not entry[0] in end.get("freed", []) or entry[0] in dead() or entry[2] in dead() or entry[2] in end.get("killed", []):
+			continue
+		var front: float = Map.BUILDINGS[entry[1]][3].z * 0.5
+		var step := 2.9 if entry[1] == "lanchonete" else 0.0
+		for i in range(2):
+			var person: Node3D = map.people[entry[0] if i == 0 else entry[2]]
+			if entry[0] == "lurdes" and i == 0:
+				continue
+			person.show()
+			person.global_position = map.at(entry[1], -0.4 - step, 0.0, front + (2.4 if i == 0 else 1.5))
+			person.global_position.y = map.World.height_at(person.global_position.x, person.global_position.z)
+			person.basis = Basis(Vector3.UP, map.turn(entry[1]) + (0.0 if i == 0 else PI))
+		if entry[0] != "lurdes":
+			_doors.append([entry[2], map.at(entry[1], 0.0, 0.0, front + 2.0)])
+
+
+func _piece(at: Vector3) -> Builder:
+	var root := Node3D.new()
+	add_child(root)
+	at.y = map.World.height_at(at.x, at.z)
+	root.global_position = at
+	_added.append(root)
+	return Builder.new(root)
+
+
+## Quem passa perto de uma porta ouve a pergunta, uma vez.
+func _listen() -> void:
+	for entry: Array in _doors.duplicate():
+		if case.local_hunter.global_position.distance_to(entry[1]) < 8.0 and case.notice_time <= 0.0:
+			_doors.erase(entry)
+			_speak(entry[0], Texts.ASK_HOME)
 
 
 func _stand() -> Vector3:
@@ -168,6 +215,7 @@ func _physics_process(delta: float) -> void:
 	if not _glad:
 		_glad = true
 		case._show_notice("“%s”" % Texts.ASIDES.morning)
+	_listen()
 	if not case.multiplayer.is_server():
 		return
 	if not case.hunters.values().any(func(hunter: Node3D) -> bool: return hunter.global_position.distance_to(_stand()) < 9.0):

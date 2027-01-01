@@ -888,3 +888,56 @@ func _next_aside() -> String:
 	if not _said.has("signal") and peer_ids.size() > 1 and inv.found.size() >= 12 and local_hunter.global_position.distance_to(hood()) < 6.0:
 		return "signal"
 	return ""
+
+
+# --- vozes ---
+
+func _murmur(resident: String, line: String) -> void:
+	say_as(resident, line, inv.talk.at(resident), -4.0, inv.talk.HEARING * 1.6, resident == copy)
+
+
+## Cada pessoa tem as próprias sílabas; a frase cai no fim, a pergunta sobe, e há pausa para tomar ar.
+## `smooth` é a cópia: a mesma voz, no mesmo compasso do começo ao fim, sem queda e sem respirar. Uma
+## gravação em voice/porto/<pessoa>_<número da fala>.ogg toma o lugar delas.
+func say_as(who: String, line: String, at: Vector3, volume: float, reach: float, smooth := false) -> void:
+	var spoken := Audio.clip("res://assets/audio/voice/porto/%s_%d.ogg" % [who, absi(line.hash())])
+	if spoken != null:
+		_syllable(spoken, at, 1.0, 0.0, volume + 5.0, reach)
+		return
+	# A narração entre as falas não tem voz: só o que está entre aspas.
+	var words := PackedStringArray()
+	var open := false
+	for word in line.split(" ", false):
+		if word.begins_with("“"):
+			open = true
+		if open:
+			words.append(word)
+		if word.contains("”"):
+			open = false
+	if words.is_empty():
+		words = line.split(" ", false)
+	var when := 0.0
+	var total := mini(words.size(), 18)
+	for i in range(total):
+		var fall := 1.0 if smooth else 1.06 - 0.14 * i / maxf(1.0, total - 1.0)
+		if not smooth and (words[i].contains("?") or i + 1 < total and words[i + 1].contains("?")):
+			fall += 0.16
+		for k in range(clampi(words[i].length() / 4, 1, 3)):
+			var file := "res://assets/audio/porto/voz_%s%s_%d.ogg" % [who, "_liso" if smooth else "", 1 + absi(hash(words[i]) + k * 5) % 6]
+			var clip := Audio.clip(file)
+			if clip != null:
+				_syllable(clip, at, fall * (1.0 if smooth else 1.0 + 0.05 * sin(i * 2.3 + k)), when, volume, reach)
+			when += 0.15 if smooth else 0.135
+		when += 0.04 if smooth else 0.05
+		if not smooth and words[i].right(1) in [",", ".", ";", ":", "…", "?", "”"]:
+			when += 0.28
+
+
+func _syllable(clip: AudioStream, at: Vector3, pitch: float, wait: float, volume: float, reach: float) -> void:
+	get_tree().create_timer(wait).timeout.connect(func() -> void:
+		if not is_inside_tree():
+			return
+		var voice := Audio.spatial(self, clip, volume, reach, at, &"Voice")
+		voice.pitch_scale = pitch
+		voice.finished.connect(voice.queue_free)
+		voice.play())

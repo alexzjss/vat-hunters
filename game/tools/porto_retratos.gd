@@ -13,9 +13,15 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	root.size = SIZE
+	# Numa janela própria: a do jogo estica a imagem.
+	var room := SubViewport.new()
+	room.size = SIZE
+	room.own_world_3d = true
+	room.msaa_3d = Viewport.MSAA_4X
+	room.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(room)
 	var stage := Node3D.new()
-	root.add_child(stage)
+	room.add_child(stage)
 	var world := WorldEnvironment.new()
 	world.environment = Environment.new()
 	world.environment.background_mode = Environment.BG_COLOR
@@ -32,9 +38,9 @@ func _run() -> void:
 	var sign_text := Label3D.new()
 	sign_text.text = "FOTO"
 	sign_text.font_size = 70
-	sign_text.pixel_size = 0.0021
+	sign_text.pixel_size = 0.0009
 	sign_text.modulate = Color("#b9a67e")
-	sign_text.position = Vector3(-0.27, 1.66, 0.6)
+	sign_text.position = Vector3(-0.33, 1.8, 0.6)
 	sign_text.rotation.y = PI
 	stage.add_child(sign_text)
 	var eye := Camera3D.new()
@@ -46,12 +52,13 @@ func _run() -> void:
 			var person := Folk.figure(who, mirrored)
 			stage.add_child(person)
 			var tall: float = Folk.FACES[who][1]
-			eye.look_at_from_position(Vector3(0, tall - 0.3, -1.25), Vector3(0, tall - 0.31, 0))
+			eye.look_at_from_position(Vector3(0, tall - 0.2, -1.2), Vector3(0, tall - 0.24, 0))
 			person.get_meta(&"rig").animate(1.0, 0.0)
+			sign_text.position.y = tall + 0.02
 			for i in range(6):
 				await process_frame
 			await RenderingServer.frame_post_draw
-			var image := root.get_texture().get_image()
+			var image := room.get_texture().get_image()
 			if mirrored:
 				image.save_jpg("%s/%s_copia.jpg" % [extra, who], 0.9)
 			else:

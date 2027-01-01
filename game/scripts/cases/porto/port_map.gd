@@ -716,13 +716,17 @@ func set_tide(high: bool) -> void:
 const STARE := 5.0
 
 
+## Quem outro arquivo está movendo agora (port_night.gd): aqui não se anima.
+var led: Array = []
+
+
 func _process(delta: float) -> void:
 	var eye := get_viewport().get_camera_3d()
 	if eye == null or eye.global_position.distance_to(global_position) > 260.0:
 		return
 	for who: String in people:
 		var person: Node3D = people[who]
-		if not person.has_meta(&"rig") or not person.is_visible_in_tree():
+		if who in led or not person.has_meta(&"rig") or not person.is_visible_in_tree():
 			continue
 		var to_eye := eye.global_position - person.global_position
 		var far := to_eye.length()

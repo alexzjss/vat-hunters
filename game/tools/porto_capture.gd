@@ -204,6 +204,8 @@ func _shoot_mob() -> void:
 	night.mob.people.donato.mood = night.Mob.Mood.CALM
 	await steps(10)
 	await snap("42_cidade_armada")
+	await stand(at(-51.3, 4.6), at(-51.2, 2.5, 1.35))
+	await snap("50_celso_de_perto")
 	for who: String in place:
 		night.mob.remove(who)
 
@@ -284,6 +286,7 @@ func _shoot_row() -> void:
 func _shoot_end() -> void:
 	var night := await _dark()
 	launcher.study()
+	night.state.held = ["otavio", "moraes"]
 	night._win()
 	for i in range(900):
 		await physics_frame
@@ -294,6 +297,8 @@ func _shoot_end() -> void:
 	await steps(60)
 	await stand(map.at("lanchonete", 2.0, -0.6, 13.5), map.people.evaristo.global_position + Vector3.UP * 1.0)
 	await snap("48_amanhecer")
+	await stand(map.at("farmacia", 3.6, -0.7, 10.0), map.at("farmacia", -0.4, 1.0, 7.0))
+	await snap("49_na_porta")
 
 
 ## A volta depois de perder o caso: papel nas janelas, e Nico no cais.

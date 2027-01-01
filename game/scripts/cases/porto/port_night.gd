@@ -111,6 +111,8 @@ var _meet_wait := 0.0
 var _last_state := -1
 var _last_form := ""
 var _voice_wait := 6.0
+## Quem está com a mão no sinal: animador -> [sinal, até quando].
+var _hands: Dictionary = {}
 var _sign_shown := -1
 var _escort_path := PackedVector3Array()
 var _escort_again := 0.0
@@ -120,6 +122,8 @@ func _ready() -> void:
 	name = "Night%d" % run.campaign.night
 	_me = multiplayer.get_unique_id()
 	_host = multiplayer.is_server()
+	# Depois dos caçadores: o gesto do sinal vai por cima da pose deles.
+	process_priority = 10
 	map = case.map
 	tide.night = self
 	stage.build(map, case.lair)
@@ -243,6 +247,7 @@ func stop() -> void:
 		if hunter.captive in [&"caged", &"hidden", &"gone"]:
 			hunter.set_captive(&"")
 			hunter.look_limit = 0.0
+	map.led = []
 	map.light_set(true)
 	map.show_prisoner(true)
 	for who: String in map.people:
@@ -552,6 +557,10 @@ func _show_sign(peer: int, choice: int) -> void:
 	var hunter: Hunter = case.hunters.get(peer)
 	if hunter != null:
 		_perform(hunter.lamp, hunter.animator, choice, 1.0)
+	if peer == _me:
+		# Quem faz não se vê: a tela confirma qual foi.
+		case._show_notice(case.SIGNALS[choice])
+		case.notice_time = 1.6
 
 
 ## Piscadas, facho ou mão, com a lâmpada e os braços de quem faz.
@@ -575,8 +584,7 @@ func _perform(lamp: Light3D, animator: CharacterAnimator, choice: int, side: flo
 		3:
 			tween.tween_method(func(turn: float) -> void:
 				lamp.rotation = rest + Vector3(sin(turn), (1.0 - cos(turn)) * side, 0) * 0.22, 0.0, TAU, 0.9)
-		4: animator.gesture(&"flare")
-		5: animator.gesture(&"salt")
+		4, 5: _hands[animator] = [choice, Time.get_ticks_msec() + 1300]
 	tween.tween_callback(func() -> void:
 		lamp.light_energy = power
 		lamp.rotation = rest)
@@ -1160,12 +1168,19 @@ func _line(who: String, text: String, at: Vector3) -> void:
 	var known: bool = DayTexts.RESIDENTS.has(who) and far < 9.0
 	case._show_notice((DayTexts.RESIDENTS[who].name + ": " if known else "") + text)
 	case.notice_time = 2.4 + text.length() * 0.05
-	_speak(text, spot, DayTexts.RESIDENTS[who].get("voice", 1.0) if DayTexts.RESIDENTS.has(who) else 0.9)
+	if who == "copy":
+		# A voz de quem ele está vestindo, lisa demais.
+		var face: String = mask.form if DayTexts.RESIDENTS.has(mask.form) else String(state.face)
+		if FileAccess.file_exists("res://assets/audio/porto/voz_%s_liso_1.ogg" % face) or ResourceLoader.exists("res://assets/audio/porto/voz_%s_liso_1.ogg" % face):
+			case.say_as(face, text, spot, 0.0, 40.0, true)
+			return
+	case.say_as(who if who != "copy" else case.copy, text, spot, 1.0, 40.0, who == "copy")
 
 
-func _speak(text: String, at: Vector3, pitch: float) -> void:
-	for i in range(mini(text.split(" ", false).size(), 14)):
-		ItemAudio.play_at(self, "talk_%d" % (1 + absi(hash(text) + i * 7) % 3), to_local(at), -4.0, 30.0, pitch * (1.0 + 0.09 * sin(i * 2.3)), i * 0.16)
+## A última frase: a voz dele mesmo, que ninguém conhece.
+func _speak(text: String, at: Vector3) -> void:
+	for i in range(text.split(" ", false).size() + 1):
+		ItemAudio.play_at(self, "talk_%d" % (1 + i % 3), to_local(at), 0.0, 40.0, 0.86 - 0.05 * i, i * 0.3)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -1227,6 +1242,7 @@ func _process(delta: float) -> void:
 	_draw_creature(delta)
 	_draw_crowd(delta)
 	_draw_rest(delta)
+	_draw_hands()
 	if _rescuing and String(case._hold.get("do", "")) != "rescue":
 		_rescuing = false
 		sync.ask(&"rescue", 0)
@@ -1266,7 +1282,9 @@ func _hunter_figure(peer: int, mirrored: bool) -> Node3D:
 	lamp.position = Vector3(0.24, 1.35, -0.3)
 	figure.add_child(lamp)
 	figure.set_meta(&"lamp", lamp)
-	figure.scale.x = -1.0 if mirrored else 1.0
+	if mirrored:
+		figure.scale.x = -1.0
+		Folk.light_right(figure)
 	return figure
 
 
@@ -1304,7 +1322,7 @@ func _draw_creature(delta: float) -> void:
 		elif view.state == Brain.State.BANISH:
 			case._show_notice(Texts.LAST)
 			case.notice_time = 5.0
-			_speak(Texts.LAST, stage.to_world(view.at) + Vector3.UP * 1.5, 1.05)
+			_speak(Texts.LAST, stage.to_world(view.at) + Vector3.UP * 1.5)
 		_last_state = view.state
 	if key == "self" and key != _last_form and view.shown:
 		_heard(&"unmask", stage.to_world(view.at))
@@ -1348,6 +1366,23 @@ func _voice(delta: float, key: String) -> void:
 		_heard([&"held", &"nudge", &"murmur"][randi() % 3], stage.to_world(sync.view.at))
 
 
+## Mão aberta ao lado do rosto, ou pousada no peito, por cima da pose do corpo.
+func _draw_hands() -> void:
+	for animator: CharacterAnimator in _hands.keys():
+		var left: float = (_hands[animator][1] - Time.get_ticks_msec()) / 1300.0
+		if left <= 0.0 or not animator.is_bound():
+			_hands.erase(animator)
+			continue
+		var weight := smoothstep(0.0, 0.2, left) * (1.0 - smoothstep(0.8, 1.0, left))
+		animator._begin_pose(0.0)
+		if _hands[animator][0] == 4:
+			animator._arm("Right", 1.0, lerpf(61.0, 30.0, weight), lerpf(4.0, 80.0, weight), lerpf(15.0, 90.0, weight), lerpf(24.0, 0.0, weight), 1.0, Vector3.FORWARD)
+		else:
+			animator._arm("Right", 1.0, lerpf(61.0, 40.0, weight), lerpf(4.0, 20.0, weight), lerpf(15.0, 125.0, weight), lerpf(24.0, 6.0, weight), 1.0, Vector3.BACK)
+		animator._arm("Left", -1.0, 61.0, 4.0, 15.0, 24.0)
+		animator._apply_pose(Vector3.ZERO, 1.0)
+
+
 func _pose_of(view: Dictionary) -> int:
 	match int(view.state):
 		Brain.State.GRAB, Brain.State.STRIKE: return Body.Pose.GRAB
@@ -1365,8 +1400,9 @@ func _move(figure: Node3D, at: Vector3, yaw: float, speed: float, delta: float) 
 		figure.get_meta(&"rig").animate(delta, speed)
 
 
-## Cada morador armado leva a lanterna numa mão e a espingarda na outra.
+## Os moradores armados.
 func _draw_crowd(delta: float) -> void:
+	map.led = crowd.map(func(entry: Array) -> String: return entry[0]) + [state.escort[0], state.jailed]
 	var seen := []
 	for entry: Array in crowd:
 		var who: String = entry[0]
@@ -1379,8 +1415,7 @@ func _draw_crowd(delta: float) -> void:
 			_gear[who] = _arm_figure(figure)
 		var gear: Node3D = _gear[who]
 		gear.visible = entry[4] != Mob.Mood.DOWN
-		# Com a arma baixa, a lanterna aponta o chão.
-		gear.rotation.x = -0.75 if entry[4] == Mob.Mood.CALM else 0.0
+		_aim(figure, gear, entry[4] == Mob.Mood.CALM)
 		if entry[4] == Mob.Mood.DOWN:
 			figure.rotate_object_local(Vector3.RIGHT, -PI * 0.5)
 	for who: String in _gear:
@@ -1390,30 +1425,61 @@ func _draw_crowd(delta: float) -> void:
 				(map.people[who] as Node3D).hide()
 
 
+## As duas mãos na espingarda. De arma baixa, o cano e a lanterna apontam o chão.
+func _aim(figure: Node3D, gear: Node3D, calm: bool) -> void:
+	var rig: RefCounted = figure.get_meta(&"rig")
+	if rig == null or rig.skeleton == null:
+		return
+	var lift := 0.0 if calm else 0.34
+	for side in range(2):
+		var limb: String = ["Left", "Right"][side]
+		var way := -1.0 if side == 0 else 1.0
+		rig._turn(limb + "Arm", Quaternion(Vector3.UP, way * [0.5, 0.2][side]) * Quaternion(Vector3.RIGHT, [0.62, -0.35][side] + lift) * rig._arms[side])
+		rig._turn(limb + "ForeArm", Quaternion((rig._arms[side].inverse() * Vector3.RIGHT).normalized(), [0.34, 1.35][side]))
+	var hold := func(limb: String) -> Vector3:
+		return figure.to_local(rig.skeleton.global_transform * rig.skeleton.get_bone_global_pose(rig._bones[limb + "Hand"]).origin)
+	var back: Vector3 = hold.call("Right")
+	var front: Vector3 = hold.call("Left")
+	# Aponta para a frente; a mão esquerda só corrige a altura do cano.
+	var way := Vector3((front.x - back.x) * 0.3, front.y - back.y, minf(front.z - back.z, -0.2)).normalized()
+	gear.transform = Transform3D(Basis.looking_at(way, Vector3.UP), back + Vector3(0, 0.07, 0))
+
+
 func _arm_figure(figure: Node3D) -> Node3D:
 	var gear := Node3D.new()
 	figure.add_child(gear)
-	gear.position = Vector3(0, 1.15, 0)
-	var b := Builder.new(gear)
-	b.box(Vector3(0.04, 0.05, 0.95), Vector3(0.2, 0, -0.35), "metal", false)
-	b.box(Vector3(0.05, 0.1, 0.35), Vector3(0.2, -0.04, 0.2), "wood_dark", false)
-	b.finish()
+	var gun := Art.prop("equipment/winchester_1200", 1.02)
+	gear.add_child(gun)
+	gun.position = Vector3(0, -0.17, -0.24)
+	gun.rotation.y = PI
+	for piece: Node in gun.find_children("*", "GeometryInstance3D", true, false):
+		(piece as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(piece as GeometryInstance3D).visibility_range_end = 35.0
 	var lamp := SpotLight3D.new()
 	lamp.light_color = Color("#ffe2b0")
 	lamp.light_energy = 3.0
 	lamp.spot_range = 18.0
 	lamp.spot_angle = 26.0
-	lamp.position = Vector3(-0.22, 0.1, -0.25)
-	lamp.rotation.x = -0.12
+	lamp.position = Vector3(0, -0.06, -0.62)
 	lamp.distance_fade_enabled = true
 	lamp.distance_fade_begin = 50.0
 	lamp.distance_fade_length = 15.0
 	gear.add_child(lamp)
-	# O vidro aceso, que se vê de longe antes de se ver a pessoa.
+	# A lanterna amarrada ao cano: um tubo e o vidro aceso, que se vê de longe antes da pessoa.
+	var tube := MeshInstance3D.new()
+	var shape := CylinderMesh.new()
+	shape.top_radius = 0.019
+	shape.bottom_radius = 0.024
+	shape.height = 0.17
+	tube.mesh = shape
+	tube.material_override = Art.skin("metal")
+	tube.rotation.x = PI * 0.5
+	tube.position = Vector3(0, -0.06, -0.52)
+	gear.add_child(tube)
 	var glass := MeshInstance3D.new()
 	var ball := SphereMesh.new()
-	ball.radius = 0.045
-	ball.height = 0.09
+	ball.radius = 0.024
+	ball.height = 0.03
 	glass.mesh = ball
 	glass.material_override = _glow(Color("#ffdca0"), 3.0)
 	glass.position = lamp.position
@@ -1538,6 +1604,9 @@ func _draw_seats() -> void:
 			b.tube(0.025, 0.2, Vector3(0.2, 0.72, -0.42), "chrome", false, Vector3(1.2, 0, 0))
 			b.finish()
 			_sit_hunter(figure, 0.0)
+			for piece: Node in figure.find_children("*", "GeometryInstance3D", true, false):
+				(piece as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			(figure.get_meta(&"lamp") as SpotLight3D).hide()
 		else:
 			figure = Folk.figure(face, him)
 			add_child(figure)

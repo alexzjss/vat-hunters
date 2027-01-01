@@ -1,7 +1,7 @@
 """Sons originais de Porto Amaro, sintetizados aqui (sem fontes externas): o papel molhado, o
 obturador e a respiração presa dele, a frase que muitas vozes começam, o magnésio, o canal, a balsa
 e o ar das duas margens. Usa as ferramentas dos outros gerar_audio_*.py sem refazer os sons deles.
-Uso: python tools/gerar_audio_porto.py (precisa de numpy, scipy e ffmpeg)."""
+Uso: python tools/gerar_audio_porto.py [vozes] (precisa de numpy, scipy e ffmpeg)."""
 
 from pathlib import Path
 
@@ -173,9 +173,40 @@ def airs():
     save("lair_air", room(0.3 * hum * drift(n, 3, 0.15) + 0.5 * hold + 0.5 * unit(under(noise(n), 80)), 0.9, 0.3, 1600)[: int(n * RATE)], 0.45, loop=True)
 
 
+# pessoa -> [altura da voz em Hz, aspereza, ar, tamanho da garganta]
+CAST = {"lurdes": (192, 0.08, 0.34, 1.1), "moraes": (172, 0.1, 0.2, 1.08), "otavio": (112, 0.14, 0.3, 0.95), "evaristo": (92, 0.28, 0.26, 0.9), "irene": (208, 0.06, 0.4, 1.12),
+        "nico": (136, 0.07, 0.36, 1.0), "rosalia": (180, 0.2, 0.42, 1.09), "vilma": (214, 0.08, 0.26, 1.13), "graca": (164, 0.13, 0.18, 1.05), "donato": (98, 0.2, 0.2, 0.9),
+        "celso": (126, 0.06, 0.18, 0.97), "zeca": (118, 0.1, 0.3, 0.98), "jonas": (122, 0.05, 0.16, 0.97)}
+MOUTHS = [((700, 1200), "m"), ((420, 1950), "t"), ((320, 780), "n"), ((520, 1750), "r"), ((620, 1050), "b"), ((300, 2200), "s")]
+
+
+def people():
+    """Sílabas abafadas, sem palavra, como nos outros casos. `liso` é a cópia: a mesma garganta, sem
+    aspereza, sem ar e sem nenhum tremor, com todas as sílabas do mesmo tamanho."""
+    for who, (pitch, rough, air, size) in CAST.items():
+        for smooth in ((False, True) if who in ("lurdes", "moraes", "otavio", "vilma", "rosalia") else (False,)):
+            for i, ((f1, f2), start) in enumerate(MOUTHS):
+                n = 0.22 if smooth else 0.2 + 0.03 * (i % 3)
+                glide = pitch * np.interp(t(n), [0, 0.05, n], [0.99, 1.02, 0.97] if smooth else [0.94, 1.05, 0.9])
+                if not smooth:
+                    glide = glide * drift(n, 14, 0.015 + rough * 0.1)
+                shape = [(f1 * size, 95, 1.0), (f2 * size, 130, 0.55), (2600 * size, 240, 0.22), (3500 * size, 320, 0.1)]
+                voice = throat(glottis(glide, 0.0 if smooth else rough) + (0.015 if smooth else air * 0.12) * noise(n)[: len(glide)], shape)
+                body = unit(voice) * curve(n, (0, 0), (0.035, 1), (n * 0.6, 0.85 if smooth else 0.8), (n, 0))
+                onset = {"m": unit(under(voice, 420)) * curve(n, (0, 0.8), (0.06, 0)), "n": unit(under(voice, 600)) * curve(n, (0, 0.8), (0.05, 0)),
+                         "t": unit(over(noise(n), 2500)) * curve(n, (0, 0.5), (0.02, 0)), "s": unit(over(noise(n), 4000)) * curve(n, (0, 0.35), (0.07, 0)),
+                         "b": unit(under(noise(n), 300)) * curve(n, (0, 0.9), (0.03, 0)), "r": body * 0.4 * (np.sin(2 * np.pi * 26 * t(n)) > 0) * curve(n, (0, 1), (0.08, 0))}[start]
+                save(f"voz_{who}{'_liso' if smooth else ''}_{i + 1}", room(under(body + onset[: len(body)], 3200), 0.12, 0.12, 2400), 0.7)
+
+
+ONLY = set(__import__("sys").argv[1:])
+if ONLY == {"vozes"}:
+    people()
+    raise SystemExit("OK vozes")
 him()
 voices()
 photograph()
 town()
 airs()
+people()
 print("OK porto")

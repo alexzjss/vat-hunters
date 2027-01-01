@@ -328,8 +328,8 @@ static func _photo(who: String) -> StandardMaterial3D:
 		made.albedo_color = Color(1.5, 1.42, 1.25)
 		made.roughness = 0.5
 		# Mais perto do rosto do que na vitrine.
-		made.uv1_scale = Vector3(0.66, 0.66, 1)
-		made.uv1_offset = Vector3(0.17, 0.05, 0)
+		made.uv1_scale = Vector3(0.9, 0.9, 1)
+		made.uv1_offset = Vector3(0.05, 0.06, 0)
 		_photos[who] = made
 	return _photos[who]
 
