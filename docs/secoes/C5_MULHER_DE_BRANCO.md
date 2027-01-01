@@ -20,10 +20,10 @@ Parte de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md) e com
 
 | Conflito | Entre | Resposta |
 |---|---|---|
-| Casarão que carrega ao entrar | Plano mestre x os quatro casos contínuos | a perguntar |
-| O caso antigo lembra de perto o episódio piloto de *Supernatural* (mãe que afoga os filhos na banheira, se mata no rio, pede carona e é vencida ao voltar para casa) | Caso antigo x regra de não copiar personagens das referências (`AI_INSTRUCTIONS.md`, seção 2) | a perguntar |
-| O carro é o refúgio do recuo, e ela senta nele | B2 x caso antigo | a perguntar |
-| À noite, a névoa devolve quem sai do local; o caso antigo usa uma estrada longa | Plano mestre x caso antigo | a perguntar |
+| Casarão que carrega ao entrar | Plano mestre x os quatro casos contínuos | Contínuo |
+| O caso antigo lembra de perto o episódio piloto de *Supernatural* (mãe que afoga os filhos na banheira, se mata no rio, pede carona e é vencida ao voltar para casa) | Caso antigo x regra de não copiar personagens das referências (`AI_INSTRUCTIONS.md`, seção 2) | Mantida a origem, com o aviso dado |
+| O carro é o refúgio do recuo, e ela senta nele | B2 x caso antigo | Recuo só na vaga da cidade, motor desligado |
+| À noite, a névoa devolve quem sai do local; o caso antigo usa uma estrada longa | Plano mestre x caso antigo | A estrada que volta: a névoa vira parte do caso |
 
 ## Registro das respostas
 
@@ -79,3 +79,12 @@ Parte de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md) e com
 | Quem some do banco | **Qualquer um dos dois.** Se some o carona, o motorista se vê ao lado dela. Se some o motorista, ela está ao volante, e o carona precisa puxar o freio de mão e assumir |
 | Solo | **O banco vazio é dela.** Conversa mais longa e íntima. Quando tira alguém do carro é o jogador: acorda a pé e vê o Maverick parado adiante, de faróis acesos, com ela dentro |
 | Recuo | **Na vaga da cidade,** motor desligado e chave fora. Ela só entra em carro que anda; aprende-se de dia, pelos carros dos mortos |
+
+### Rodada 7: fraqueza, covil e Augusto
+
+| Tema | Decisão |
+|---|---|
+| Fraqueza | **O nome das meninas.** Ela pergunta por "elas" e não consegue dizer os nomes. Ouvi-los a faz parar; o que elas deixaram no quarto a faz lembrar. Sal e ferro só afastam |
+| Covil | **Onde o corpo dela ficou,** entre três pontos da água: embaixo da ponte, a roda d'água da serraria, o barco virado no remanso. Dá algo dela para usar no fim |
+| Augusto à noite | **Morre cedo:** ela o alcança no meio da noite, e isso não a acalma; fica pior. A vingança não resolve |
+| Casarão | **Contínuo,** sem tela de carga. Muda o plano mestre para este prédio, com desempenho a medir |
