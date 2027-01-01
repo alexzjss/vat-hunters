@@ -33,7 +33,7 @@ const HOMES := {
 	"lurdes": ["lanchonete", -0.6, -2.5, 0.0], "moraes": ["delegacia", 0.4, -1.6, 0.0], "otavio": ["farmacia", 0.6, -1.7, 0.0],
 	"evaristo": ["galpao", -2.4, -2.2, 0.5], "irene": ["jonas", 3.6, -2.4, -0.6], "nico": ["nico", 2.6, -1.0, -0.5],
 	"rosalia": ["rosalia", 1.7, 5.3, 0.0], "vilma": ["vilma", -1.7, 5.3, 0.0], "graca": ["icehouse", -3.0, 6.0, 0.4],
-	"donato": ["donato", 1.7, 5.3, 0.0], "celso": ["cinema", 2.8, 8.4, -0.2], "zeca": ["", 0.0, 0.0, 0.0],
+	"donato": ["donato", 1.7, 5.3, 0.0], "celso": ["cinema", 5.4, 9.6, 0.3], "zeca": ["", 0.0, 0.0, 0.0],
 }
 const GRAVES := Vector2(-105, 8)
 const CAR := Vector2(-58, 3)
@@ -169,8 +169,8 @@ func _back_room(b: Builder, id: String, y: float, size: Vector3) -> void:
 	back_doors[id] = hinge
 	# Grade de ventilação ao lado da fresta.
 	for i in range(6):
-		b.box(Vector3(0.9, 0.03, 0.05), Vector3(0.8, y + 0.5 + i * 0.09, -size.z * 0.5 - 0.11), "rust", false)
-	b.box(Vector3(1.0, 0.6, 0.02), Vector3(0.8, y + 0.72, -size.z * 0.5 - 0.09), "black", false)
+		b.box(Vector3(0.9, 0.03, 0.05), Vector3(-0.8, y + 0.5 + i * 0.09, -size.z * 0.5 - 0.11), "rust", false)
+	b.box(Vector3(1.0, 0.6, 0.02), Vector3(-0.8, y + 0.72, -size.z * 0.5 - 0.09), "black", false)
 
 
 func open_back(id: String, open: bool) -> void:
@@ -541,13 +541,14 @@ func _stage(lair: String) -> void:
 
 
 ## A fresta do fundo de um covil, por fora, e o ponto que se fotografa lá dentro.
-func crack(id: String, depth := -0.5) -> Vector3:
+func crack(id: String, inward: float) -> Vector3:
 	var size: Vector3 = places[id].size
-	return at(id, 2.0, 1.5, -size.z * 0.5 - depth)
+	# A parede do fundo é girada: o vão em x = 2 fica em x = -2 do prédio.
+	return at(id, -2.0, 1.5, -size.z * 0.5 + inward)
 
 
 func grate(id: String) -> Vector3:
-	return at(id, 0.8, 0.72, -(places[id].size as Vector3).z * 0.5 - 0.12)
+	return at(id, -0.8, 0.72, -(places[id].size as Vector3).z * 0.5 - 0.12)
 
 
 # --- quadro a quadro ---

@@ -1,6 +1,6 @@
 ## O dia do caso de Porto Amaro pelo jogo de verdade: do chamado ao anoitecer, com as
 ## conversas, a cópia, os retratos, o quarto escuro, a mesa, os rastros e o quadro.
-## --seed=N repete um sorteio.
+## --seed=N repete um sorteio; --parte=A (cópia, praça) ou B (mesa, quarto escuro, lama, porto).
 ##   godot4 --headless --path game --fixed-fps 60 --script res://tests/porto_day_smoke.gd
 ##   dupla: ... -- --host   e, em outro processo (sem --fixed-fps),   ... -- --join
 extends SceneTree
@@ -18,7 +18,7 @@ var world: Node3D
 var me := 1
 var failures := 0
 var role := "solo"
-## --seed=N repete um sorteio.
+## --seed=N repete um sorteio; --parte=A (cópia, praça) ou B (mesa, quarto escuro, lama, porto).
 var dice := 0
 var part := ""
 
@@ -138,6 +138,8 @@ func shoot(id: String, from: Vector3, proof := "") -> void:
 
 
 func tape(id: String, from: Vector3) -> void:
+	# Entre dois usos de ferramenta há um intervalo mínimo.
+	await steps(20)
 	await hold("recorder")
 	await stand(from, from + Vector3(0, 1.65, -3))
 	case.inv.request(&"use", {"item": "recorder", "mode": "record"})
@@ -232,12 +234,14 @@ func _host() -> void:
 		await _short()
 	else:
 		await pack(["camera", "recorder", "thermometer", "emf"])
-		await _twins()
-		await _square()
-		await _jonas()
-		await _darkroom()
-		await _mud()
-		await _port()
+		if part != "B":
+			await _twins()
+			await _square()
+		if part != "A":
+			await _jonas()
+			await _darkroom()
+			await _mud()
+			await _port()
 	await _finish()
 
 
@@ -378,19 +382,36 @@ func _port() -> void:
 	await measure("warm_room", out)
 	await tape("tape_grate", out)
 	await shoot("backdrop", out)
+	await talk("lurdes", [], ["orders", "portrait"])
+	await talk("lurdes", ["orders", "portraitist"])
+	await talk("moraes", [], ["boots", "knob"])
+	await talk("moraes", ["clothes", "call"])
+	await talk("otavio", [], ["poisons", "corpse"])
+	await talk("otavio", ["coffee", "blow"])
+	await talk("nico", [], ["knob"])
+	await talk("nico", ["door"])
+	await talk("evaristo", ["jonas"])
 
 
 func _finish() -> void:
-	for id: String in Texts.CATALOG:
-		if role == "solo" and not case.inv.found.has(id):
-			print("  ficou sem achar: ", id)
+	if role == "solo" and part.is_empty():
+		var missing: Array = Texts.CATALOG.keys().filter(func(id: String) -> bool: return not case.inv.found.has(id))
+		check("todas as provas se acham (%s)" % ", ".join(missing), missing.is_empty())
+	# O quadro só aceita quem está ao porta-malas.
+	var trunk: Transform3D = case.trunk_transform()
+	var by := trunk.origin + trunk.basis.z * 1.35
+	by.y = world.World.height_at(by.x, by.z) + 0.05
+	await stand(by, trunk.origin)
 	var answers: Dictionary = Case.ANSWERS.duplicate()
 	answers.lair = case.lair
 	answers.extra = case.copy
 	for key: String in answers:
 		case.inv.request(&"board", {"do": "answer", "key": key, "card": answers[key]})
 	await steps(5)
-	if role == "solo":
+	if role == "solo" and part.is_empty():
+		for key: String in answers:
+			if case.inv.conclusion(key) != answers[key]:
+				print("  sem resposta: ", key, " ", answers[key], " tem ", case.inv.conclusion(key))
 		check("o quadro aceita as sete respostas", answers.keys().all(func(key: String) -> bool: return case.inv.conclusion(key) == answers[key]))
 	launcher.run.campaign.end_day()
 	await steps(5)
