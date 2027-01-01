@@ -1,6 +1,6 @@
 # C3 — O Filho do Porão (Hospital São Lázaro)
 
-Situação: **roteiro e planta aprovados pelo Alex em 31/12/2026.** Falas aprovadas em [C3_FALAS.md](C3_FALAS.md). **O dia em blocos foi aprovado** (seção 17). A noite em blocos está em construção.
+Situação: **versão final aprovada pelo Alex em 01/01/2027.** Falta a autorização dele para publicar. Falas em [C3_FALAS.md](C3_FALAS.md).
 *(proposta)* marca o que esta sessão escreveu para ligar as decisões, com o título e os nomes novos. Os tempos
 se calibram jogando. Complementa o [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
 [CASO_3_RAWHEAD.md](../casos/CASO_3_RAWHEAD.md).
@@ -549,3 +549,8 @@ abertura. **Não testado:** vozes e sons ouvidos, uma pessoa jogando, 30 fps, Fo
 
 **Arquivos:** elenco `hospital` em `tools/gerar_moradores.py`; `tools/gerar_audio_hospital.py vozes`; `ward_rig.gd`, `ward_morning.gd`;
 `game/tools/hospital_gente.gd`.
+
+### Aprovação final
+
+O Alex aprovou a versão final em 01/01/2027, avisado de que ninguém jogou o caso e de que o som, os 30 fps e dois computadores não foram
+conferidos. **A publicação é perguntada em separado e ainda não foi autorizada.**
