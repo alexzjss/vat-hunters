@@ -419,6 +419,8 @@ fora. Os testes do dia da Fazenda e da Mina continuam passando. Os testes da cam
 
 ![A noite](C3_noite.jpg)
 
+**Aprovada pelo Alex** em blocos, com as propostas abaixo. A primeira metade da versão final (lugar, criatura e sons) está em construção.
+
 **Para jogar:** `godot4 --path game res://scenes/hospital.tscn -- --noite` (quadro vazio, nada ajudado) ou `-- --noite --sabendo`
 (tudo certo no quadro e os moradores ajudando). Dupla: acrescentar `--host`, e no outro `--join=ENDEREÇO`.
 
