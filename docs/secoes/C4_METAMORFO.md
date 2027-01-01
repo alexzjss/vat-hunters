@@ -605,7 +605,7 @@ dupla, com dois processos na mesma máquina; a separação no solo; as três pro
 **Arquivos:** `assets/models/townsfolk/c4_*.glb`, `assets/audio/porto/voz_*`, `assets/textures/porto/`; `port_folk.gd`, `port_case.gd`, `port_night.gd`, `port_morning.gd`,
 `port_stage.gd`; `tools/porto_sinais.py`, `tools/gerar_moradores.py` (compartilhado: só ganhou o elenco `porto`); `game/tools/porto_gente.gd`, `game/tools/porto_retratos.gd`.
 
-## 20. Tamanho e distância *(aguardando o Alex)*
+## 20. Tamanho e distância *(aprovado pelo Alex em 01/01/2027)*
 
 ![Antes e depois](C4_escala.jpg)
 
