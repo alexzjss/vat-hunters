@@ -7,6 +7,11 @@ const WardBrain := preload("res://scripts/cases/hospital/ward_brain.gd")
 const WardActs := preload("res://scripts/cases/hospital/ward_acts.gd")
 const WardCaptivity := preload("res://scripts/cases/hospital/ward_captivity.gd")
 
+## Ele só aceita a última rodada depois destas (decisão do Alex).
+const LEAST := 4
+## Quem dá corda na caixa o chama, com este respiro desde a rodada anterior.
+const CALL_GAP := 12.0
+
 enum Step { OFF, CALL, COUNT, STOP, HIDDEN }
 
 const CALL_SECONDS := 3.4
@@ -31,10 +36,15 @@ const TRICKS := {1: [&"peek", &"skip"], 2: [&"peek", &"skip", &"provoke", &"swap
 signal step_changed(step: int, trick: StringName)
 ## Alguém se mexeu na hora errada.
 signal found(peer: int)
+## Uma rodada valeu.
+signal scored(total: int)
 
 var step := Step.OFF
 var trick := &""
 var rounds := 0
+## Rodadas que foram até o fim nesta noite; as interrompidas não contam.
+var played := 0
+var called := false
 ## O caso toma a criatura para a última rodada (ward_tubs.gd).
 var finale := false
 ## Peer -> quem fez barulho com as mãos agora há pouco.
@@ -50,6 +60,8 @@ var _peek := Vector2(-1, -1)
 var _moved: Dictionary = {}
 var _round_wait := 50.0
 var _tense := false
+var _used: Array[StringName] = []
+var _since := 0.0
 var _provoked := false
 var _last_trick := &""
 var _heard_at: Dictionary = {}
@@ -82,6 +94,10 @@ func begin(which: int, conclusions: Dictionary = {}, _evidence: Array = []) -> v
 	super(which, conclusions, [])
 	step = Step.OFF
 	rounds = 0
+	played = 0
+	called = false
+	_used.clear()
+	_since = 0.0
 	finale = false
 	_voiced = 0
 	_tense = false
@@ -128,20 +144,34 @@ func tick(delta: float) -> void:
 	super(delta)
 	if over or playing():
 		return
-	if not brain.busy():
+	if not _pending.is_empty() and brain.state == Brain.State.LURK:
+		# Não chegou a tempo: larga o plano em vez de insistir no mesmo.
+		_pending = {}
+		scares.missed(5.0)
+	_since += delta
+	if not _occupied():
 		_round_wait -= delta
 	if may_play():
 		_begin_round()
 
 
+## Ir armar um susto, sem ser visto, ele larga na hora para jogar.
+func _occupied() -> bool:
+	return brain.busy() and brain.state != Brain.State.GO
+
+
 func may_play() -> bool:
-	return _round_wait <= 0.0 and not (truce or finale or scares.quiet() or brain.busy() or captivity.someone_inside() or _free().is_empty())
+	# Chamado pela caixa, ele vem mesmo no silêncio: foi a dupla quem pediu.
+	var due := _since >= CALL_GAP if called else _round_wait <= 0.0 and not scares.quiet()
+	return due and not (truce or finale or _occupied() or captivity.someone_inside() or _free().is_empty())
 
 
 # --- a rodada ---
 
 func _begin_round(which := &"?") -> void:
 	rounds += 1
+	called = false
+	_pending = {}
 	trick = _pick_trick() if which == &"?" else which
 	_moved.clear()
 	_provoked = false
@@ -163,8 +193,16 @@ func _begin_round(which := &"?") -> void:
 
 
 func _pick_trick() -> StringName:
-	# A primeira é limpa; depois, trapaceia quando perde, e às vezes por gosto.
-	if rounds <= 1 or not _tense and rng.randf() < 0.45:
+	# A primeira é limpa. Até a quarta, cada uma traz uma trapaça que ainda não se viu;
+	# daí em diante, trapaceia quando perde, e às vezes por gosto.
+	if played < 1:
+		return &""
+	var fresh: Array = TRICKS[act].filter(func(one: StringName) -> bool: return not one in _used)
+	if played < LEAST and not fresh.is_empty():
+		_last_trick = fresh[rng.randi_range(0, fresh.size() - 1)]
+		_used.append(_last_trick)
+		return _last_trick
+	if not _tense and rng.randf() < 0.45:
 		return &""
 	var able: Array = TRICKS[act].filter(func(one: StringName) -> bool: return one != _last_trick)
 	_last_trick = able[rng.randi_range(0, able.size() - 1)]
@@ -211,9 +249,15 @@ func _play(delta: float) -> void:
 			if step == Step.STOP and _left <= 0.0:
 				_tense = true
 				cue.emit(&"angry", brain.at)
+				_score()
 				_end_round(false)
 		Step.HIDDEN:
 			_hide_and_seek(delta)
+
+
+func _score() -> void:
+	played += 1
+	scored.emit(played)
 
 
 func _start_count() -> void:
@@ -306,6 +350,7 @@ func _hide_and_seek(delta: float) -> void:
 			cue.emit(&"startled", brain.at)
 			round_log[-1]["won"] = true
 			_tense = false
+			_score()
 			_end_round(false)
 			_round_wait += 25.0
 			hunt_wait = maxf(hunt_wait, 45.0)
@@ -321,6 +366,7 @@ func _catch(prey: Dictionary) -> void:
 		return
 	round_log[-1].found = prey.id
 	_tense = false
+	_score()
 	_end_round(true)
 	found.emit(prey.id)
 	cue.emit(&"laugh", prey.at)
@@ -359,6 +405,7 @@ func _face_spot(prey: Dictionary) -> Vector3:
 
 func _end_round(caught: bool) -> void:
 	step = Step.OFF
+	_since = 0.0
 	brain.vanish()
 	_round_wait = rng.randf_range(NEXT_ROUND.x, NEXT_ROUND.y)
 	if not caught:

@@ -5,6 +5,7 @@ extends Node3D
 
 const Map := preload("res://scripts/cases/hospital/ward_map.gd")
 const Stage := preload("res://scripts/cases/hospital/ward_stage.gd")
+const Hunt := preload("res://scripts/cases/hospital/ward_hunt.gd")
 const Texts := preload("res://scripts/cases/hospital/ward_night_texts.gd")
 const Builder := preload("res://scripts/world/builder.gd")
 
@@ -36,7 +37,8 @@ var _steam: Array[CPUParticles3D] = []
 var _toy: Node3D
 var _box: Node3D
 var _spark: OmniLight3D
-var _rings: Array[MeshInstance3D] = []
+## Placar de giz dele: riscos por rodada jogada.
+var _marks: Array = []
 
 
 static func fresh() -> Dictionary:
@@ -100,7 +102,7 @@ func offers(me: int) -> Array[Dictionary]:
 				out.append({"do": "throw", "id": str(i), "at": switch_at(i), "radius": 0.19, "reach": 2.6})
 	if int(night.state.fuse_in.get(me, 0)) > 0:
 		out.append({"do": "fit", "at": sockets_at(), "radius": 0.35})
-	if t.phase == "dark" and night.state.box_with == me:
+	if t.phase in ["", "dark"] and night.state.box_with == me and (t.phase == "dark" or night.state.score < Hunt.LEAST):
 		for i: int in usable():
 			out.append({"do": "wind", "id": str(i), "at": center(i), "radius": 1.1, "reach": 3.0})
 	if t.phase in ["music", "count"]:
@@ -128,7 +130,16 @@ func act(what: String, id: String, peer: int, who: Dictionary) -> bool:
 			night.take_fuses(peer)
 			night._cue(&"click", who.at)
 		"wind":
-			if t.phase != "dark" or night.state.box_with != peer or not in_room(who.at):
+			if not t.phase in ["", "dark"] or night.state.box_with != peer or not in_room(who.at):
+				return true
+			if night.state.score < Hunt.LEAST:
+				# Ainda não jogou o bastante: a caixa o chama, e ele quer outra rodada.
+				if not night.hunt.playing() and not night.hunt.called:
+					night.hunt.called = true
+					night._cue(&"music", who.at)
+					night._say.rpc("more")
+				return true
+			if t.phase != "dark":
 				return true
 			night.state.box = "tub"
 			night.state.box_with = 0
@@ -336,6 +347,8 @@ func build() -> void:
 		_switches.append(knob)
 		_bulbs.append(skin)
 		_steam.append(_vapor(center(i, 1.05)))
+	for at: Vector3 in [pipe + Vector3(-1.5, 0.35, 0.05), night.tally_at()]:
+		_marks.append(_tally(at, at.z > night.map.inn(0, 0, 0, 10.0).z))
 	_box = Node3D.new()
 	add_child(_box)
 	var box := Builder.new(_box)
@@ -355,6 +368,29 @@ func build() -> void:
 	_spark.light_energy = 0.0
 	_spark.omni_range = 16.0
 	add_child(_spark)
+
+
+## Quatro rodas de giz na parede. Cada rodada que vale risca uma.
+func _tally(at: Vector3, south: bool) -> Array:
+	var out := []
+	var side := -1.0 if south else 1.0
+	for i in range(Hunt.LEAST):
+		var b := Builder.new(self)
+		b.reach = 30.0
+		var c := at + Vector3((i - 1.5) * 0.34 * -side, 0, 0)
+		for k in range(10):
+			var turn := k * TAU / 10.0
+			b.box(Vector3(0.075, 0.016, 0.008), c + Vector3(cos(turn), sin(turn), 0) * 0.11, "white", false, Vector3(0, 0, turn + PI * 0.5))
+		b.finish()
+		var cross := Node3D.new()
+		add_child(cross)
+		var x := Builder.new(cross)
+		x.reach = 30.0
+		for turn: float in [0.8, -0.75]:
+			x.box(Vector3(0.34, 0.028, 0.01), c, "white", false, Vector3(0, 0, turn))
+		x.finish()
+		out.append(cross)
+	return out
 
 
 func _vapor(at: Vector3) -> CPUParticles3D:
@@ -388,6 +424,9 @@ func draw() -> void:
 		var on: bool = t.armed == i
 		_switches[i].rotation.x = -0.7 if on else 0.5
 		_bulbs[i].emission_energy_multiplier = 1.6 if on else 0.0
+	for row: Array in _marks:
+		for i in range(row.size()):
+			(row[i] as Node3D).visible = i < int(night.state.score)
 	_toy.visible = seeking
 	if seeking:
 		_toy.global_position = center(t.decoy, 1.08)

@@ -23,6 +23,20 @@ func _here() -> WardStage:
 	return stage as WardStage
 
 
+## Se há luz ou escada no caminho, ele vai pelos canos e já sai perto.
+func go(to: Vector3) -> void:
+	super(to)
+	var last := at
+	for point in stage.path(at, to):
+		var blocked := WardStage.level_of(point) != WardStage.level_of(at)
+		for k in range(1, 4):
+			blocked = blocked or _here().lit_at(last.lerp(point, k / 3.0))
+		if blocked:
+			at = to
+			return
+		last = point
+
+
 func tick(delta: float, preys: Array[Dictionary]) -> void:
 	if _here().lit_at(at) and not state in [State.BANISH, State.GRAB, State.RECOVER]:
 		# Acenderam a ala com ele dentro: some pelo ralo mais perto.

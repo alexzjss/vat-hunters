@@ -447,21 +447,32 @@ Amadeu, os finais, a escolha e a notícia no rádio.
   canção, no alto-falante. Ala X.”, “(item) ficou com ele.” e, se Dalva morre e Ivone já se perdeu: “Todos choram por ela. Amadeu
   olha para vocês, e não pergunta.”
 
-**Duração, medida com um jogador de mentira que nunca erra e sem contar a passarela e a última rodada:**
+**Mínimo de quatro rodadas** (decisão do Alex em 01/01/2027, trazida pela sessão mestra): a última rodada só começa depois de quatro
+rodadas de estátua jogadas até o fim naquela noite.
+
+- **Como se entende:** há quatro rodas de giz na parede do quarto dele e na sala das banheiras, e cada rodada risca uma. Dar corda na
+  caixa antes da hora não o faz sentar: ele responde com as três batidas e quer jogar. Um caçador diz, uma vez: “Ele ainda quer
+  jogar.” *(frase nova, a aprovar)*
+- **Sem espera parada:** é a própria caixa que o chama para a rodada seguinte, 12 s depois da anterior.
+- **Variação:** a primeira é limpa, e as três seguintes trazem trapaças que ainda não apareceram.
+- **Não trava:** rodada interrompida por captura ou isca não conta e pode ser chamada de novo; quem entra depois recebe o placar; se
+  quem leva a caixa não volta mais naquela noite, ela torna ao quarto dele. O placar recomeça a cada noite.
+- Com a mudança, corrigi um defeito: ele às vezes insistia em chegar a um susto do outro lado de uma ala acesa e ficava minutos sem agir.
+
+**Duração, medida com um jogador de mentira que nunca erra, sem a passarela e sem a última rodada:**
 
 | Como ele joga | Até a chave geral | Rodadas |
 |---|---|---|
-| Conhece o prédio e vai direto | 3 a 4 min | 1 ou 2 |
-| Abre todas as portas, devagar | cerca de 12 min, somando as duas metades medidas em separado | 7 a 9 |
+| Conhece o prédio e vai direto | 4,7 a 6,2 min (antes, 2,6 a 4,2) | 5 |
+| Abre todas as portas, devagar | cerca de 13 min, somando as duas metades medidas em separado | 8 ou mais |
 
-A última rodada leva de 2 a 5 min, por estimativa. Ou seja: a noite planejada para 20 a 25 min deve dar **perto de 15 a 20** na primeira vez, e
-bem menos para quem já sabe o caminho. Só uma pessoa jogando confirma.
+A última rodada leva de 2 a 5 min, por estimativa. Só uma pessoa jogando confirma.
 
 **Provisório:** o corpo dele é o modelo que já existia, com poses em código, e sem a tatuagem, as suturas e a pulseira; no fim, o dedo nos
 lábios mal se lê; **todos os sons são emprestados** do que o jogo já tinha, e a água não tem som próprio; quarto, telefones, quadros e brinquedos são
 caixas; os rostos continuam emprestados, e de perto a lanterna os estoura.
 
-**Testado:** `tests/hospital_night_smoke.gd`, nas partes `--cacada`, `--rodadas`, `--captura`, `--erros`, `--perda` e `--ronda`, e em dupla na rede local.
+**Testado:** `tests/hospital_night_smoke.gd`, nas partes `--cacada`, `--rodadas`, `--captura`, `--erros`, `--quatro`, `--perda` e `--ronda`, e em dupla na rede local.
 O dia do hospital, o dia da Fazenda, a caçada da Mina e os dois testes da campanha foram repetidos depois. A abertura sem tela e a caçada passam com e sem o cache do editor. **Não testado:** uma pessoa jogando, o
 susto e o ritmo de verdade, os sons ouvidos, 30 fps, Forward+, dois computadores e WebRTC.
 

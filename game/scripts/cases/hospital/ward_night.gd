@@ -56,6 +56,7 @@ const SOUNDS := {
 	&"bulb": ["bulb", -4.0, 1.0, 20.0], &"click": ["/items/flash_click", 2.0, 0.7, 20.0], &"gate": ["/creak", 4.0, 0.7, 60.0], &"cut": ["slam", 5.0, 1.4, 90.0], &"take": ["/items/pickup", 0.0, 1.0, 10.0],
 	&"knot": ["/mina/rope", 0.0, 1.2, 10.0], &"shock": ["/items/flash_buzz", 10.0, 0.7, 90.0], &"music": ["/cantiga", 6.0, 1.0, 40.0], &"tub_beat": ["hand", 3.0, 1.3, 26.0], &"creak": ["/creak", 0.0, 1.0, 20.0],
 	&"generator": ["/mina/generator", 4.0, 1.0, 70.0], &"pan": ["/iron", 8.0, 1.3, 90.0], &"radio": ["/radio_am", 4.0, 1.0, 60.0], &"alarm": ["/items/vigil_bell", 8.0, 1.2, 90.0], &"bell": ["/items/vigil_bell", 10.0, 0.6, 120.0],
+	&"chalk": ["/items/chalk_1", 2.0, 0.9, 30.0],
 	&"hand": ["hand", 2.0, 1.0, 14.0], &"touch": ["hand", -3.0, 1.0, 14.0], &"dark": ["slam", 8.0, 0.5, 200.0],
 }
 const MODES := {&"count": Body.Mode.HUSH, &"stare": Body.Mode.PEEK, &"peek": Body.Mode.PEEK, &"run": Body.Mode.CRAWL, &"creep": Body.Mode.SNIFF, &"lunge": Body.Mode.LUNGE,
@@ -72,7 +73,7 @@ var tubs := Tubs.new()
 var creature: Body
 ## O que é desta noite e muda, igual nos dois.
 var state := {"power": false, "lit": [], "deep": 0.0, "gate": false, "key": false, "box": "room", "box_with": 0, "fuse_in": {}, "panel": 0, "spare": PANEL_FUSES,
-	"lures": {}, "ammo": [0, 0, 0, 0], "ivone": "walk", "prates": "here", "dalva": "desk", "dalva_heard": [], "chalk": false, "tricked": false, "ropes": {}, "tubs": Tubs.fresh(), "over": false}
+	"lures": {}, "ammo": [0, 0, 0, 0], "ivone": "walk", "prates": "here", "dalva": "desk", "dalva_heard": [], "chalk": false, "tricked": false, "ropes": {}, "tubs": Tubs.fresh(), "score": 0, "over": false}
 var _me := 1
 var _host := true
 var _streams: Dictionary = {}
@@ -137,6 +138,11 @@ func _ready() -> void:
 			join(peer)
 	sync.setup(hunt, stage)
 	case.inv.item_used.connect(_on_item_used)
+	hunt.scored.connect(func(total: int) -> void:
+		state.score = total
+		if total <= Hunt.LEAST:
+			_cue(&"chalk", stage.to_stage(tally_at()))
+		_share())
 	hunt.found.connect(func(_peer: int) -> void: _share())
 	hunt.brain.hunt_over.connect(func(_caught: bool) -> void: _share())
 	hunt.act_changed.connect(func(_act: int) -> void: _share())
@@ -360,8 +366,10 @@ func _ear(peer: int) -> Vector3:
 func blackout() -> void:
 	state.lit = []
 	stage.lit = []
-	hunt._end_round(false)
-	hunt._round_wait = 1e9
+	# Sem as quatro rodadas, ele ainda joga no escuro.
+	if state.score >= Hunt.LEAST:
+		hunt._end_round(false)
+		hunt._round_wait = 1e9
 	_cue(&"dark", stage.spot(0, 41.0, 4.0))
 	if state.dalva == "desk":
 		_line.rpc(Texts.SPEAKER_DARK, map.inn(0, 31.6, 3.0, 14.0))
@@ -400,6 +408,13 @@ func take_fuses(peer: int) -> void:
 
 func box_at() -> Vector3:
 	return map.at(case.lair, 1.4 + _shift(), 0.95, 1.2 if Map.ROOMS[case.lair][2] > 10.0 else -1.2)
+
+
+## O placar dele, na parede do quarto, ao lado da porta.
+func tally_at() -> Vector3:
+	var room: Array = Map.ROOMS[case.lair]
+	var north: bool = room[2] > 10.0
+	return map.inn(0, float(room[5]) - 1.7, 1.65, 11.64 if north else 8.36)
 
 
 ## Na caldeira, o tanque ocupa o lado oeste.
@@ -1001,6 +1016,11 @@ func _on_event(kind: StringName, peer: int, value: int) -> void:
 					_lose_thing(peer)
 				_share()
 		&"expired":
+			if _host and state.box_with == peer:
+				# Quem não volta deixa a caixa: ela torna ao quarto dele.
+				state.box = "room"
+				state.box_with = 0
+				_share()
 			if hunter != null:
 				hunter.set_captive(&"gone")
 			if mine:
@@ -1026,6 +1046,16 @@ func _lose_thing(peer: int) -> void:
 
 
 # --- falas ---
+
+## Frase dos caçadores, uma vez por noite.
+@rpc("authority", "call_local", "reliable")
+func _say(id: String) -> void:
+	if _said.has(id) or holds_me():
+		return
+	_said[id] = true
+	case._show_notice("“%s”" % Texts.ASIDES[id])
+	case.notice_time = 4.5
+
 
 @rpc("authority", "call_local", "reliable")
 func _line(text: String, at: Vector3) -> void:

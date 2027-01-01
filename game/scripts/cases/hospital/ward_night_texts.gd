@@ -28,6 +28,7 @@ const PRATES := {
 }
 const IVONE := {"phone": "Ivone, no telefone: “Tem alguém batendo no cano aqui. Não é um de vocês, é?”",
 	"alone": "Ivone: “Eu sei que é perigoso. Mas ele está lá embaixo, em pé. Ninguém devia ficar em pé tanto tempo.”"}
+const ASIDES := {"more": "Ele ainda quer jogar."}
 const NOBODY := "Chama. Ninguém atende."
 
 ## Dalva, dentro da sala das banheiras.

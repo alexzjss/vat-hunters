@@ -3,6 +3,7 @@
 ##   ... -- --rodadas  as quatro trapaças, parar a tempo, luz, iscas, espingarda
 ##   ... -- --captura  nós, ser visto, item perdido, soltar-se
 ##   ... -- --erros    banheira errada, fusíveis, Dalva na água (prova, puxão e morte)
+##   ... -- --quatro   a última rodada só abre com quatro; a caixa chama ele; trapaças variadas; captura no meio
 ##   ... -- --perda    três noites perdidas, as manhãs, a derrota e a segunda tentativa
 ##   ... -- --ronda    (--devagar: abre todas as portas; --baixo: só a segunda metade; --sem-dia: quadro vazio) alguém faz a noite inteira andando, e ele age sozinho: mede a duração
 ##   dupla, sem --fixed-fps: ... -- --host   e, em outro processo,   ... -- --join
@@ -21,7 +22,7 @@ var night: Night
 
 func _run() -> void:
 	for argument in OS.get_cmdline_user_args():
-		if argument in ["--cacada", "--rodadas", "--captura", "--erros", "--perda", "--ronda"]:
+		if argument in ["--cacada", "--rodadas", "--captura", "--erros", "--perda", "--ronda", "--quatro"]:
 			scene = argument.trim_prefix("--")
 	launcher = Launcher.new()
 	launcher.name = "Hospital"
@@ -189,6 +190,9 @@ func _part_cacada() -> void:
 
 ## Chave geral, música, contar e procurar.
 func finale(right: bool) -> void:
+	hunt().played = 4
+	night.state.score = 4
+	night._share()
 	var tubs: Night.Tubs = night.tubs
 	await press("master", map.at("gallery", 2.0, 1.2, -2.2), tubs.master_at())
 	check("o prédio inteiro apaga", night.state.lit.is_empty() and night.state.tubs.phase == "dark")
@@ -258,6 +262,60 @@ func _porch(fate: String) -> void:
 	check("a notícia no rádio", await until(func() -> bool: return launcher.run.radio.speaking, 60))
 
 
+# --- as quatro rodadas ---
+
+## Para quando ele para, até a rodada acabar.
+func outlast() -> void:
+	await until(func() -> bool: return hunt().playing(), 3000)
+	var hole: Vector3 = Vector3.INF
+	if hunt().step == Hunt.Step.HIDDEN:
+		hole = night.stage.to_world(brain().at)
+		case.local_hunter.lamp.visible = true
+		await stand(Vector3(hole.x + 1.4, hole.y + 0.05, hole.z), hole)
+	await until(func() -> bool: return not hunt().playing(), 2600)
+
+
+func _part_quatro() -> void:
+	launcher.study()
+	await dusk()
+	hush()
+	night.state.power = true
+	night.state.gate = true
+	hunt().report(&"box")
+	hush()
+	night.state.box = "held"
+	night.state.box_with = me
+	night._share()
+	check("placar vazio", night.tubs._marks.size() == 2 and not night.tubs._marks[0][0].visible)
+	await press("master", map.at("gallery", 2.0, 1.2, -2.2), night.tubs.master_at())
+	var i: int = night.tubs.usable()[0]
+	var tricks := []
+	for n in range(4):
+		await press("wind", night.stage.to_world(night.tubs.beside(i)) + Vector3(0.3, 0.05, 0.1), night.tubs.center(i))
+		check("cedo demais: ele vem jogar (%d)" % n, night.state.tubs.phase == "dark" and night.state.box_with == me and (hunt().called or hunt().playing()))
+		if n == 1:
+			# Preso no meio da contagem: a rodada não vale, e nada trava.
+			await until(func() -> bool: return hunt().step == Hunt.Step.COUNT or hunt().step == Hunt.Step.HIDDEN, 2000)
+			var one := prey()
+			one.health = 20
+			hunt()._on_struck(me)
+			await steps(6)
+			check("a rodada para", not hunt().playing() and hunt().played == 1)
+			await until(func() -> bool: return hunt().captivity.ropes.has(me) and hunt().captivity.phase_of(me) == Captivity.Phase.MEMORY, 400)
+			hunt().captivity._release(one, one.at, 100, false)
+			await steps(6)
+			hunt()._used.pop_back()
+			await press("wind", night.stage.to_world(night.tubs.beside(i)) + Vector3(0.3, 0.05, 0.1), night.tubs.center(i))
+		check("espera livre (%d)" % n, await until(func() -> bool: return hunt().playing(), 2400))
+		tricks.append(hunt().trick)
+		await outlast()
+		check("valeu (%d)" % hunt().played, hunt().played == n + 1 and night.state.score == n + 1 and night.tubs._marks[0][n].visible)
+	check("quatro diferentes %s" % [tricks], tricks[0] == &"" and tricks.size() == 4 and tricks[1] != tricks[2] and tricks[2] != tricks[3] and tricks[1] != tricks[3] and not &"" in tricks.slice(1))
+	await until(func() -> bool: return not brain().busy(), 1800)
+	await press("wind", night.stage.to_world(night.tubs.beside(i)) + Vector3(0.3, 0.05, 0.1), night.tubs.center(i))
+	check("agora ele senta e escuta", night.state.tubs.phase == "music" and night.sync.view.shown)
+
+
 # --- as rodadas ---
 
 func _part_rodadas() -> void:
@@ -322,7 +380,7 @@ func _part_rodadas() -> void:
 	brain().hunt(me)
 	var health: int = case.health[me]
 	for i in range(420):
-		await pace(Vector3(-0.9 if i < 200 else 0.9, 0, 0), 1)
+		await pace(Vector3(-3.0 if i % 120 < 60 else 3.0, 0, 0), 1)
 	check("quem não para apanha (%d)" % case.health[me], case.health[me] < health)
 	# Pula números.
 	hush()
@@ -590,7 +648,7 @@ func _part_ronda() -> void:
 			goals.insert(goals.find("servico") + 1, stage.in_room(id, 0, 0.4))
 		for id: String in ["lockers", "linen", "laundry", "boiler", "cold", "baths"]:
 			goals.append_array([stage.in_room(id, 0.6 if id != "baths" else 5.0, 0.6), "look"])
-	goals.append_array([stage.in_room("store", 1.0, 1.0), "look", stage.in_room(case.lair, 0.0, 0.8), "box", stage.in_room("gallery", 2.0, -2.0), "master"])
+	goals.append_array([stage.in_room("store", 1.0, 1.0), "look", stage.in_room(case.lair, 0.0, 0.8), "box", "play", stage.in_room("gallery", 2.0, -2.0), "master"])
 	case.local_hunter.global_position = map.inn(1, 29.0, 0.05, 1.3)
 	if "--baixo" in OS.get_cmdline_user_args():
 		# Só a segunda metade: a noite começa com a grade aberta.
@@ -625,6 +683,11 @@ func _part_ronda() -> void:
 			continue
 		var goal: Variant = goals[0]
 		if goal is String:
+			if goal == "play" and hunt().played < Hunt.LEAST:
+				# A caixa chama a próxima rodada.
+				hunt().called = true
+				wait = 2.0
+				continue
 			match goal:
 				"power": night._do("start", "")
 				"servico", "consultas": night._do("flip", goal)
@@ -695,6 +758,8 @@ func _duo() -> void:
 	night.state.gate = true
 	night.state.box = "held"
 	night.state.box_with = me
+	hunt().played = 4
+	night.state.score = 4
 	hush()
 	night._share()
 	await press("master", map.at("gallery", 2.0, 1.2, -2.2), night.tubs.master_at())
