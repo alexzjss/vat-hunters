@@ -513,10 +513,10 @@ Amostra dos sons: [C3_sons.mp3](C3_sons.mp3).
 
 Na captura, quando ele vira de costas, cobre o rosto: é assim que se sabe que dá para soltar o nó.
 
-**Medido** em OpenGL Compatibility a 960 x 540, sem placa de vídeo: de 265 a 2.000 chamadas de desenho e de 0,3 a 2,3 milhões de triângulos. O
+**Medido** em OpenGL Compatibility a 960 x 540, sem placa de vídeo: de 265 a 2.300 chamadas de desenho e de 0,3 a 2,3 milhões de triângulos. O
 hospital monta em cerca de 2 s. O pior caso é o corredor do térreo.
 
-**Testado depois da arte:** o dia inteiro, a noite em todas as partes, a dupla na rede local, a campanha e a abertura. **Não testado:** sons
+**Testado depois da arte:** o dia inteiro, a noite em todas as partes, a dupla na rede local, a campanha e a abertura, com e sem o cache do editor. **Não testado:** sons
 ouvidos (aqui não há saída de áudio; conferi só volume, duração e cortes), uma pessoa jogando, 30 fps, Forward+, dois computadores e WebRTC.
 
 **Arquivos:** `ward_dressing.gd`, `ward_sounds.gd`, `rawhead_marks.gd`, `rawhead_body.gd`, `shaders/hospital_wall.gdshader`;
