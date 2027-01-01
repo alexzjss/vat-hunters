@@ -29,3 +29,14 @@ substituirá a história de [CASO_4_METAMORFO.md](../casos/CASO_4_METAMORFO.md).
 | Estopim | Com vergonha, a cidade **queimou o estúdio** com ele dentro; todos creem que a única imagem dele queimou |
 | O que o desmascara | O próprio retrato e o nome. Prata só fere |
 | Chamado | **Ele mesmo**, com voz de morador. Ninguém na cidade admite ter chamado |
+
+### Rodadas 4 e 5: gente e justiça da dúvida
+
+| Tema | Decisão |
+|---|---|
+| Quem matou Jonas | **O pai**, velho pescador que alugava o retratista para rever a mulher morta |
+| Quem queimou o estúdio | **Jonas**, porque **a cidade pediu**; depois todos fingiram não saber |
+| O retrato | Um **negativo** feito escondido pelo aprendiz. A dupla o acha de dia e o revela ela mesma no quarto escuro. Lugar sorteado |
+| Moradores | **Doze** (pedido do Alex): 6 a fundo, com segredo e mentira, e 6 curtos, testemunhas. Qualquer um pode ser copiado à noite; de dia, um de três |
+| Sinais justos | Copia **invertido** (aprendeu por retrato e espelho); só sabe **o que foi visto**; **posa**, imóvel e sem respirar, quando acha que o olham |
+| Ele de dia | Conversa com a dupla como morador, ajuda e planta uma prova falsa; dá para descobrir antes do anoitecer |
