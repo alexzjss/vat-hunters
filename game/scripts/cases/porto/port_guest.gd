@@ -5,9 +5,13 @@ const PortMap := preload("res://scripts/cases/porto/port_map.gd")
 const PortCase := preload("res://scripts/cases/porto/port_case.gd")
 const Texts := preload("res://scripts/cases/porto/port_texts.gd")
 const Locations := preload("res://scripts/world/locations.gd")
+const NightTexts := preload("res://scripts/cases/porto/port_night_texts.gd")
+## Segundos de estrada até a notícia.
+const NEWS_AFTER := 75.0
 const PORTO := "case_04_porto_amaro"
 
 var town: PortMap
+var _news := 0.0
 
 
 func _init() -> void:
@@ -24,13 +28,27 @@ func build() -> void:
 	town.build()
 
 
-func set_phase(phase: int, _before: int, state: State) -> void:
+func set_phase(phase: int, before: int, state: State) -> void:
+	var had := case != null
 	if is_open(phase, state):
 		_mount()
 		if case != null:
 			case.set_phase(phase)
 	else:
 		_unmount()
+	if phase == Campaign.Phase.ROAD and had and before == Campaign.Phase.DAWN and state.solved.has(PORTO):
+		_news = NEWS_AFTER
+
+
+## Nico conta pelo rádio, minutos depois, no que deu.
+func _process(delta: float) -> void:
+	var run: Node = world.run
+	if _news <= 0.0 or run == null or run.radio == null or run.radio.speaking:
+		return
+	_news -= delta
+	if _news <= 0.0:
+		var line := NightTexts.radio(run.campaign.state.endings.get(PORTO, {}))
+		run.radio.say(line[0], line[1], "", hash(line[0]))
 
 
 func _mount() -> void:

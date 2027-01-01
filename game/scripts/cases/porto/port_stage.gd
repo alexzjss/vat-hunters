@@ -28,7 +28,7 @@ func build(of: Map, chamber: String) -> void:
 	var back := -size.z * 0.5
 	lair = inside(chamber, 0.0, back + 4.6)
 	for i in range(5):
-		seats.append(inside(chamber, -3.2 + i * 1.6, back + 7.2))
+		seats.append(inside(chamber, -1.9 + i * 1.0, back + 7.4))
 	body_spots = [inside(chamber, 3.0, back + 3.2)]
 	memory_start = body_spots[0]
 	jail = inside("delegacia", -4.4, -3.6)

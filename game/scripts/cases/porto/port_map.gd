@@ -53,6 +53,7 @@ var built_in := 0
 var back_doors: Dictionary = {}
 var _frames: Dictionary = {}
 var _set: Node3D
+var _prisoner: Array[Node3D] = []
 var _steady: Dictionary = {}
 
 
@@ -639,6 +640,20 @@ func _stage(lair: String) -> void:
 	var tall: float = Folk.FACES[copy if copy != "" else "lurdes"][1]
 	mask.position = held.position + Vector3(0, tall - 0.12, -0.015)
 	_set.add_child(mask)
+	_prisoner = [held, mask]
+
+
+## À noite quem está nas cadeiras é da noite (port_night.gd).
+func show_prisoner(on: bool) -> void:
+	for node in _prisoner:
+		if is_instance_valid(node):
+			node.visible = on
+
+
+## A luz do estúdio montado, que apaga entre um flash e outro.
+func light_set(on: bool) -> void:
+	for lamp: Node in _set.find_children("*", "Light3D", true, false):
+		(lamp as Light3D).visible = on
 
 
 ## A fresta do fundo de um covil, por fora, e o ponto que se fotografa lá dentro.

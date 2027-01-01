@@ -66,6 +66,7 @@ const SHEETS := {
 		"reward": ["lamina_de_prata"],
 		"floor": {"magnesio": 5},
 		# C4_FALAS.md, seção 11.
+		"defeat": [[2.0, "“Porto Amaro? Alguém aí?”"], [7.4, "“Boa noite. Aqui está tudo resolvido. Podem vir.”"]],
 		"mornings": [
 			"“Aqui é o Jonas. O Otávio não chegou em casa. Ele quase chegou.”",
 			"“Aqui é o Jonas. Meu pai acertou de novo.”",

@@ -1,4 +1,5 @@
-## O caso de Porto Amaro, "O Homem dos Retratos": o dia. Roteiro: docs/secoes/C4_METAMORFO.md.
+## O caso de Porto Amaro, "O Homem dos Retratos". A noite é de port_night.gd e as manhãs, de
+## port_morning.gd. Roteiro: docs/secoes/C4_METAMORFO.md.
 ## Textos: port_texts.gd, gerado de docs/secoes/C4_FALAS.md.
 extends "res://scripts/cases/world_case.gd"
 
@@ -7,6 +8,9 @@ const Map := preload("res://scripts/cases/porto/port_map.gd")
 const Folk := preload("res://scripts/cases/porto/port_folk.gd")
 const Album := preload("res://scripts/cases/porto/port_album.gd")
 const Tide := preload("res://scripts/cases/porto/port_tide.gd")
+const Night := preload("res://scripts/cases/porto/port_night.gd")
+const NightTexts := preload("res://scripts/cases/porto/port_night_texts.gd")
+const Morning := preload("res://scripts/cases/porto/port_morning.gd")
 const Builder := preload("res://scripts/world/builder.gd")
 
 ## As respostas certas; o jogo não confere, só a noite e os finais usam.
@@ -26,6 +30,9 @@ var map: Map
 var album: Album
 ## As duas margens, só à noite.
 var tide: Tide
+## A caçada em curso, só à noite.
+var night: Night
+var morning: Morning
 ## O que mudou nesta campanha, igual nos dois computadores.
 var copy := "lurdes"
 var lair := "studio"
@@ -53,6 +60,7 @@ func _prepare() -> void:
 	lair = Map.LAIRS[rng.randi() % 3]
 	var honest := TWINS.filter(func(who: String) -> bool: return who != copy)
 	flipped = honest[rng.randi() % 2]
+	copy = _copy_today()
 	names.assign(Texts.NAMES)
 	for i in range(names.size() - 1, 0, -1):
 		var j := rng.randi() % (i + 1)
@@ -68,7 +76,27 @@ func _prepare() -> void:
 	map.arrange(copy, lair, flipped)
 
 
+func dead() -> Array:
+	return run.campaign.fallen(run.campaign.active_case)
+
+
+## Depois de cada falha a cópia é sorteada de novo, entre os que restam.
+func _copy_today() -> String:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = run.campaign.state.case_seed + 404
+	var first: String = TWINS[rng.randi() % 3]
+	if run.campaign.failures() == 0:
+		return first
+	rng.seed = run.campaign.state.case_seed * 13 + run.campaign.failures()
+	var left := TWINS.filter(func(who: String) -> bool: return not who in dead() or "cidade" in dead())
+	return left[rng.randi() % left.size()]
+
+
 func _settled() -> void:
+	morning = Morning.new()
+	morning.case = self
+	morning.run = run
+	add_child(morning)
 	album = Album.new()
 	add_child(album)
 	album.closed.connect(_sync_cursor)
@@ -104,32 +132,96 @@ func _fill(text: String) -> String:
 		.replace("{casa da faca}", {"nico": "na casa do Nico", "rosalia": "na porta da Rosália", "galpao": "no galpão das redes"}[knife_spot])
 
 
+## Como o caso terminou, para a campanha lembrar.
 func ending() -> Dictionary:
-	return {"who": inv.conclusion("who"), "copy": copy}
+	return {"who": inv.conclusion("who"), "copy": copy, "dead": dead().duplicate(), "fate": ""}
 
 
 func set_phase(phase: int) -> void:
 	map.set_tide(phase == Campaign.Phase.NIGHT)
 	local_hunter.can_sneak = phase == Campaign.Phase.NIGHT
-	for id: String in Map.LAIRS:
-		map.open_back(id, phase == Campaign.Phase.NIGHT)
-	if phase == Campaign.Phase.NIGHT and tide == null:
-		tide = Tide.new()
-		tide.name = "Tide"
-		tide.case = self
-		tide.map = map
-		add_child(tide)
-		tide.start(Tide.Bank.SQUARE)
-	elif phase != Campaign.Phase.NIGHT and tide != null:
-		tide.stop()
-		tide.queue_free()
-		tide = null
+	if phase != Campaign.Phase.NIGHT:
+		if night != null:
+			# Só na fila: o aviso pode vir do meio do quadro da própria noite.
+			night.stop()
+			night.queue_free()
+			night = null
+		if tide != null:
+			tide.stop()
+			tide.queue_free()
+			tide = null
+		for id: String in Map.LAIRS:
+			map.open_back(id, false)
+	match phase:
+		Campaign.Phase.DAY:
+			_recast()
+			morning.apply_losses()
+		Campaign.Phase.NIGHT:
+			morning.apply_losses()
+			if tide == null:
+				tide = Tide.new()
+				tide.name = "Tide"
+				tide.case = self
+				tide.map = map
+				add_child(tide)
+				var square := int(run.campaign.fact("square", 0))
+				tide.start(Tide.Bank.SQUARE if square == 0 else Tide.Bank.PORT)
+				night = Night.new()
+				night.case = self
+				night.run = run
+				night.tide = tide
+				add_child(night)
+		Campaign.Phase.DAWN:
+			if run.campaign.state.dawn == "victory":
+				morning.finale()
+
+
+## Outra pessoa é a cópia hoje. As provas já achadas continuam mostrando quem ela foi.
+func _recast() -> void:
+	var now := _copy_today()
+	if now == copy:
+		return
+	var before := copy
+	copy = now
+	map.arrange(copy, lair, flipped)
+	for who: String in [before, copy]:
+		for topic: String in Texts.RESIDENTS[who].topics:
+			var proof: String = Texts.RESIDENTS[who].topics[topic].get("evidence", "")
+			if not proof.is_empty() and not inv.found.has(proof):
+				inv.catalog[proof].text = _fill(Texts.CATALOG[proof].text)
+		inv.talk.residents[who] = _resident(who)
+		for id: String in inv.points:
+			if id in ["heat_" + who, who + "_face"]:
+				inv.points[id].node = map.people[who]
+
+
+func welcome(peer: int) -> void:
+	super(peer)
+	if night != null:
+		supplies[peer] = night.state.ammo
+
+
+func farewell(peer: int) -> void:
+	if night != null:
+		night.part(peer)
+	super(peer)
+
+
+func wants_key() -> bool:
+	return bench != null and night != null and night.holds_me() or super()
+
+
+func _threat_position() -> Vector3:
+	return night.threat() if night != null else super()
 
 
 func leave() -> void:
 	super()
+	if night != null:
+		night.stop()
 	if tide != null:
 		tide.stop()
+	morning.leave()
 	map.set_tide(false)
 	for id: String in Map.LAIRS:
 		map.open_back(id, false)
@@ -147,6 +239,9 @@ func _declare() -> void:
 		entry.text = _fill(entry.text)
 		entry.cards = entry.cards.map(func(card: String) -> String: return lair if card == "lair" else card)
 		inv.catalog[id] = entry
+	for id: String in NightTexts.LOSSES:
+		inv.catalog[id] = NightTexts.LOSSES[id].duplicate(true)
+		inv.catalog[id]["optional"] = true
 	inv.catalog["knife"].place = {"nico": "Casa de Nico", "rosalia": "Porta de Rosália", "galpao": "Galpão das redes"}[knife_spot]
 	inv.catalog["negative"].place = {"nico": "Casa de Nico", "cinema": "Cinema", "galpao": "Galpão das redes"}[negative_spot]
 	inv.catalog["letter"].place = {"lanchonete": "Lanchonete", "vilma": "Porta de Vilma", "cinema": "Cinema"}[letter_spot]
@@ -178,7 +273,7 @@ func _resident(who: String) -> Dictionary:
 	for topic: String in person.topics:
 		var entry: Dictionary = person.topics[topic]
 		entry.line = _fill(entry.copy)
-		if entry.has("evidence"):
+		if entry.has("evidence") and not inv.found.has(entry.evidence):
 			inv.catalog[entry.evidence].text = entry.copy
 	for proof: String in person.proofs:
 		person.proofs[proof].line = person.proofs[proof].copy
@@ -469,11 +564,20 @@ func _input(event: InputEvent) -> void:
 func target() -> Dictionary:
 	if _seated() or run.scene != null or album != null and album.showing != "":
 		return {}
+	if night != null and local_hunter.captive in [&"", &"hidden"] and bench.mode.is_empty():
+		var thing := night.target(local_hunter.head.global_position, -local_hunter.head.global_basis.z)
+		if not thing.is_empty():
+			return thing
+	if morning.waiting() and local_hunter.global_position.distance_to(map.people.evaristo.global_position) < 4.0:
+		return {"do": "fate", "id": "evaristo"}
 	if tide != null and bench.mode.is_empty() and not local_hunter.downed:
 		var crossing := tide.target(local_hunter.head.global_position, -local_hunter.head.global_basis.z)
 		if not crossing.is_empty():
 			return crossing
 	var now := super()
+	if night != null and now.get("do", "") in ["talk", "show"]:
+		# À noite ninguém para para conversar.
+		now = {}
 	if not now.is_empty() or local_hunter.downed or local_hunter.captive != &"" or not bench.mode.is_empty() or not _talking.is_empty():
 		return now
 	var origin := local_hunter.head.global_position
@@ -504,7 +608,42 @@ func _case_prompt() -> String:
 	var now := target()
 	if now.is_empty():
 		return ""
-	return "Segure [E]" if HOLDS.has(now.do) or now.do == "tray" or tide != null and tide.need(now.do) > 0.0 else "[E]"
+	return "Segure [E]" if HOLDS.has(now.do) or now.do == "tray" or _seconds(now) > 0.0 else "[E]"
+
+
+## Quanto se segura [E] nos gestos da noite.
+func _seconds(now: Dictionary) -> float:
+	return maxf(night.need(now.get("do", "")), tide.need(now.get("do", ""))) if night != null else 0.0
+
+
+func _case_progress() -> float:
+	return night.rescue_share() if night != null and _hold.get("do", "") == "rescue" else super()
+
+
+func _case_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
+	if night != null and kind == ACT_ATTACK:
+		night.attack(id, slot, aim)
+
+
+func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
+	if kind == ACT_RELOAD:
+		if night != null and slot == Night.SHOTGUN and slot in loadout.get(id, []):
+			night.reload(id)
+		return
+	super(id, kind, slot, aim)
+
+
+func _tag() -> String:
+	return night.tag() if night != null and bench.mode.is_empty() and kit == 0 else super()
+
+
+## [V] faz o sinal combinado, à noite.
+func _unhandled_input(event: InputEvent) -> void:
+	if night != null and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_V and not _seated() and run.scene == null:
+		night.signal_now()
+		get_viewport().set_input_as_handled()
+		return
+	super(event)
 
 
 func _interact() -> void:
@@ -513,16 +652,18 @@ func _interact() -> void:
 		_hold = {"do": "tray", "id": now.id, "time": 0.0, "need": TOO_DARK if now.id == "0" else float(TRAYS[int(now.id)])}
 		ItemAudio.play_at(self, "draw_liquid", tray_at(int(now.id)), -6.0, 8.0)
 		return
-	if tide != null and tide.need(now.get("do", "")) > 0.0:
-		_hold = {"do": now.do, "id": now.id, "time": 0.0, "need": tide.need(now.do)}
+	if _seconds(now) > 0.0:
+		_hold = {"do": now.do, "id": now.id, "time": 0.0, "need": _seconds(now)}
+		night.hold_begun(now.do)
 		return
 	super()
 
 
 func act(what: String, id: String) -> void:
-	if tide != null and tide.act(what):
+	if tide != null and tide.act(what) or night != null and night.act(what, id):
 		return
 	match what:
+		"fate": morning.open_choice()
 		"tray":
 			# Segurar a primeira até o fim queima a folha.
 			_ask_tray.rpc_id(1, int(id), TOO_DARK if id == "0" else float(TRAYS[int(id)]))
@@ -532,7 +673,7 @@ func act(what: String, id: String) -> void:
 				options.append([SIGNALS[i], i])
 			field.choose("O sinal de vocês", options, func(choice: int) -> void:
 				_ask_signal.rpc_id(1, choice)
-				_sync_cursor())
+				_ask_side.call_deferred())
 			_sync_cursor()
 		"examine" when inv.points.get(id, {}).has("frame"):
 			_ask_frame.rpc_id(1, inv.points[id].frame)
@@ -546,6 +687,20 @@ func _ask_frame(who: String) -> void:
 	if multiplayer.is_server() and who in TWINS:
 		inv.taken["frame_" + who] = true
 		inv.push()
+
+
+## Junto com o sinal se decide quem fica na praça quando a maré subir.
+func _ask_side() -> void:
+	field.choose("Quem fica na praça?", [[NAMES[0], 0], [NAMES[1], 1]], func(who: int) -> void:
+		_set_side.rpc_id(1, who)
+		_sync_cursor())
+	_sync_cursor()
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _set_side(who: int) -> void:
+	if multiplayer.is_server() and who in [0, 1]:
+		run.campaign.set_fact("square", who)
 
 
 @rpc("any_peer", "call_local", "reliable")

@@ -1,13 +1,11 @@
 ## A noite em duas margens: a maré cobre a rua baixa, e cada caçador fica de um lado. Passa-se
 ## pela passarela, aberta do lado do porto, ou pela balsa de cabo, uma pessoa por vez. Quem cai
-## no canal volta à última terra seca. Também solta quem foi capturado na outra margem. O
+## no canal volta à última terra seca. Quem prende e solta é a noite (port_night.gd). O
 ## anfitrião decide; cada computador move só o próprio caçador.
 extends Node3D
 
 const Map := preload("res://scripts/cases/porto/port_map.gd")
-const Captivity := preload("res://scripts/cases/porto/port_captivity.gd")
 const Hunter := preload("res://scripts/hunter.gd")
-const Stage := preload("res://scripts/ai/stage_props.gd")
 const World := preload("res://scripts/world/world_data.gd")
 
 enum Bank { SQUARE, PORT }
@@ -18,46 +16,32 @@ const FETCH := 9.0
 const REACH := 2.6
 ## Água acima dos pés que já leva a pessoa.
 const DEEP := 0.9
-const RESCUE := 3.4
 
 signal gate_opened(peer: int)
 signal washed(peer: int)
 
 var case: Node3D
 var map: Map
-var captivity := Captivity.new()
+var night: Node3D
 ## Igual nos dois: onde a balsa está (0 praça, 1 porto), quem vai nela e se o portão abriu.
 var share := 0.0
 var goal := 0.0
 var rider := 0
 var gate := false
-## Presos, nos dois computadores: peer -> lugar.
-var held: Dictionary = {}
 var _dry := Vector3.INF
-var _rescuing := false
-var _party: Array[Dictionary] = []
 
 
 func start(first_side: int) -> void:
 	map.raft_at(share, true)
-	var stage := Stage.new()
-	stage.lair = cell()
-	stage.memory_start = cell()
-	captivity.stage = stage
-	captivity.entered.connect(func(peer: int) -> void: _caught.rpc(peer, cell()))
-	captivity.freed.connect(func(peer: int, _rescued: bool) -> void: _freed.rpc(peer))
 	if not multiplayer.is_server():
 		_ask_state.rpc_id(1)
 		return
-	captivity.begin(case.peer_ids.size() < 2)
 	for i in range(case.peer_ids.size()):
 		_place.rpc(case.peer_ids[i], first_side if i == 0 else 1 - first_side)
 	_open.rpc(case.inv.found.has("help_irene"), 0)
 
 
 func stop() -> void:
-	if _mine().captive == &"bound":
-		_mine().set_captive(&"")
 	_mine().burden = false
 	map.open_gate(true)
 	map.raft_at(0.0)
@@ -71,9 +55,21 @@ func _me() -> int:
 	return multiplayer.get_unique_id()
 
 
-## Onde o preso acorda: na sala do fundo do covil, ao lado das cadeiras.
-func cell() -> Vector3:
-	return map.at(case.lair, 2.6, 0.05, -(map.places[case.lair].size as Vector3).z * 0.5 + 4.5)
+func _held(peer: int) -> bool:
+	return night != null and night.is_held(peer)
+
+
+## A noite pôs a pessoa em outro lugar: é dali que se volta da água.
+func dry_at(at: Vector3) -> void:
+	_dry = at
+
+
+## Quem foi pego no meio da travessia larga a balsa.
+func let_go(peer: int) -> void:
+	if rider == peer:
+		rider = 0
+		if peer == _me():
+			_mine().burden = false
 
 
 func bank_of(at: Vector3) -> int:
@@ -95,16 +91,15 @@ func _place(peer: int, bank: int) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_state() -> void:
 	if multiplayer.is_server():
-		_state.rpc_id(multiplayer.get_remote_sender_id(), share, goal, rider, gate, held)
+		_state.rpc_id(multiplayer.get_remote_sender_id(), share, goal, rider, gate)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _state(now: float, wanted: float, who: int, open: bool, caught: Dictionary) -> void:
+func _state(now: float, wanted: float, who: int, open: bool) -> void:
 	share = now
 	goal = wanted
 	rider = who
 	gate = open
-	held = caught
 	map.open_gate(gate)
 
 
@@ -135,7 +130,7 @@ func _near(peer: int, at: Vector3, reach: float) -> bool:
 @rpc("any_peer", "call_local", "reliable")
 func _ask_raft() -> void:
 	var peer: int = case._asker()
-	if not multiplayer.is_server() or rider != 0 or share != goal or not case.hunters.has(peer) or held.has(peer):
+	if not multiplayer.is_server() or rider != 0 or share != goal or not case.hunters.has(peer) or _held(peer):
 		return
 	var bank := bank_of(case.hunters[peer].global_position)
 	if not _near(peer, shore(bank), 4.5):
@@ -163,60 +158,11 @@ func _land() -> void:
 	rider = 0
 
 
-# --- captura ---
-
-func capture(peer: int) -> void:
-	_party = _count()
-	for one in _party:
-		if one.id == peer and one.free:
-			captivity.take(one, _party)
-
-
-func _count() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	for peer: int in case.peer_ids:
-		out.append({"id": peer, "at": case.hunters[peer].global_position, "free": not captivity.held.has(peer), "held": captivity.held.has(peer), "hidden": -1, "health": 100})
-	return out
-
-
-@rpc("authority", "call_local", "reliable")
-func _caught(peer: int, at: Vector3) -> void:
-	held[peer] = at
-	if rider == peer:
-		rider = 0
-	if peer == _me():
-		_mine().burden = false
-		_mine().global_position = at
-		_mine().velocity = Vector3.ZERO
-		_mine().set_captive(&"bound")
-		_dry = at
-
-
-@rpc("authority", "call_local", "reliable")
-func _freed(peer: int) -> void:
-	held.erase(peer)
-	if peer == _me():
-		_mine().set_captive(&"")
-
-
-@rpc("any_peer", "call_local", "reliable")
-func _ask_rescue(on: bool) -> void:
-	if not multiplayer.is_server():
-		return
-	var peer: int = case._asker()
-	if case.hunters.has(peer) and not captivity.held.has(peer):
-		captivity.hold({"id": peer, "at": case.hunters[peer].global_position, "free": true}, on)
-
-
 # --- o que o [E] oferece ---
 
 func target(origin: Vector3, direction: Vector3) -> Dictionary:
-	if held.has(_me()) or rider == _me():
+	if _held(_me()) or rider == _me():
 		return {}
-	for peer: int in held:
-		# Tão perto quanto a B4 pede para o resgate valer.
-		if _mine().global_position.distance_to(held[peer]) < Captivity.RESCUE_REACH - 0.1 and case.inv.sees(origin, direction, held[peer] + Vector3.UP * 1.1, 2.4, 0.8):
-			return {"do": "rescue", "id": str(peer)}
 	var here := _mine().global_position
 	if not gate and bank_of(here) == Bank.PORT and case.inv.sees(origin, direction, map.gate_handle(), REACH, 0.9):
 		return {"do": "gate", "id": ""}
@@ -229,14 +175,13 @@ func target(origin: Vector3, direction: Vector3) -> Dictionary:
 
 
 func need(what: String) -> float:
-	return {"gate": 1.5, "raft": 0.8, "rescue": RESCUE}.get(what, 0.0)
+	return {"gate": 1.5, "raft": 0.8}.get(what, 0.0)
 
 
 func act(what: String) -> bool:
 	match what:
 		"gate": _ask_gate.rpc_id(1)
 		"raft": _ask_raft.rpc_id(1)
-		"rescue": pass
 		_: return false
 	return true
 
@@ -253,12 +198,6 @@ func _physics_process(delta: float) -> void:
 		if share == goal:
 			_land()
 	_stay_dry()
-	var on: bool = case._hold.get("do", "") == "rescue"
-	if on != _rescuing:
-		_rescuing = on
-		_ask_rescue.rpc_id(1, on)
-	if multiplayer.is_server() and not captivity.held.is_empty():
-		captivity.tick(delta, _count())
 
 
 ## A corrente não mata: devolve à margem de onde se veio.

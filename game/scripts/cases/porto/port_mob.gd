@@ -5,7 +5,7 @@ extends RefCounted
 
 const PortStage := preload("res://scripts/cases/porto/port_stage.gd")
 
-enum Mood { PATROL, SHOUT, CHASE, SEEK, CALM }
+enum Mood { PATROL, SHOUT, CHASE, SEEK, CALM, DOWN }
 
 signal shouted(who: String, line: int)
 signal fired(who: String, peer: int, hit: bool)
@@ -53,6 +53,13 @@ func calm(who: String) -> void:
 				people[other].target = 0
 
 
+## Ferido: fica no chão um tempo.
+func fell(who: String, seconds: float) -> void:
+	if people.has(who):
+		people[who].mood = Mood.DOWN
+		people[who].wait = seconds
+
+
 func sees(one: Dictionary, prey: Dictionary) -> bool:
 	if not prey.free or prey.hidden >= 0 or prey.get("safe", false) or stage.bank(one.at) != stage.bank(prey.at):
 		return false
@@ -64,7 +71,7 @@ func sees(one: Dictionary, prey: Dictionary) -> bool:
 ## Alguém da cidade está vendo este caçador agora? É o álibi.
 func witnessed(prey: Dictionary) -> String:
 	for who: String in people:
-		if sees(people[who], prey):
+		if people[who].mood != Mood.DOWN and sees(people[who], prey):
 			return who
 	return ""
 
@@ -80,6 +87,9 @@ func _step(who: String, one: Dictionary, delta: float, hunters: Array[Dictionary
 	match int(one.mood):
 		Mood.CALM:
 			return
+		Mood.DOWN:
+			if one.wait <= 0.0:
+				_rest(one)
 		Mood.PATROL:
 			if not held_bank[int(one.bank)]:
 				for prey in hunters:
