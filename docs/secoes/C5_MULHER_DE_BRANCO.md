@@ -1,0 +1,28 @@
+# C5 — A Mulher de Branco (Remanso Fundo)
+
+Situação: **em perguntas.** O Alex autorizou em 01/01/2027 só perguntas, roteiro, planta e falas; nenhum código do jogo.
+Parte de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md) e complementa o
+[plano mestre](../PLANO_MUNDO_ABERTO.md). *(proposta)* marca o que não foi decidido por ele.
+
+**Este arquivo entrega a história inteira.**
+
+## Já decidido antes desta seção
+
+- A caçada termina em perseguição e escolha. Ela é vingativa; a vingança esconde a negação sobre as filhas, e persegue
+  quem cede à sedução. Seis movimentos próprios (B4).
+- Dia de 25 a 35 min, noite de 20 a 25, três noites. Ordem sorteada: não se cita outro caso.
+- Nenhuma conclusão depende só de ferramenta não liberada. À noite, só o EMF reage a ela.
+- Violência crua com aviso na abertura; **corpo de criança nunca é mostrado** (B3).
+- O Maverick só amassa por fora: dano nenhum muda a direção (B1).
+- Lugar: círculo de 145 m na baixada, com bomba de gasolina na entrada, rio e ponte ao lado.
+
+## Conflitos levados ao Alex
+
+| Conflito | Entre | Resposta |
+|---|---|---|
+| Casarão que carrega ao entrar | Plano mestre x os quatro casos contínuos | a perguntar |
+| O caso antigo lembra de perto o episódio piloto de *Supernatural* (mãe que afoga os filhos na banheira, se mata no rio, pede carona e é vencida ao voltar para casa) | Caso antigo x regra de não copiar personagens das referências (`AI_INSTRUCTIONS.md`, seção 2) | a perguntar |
+| O carro é o refúgio do recuo, e ela senta nele | B2 x caso antigo | a perguntar |
+| À noite, a névoa devolve quem sai do local; o caso antigo usa uma estrada longa | Plano mestre x caso antigo | a perguntar |
+
+## Registro das respostas
