@@ -1116,6 +1116,7 @@ func _build_view() -> void:
 	add_child(_osorio)
 	_osorio.global_position = osorio_at()
 	_osorio.rotation.y = 0.15
+	map.strike_pose(_osorio)
 	for piece: Node in get_children():
 		if piece is Node3D and piece != creature and piece != _shade:
 			var spot: Vector3 = (piece as Node3D).global_position

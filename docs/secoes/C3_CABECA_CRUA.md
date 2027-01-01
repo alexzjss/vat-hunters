@@ -414,3 +414,56 @@ fora. Os testes do dia da Fazenda e da Mina continuam passando. Os testes da cam
 
 **Arquivos:** `scripts/cases/hospital/` (`ward_map`, `ward_rooms`, `ward_case`, `ward_game`, `ward_guest`, `ward_rig`, `ward_launcher`) e
 `tools/hospital_textos.py`, que gera os textos do jogo a partir de `C3_FALAS.md`. Capturas: `game/tools/hospital_capture.gd`.
+
+## 18. Versão em blocos: a noite
+
+![A noite](C3_noite.jpg)
+
+**Para jogar:** `godot4 --path game res://scenes/hospital.tscn -- --noite` (quadro vazio, nada ajudado) ou `-- --noite --sabendo`
+(tudo certo no quadro e os moradores ajudando). Dupla: acrescentar `--host`, e no outro `--join=ENDEREÇO`.
+
+**Funciona:** a noite do anoitecer ao amanhecer. As rodadas de estátua com as quatro trapaças; a caça pelo som entre elas; as
+duas alas, no painel, nos quadros e pelo telefone; o alto-falante, a ala vazia que o engana uma vez; as quatro iscas; a
+espingarda; a grade com chave ou cortada com barulho; Osório; o quarto e a caixa de música; a captura com os nós, sozinho e com
+resgate; a última rodada inteira, com fusíveis, choque e Dalva na água; as três manhãs depois da falha, a derrota, a volta com
+Amadeu, os finais, a escolha e a notícia no rádio.
+
+**Decidido ao construir** *(proposta)*:
+
+- **Parar salva, se for a tempo.** Na perseguição, quem para com ele a mais de 3,2 m some para ele: ele fareja em volta por 8 s no
+  segundo ato e 11 s no terceiro, e desiste. Parar com ele mais perto que isso já é tarde.
+- **A ala do subsolo só aguenta 75 s por vez**, e o quarto dele nunca acende. Sem isso, bastava acender o subsolo para o segundo ato
+  ficar sem perigo.
+- Ao contar, o tom da batida sobe a cada número. É por aí que se percebe o pulo do quatro para o nove.
+- Na contagem ele está de verdade em algum lugar, de costas. Chegar perto o faz rir e fugir.
+- A grade e a caixa de música mudam o ato na hora.
+- No solo, a captura também tem os três minutos de prazo; depois deles a noite se perde.
+- Cada tentativa nas banheiras gasta um fusível, inclusive a certa.
+- Osório achado numa noite perdida pode ser mostrado a Dalva de dia.
+- Na volta do caso, o aviso da fita diz em que ala ela toca: ele não está lá.
+- Frases que não estavam aprovadas: “Falta um fusível.”, “Sem fusível.”, “O gerador está parado.”, “Chama. Ninguém atende.”, “A fita da
+  canção, no alto-falante. Ala X.”, “(item) ficou com ele.” e, se Dalva morre e Ivone já se perdeu: “Todos choram por ela. Amadeu
+  olha para vocês, e não pergunta.”
+
+**Duração, medida com um jogador de mentira que nunca erra e sem contar a passarela e a última rodada:**
+
+| Como ele joga | Até a chave geral | Rodadas |
+|---|---|---|
+| Conhece o prédio e vai direto | 3 a 4 min | 1 ou 2 |
+| Abre todas as portas, devagar | cerca de 12 min, somando as duas metades medidas em separado | 7 a 9 |
+
+A última rodada leva de 2 a 5 min, por estimativa. Ou seja: a noite planejada para 20 a 25 min deve dar **perto de 15 a 20** na primeira vez, e
+bem menos para quem já sabe o caminho. Só uma pessoa jogando confirma.
+
+**Provisório:** o corpo dele é o modelo que já existia, com poses em código, e sem a tatuagem, as suturas e a pulseira; no fim, o dedo nos
+lábios mal se lê; **todos os sons são emprestados** do que o jogo já tinha, e a água não tem som próprio; quarto, telefones, quadros e brinquedos são
+caixas; os rostos continuam emprestados, e de perto a lanterna os estoura.
+
+**Testado:** `tests/hospital_night_smoke.gd`, nas partes `--cacada`, `--rodadas`, `--captura`, `--erros`, `--perda` e `--ronda`, e em dupla na rede local.
+O dia do hospital, o dia da Fazenda, a caçada da Mina e os dois testes da campanha foram repetidos depois. **Não testado:** uma pessoa jogando, o
+susto e o ritmo de verdade, os sons ouvidos, 30 fps, Forward+, dois computadores e WebRTC.
+
+**Medido** em OpenGL Compatibility a 960 x 540, sem placa de vídeo: de 318 a 2.074 chamadas de desenho e de 0,25 a 2,6 milhões de triângulos.
+
+**Arquivos:** `ward_night` (a noite), `ward_hunt` (rodadas), `ward_brain`, `ward_captivity`, `ward_acts`, `rawhead_profile`, `ward_stage` (o prédio para
+ele), `ward_tubs` (última rodada), `ward_morning` e `ward_night_texts`. Capturas: `game/tools/hospital_night_capture.gd`.

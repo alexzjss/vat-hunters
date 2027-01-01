@@ -111,7 +111,7 @@ func _statue(who: String, at: Vector3, yaw: float, pose: String) -> void:
 	figure.global_position = at
 	figure.global_rotation.y = yaw
 	if figure.has_meta(&"rig"):
-		figure.get_meta(&"rig").animate(1.0, 0.0)
+		map.strike_pose(figure)
 	map._put_on_layer(figure, Map.LAYERS[maxi(0, map.level_at(at + Vector3.UP * 0.5))])
 	_added.append(figure)
 

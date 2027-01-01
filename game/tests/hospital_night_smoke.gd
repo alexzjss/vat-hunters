@@ -740,4 +740,5 @@ func _guest() -> void:
 	check("amanhece", await until(func() -> bool: return launcher.run.campaign.phase == Campaign.Phase.DAWN, 3000))
 	check("decide", await until(func() -> bool: return case.morning.waiting(), 5000))
 	case.morning._choose.rpc_id(1, "keep")
-	await steps(90)
+	# O anfitrião fecha a sala logo depois.
+	await steps(20)

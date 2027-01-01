@@ -553,7 +553,7 @@ func _finish() -> void:
 	launcher.run.campaign.end_day()
 	await steps(5)
 	check("anoiteceu", launcher.run.campaign.phase == Campaign.Phase.NIGHT)
-	check("as grades se abriram", not map.gates.visible)
+	check("as grades esperam a chave ou o corte", map.gates.visible and not case.night.state.gate)
 	if part != "A":
 		await steps(1900)
 		check("a água baixou (%.2f)" % map.levels[0], is_equal_approx(map.levels[0], Map.WATER_LOW[0]))

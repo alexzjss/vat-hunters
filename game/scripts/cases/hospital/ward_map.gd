@@ -595,6 +595,13 @@ func _couto() -> void:
 	fingers.hide()
 
 
+## Assenta a pose de uma estátua, que ninguém mais anima.
+func strike_pose(figure: Node3D) -> void:
+	if figure.has_meta(&"rig"):
+		for i in range(3):
+			figure.get_meta(&"rig").animate(1.0, 0.0)
+
+
 func couto_pose(other: bool) -> void:
 	if couto.has_meta(&"rig"):
 		couto.get_meta(&"rig").who = "couto_moved" if other else "couto"
@@ -607,10 +614,15 @@ func _process(_delta: float) -> void:
 		return
 	var level := level_at(eye.global_position)
 	inside.visible = level >= 0
+	_breathe(eye, _delta)
 	if level < 0:
 		return
 	for i in range(3):
 		floors[i].visible = absi(i - level) <= 1
+
+
+## Quem está perto da câmera respira e olha, dentro ou fora do prédio.
+func _breathe(eye: Camera3D, _delta: float) -> void:
 	for who: String in people:
 		var person: Node3D = people[who]
 		if person.visible and person.has_meta(&"rig") and not person.has_meta(&"walks") and eye.global_position.distance_to(person.global_position) < 16.0:
