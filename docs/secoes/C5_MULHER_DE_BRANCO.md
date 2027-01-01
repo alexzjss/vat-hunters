@@ -88,3 +88,12 @@ Parte de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md) e com
 | Covil | **Onde o corpo dela ficou,** entre três pontos da água: embaixo da ponte, a roda d'água da serraria, o barco virado no remanso. Dá algo dela para usar no fim |
 | Augusto à noite | **Morre cedo:** ela o alcança no meio da noite, e isso não a acalma; fica pior. A vingança não resolve |
 | Casarão | **Contínuo,** sem tela de carga. Muda o plano mestre para este prédio, com desempenho a medir |
+
+### Rodada 8: o fim
+
+| Tema | Decisão |
+|---|---|
+| Começo do 3º ato | **Dizer sim de propósito.** Sabendo a verdade, a dupla para e aceita levá-la. Ela toma o carro; no portão vira a afogada, e a perseguição segue a pé, casa adentro, até a parede |
+| A escolha | **Libertar é mais difícil:** abrir a parede e pôr nas mãos dela três coisas (algo de Clara, de Inês e dela), dizendo os nomes, com ela investindo entre uma e outra. **Prender:** fechar o círculo de sal com a parede de pé; rápido, e o segredo fica |
+| Quem decide na dupla | **Quem agir primeiro** |
+| Amanhecer | **A curva vazia,** passando devagar. Se foi presa, pegadas molhadas que terminam na estrada |
