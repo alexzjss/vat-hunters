@@ -563,8 +563,8 @@ rosto do caçador é o pior caso, com 4,9 milhões. Passa um pouco do Hospital (
 **Testado depois da arte:** o dia inteiro; a noite em todas as partes, sozinho e em dupla na rede local; a separação no solo; a campanha; o dia da Fazenda e do Hospital (parte A); a
 abertura sem o cache do editor. **Não testado:** sons ouvidos (aqui não há saída de áudio), uma pessoa jogando, 30 fps, Forward+, dois computadores, WebRTC e a abertura com cache.
 
-**Defeito visto, fora desta seção:** a lanterna do caçador desenha listras de sombra em paredes a mais de uns 9 m, em OpenGL Compatibility. Aparece no cinema. É da base do
-caçador; fica para quem cuida dela.
+**Defeito visto:** sob a lanterna do caçador aparecem listras de sombra em paredes e pessoas a partir de uns 5 m, em OpenGL Compatibility. Vê-se no cinema e através das
+janelas. Parece vir da lanterna (`hunter.gd`), que não é desta seção; não confirmei em outro caso.
 
 **Arquivos:** `port_dressing.gd`, `port_sounds.gd`, `port_marks.gd`, `port_flakes.gd`, `shaders/port_wall.gdshader`; `tools/porto_marcas.py`, `tools/gerar_audio_porto.py`;
 `game/tools/porto_criatura.gd`.
