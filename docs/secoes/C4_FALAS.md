@@ -1,8 +1,9 @@
 # C4 — Textos de Porto Amaro: falas, papéis, fitas e provas
 
-Situação: **escrito, aguardando a aprovação do Alex.** Tom escolhido por ele: gentil e evasivo. Ninguém responde o
+Situação: **aprovado pelo Alex em 01/01/2027**, com um ajuste dele, já feito: a diferença entre a pessoa e a cópia ficou
+mais sutil. Tom escolhido por ele: gentil e evasivo. Ninguém responde o
 que foi perguntado; oferecem café, mudam de assunto, baixam a voz. A cópia é a mais amável e nunca hesita; o
-verdadeiro tropeça nas palavras. Complementa [C4_METAMORFO.md](C4_METAMORFO.md), no formato de conversa da [B3](B3.md).
+verdadeiro tropeça de vez em quando. Complementa [C4_METAMORFO.md](C4_METAMORFO.md), no formato de conversa da [B3](B3.md).
 
 **Este arquivo entrega a história inteira.**
 
@@ -15,6 +16,8 @@ verdadeiro tropeça nas palavras. Complementa [C4_METAMORFO.md](C4_METAMORFO.md)
   campanhas, e faz sentido: ninguém na cidade lembra o nome.
 - **Lurdes, Moraes e Otávio têm duas versões.** Quem for a cópia usa a coluna "Se for a cópia"; os outros dois, a
   coluna do verdadeiro. Onde a célula diz "igual", as palavras são as mesmas, ditas sem nenhuma pausa.
+- **A fala só levanta suspeita.** O verdadeiro tropeça em uma ou duas respostas, e só no que dói. Quem confirma é a
+  comparação das fotos ou a pergunta íntima, a última linha de cada tabela.
 - **A cópia não erra um fato.** Quando não sabe, elogia, oferece algo ou devolve a pergunta. Nunca diz "não sei".
 - Fora das aspas é gesto. Nenhum texto do jogo diz quem é a cópia nem se uma resposta está certa.
 
@@ -22,63 +25,63 @@ verdadeiro tropeça nas palavras. Complementa [C4_METAMORFO.md](C4_METAMORFO.md)
 
 ### Lurdes (aberta)
 
-**Onde:** balcão da lanchonete. **Chegada:** “Entrem, tem… tem café. Sempre tem.” Cópia: “Entrem. O café acabou de sair.”
-**Fechada:** “Vou ver o forno.” O forno está apagado. **Recusa:** “Isso aí não é meu, não.” Cópia: “Que interessante. De onde é?”
+**Onde:** balcão da lanchonete. **Chegada:** “Entrem. Tem café. Sempre tem.” Cópia: “Entrem. O café acabou de sair.”
+**Fechada:** “Vou ver o forno.” O forno está apagado. **Recusa:** “Isso aí não é meu, não.” Cópia: “Não é daqui. De onde é?”
 
 | Assunto | Quando aparece | Verdadeira | Se for a cópia | Prova |
 |---|---|---|---|---|
-| Jonas chamou | Sempre | “O Jonas? Não. Ele… não. Vocês querem açúcar?” | “O Jonas foi enterrado há três dias. Que pena que fizeram essa viagem.” | Lurdes: Jonas está morto |
-| A cidade | Sempre | “Aqui todo mundo se dá. Se dava. Se dá.” | “Aqui todo mundo se dá.” | — |
-| O estúdio | Sempre | “Pegou fogo. Fiação velha, não é? É o que… é o que disseram.” | “Fiação velha. Um susto.” | Lurdes: a fiação |
-| O retratista | Com “Vitrine do estúdio” | “Era um homem… ele tinha… meu Deus. Como ele era?” | “Um homem muito prestativo.” | Lurdes: como ele era |
-| O caderno | Aberto por prova | “Alguém tinha que marcar a hora. Senão brigavam. Brigavam por ele.” | “Eu só anotava. As pessoas ficavam tão felizes.” | Lurdes: o caderno |
-| O canal | Com “Fita de Rosália” | “Quem… foi a Rosália que contou? Ela me puxou pelo cabelo. A gente jurou que não contava.” | “A Rosália é uma querida. Mais café?” | Lurdes: o canal |
+| Jonas chamou | Sempre | “O Jonas? O Jonas foi enterrado há três dias. Vocês querem açúcar?” | “O Jonas foi enterrado há três dias. Que pena, fazerem essa viagem.” | Lurdes: Jonas está morto |
+| A cidade | Sempre | “Aqui todo mundo se dava.” | “Aqui todo mundo se dá.” | — |
+| O estúdio | Sempre | “Fiação velha. É o que disseram.” | “Fiação velha. Um susto para todos.” | Lurdes: a fiação |
+| O retratista | Com “Vitrine do estúdio” | “Era um homem… Como ele era?” | “Um homem prestativo. Por que a pergunta?” | Lurdes: como ele era |
+| O caderno | Aberto por prova | “Alguém tinha que marcar a hora. Senão brigavam por ele.” | “Alguém tinha que anotar. As pessoas ficavam felizes.” | Lurdes: o caderno |
+| O canal | Com “Fita de Rosália” | “Foi a Rosália que contou? Ela me puxou pelo cabelo. A gente jurou.” | “A Rosália conta cada coisa. Mais café?” | Lurdes: o canal |
 
 | Prova mostrada | Verdadeira | Se for a cópia | Abre |
 |---|---|---|---|
-| Caderno de encomendas | Ela limpa a capa com o avental. “Isso era para ter queimado.” | “Onde estava? Procurei tanto.” | O caderno |
-| Chave do estúdio | “É do depósito.” Ela põe a mão no molho. “Era.” | “Uma das minhas chaves. Obrigada.” | O caderno |
+| Caderno de encomendas | Ela limpa a capa com o avental. “Isso era para ter queimado.” | “Onde estava isso? Faz tempo que não vejo.” | O caderno |
+| Chave do estúdio | “É do depósito.” Ela põe a mão no molho. “Era.” | “Do depósito, acho. São tantas.” | O caderno |
 | Retrato revelado | Ela olha, e olha de novo. “É esse? Era esse?” | Ela vira o retrato para baixo. “Não conheço.” | O retratista |
 
 ### Moraes (desconfiada)
 
-**Onde:** delegacia. **Chegada:** “Jornalistas? Não. Então… bom. Sentem.” Cópia: “Sentem, por favor. Em que posso ajudar?”
+**Onde:** delegacia. **Chegada:** “Jornalistas? Não. Então sentem.” Cópia: “Sentem, por favor. Em que posso ajudar?”
 **Fechada:** “O caso está encerrado. Obrigada pela visita.” **Recusa:** “Não vejo relação.” Cópia: “Posso ficar com isso?”
 
 | Assunto | Quando aparece | Verdadeira | Se for a cópia | Prova |
 |---|---|---|---|---|
-| Jonas | Sempre | “Afogamento. Está no… está no laudo.” | “Afogamento. Uma tragédia para o pai.” | Moraes: afogamento |
-| Dois lugares | Sempre | “As pessoas se enganam. De noite, todo mundo parece… parece outro.” | “As pessoas se enganam, de noite.” | — |
+| Jonas | Sempre | “Afogamento. Está no laudo.” | “Afogamento. Coitado do pai.” | Moraes: afogamento |
+| Dois lugares | Sempre | “As pessoas se enganam. De noite, todo mundo parece outro.” | “As pessoas se enganam, de noite.” | — |
 | O incêndio | Sempre | “Os bombeiros demoraram. A estrada é ruim.” Ela não olha para a estrada. | “Os bombeiros demoraram. Ninguém teve culpa.” | Moraes: os bombeiros |
-| A roupa dele | Aberto por prova | “Seca. Eu sei que está seca. Fui eu que dobrei.” | “Secou. O armário é quente.” | Moraes: a roupa seca |
-| O telefonema | Aberto por prova | “Liguei e disse que era alarme falso. Contei até… não contei. Só esperei.” | “Fizemos o que a cidade pediu.” | Moraes: alarme falso |
-| A balsa | Com “Distintivo na balsa” | “O Donato guardou? Eu joguei na água. Joguei duas vezes. Ele… puxou com a rede.” | “O Donato guarda de tudo.” | Moraes: a balsa |
+| A roupa dele | Aberto por prova | “Está seca. Eu sei. Fui eu que dobrei.” | “Roupa seca, em três dias.” | Moraes: a roupa seca |
+| O telefonema | Aberto por prova | “Liguei e disse que era alarme falso. Depois… depois esperei.” | “Liguei e disse que era alarme falso. Era o que a cidade queria.” | Moraes: alarme falso |
+| A balsa | Com “Distintivo na balsa” | “O Donato guardou? Joguei na água duas vezes. Ele puxou com a rede.” | “O Donato guarda de tudo.” | Moraes: a balsa |
 
 | Prova mostrada | Verdadeira | Se for a cópia | Abre |
 |---|---|---|---|
 | Botas e camisa | “Fechem o armário.” Ela mesma não fecha. | “Obrigada. Vou guardar.” | A roupa dele |
-| Laudo de Jonas | “É a minha assinatura. A letra… a letra saiu tremida.” | “Está em ordem.” | A roupa dele |
-| Maçaneta do estúdio | “Por dentro. Ele estava do lado de…” Ela se levanta. | “Que coisa horrível.” Ela sorri. | O telefonema |
+| Laudo de Jonas | “É a minha assinatura. Saiu tremida.” | “É a minha assinatura.” | A roupa dele |
+| Maçaneta do estúdio | “Por dentro. Ele estava do lado de…” Ela se levanta. | “Por dentro. Que coisa horrível.” | O telefonema |
 
 ### Otávio (aberto)
 
-**Onde:** farmácia. **Chegada:** “Pois não? Dor de… dor de quê?” Cópia: “Pois não? Vocês parecem cansados.”
-**Fechado:** “Estou fazendo o inventário.” Ele conta o mesmo vidro duas vezes. **Recusa:** “Não é da minha área.” Cópia: “Fascinante.”
+**Onde:** farmácia. **Chegada:** “Pois não? Dor de quê?” Cópia: “Pois não? Vocês parecem cansados.”
+**Fechado:** “Estou fazendo o inventário.” Ele conta o mesmo vidro duas vezes. **Recusa:** “Não é da minha área.” Cópia: “Curioso. Não é da minha área.”
 
 | Assunto | Quando aparece | Verdadeiro | Se for a cópia | Prova |
 |---|---|---|---|---|
-| O corpo de Jonas | Sempre | “Água nos pulmões. Havia… havia água.” | “Água nos pulmões. Não sofreu.” | Otávio: água nos pulmões |
-| As mãos de Nico | Sempre | “Óleo de cozinha, ele disse. Eu passei a pomada. Não… não perguntei.” | “Óleo de cozinha. Está melhorando.” | Otávio: a pomada |
+| O corpo de Jonas | Sempre | “Água nos pulmões. Havia água.” | “Água nos pulmões. Não sofreu.” | Otávio: água nos pulmões |
+| As mãos de Nico | Sempre | “Óleo de cozinha, ele disse. Passei a pomada e não perguntei.” | “Óleo de cozinha. Está melhorando.” | Otávio: a pomada |
 | Dormir | Sempre | “Vendo muito para dormir. Este mês, mais.” | “A cidade dorme mal. Vocês dormem bem?” | — |
-| O café dele | Aberto por prova | “Dez gotas. Ele não ia… ele não ia sentir. Foi o que eu disse. Foi o que me disseram.” | “Dez gotas. Achei uma gentileza.” | Otávio: dez gotas |
-| O golpe | Aberto por prova | “Foi no pescoço. Gancho. Eu escrevi água porque… porque a delegada já tinha escrito.” | “O senhor Evaristo precisava de paz.” | Otávio: o gancho |
-| O jornal | Com “Jornal no túmulo” | “Ele gostava da página de esportes. Eu leio. Não… não digam o nome dele aqui, por favor.” | “Leio muito jornal.” | Otávio: o jornal |
+| O café dele | Aberto por prova | “Dez gotas. Ele não ia sentir. Foi o que… foi o que eu disse a eles.” | “Dez gotas. Ele não ia sentir nada.” | Otávio: dez gotas |
+| O golpe | Aberto por prova | “Foi no pescoço. Gancho. Escrevi água porque a delegada já tinha escrito.” | “Foi no pescoço. Gancho. O Evaristo precisava de paz.” | Otávio: o gancho |
+| O jornal | Com “Jornal no túmulo” | “Ele gostava da página de esportes. Eu leio para ele. Não digam o nome aqui, por favor.” | “Leio o jornal todo dia. Chega atrasado.” | Otávio: o jornal |
 
 | Prova mostrada | Verdadeiro | Se for a cópia | Abre |
 |---|---|---|---|
-| Livro de venenos | “Dia 9. É. Dia 9.” Ele fecha o livro com cuidado. | “Minha letra é péssima, não?” | O café dele |
+| Livro de venenos | “Dia 9. É. Dia 9.” Ele fecha o livro com cuidado. | “Dia 9. Minha letra é péssima, não?” | O café dele |
 | Foto do corpo | “Não me mostrem de… está bem. Está bem.” | “Ele parece sereno.” | O golpe |
-| Botas e camisa | “Um homem afogado com a bota seca.” Ele ri, e para. | “O mar tem dessas coisas.” | O golpe |
+| Botas e camisa | “Um homem afogado com a bota seca.” Ele ri, e para. | “É estranho mesmo. O mar tem dessas coisas.” | O golpe |
 
 ## 3. Os outros três
 

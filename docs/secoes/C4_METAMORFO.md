@@ -1,6 +1,7 @@
 # C4 — O Homem dos Retratos (Porto Amaro)
 
-Situação: **roteiro e planta aprovados pelo Alex em 01/01/2027.** Falas em [C4_FALAS.md](C4_FALAS.md). A construção só
+Situação: **roteiro e planta aprovados pelo Alex em 01/01/2027.** Falas aprovadas no mesmo dia, em
+[C4_FALAS.md](C4_FALAS.md). **Sessão parada, à espera da liberação:** a construção só
 começa quando o hospital (C3) for aprovado. *(proposta)* marca o que esta sessão escreveu para ligar as
 decisões, com o título e os nomes novos. Os tempos se calibram jogando. Complementa o
 [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
@@ -413,3 +414,6 @@ Só lista; **nada foi enviado**. Os pedidos seguem quando a construção for lib
 
 Roteiro e planta aprovados, com o que estava como proposta. As tarefas trocam de margem conforme o sorteio. Tom das
 falas: **gentil e evasivo**; a cópia é a mais amável de todos e nunca hesita, e o verdadeiro tropeça nas palavras.
+
+Falas aprovadas no mesmo dia, com dois acertos: a diferença entre a pessoa e a cópia é **mais sutil** (o verdadeiro
+tropeça menos, e quem confirma é a foto ou a pergunta íntima), e a última frase dele é **"Saí bem?"**.
