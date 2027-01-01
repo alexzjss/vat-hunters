@@ -61,3 +61,12 @@ Parte de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md) e com
 | Por que ele chama agora | **Ela o achou:** pegadas molhadas em volta da serraria há dias, e o sal está acabando |
 | Quem sabe que ele vive | **Uma pessoa só,** que leva comida e acha que protege um homem bom; muda de lado quando vê o que ele fez |
 | Moradores | **Seis, cada um calou algo:** ex-empregada que ouviu, médico do laudo, delegado que arquivou, amante de Augusto, pedreiro da parede, colega de escola de Clara (uns 28 anos) |
+
+### Rodada 5: o carro
+
+| Tema | Decisão |
+|---|---|
+| Estrada | **A estrada que volta:** circuito fechado de uns 2 min liga cidade, ponte, serraria e casarão; a névoa vira parte da história, e toda volta traz algo mudado |
+| Dupla | **Ela troca de lugar:** um dos dois some do banco, e quem está ali é ela. O sumido acorda a pé na estrada, e o outro precisa buscá-lo. Separações de 1 a 2 min |
+| Resistir | **Os dois juntos:** olhar para ela cede aos poucos, e algumas perguntas pedem resposta; o silêncio também é resposta |
+| Controle | **Nas palavras do Alex:** "Puxa o volante, o motor morre e toma o controle dele enquanto tenta seduzir/matar". Sempre com aviso, e o carro nunca é destruído |
