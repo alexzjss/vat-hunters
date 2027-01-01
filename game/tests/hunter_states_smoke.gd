@@ -6,6 +6,7 @@ extends SceneTree
 const Hunter := preload("res://scripts/hunter.gd")
 
 var hunter: Hunter
+var failures := 0
 
 
 func _initialize() -> void:
@@ -15,7 +16,7 @@ func _initialize() -> void:
 func check(ok: bool, what: String) -> void:
 	if not ok:
 		printerr("HUNTER STATES FAIL: ", what)
-		quit(1)
+		failures += 1
 
 
 func walked(frames := 40) -> float:
@@ -82,5 +83,5 @@ func _run() -> void:
 		warned = warned or (hunter.lamp_fault > 0.0 and hunter.lamp_fault < 1.0 and not dark)
 		dark = dark or hunter.lamp_fault == 0.0
 	check(warned and dark and hunter.lamp_fault == 1.0, "apagão avisa, apaga e volta")
-	print("HUNTER STATES PASS")
-	quit()
+	print("HUNTER STATES ", "PASS" if failures == 0 else "FAIL")
+	quit(mini(failures, 1))

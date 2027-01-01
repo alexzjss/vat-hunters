@@ -253,6 +253,26 @@ Modelos em 1K e texturas em 2K/1K, baixados de [Poly Haven](https://polyhaven.co
 | `textures/hosp_rust_*.jpg` | [rusty_metal_02](https://polyhaven.com/a/rusty_metal_02) | Rob Tuytel |
 | `textures/hosp_plank_*.jpg` | [weathered_brown_planks](https://polyhaven.com/a/weathered_brown_planks) | Dimitrios Savva, Rico Cilliers |
 | `textures/hosp_fabric_*.jpg` | [rough_linen](https://polyhaven.com/a/rough_linen) | colormass, Rico Cilliers |
+| `models/hospital/industrial_caged_sconce.glb` | [industrial_caged_sconce](https://polyhaven.com/a/industrial_caged_sconce) | Ulan Cabanilla |
+| `models/hospital/steel_frame_shelves_01.glb` | [steel_frame_shelves_01](https://polyhaven.com/a/steel_frame_shelves_01) | James Ray Cock |
+| `models/hospital/binder_notebook.glb` | [binder_notebook](https://polyhaven.com/a/binder_notebook) | DaDrood |
+| `models/hospital/office_notepads.glb` | [office_notepads](https://polyhaven.com/a/office_notepads) | Ulan Cabanilla |
+| `models/hospital/vintage_crutches_01.glb` | [vintage_crutches_01](https://polyhaven.com/a/vintage_crutches_01) | James Ray Cock |
+| `models/hospital/painted_wooden_chair_01.glb` | [painted_wooden_chair_01](https://polyhaven.com/a/painted_wooden_chair_01) | Kuutti Siitonen |
+| `models/hospital/painted_wooden_stool.glb` | [painted_wooden_stool](https://polyhaven.com/a/painted_wooden_stool) | Kirill Sannikov |
+| `models/hospital/tea_set_01.glb` | [tea_set_01](https://polyhaven.com/a/tea_set_01) | James Ray Cock, Rico Cilliers, Jurita Burger |
+| `models/hospital/trashbag.glb` | [trashbag](https://polyhaven.com/a/trashbag) | Benny Weimer |
+| `models/hospital/rubber_duck_toy.glb` | [rubber_duck_toy](https://polyhaven.com/a/rubber_duck_toy) | Plat251 |
+| `models/hospital/chemistry_set.glb` | [chemistry_set](https://polyhaven.com/a/chemistry_set) | Jiří Ptáček |
+| `models/hospital/wooden_bookshelf_worn.glb` | [wooden_bookshelf_worn](https://polyhaven.com/a/wooden_bookshelf_worn) | Ulan Cabanilla |
+| `models/hospital/brass_pan_01.glb` | [brass_pan_01](https://polyhaven.com/a/brass_pan_01) | Rico Cilliers |
+| `models/hospital/book_encyclopedia_set_01.glb` | [book_encyclopedia_set_01](https://polyhaven.com/a/book_encyclopedia_set_01) | John Malcolm |
+| `models/hospital/vintage_telephone_wall_clock.glb` | [vintage_telephone_wall_clock](https://polyhaven.com/a/vintage_telephone_wall_clock) | Adrian C |
+| `models/hospital/plastic_monobloc_chair_01.glb` | [plastic_monobloc_chair_01](https://polyhaven.com/a/plastic_monobloc_chair_01) | Kuutti Siitonen |
+
+Nesta segunda leva (baixada em 01/01/2027 com `tools/baixar_polyhaven.py`), as texturas foram reduzidas a 512 px e as malhas acima de 20 mil triângulos, simplificadas.
+
+`models/creatures/rawhead_marcas.jpg` e `rawhead_camisola.glb` (âncora, costuras, camisola e pulseira) são originais, gerados por `tools/animacoes/miguel.py` sobre o `rawhead.glb` que o jogo já tinha. Os sons de `audio/hospital/` são originais, sintetizados por `tools/gerar_audio_hospital.py`, inclusive a melodia da caixa de música.
 
 ## Cenário de Remanso Fundo (Poly Haven, CC0)
 
@@ -453,3 +473,5 @@ Os 17 sons e as 36 sílabas de `audio/fazenda/` são originais, sintetizados por
 Os 88 sons de `audio/mina/` (34 do lugar e da criatura, 54 sílabas de voz) foram sintetizados para o projeto por `tools/gerar_audio_mina.py`, sem amostras de terceiros. As peças de `creatures/wendigo_tomas.glb` e `creatures/wendigo_davi.glb` (camisa, casaco, cabelo, barba, correia e lanterna) foram geradas no Blender por `tools/animacoes/tomas.py`, com texturas próprias e sem créditos do Tripo.
 
 `models/townsfolk/c2_{davi,baltazar,zulmira,inacio,beto,nora,nora_fim,lauro}.glb`, gerados no Blender por `tools/gerar_moradores.py` (elenco `mina`) com o MPFB 2.0.18 e o pacote **MakeHuman system assets** (corpo, peles, cabelos, roupas e sapatos), **CC0 1.0**, da [MakeHuman Community](https://static.makehumancommunity.org/about/license.html). Casacos, golas, gorros, cachecóis e o avental são do projeto, com texturas próprias. Zero crédito Tripo.
+
+`models/townsfolk/c3_{dalva,prates,ivone,rubens,amadeu,neide,lia,tino,couto,osorio}.glb` (Hospital São Lázaro), gerados por `tools/gerar_moradores.py` (elenco `hospital`) com o mesmo MPFB 2.0.18 e o mesmo pacote **MakeHuman system assets**, **CC0 1.0**. Casacos, golas, gorros, cachecóis, o avental de Dalva e o braço de Amadeu são do projeto. Zero crédito Tripo.

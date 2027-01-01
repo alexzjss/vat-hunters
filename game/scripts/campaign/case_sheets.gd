@@ -48,7 +48,18 @@ const SHEETS := {
 		],
 		"defeat": [[2.0, "BETO: “Tem alguém nesse canal? Fala baixo, por favor.”"], [7.4, "“Aqui embaixo!”"]],
 	},
-	"case_03_hospital_alagado": {"reward": ["samples"]},
+	# docs/secoes/C3_CABECA_CRUA.md, seções 10 e 11. O piso é proposta, a calibrar jogando.
+	"case_03_hospital_alagado": {
+		"losses": ["ivone", "prates", "dalva"],
+		"reward": ["samples"],
+		"floor": {"fusivel": 3, "despertador": 1},
+		# C3_FALAS.md, seção 9.
+		"mornings": [
+			"“É a Lia. A Dona Ivone não veio no barco. O seu Amadeu contou duas vezes.”",
+			"“É a Lia. A luz do hospital apagou, e o seu Prates nunca deixa. O Tino está chorando, mas é por causa da sopa.”",
+		],
+		"defeat": [[2.0, "“Um. Dois. Três. Quatro… nove.”"], [8.4, "(um riso)"]],
+	},
 	"case_06_lobisomem": {"reward": ["uv"]},
 	"case_07_espantalho": {"reward": ["vigil"]},
 }

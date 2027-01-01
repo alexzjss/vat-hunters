@@ -1,5 +1,5 @@
 """Gera moradores com MPFB (assets CC0 do MakeHuman).
-uso: python gerar_moradores.py <mpfb.zip> <pasta dos assets> <pasta de saída> [porto_amaro|barro_preto|remanso|vale|sao_bras|mina]
+uso: python gerar_moradores.py <mpfb.zip> <pasta dos assets> <pasta de saída> [porto_amaro|barro_preto|remanso|vale|sao_bras|mina|hospital]
 "porto_amaro" (padrão), "barro_preto", "remanso" (Remanso Fundo) e "vale" (a Nora) e "sao_bras" (a Fazenda)."""
 import os, sys
 import bpy, addon_utils
@@ -70,6 +70,20 @@ MINA = [
     ("c2_nora_fim", 0.0, 0.46, 0.30, "caucasian", "young_caucasian_female", "long01", (0.13, 0.08, 0.05), "male_casualsuit05", (0.24, 0.20, 0.17), True, "shoes05"),
     ("c2_lauro", 1.0, 0.62, 0.55, "african", "middleage_african_male", "short01", (0.05, 0.045, 0.04), "male_casualsuit05", (0.17, 0.12, 0.09), True, "shoes03"),
 ]
+# Hospital São Lázaro. Lia e Tino são as primeiras crianças da campanha: corpo, rosto e roupa de criança.
+HOSPITAL = [
+    ("c3_dalva", 0.0, 0.84, 0.60, "caucasian", "old_caucasian_female", "ponytail01", (0.60, 0.58, 0.56), "female_elegantsuit01", (0.30, 0.37, 0.40), False, "shoes01"),
+    ("c3_prates", 1.0, 0.83, 0.46, "caucasian", "old_caucasian_male", "short04", (0.44, 0.42, 0.40), "male_worksuit01", (0.13, 0.15, 0.13), False, "shoes03"),
+    ("c3_ivone", 0.0, 0.58, 0.48, "african", "middleage_african_female", "afro01", (0.045, 0.035, 0.03), "male_casualsuit05", (0.20, 0.13, 0.12), True, "shoes05"),
+    ("c3_rubens", 1.0, 0.68, 0.80, "caucasian", "middleage_caucasian_male", "short01", (0.20, 0.15, 0.11), "male_casualsuit03", (0.30, 0.27, 0.20), True, "shoes03"),
+    ("c3_amadeu", 1.0, 0.92, 0.50, "asian", "old_asian_male", "short03", (0.24, 0.23, 0.22), "male_casualsuit05", (0.17, 0.19, 0.21), True, "shoes05"),
+    ("c3_neide", 0.0, 0.62, 0.56, "caucasian", "middleage_caucasian_female", "long01", (0.20, 0.11, 0.06), "female_casualsuit01", (0.24, 0.27, 0.20), False, "shoes02"),
+    ("c3_lia", 0.0, 0.168, 0.46, "caucasian", "young_caucasian_female", "ponytail01", (0.13, 0.075, 0.04), "female_casualsuit01", (0.20, 0.27, 0.36), True, "shoes05"),
+    ("c3_tino", 1.0, 0.105, 0.52, "african", "young_african_male", "short02", (0.05, 0.035, 0.03), "male_casualsuit04", (0.33, 0.13, 0.08), True, "shoes05"),
+    # Os dois que Dalva mandou descer.
+    ("c3_couto", 1.0, 0.64, 0.56, "african", "middleage_african_male", "short02", (0.05, 0.045, 0.04), "male_casualsuit03", (0.15, 0.19, 0.22), True, "shoes03"),
+    ("c3_osorio", 1.0, 0.90, 0.38, "caucasian", "old_caucasian_male", "short01", (0.66, 0.64, 0.60), "male_casualsuit05", (0.33, 0.32, 0.28), False, "shoes04"),
+]
 # nome -> {casaco: (cor, comprimento 0..1, abertura, gola), gorro: cor, cachecol: cor}
 GEAR = {
     "c2_davi": {"coat": ((0.23, 0.17, 0.085), 0.62, 0.0, True), "scarf": (0.36, 0.33, 0.27)},
@@ -80,12 +94,24 @@ GEAR = {
     "c2_nora": {"coat": ((0.36, 0.035, 0.03), 0.66, 0.14, True)},
     "c2_nora_fim": {"coat": ((0.36, 0.035, 0.03), 0.66, 0.14, True), "beanie": (0.13, 0.17, 0.20)},
     "c2_lauro": {"coat": ((0.12, 0.13, 0.10), 0.62, 0.1, True)},
+    "c3_dalva": {"coat": ((0.36, 0.25, 0.25), 0.34, 0.30, False)},
+    "c3_prates": {"scarf": (0.15, 0.15, 0.14)},
+    "c3_ivone": {"coat": ((0.40, 0.27, 0.055), 0.66, 0.08, True)},
+    "c3_rubens": {"coat": ((0.10, 0.15, 0.19), 0.45, 0.16, True)},
+    "c3_amadeu": {"beanie": (0.10, 0.13, 0.17), "scarf": (0.25, 0.17, 0.11)},
+    "c3_neide": {"coat": ((0.23, 0.24, 0.17), 0.42, 0.0, False), "scarf": (0.30, 0.25, 0.17)},
+    "c3_lia": {"coat": ((0.47, 0.36, 0.09), 0.72, 0.0, True)},
+    "c3_tino": {"coat": ((0.34, 0.12, 0.075), 0.22, 0.0, False), "beanie": (0.13, 0.22, 0.27)},
 }
 # Falanges que faltam: os vértices recolhem para a junta e viram coto.
 STUMPS = {"c1_caio": ["LeftHandRing2", "LeftHandRing3", "LeftHandPinky2", "LeftHandPinky3"]}
 HATS = {"c1_norberto": ("fedora01", (0.12, 0.09, 0.06))}
-APRONS = {"c1_cida": (0.46, 0.43, 0.37), "c2_zulmira": (0.40, 0.37, 0.31)}
-CASTS = {"sao_bras": SAO_BRAS, "porto_amaro": PEOPLE, "barro_preto": BARRO_PRETO, "remanso": REMANSO, "vale": VALE, "mina": MINA}
+APRONS = {"c1_cida": (0.46, 0.43, 0.37), "c2_zulmira": (0.40, 0.37, 0.31), "c3_dalva": (0.44, 0.43, 0.39)}
+# Braço amputado abaixo do cotovelo: sobra o coto, e a manga cai vazia.
+# Sobrancelha mais leve, de criança.
+BROWS = {"c3_lia": "eyebrow009", "c3_tino": "eyebrow009"}
+AMPUTATED = {"c3_amadeu": "Right"}
+CASTS = {"sao_bras": SAO_BRAS, "porto_amaro": PEOPLE, "barro_preto": BARRO_PRETO, "remanso": REMANSO, "vale": VALE, "mina": MINA, "hospital": HOSPITAL}
 
 
 def weave(name, color, side=256, ribs=0):
@@ -123,7 +149,7 @@ def dressed(rig, meshes):
     """Corpo e roupa numa malha só de consulta: pontos, faces, pesos por ponto e osso principal."""
     points, faces, weights = [], [], []
     for obj in meshes:
-        if any(w in obj.name.lower() for w in ("hair", "short", "long", "pony", "braid", "bob", "eye", "shoe")):
+        if any(w in obj.name.lower() for w in ("hair", "short", "long", "pony", "braid", "bob", "afro", "eye", "shoe")):
             continue
         names = {g.index: g.name for g in obj.vertex_groups if g.name.split(":")[-1] in {b.name.split(":")[-1] for b in rig.data.bones}}
         first = len(points)
@@ -280,7 +306,7 @@ def winter(rig, body, meshes, gear, name):
         # O cabelo que não cabe no gorro sai.
         import bmesh
         for obj in meshes:
-            if any(w in obj.name.lower() for w in ("short", "long", "pony", "braid", "bob")):
+            if any(w in obj.name.lower() for w in ("short", "long", "pony", "braid", "bob", "afro")):
                 shape = bmesh.new()
                 shape.from_mesh(obj.data)
                 inside = [v for v in shape.verts if (obj.matrix_world @ v.co).z > brow - 0.004 * unit
@@ -351,10 +377,10 @@ for name, gender, age, weight, race, skin, hair, hair_color, suit, suit_color, j
     rig = HumanService.add_builtin_rig(body, "mixamo")
     HumanService.set_character_skin(asset("skins", skin, "mhmat"), body, skin_type="GAMEENGINE")
     parts = [("Eyes", os.path.join(ASSETS, "eyes", "low-poly", "low-poly.mhclo"), None),
-             ("Eyebrows", asset("eyebrows", "eyebrow001"), None),
+             ("Eyebrows", asset("eyebrows", BROWS.get(name, "eyebrow001")), None),
              ("Hair", asset("hair", hair), hair_color),
              ("Clothes", asset("clothes", suit), suit_color),
-             ("Clothes", asset("clothes", shoes), None)]
+             ("Clothes", asset("clothes", shoes), (0.13, 0.11, 0.095) if name.startswith("c3_") and shoes == "shoes05" else None)]
     if name in HATS:
         parts.append(("Clothes", asset("clothes", HATS[name][0]), HATS[name][1]))
     keep = {suit_color: jeans}
@@ -423,7 +449,40 @@ for name, gender, age, weight, race, skin, hair, hair_color, suit, suit_color, j
                     here = obj.matrix_world @ vertex.co
                     # Ponta arredondada: guarda um oitavo da forma.
                     vertex.co = inverse @ joint.lerp(here, 0.12)
-    if name in ("c2_zulmira", "c2_lauro"):
+    if name in AMPUTATED:
+        side = AMPUTATED[name]
+        elbow, wrist = (rig.matrix_world @ rig.data.bones["mixamorig:" + side + b].head_local for b in ("ForeArm", "Hand"))
+        along = wrist - elbow
+        for obj in meshes:
+            skin_of = obj == body
+            groups = {g.index for g in obj.vertex_groups if g.name.split(":")[-1].startswith((side + "ForeArm", side + "Hand"))}
+            inverse = obj.matrix_world.inverted()
+            # A mão e o punho saem de vez.
+            import bmesh
+            shape = bmesh.new()
+            shape.from_mesh(obj.data)
+            gone = []
+            for v in shape.verts:
+                off = obj.matrix_world @ v.co - elbow
+                far = off.dot(along) / along.length_squared
+                if far > 0.55 and (off - along * far).length < 1.1 * along.length:
+                    gone.append(v)
+            bmesh.ops.delete(shape, geom=gone, context="VERTS")
+            shape.to_mesh(obj.data)
+            shape.free()
+            for vertex in obj.data.vertices:
+                here = obj.matrix_world @ vertex.co
+                far = (here - elbow).dot(along) / along.length_squared
+                beyond = far > 0.3 and (here - elbow - along * far).length < 0.5 * along.length
+                if not beyond and sum(g.weight for g in vertex.groups if g.group in groups) < 0.3:
+                    continue
+                axis = elbow + along * far
+                stop = 0.26 if skin_of else 0.5
+                # Depois do coto, tudo recolhe para o eixo.
+                thin = max(0.0, 1 - max(0.0, far - stop * 0.55) / (stop * 0.45)) ** 0.5 if skin_of else max(0.3, 1 - max(0.0, far) * 1.5)
+                spot = elbow + along * min(far, stop) + (here - axis) * thin
+                vertex.co = inverse @ spot
+    if name in ("c2_zulmira", "c2_lauro", "c3_ivone", "c3_couto", "c3_tino"):
         # A pele de fábrica puxa demais para o vermelho.
         import numpy as np
         for image in bpy.data.images:
@@ -443,7 +502,7 @@ for name, gender, age, weight, race, skin, hair, hair_color, suit, suit_color, j
     # O MPFB exporta tudo como mistura alfa: a ordem de desenho quebra. Pele e
     # roupa ficam opacas; cabelo e sobrancelha, recortados.
     for material in bpy.data.materials:
-        if not material.use_nodes or material.name.startswith("c2_"):
+        if not material.use_nodes or material.name.startswith(("c2_", "c3_")):
             continue
         tree = material.node_tree
         for node in [n for n in tree.nodes if n.type == "BSDF_PRINCIPLED"]:
@@ -452,7 +511,7 @@ for name, gender, age, weight, race, skin, hair, hair_color, suit, suit_color, j
             for link in list(alpha.links):
                 tree.links.remove(link)
             alpha.default_value = 1.0
-            strand = any(w in material.name.lower() for w in ("short", "bob", "long", "ponytail", "braid", "brow"))
+            strand = any(w in material.name.lower() for w in ("short", "bob", "long", "ponytail", "braid", "afro", "brow"))
             if strand and source is not None:
                 cut = tree.nodes.new("ShaderNodeMath")
                 cut.operation = "GREATER_THAN"

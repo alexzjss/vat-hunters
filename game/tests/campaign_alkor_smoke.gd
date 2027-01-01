@@ -101,6 +101,9 @@ func _run() -> void:
 	world._physics_process(0.016)
 	_check(absf(angle_difference(yaw, me.rotation.y)) > 3.0, "a névoa vira quem sai")
 	await _frames(2)
+	# A vista muda no quadro desenhado, que sem --fixed-fps pode vir depois.
+	for i in range(2):
+		await process_frame
 	_check(run.cycle.mist >= 0.99, "e fecha a vista")
 	run.campaign.lose_night()
 	run._on_skip()

@@ -5,6 +5,13 @@ const World := preload("res://scripts/world/world_data.gd")
 const Art := preload("res://scripts/world/art.gd")
 const Builder := preload("res://scripts/world/builder.gd")
 const DECK_HALF := 4.0
+## Na barragem, em metros pelo eixo dela: a subida da margem e a comporta que se alcança.
+const ACCESS := 72.0
+const GATE := 40.0
+
+
+## Pontos que os casos podem usar: nome -> Transform3D.
+var marks: Dictionary = {}
 
 
 func build() -> void:
@@ -24,6 +31,8 @@ func build() -> void:
 	sea.material_override = _skin(Vector2(0.012, 0.02), 0.6)
 	sea.position = Vector3(3900, World.SEA_LEVEL, 0)
 	add_child(sea)
+	for id: String in World.ponds:
+		_pond(id)
 	_dam(World.river[last], World.river[last] - World.river[last - 4], World.lake.level)
 	for road: Dictionary in World.roads:
 		var start := -1
@@ -34,6 +43,37 @@ func build() -> void:
 			elif not over and start >= 0:
 				_bridge((road.points as PackedVector3Array).slice(maxi(0, start - 4), i + 4), road.surface[start])
 				start = -1
+
+
+func _pond(id: String) -> void:
+	# Um pouco além do desenho: a borda fica escondida no barranco.
+	var shape: PackedVector2Array = Geometry2D.offset_polygon(World.ponds[id].shape, 2.0)[0]
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var order := Geometry2D.triangulate_polygon(shape)
+	for i in range(0, order.size(), 3):
+		var a := shape[order[i]]
+		var b := shape[order[i + 1]]
+		var c := shape[order[i + 2]]
+		# Virado para cima, seja qual for o sentido do desenho.
+		for p: Vector2 in ([a, b, c] if (b - a).cross(c - a) > 0.0 else [a, c, b]):
+			tool.set_normal(Vector3.UP)
+			tool.set_tangent(Plane(1, 0, 0, 1))
+			tool.set_uv(p)
+			tool.add_vertex(Vector3(p.x, 0, p.y))
+	var node := MeshInstance3D.new()
+	node.name = "pond_" + id
+	node.mesh = tool.commit()
+	node.material_override = _skin(Vector2(0.003, 0.004), 0.12)
+	add_child(node)
+	set_level(id, World.ponds[id].level)
+
+
+func set_level(id: String, level: float) -> void:
+	World.ponds[id].level = level
+	var node := get_node("pond_" + id) as Node3D
+	node.visible = level > -1000.0
+	node.position.y = level if node.visible else 0.0
 
 
 func _skin(flow: Vector2, choppy: float) -> ShaderMaterial:
@@ -80,9 +120,16 @@ func _dam(at: Vector3, along: Vector3, level: float) -> void:
 		var x := -80.0 + i * 9.4
 		# Contrafortes do lado seco (-Z é rio abaixo) e guarda-corpo.
 		wall.box(Vector3(1.4, 30, 3.4), Vector3(x, -14.5, -4.2), "concrete", false, Vector3(-0.1, 0, 0))
-	for side: float in [-1.0, 1.0]:
-		wall.box(Vector3(170, 0.9, 0.22), Vector3(0, 2.25, side * 2.8), "concrete")
-	for x: float in [-30.0, 6.0]:
+	wall.box(Vector3(170, 0.9, 0.22), Vector3(0, 2.25, -2.8), "concrete")
+	# Do lado do lago o guarda-corpo abre em ACCESS, com dois degraus para a margem.
+	wall.box(Vector3(85 + ACCESS - 1.1, 0.9, 0.22), Vector3((ACCESS - 1.1 - 85) * 0.5, 2.25, 2.8), "concrete")
+	wall.box(Vector3(85 - ACCESS - 1.1, 0.9, 0.22), Vector3((ACCESS + 1.1 + 85) * 0.5, 2.25, 2.8), "concrete")
+	for i in range(2):
+		wall.box(Vector3(2.2, 0.8, 0.5), Vector3(ACCESS, 1.2 - i * 0.2, 3.25 + i * 0.5), "concrete", false)
+	# Quem sobe pisa numa rampa: a quina de um degrau barra a pessoa.
+	var slope := Basis(Vector3.RIGHT, atan2(0.66, 1.75))
+	wall.block(Vector3(2.2, 0.3, 1.95), Transform3D(slope, Vector3(ACCESS, 1.48, 3.72) - slope.y * 0.15))
+	for x: float in [-30.0, GATE]:
 		wall.box(Vector3(5, 0.5, 1.6), Vector3(x, -2.0, -3.6), "rust", false)
 		wall.box(Vector3(3.4, 3.4, 0.5), Vector3(x, -4.0, -3.3), "rust", false)
 	# Casa de máquinas, com a porta para a passarela.
@@ -91,6 +138,7 @@ func _dam(at: Vector3, along: Vector3, level: float) -> void:
 	for z: float in [-2.55, 2.55]:
 		wall.box(Vector3(1.5, 0.9, 0.06), Vector3(24, 4.2, z), "glass", false)
 	wall.box(Vector3(0.08, 2.1, 1.0), Vector3(20.97, 2.9, 0), "rust", false)
+	marks["represa_volante"] = wall.root.global_transform * Transform3D(Basis.IDENTITY, Vector3(GATE, 1.8, -2.3))
 	wall.finish()
 
 

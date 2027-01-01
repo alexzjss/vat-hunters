@@ -507,7 +507,9 @@ func _use_tool(item: String) -> void:
 			inv.request(&"lamp", {"on": not inv.ultraviolet.on.has(me)})
 		"samples":
 			if inv.samples.holding.has(me):
-				var options := Samples.REAGENTS.map(func(reagent: String) -> Array: return [Samples.NAMES[reagent].capitalize(), reagent])
+				var options := inv.samples.tests().map(func(reagent: String) -> Array:
+					var title: String = inv.samples.title(reagent)
+					return [title.left(1).to_upper() + title.substr(1), reagent])
 				field.choose("Testar com", options, func(reagent: String) -> void:
 					inv.request(&"use", {"item": "samples", "mode": reagent})
 					_sync_cursor())
