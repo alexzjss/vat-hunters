@@ -1,0 +1,165 @@
+## Capturas de Porto Amaro, com janela:
+##   godot4 --path game --rendering-method gl_compatibility --fixed-fps 60 \
+##     --script res://tools/porto_capture.gd -- PASTA [partes…]
+## Partes: out, houses, people, close, cost. Escreve também o custo de cada quadro.
+extends SceneTree
+
+const Launcher := preload("res://scripts/cases/porto/port_launcher.gd")
+
+var launcher: Launcher
+var world: Node3D
+var case: Node3D
+var map: Node3D
+var folder := ""
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func steps(count: int) -> void:
+	for i in range(count):
+		await physics_frame
+
+
+func _run() -> void:
+	RenderingServer.render_loop_enabled = false
+	var args := OS.get_cmdline_user_args()
+	folder = args[0]
+	launcher = Launcher.new()
+	launcher.name = "Porto"
+	root.add_child(launcher)
+	await steps(5)
+	launcher._skip_ahead()
+	await steps(3)
+	launcher.run._finish_scene()
+	await steps(20)
+	world = launcher.world
+	case = world.case
+	map = world.guest_of(launcher.Guest.PORTO).town
+	print("a cidade montou em %.1f s" % (map.built_in / 1000.0))
+	for id: String in case.Texts.ASIDES:
+		case._said[id] = true
+	case.notice_time = 0.0
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	for part: String in ["out", "houses", "people", "close", "cost"]:
+		if args.size() < 2 or part in args.slice(1):
+			await call("_shoot_" + part)
+	print("CAPTURAS OK")
+	quit()
+
+
+func stand(at: Vector3, look: Vector3) -> void:
+	var hunter: Node3D = case.local_hunter
+	hunter.global_position = at
+	hunter.velocity = Vector3.ZERO
+	var to := look - (at + Vector3.UP * 1.65)
+	hunter.rotation.y = atan2(-to.x, -to.z)
+	hunter.head.rotation.x = atan2(to.y, Vector2(to.x, to.z).length())
+	hunter.force_update_transform()
+	await steps(30)
+
+
+func snap(name: String) -> void:
+	var eye: Vector3 = case.local_hunter.global_position
+	world.forest.look_from(eye, true)
+	world.undergrowth.look_from(eye, true)
+	case.notice_time = 0.0
+	RenderingServer.render_loop_enabled = true
+	for i in range(4):
+		await process_frame
+	var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	var tris := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+	root.get_texture().get_image().save_jpg("%s/%s.jpg" % [folder, name], 0.9)
+	RenderingServer.render_loop_enabled = false
+	print("%s: %d chamadas, %.2f milhoes de triangulos" % [name, calls, tris / 1e6])
+
+
+func light(on: bool) -> void:
+	if case.local_hunter.lamp.visible != on:
+		case._set_flashlight(on)
+		case._sync_hands()
+	await steps(40)
+
+
+func at(x: float, z: float, lift := 0.05) -> Vector3:
+	return map.spot(x, z, lift)
+
+
+func _shoot_out() -> void:
+	await stand(at(-98, 52), at(-30, 10, 1.0))
+	await snap("01_chegada")
+	await stand(at(-50, 2), at(-44, -34, 2.0))
+	await snap("02_praca")
+	await stand(at(-4, -8), at(60, -8, 1.5))
+	await snap("03_rua_baixa")
+	await stand(at(4, 28), at(40, 34, 1.5))
+	await snap("04_canal")
+	await stand(at(map.channel(30.0), 40), at(map.channel(20.0), 20, 0.0))
+	await snap("05_lama")
+	await stand(at(62, -14), at(74, 4, 2.0))
+	await snap("06_estudio")
+	await stand(at(104, 18), at(108, -40, 1.0))
+	await snap("07_cais")
+	await stand(at(-98, 22), at(-105, 8, 0.6))
+	await snap("08_cemiterio")
+
+
+func _inside(name: String, house: String, from: Vector2, to: Vector3) -> void:
+	await stand(map.at(house, from.x, 0.05, from.y), map.at(house, to.x, to.y, to.z))
+	await snap(name)
+
+
+func _shoot_houses() -> void:
+	await _inside("11_lanchonete", "lanchonete", Vector2(3.0, 5.0), Vector3(-1, 1.2, -3))
+	await _inside("12_farmacia", "farmacia", Vector2(-3.6, 4.0), Vector3(1, 1.3, -3))
+	await _inside("13_delegacia", "delegacia", Vector2(1.5, 4.6), Vector3(0.4, 1.3, -3))
+	await _inside("14_jonas", "jonas", Vector2(-3.8, 2.6), Vector3(0.4, 0.8, -1))
+	await _inside("15_cinema", "cinema", Vector2(-3.6, 6.4), Vector3(0, 1.6, -2))
+	await _inside("16_frigorifico", "icehouse", Vector2(2.0, 12.6), Vector3(-2, 1.4, 0))
+	await _inside("17_galpao", "galpao", Vector2(1.6, 4.4), Vector3(-2.4, 1.2, -3))
+	case.inv.discover("negative", 1)
+	await _inside("18_quarto_escuro", "nico", Vector2(-2.6, -1.4), Vector3(-4.2, 0.9, -3.8))
+	var out: Vector3 = map.crack(case.lair, -1.0)
+	await stand(out - Vector3(0, 1.45, 0), map.crack(case.lair, 2.0))
+	await snap("19_fresta")
+
+
+## Os três, de frente, e as duas imagens lado a lado.
+func _shoot_people() -> void:
+	for who: String in case.TWINS:
+		case.inv.taken["frame_" + who] = true
+		var person: Node3D = map.people[who]
+		await stand(person.global_position - person.global_basis.z.normalized() * 1.9 + Vector3.UP * 0.05, person.global_position + Vector3.UP * 1.45)
+		await snap("21_%s%s" % [who, "_copia" if who == case.copy else ""])
+		RenderingServer.render_loop_enabled = true
+		await case.album.take(who, person, case.Folk.FACES[who][1])
+		case._compare(who)
+		for i in range(4):
+			await process_frame
+		root.get_texture().get_image().save_jpg("%s/22_%s_lado_a_lado%s.jpg" % [folder, who, "_copia" if who == case.copy else ""], 0.9)
+		case.album.close()
+		RenderingServer.render_loop_enabled = false
+
+
+func _shoot_close() -> void:
+	await stand(map.at("studio", -3.2, -1.2, 12.0), map.window_at(1).origin)
+	await snap("23_vitrine")
+
+
+## Quanto pesam os moradores: o mesmo lugar vazio, com 4, 8 e 12 deles, juntos na praça.
+func _shoot_cost() -> void:
+	var all: Array = map.people.keys()
+	for who: String in all:
+		(map.people[who] as Node3D).hide()
+	await stand(at(-50, 4), at(-50, -12, 1.2))
+	await snap("31_praca_vazia")
+	for count: int in [4, 8, 12]:
+		for i in range(count):
+			var person: Node3D = map.people[all[i]]
+			person.show()
+			person.global_position = at(-54.5 + (i % 4) * 3.0, -5.0 - (i / 4) * 2.2, 0.0)
+			person.global_rotation.y = PI
+		await snap("32_praca_%d" % count)
+	for who: String in all:
+		map.send_home(who)

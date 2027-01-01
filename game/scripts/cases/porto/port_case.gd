@@ -6,7 +6,7 @@ const Texts := preload("res://scripts/cases/porto/port_texts.gd")
 const Map := preload("res://scripts/cases/porto/port_map.gd")
 const Folk := preload("res://scripts/cases/porto/port_folk.gd")
 const Album := preload("res://scripts/cases/porto/port_album.gd")
-const Trail := preload("res://scripts/investigation/trail.gd")
+const Tide := preload("res://scripts/cases/porto/port_tide.gd")
 const Builder := preload("res://scripts/world/builder.gd")
 
 ## As respostas certas; o jogo não confere, só a noite e os finais usam.
@@ -24,7 +24,8 @@ const SPOTS := ["nico", "cinema", "galpao"]
 
 var map: Map
 var album: Album
-var trail: Trail
+## As duas margens, só à noite.
+var tide: Tide
 ## O que mudou nesta campanha, igual nos dois computadores.
 var copy := "lurdes"
 var lair := "studio"
@@ -111,10 +112,23 @@ func set_phase(phase: int) -> void:
 	local_hunter.can_sneak = phase == Campaign.Phase.NIGHT
 	for id: String in Map.LAIRS:
 		map.open_back(id, phase == Campaign.Phase.NIGHT)
+	if phase == Campaign.Phase.NIGHT and tide == null:
+		tide = Tide.new()
+		tide.name = "Tide"
+		tide.case = self
+		tide.map = map
+		add_child(tide)
+		tide.start(Tide.Bank.SQUARE)
+	elif phase != Campaign.Phase.NIGHT and tide != null:
+		tide.stop()
+		tide.queue_free()
+		tide = null
 
 
 func leave() -> void:
 	super()
+	if tide != null:
+		tide.stop()
 	map.set_tide(false)
 	for id: String in Map.LAIRS:
 		map.open_back(id, false)
@@ -231,7 +245,7 @@ func _declare_houses() -> void:
 	# A mesa: uma cadeira e um prato fora do lugar; as marcas dizem onde estavam.
 	var chair := Node3D.new()
 	add_child(chair)
-	chair.add_child(Art.prop("painted_wooden_chair_01", 0.95))
+	chair.add_child(Map.FarmMap.worn(Art.prop("painted_wooden_chair_01", 0.95)))
 	chair.position = _wall("jonas", 3.4, 0.0, 2.2)
 	var plate := Node3D.new()
 	add_child(plate)
@@ -371,7 +385,7 @@ func _sole(at: Vector3, yaw: float, left: bool, skin: Material) -> void:
 func _lay_trail() -> void:
 	var mud := StandardMaterial3D.new()
 	mud.albedo_color = Color("#15110c")
-	mud.roughness = 0.35
+	mud.roughness = 0.9
 	mud.cull_mode = BaseMaterial3D.CULL_DISABLED
 	# Um vem da balsa para a cidade; o outro vai, pisando com os pés trocados.
 	for walk: Array in [[1.3, 46.0, 6.0, false], [-1.1, 8.0, 46.0, true]]:
@@ -383,7 +397,7 @@ func _lay_trail() -> void:
 			var left := i % 2 == 0
 			# À esquerda de quem anda.
 			var over := Vector2(way.y, -way.x) * (0.13 if left else -0.13)
-			_sole(map.spot(map.channel(z) + walk[0] + over.x, z + over.y, 0.025), atan2(-way.x, -way.y), left != walk[3], mud)
+			_sole(map.spot(map.channel(z) + walk[0] + over.x, z + over.y, 0.05), atan2(-way.x, -way.y), left != walk[3], mud)
 
 
 # --- o que as provas mudam ---
@@ -454,6 +468,10 @@ func _input(event: InputEvent) -> void:
 func target() -> Dictionary:
 	if _seated() or run.scene != null or album != null and album.showing != "":
 		return {}
+	if tide != null and bench.mode.is_empty() and not local_hunter.downed:
+		var crossing := tide.target(local_hunter.head.global_position, -local_hunter.head.global_basis.z)
+		if not crossing.is_empty():
+			return crossing
 	var now := super()
 	if not now.is_empty() or local_hunter.downed or local_hunter.captive != &"" or not bench.mode.is_empty() or not _talking.is_empty():
 		return now
@@ -485,7 +503,7 @@ func _case_prompt() -> String:
 	var now := target()
 	if now.is_empty():
 		return ""
-	return "Segure [E]" if HOLDS.has(now.do) or now.do == "tray" else "[E]"
+	return "Segure [E]" if HOLDS.has(now.do) or now.do == "tray" or tide != null and tide.need(now.do) > 0.0 else "[E]"
 
 
 func _interact() -> void:
@@ -494,10 +512,15 @@ func _interact() -> void:
 		_hold = {"do": "tray", "id": now.id, "time": 0.0, "need": TOO_DARK if now.id == "0" else float(TRAYS[int(now.id)])}
 		ItemAudio.play_at(self, "draw_liquid", tray_at(int(now.id)), -6.0, 8.0)
 		return
+	if tide != null and tide.need(now.get("do", "")) > 0.0:
+		_hold = {"do": now.do, "id": now.id, "time": 0.0, "need": tide.need(now.do)}
+		return
 	super()
 
 
 func act(what: String, id: String) -> void:
+	if tide != null and tide.act(what):
+		return
 	match what:
 		"tray":
 			# Segurar a primeira até o fim queima a folha.

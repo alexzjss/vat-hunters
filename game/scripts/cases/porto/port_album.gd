@@ -45,7 +45,7 @@ func _ready() -> void:
 	_eye.cull_mask &= ~(1 << 1)
 	_view.add_child(_eye)
 	var flash := OmniLight3D.new()
-	flash.light_energy = 1.5
+	flash.light_energy = 0.55
 	flash.omni_range = 5.0
 	flash.light_color = Color("#eef2ff")
 	flash.position = Vector3(0.2, 0.25, 0)

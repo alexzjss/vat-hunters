@@ -74,14 +74,14 @@ static func _wear(model: Node3D, rig: Rig, mark: String, side: float, tall: floa
 		"scar":
 			for i in range(9):
 				var at := _skin_at(model, top, side * (0.02 + i * 0.0032), tall * 0.925 - i * 0.0052, 0.007)
-				_pin(skeleton, chain, "Head", Transform3D(Basis.IDENTITY, at + Vector3(0, 0, 0.0022)), _ball(0.0038), Color("#b98a78"))
+				_pin(skeleton, chain, "Head", Transform3D(Basis.IDENTITY, at + Vector3(0, 0, 0.0022)), _ball(0.0038), Color("#8f5f50"))
 		"badge":
 			var at := _skin_at(model, top, side * 0.095, tall * 0.745, 0.03)
 			_pin(skeleton, chain, "Spine2", Transform3D(Basis.IDENTITY, at + Vector3(0, 0, -0.006)), _plate(Vector3(0.05, 0.062, 0.01)), Color("#d4ab3c"))
 		"part":
 			for i in range(12):
-				var at := Vector3(side * 0.034, 0, -0.1 + i * 0.011)
-				_pin(skeleton, chain, "Head", Transform3D(Basis.IDENTITY, _crown(model, top, at)), _ball(0.008), Color("#8a5f4c"))
+				var at := Vector3(side * 0.034, 0, -0.055 + i * 0.011)
+				_pin(skeleton, chain, "Head", Transform3D(Basis.IDENTITY, _crown(model, top, at)), _ball(0.0065), Color("#8a5f4c"))
 		"watch":
 			var limb := "Left" if side < 0.0 else "Right"
 			var wrist := chain * skeleton.get_bone_global_rest(rig._bones[limb + "Hand"]).origin

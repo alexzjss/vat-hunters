@@ -31,10 +31,10 @@ func _run() -> void:
 	# O letreiro do estúdio: lido ao contrário, entrega o retrato impresso do avesso.
 	var sign_text := Label3D.new()
 	sign_text.text = "FOTO"
-	sign_text.font_size = 90
+	sign_text.font_size = 70
 	sign_text.pixel_size = 0.0021
 	sign_text.modulate = Color("#b9a67e")
-	sign_text.position = Vector3(-0.32, 1.62, 0.6)
+	sign_text.position = Vector3(-0.27, 1.66, 0.6)
 	sign_text.rotation.y = PI
 	stage.add_child(sign_text)
 	var eye := Camera3D.new()

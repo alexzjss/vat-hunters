@@ -6,6 +6,7 @@ extends Node3D
 const World := preload("res://scripts/world/world_data.gd")
 const Builder := preload("res://scripts/world/builder.gd")
 const Art := preload("res://scripts/world/art.gd")
+const FarmMap := preload("res://scripts/cases/fazenda/farm_map.gd")
 const Folk := preload("res://scripts/cases/porto/port_folk.gd")
 
 const PLACE := "case_04_porto_amaro"
@@ -57,6 +58,7 @@ var _steady: Dictionary = {}
 
 func build() -> void:
 	var start := Time.get_ticks_msec()
+	_skins()
 	for id: String in BUILDINGS:
 		_building(id)
 	_waterfront()
@@ -135,6 +137,8 @@ func _building(id: String) -> void:
 	if id in LAIRS:
 		_back_room(b, id, y, size)
 	if enter:
+		# O forro esconde o telhado por dentro.
+		b.box(Vector3(size.x - 0.1, 0.06, size.z - 0.1), Vector3(0, y + size.y - 0.05, 0), "tar" if id == "studio" else "planks", false)
 		call("_fill_" + id, b, y, size)
 	b.finish()
 
@@ -191,8 +195,8 @@ func _fill_lanchonete(b: Builder, y: float, size: Vector3) -> void:
 		for side: float in [-1.0, 1.0]:
 			b.box(Vector3(1.2, 0.46, 0.36), Vector3(x, y + 0.23, 3.0 + side * 0.85), "paint_red")
 	_sign(b, "LANCHONETE", y, size)
-	b.lamp(Vector3(-1, y + 2.8, -1.0), Color("#ffb566"), 2.4, 8.0)
-	b.lamp(Vector3(0, y + 2.8, 3.4), Color("#ffb566"), 1.8, 7.0)
+	b.lamp(Vector3(-1, y + 2.8, -1.0), Color("#ffb566"), 4.1, 10.5)
+	b.lamp(Vector3(0, y + 2.8, 3.4), Color("#ffb566"), 3.1, 9.5)
 
 
 func _fill_farmacia(b: Builder, y: float, size: Vector3) -> void:
@@ -204,7 +208,7 @@ func _fill_farmacia(b: Builder, y: float, size: Vector3) -> void:
 			b.tube(0.05, 0.16 + 0.04 * (i % 3), Vector3(-4.2 + i * 0.5, y + h + 0.11, -4.6), ["white", "paint_green", "paint_cream", "rust"][(i + int(h * 3)) % 4], false, Vector3.ZERO, -1.0, 8)
 	b.box(Vector3(0.5, 1.5, 0.5), Vector3(4.6, y + 0.75, 3.0), "paint_cream")
 	_sign(b, "FARMÁCIA", y, size)
-	b.lamp(Vector3(0, y + 2.8, 0.6), Color("#ffd9a0"), 2.4, 8.0)
+	b.lamp(Vector3(0, y + 2.8, 0.6), Color("#ffd9a0"), 4.1, 10.5)
 
 
 func _fill_delegacia(b: Builder, y: float, size: Vector3) -> void:
@@ -226,7 +230,7 @@ func _fill_delegacia(b: Builder, y: float, size: Vector3) -> void:
 		b.box(Vector3(0.12, 0.3, 0.13), Vector3(4.2 + side, y + 1.07, -4.55), "tar", false)
 	b.box(Vector3(0.5, 0.08, 0.34), Vector3(4.95, y + 0.95, -4.55), "cloth", false)
 	_sign(b, "DELEGACIA", y, size)
-	b.lamp(Vector3(1.2, y + 2.7, -1.0), Color("#ffe0b0"), 2.4, 8.0)
+	b.lamp(Vector3(1.2, y + 2.7, -1.0), Color("#ffe0b0"), 4.1, 10.5)
 
 
 func _fill_cinema(b: Builder, y: float, size: Vector3) -> void:
@@ -239,8 +243,8 @@ func _fill_cinema(b: Builder, y: float, size: Vector3) -> void:
 			b.box(Vector3(5.4, 0.55, 0.1), Vector3(x, y + 0.7, 5.44 - row * 1.5), "cloth", false)
 	b.box(Vector3(6.4, 3.0, 0.06), Vector3(-2.6, y + 2.6, -2.8), "white", false)
 	_sign(b, "CINE AMARO", y, size, 1.4)
-	b.lamp(Vector3(0, y + 3.0, 9.0), Color("#ffb566"), 2.2, 7.0)
-	b.lamp(Vector3(0, y + 4.6, 2.4), Color("#ffb566"), 1.2, 9.0)
+	b.lamp(Vector3(0, y + 3.0, 9.0), Color("#ffb566"), 3.7, 9.5)
+	b.lamp(Vector3(0, y + 4.6, 2.4), Color("#ffb566"), 2.0, 11.5)
 
 
 func _fill_jonas(b: Builder, y: float, _size: Vector3) -> void:
@@ -264,7 +268,7 @@ func _fill_jonas(b: Builder, y: float, _size: Vector3) -> void:
 	# O vestido, no prego da parede.
 	b.box(Vector3(0.46, 1.1, 0.06), Vector3(5.2, y + 1.3, -0.9), "paint_blue", false, Vector3(0, -PI * 0.5, 0))
 	b.box(Vector3(1.3, 0.012, 0.5), Vector3(0, y + 0.035, 4.6), "paint_cream", false)
-	b.lamp(Vector3(-0.8, y + 2.5, -0.4), Color("#ffb566"), 2.4, 7.5)
+	b.lamp(Vector3(-0.8, y + 2.5, -0.4), Color("#ffb566"), 4.1, 10.0)
 
 
 func _fill_nico(b: Builder, y: float, _size: Vector3) -> void:
@@ -286,7 +290,7 @@ func _fill_nico(b: Builder, y: float, _size: Vector3) -> void:
 	b.prop("vila/old_bed_frame", Vector3(4.6, y, -2.6), 0.0, 1.0, Vector3(1.1, 0.6, 1.9))
 	b.box(Vector3(1.0, 0.06, 0.7), Vector3(2.0, y + 0.76, 2.6), "wood")
 	b.box(Vector3(0.7, 0.74, 0.4), Vector3(2.0, y + 0.37, 2.6), "wood_dark")
-	b.lamp(Vector3(2.6, y + 2.3, 0.4), Color("#ffb566"), 1.8, 6.0)
+	b.lamp(Vector3(2.6, y + 2.3, 0.4), Color("#ffb566"), 3.1, 8.5)
 
 
 func _fill_icehouse(b: Builder, y: float, size: Vector3) -> void:
@@ -300,8 +304,8 @@ func _fill_icehouse(b: Builder, y: float, size: Vector3) -> void:
 	for i in range(5):
 		b.box(Vector3(0.9, 0.5, 0.6), Vector3(-7.0 + (i % 2) * 1.0, y + 0.25 + 0.5 * (i / 2), -2.4), "planks")
 	_sign(b, "FRIGORÍFICO", y, size, 1.0)
-	b.lamp(Vector3(0, y + 4.0, 8.0), Color("#dfe8ea"), 2.2, 10.0)
-	b.lamp(Vector3(0, y + 4.0, -1.0), Color("#dfe8ea"), 1.4, 9.0)
+	b.lamp(Vector3(0, y + 4.0, 8.0), Color("#dfe8ea"), 3.7, 12.5)
+	b.lamp(Vector3(0, y + 4.0, -1.0), Color("#dfe8ea"), 2.4, 11.5)
 
 
 func _fill_studio(b: Builder, y: float, size: Vector3) -> void:
@@ -316,7 +320,7 @@ func _fill_studio(b: Builder, y: float, size: Vector3) -> void:
 	for i in range(7):
 		b.box(Vector3(0.12, 0.1, 1.2 + 0.4 * (i % 3)), Vector3(0.6 + (i % 4) * 1.5, y + 0.06, 2.0 + 1.3 * (i / 2)), "tar", false, Vector3(0.05, i * 1.1, 0))
 	b.box(Vector3(3.2, 0.9, 0.4), Vector3(-4.2, y + 0.45, 8.3), "tar")
-	b.lamp(Vector3(3.0, y + 2.9, 5.0), Color("#ffb566"), 0.9, 8.0)
+	b.lamp(Vector3(3.0, y + 2.9, 5.0), Color("#ffb566"), 1.5, 10.5)
 
 
 func _fill_galpao(b: Builder, y: float, size: Vector3) -> void:
@@ -329,19 +333,56 @@ func _fill_galpao(b: Builder, y: float, size: Vector3) -> void:
 	b.tube(0.012, 0.22, Vector3(5.6, y + 2.28, -1.86), "metal", false, Vector3(1.0, 0, 0))
 	for i in range(3):
 		b.prop("world/barrel_03", Vector3(4.6, y, 1.4 + i * 1.1), i, 0.95, Vector3(0.6, 0.95, 0.6))
-	b.lamp(Vector3(-1.0, y + 3.2, -1.0), Color("#ffb566"), 2.2, 8.0)
+	b.lamp(Vector3(-1.0, y + 3.2, -1.0), Color("#ffb566"), 3.7, 10.5)
 	_sign(b, "REDES", y, size)
 
 
 # --- fora dos prédios ---
 
+## Lama no fundo do canal e muro de arrimo nos barrancos, menos na rua baixa.
+func _channel(b: Builder) -> void:
+	var g := global_position
+	var z := -108.0
+	while z < 112.0:
+		var next := z + 4.0
+		var a := channel(z)
+		var c := channel(next)
+		var low := World.height_at(g.x + a, g.z + z) - g.y + 0.03
+		var end := World.height_at(g.x + c, g.z + next) - g.y + 0.03
+		if absf(z + 6.0) > 7.0:
+			b.quad(Vector3(a - 9.2, low, z), Vector3(a + 9.2, low, z), Vector3(c + 9.2, end, next), Vector3(c - 9.2, end, next), "c4_mud")
+			for side: float in [-1.0, 1.0]:
+				var x := (a + c) * 0.5 + side * 9.0
+				var top := World.height_at(g.x + x + side * 4.0, g.z + z + 2.0) - g.y
+				if top - low > 1.0 and absf(z + 58.0) > 3.0:
+					b.box(Vector3(0.5, top - low + 0.5, 4.15), Vector3(x, (top + low) * 0.5, z + 2.0), "concrete_dark", true, Vector3(0, atan2(c - a, 4.0), 0))
+		z = next
+
+
+static func _skins() -> void:
+	if not Art._skins.has("c4_mud"):
+		var mud := Art.skin("dirt").duplicate() as StandardMaterial3D
+		mud.albedo_color = Color("#8a7862")
+		mud.albedo_texture = Art.map("ground")
+		mud.uv1_triplanar = true
+		mud.uv1_world_triplanar = true
+		mud.uv1_scale = Vector3.ONE / 3.0
+		mud.roughness = 0.8
+		mud.cull_mode = BaseMaterial3D.CULL_DISABLED
+		Art._skins["c4_mud"] = mud
+
+
 func _waterfront() -> void:
 	var b := Builder.new(self)
 	b.reach = 420.0
 	var g := global_position
+	_channel(b)
 	# Passarela: do alto da praça ao porto, com portão do lado de lá.
-	var a := spot(4.0, -56.0, 0.25) - g
-	var c := spot(40.0, -56.0, 0.25) - g
+	# Um trecho plano sobre o barranco, e depois a descida.
+	var a := spot(9.0, -56.0, 0.02) - g
+	a.x = 14.0
+	b.box(Vector3(5.4, 0.12, 1.9), a + Vector3(-2.6, 0, 0), "planks")
+	var c := spot(32.5, -56.0, 0.0) - g
 	var long := a.distance_to(c)
 	b.box(Vector3(long, 0.12, 1.9), (a + c) * 0.5, "planks", true, Vector3(0, 0, atan2(c.y - a.y, c.x - a.x)))
 	for side: float in [-0.95, 0.95]:
@@ -355,7 +396,7 @@ func _waterfront() -> void:
 	for end: Vector3 in [near, far]:
 		b.tube(0.11, 1.5, end + Vector3(0, 0.75, 0), "wood_dark", true)
 	b.box(Vector3(near.distance_to(far), 0.03, 0.03), (near + far) * 0.5 + Vector3(0, 1.3, 0), "tar", false, Vector3(0, 0, atan2(far.y - near.y, far.x - near.x)))
-	b.box(Vector3(2.4, 0.22, 2.0), near + Vector3(2.4, 0.25, 0), "planks")
+	_raft_and_gate(near, far, c)
 	# Cais: uma esplanada na beira e três braços.
 	var deck := spot(97.0, -22.0).y - g.y + 0.16
 	b.box(Vector3(6.0, 0.24, 92.0), Vector3(104, deck - 0.06, -22), "planks")
@@ -366,6 +407,58 @@ func _waterfront() -> void:
 				b.tube(0.14, 6.0, Vector3(110.0 + i * 6.5, deck - 2.4, z + side), "wood_dark", false, Vector3.ZERO, -1.0, 8)
 		b.prop("world/barrel_03", Vector3(108.5, deck + 0.06, z - 1.0), z, 0.95, Vector3(0.6, 0.95, 0.6))
 	b.finish()
+
+
+## O portão da passarela, do lado do porto, e a balsa: os dois se mexem à noite.
+var gate: AnimatableBody3D
+var raft: Node3D
+## Os dois encostos da balsa, no mundo: praça e porto.
+var landings: Array[Vector3] = []
+
+
+func _raft_and_gate(near: Vector3, far: Vector3, end: Vector3) -> void:
+	gate = AnimatableBody3D.new()
+	gate.sync_to_physics = false
+	add_child(gate)
+	gate.position = end + Vector3(-0.6, 0.06, -0.95)
+	var leaf := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.07, 1.9, 1.9)
+	leaf.mesh = mesh
+	leaf.position = Vector3(0, 0.95, 0.95)
+	leaf.material_override = Art.skin("own:wood_dark")
+	gate.add_child(leaf)
+	var holder := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.12, 2.6, 2.0)
+	holder.shape = shape
+	holder.position = Vector3(0, 1.3, 0.95)
+	gate.add_child(holder)
+	open_gate(true)
+	raft = Node3D.new()
+	add_child(raft)
+	var b := Builder.new(raft)
+	b.box(Vector3(2.4, 0.22, 2.0), Vector3(0, -0.11, 0), "planks", false)
+	b.finish()
+	# Na altura da maré, e o convés um palmo acima.
+	landings = [global_position + Vector3(near.x + 7.2, HIGH + 0.25, near.z), global_position + Vector3(far.x - 7.2, HIGH + 0.25, far.z)]
+	raft_at(0.0)
+
+
+func open_gate(open: bool) -> void:
+	gate.rotation.y = -1.6 if open else 0.0
+
+
+## 0 na praça, 1 no porto. De dia ela descansa na lama.
+func raft_at(share: float, floating := false) -> void:
+	var at_raft := landings[0].lerp(landings[1], share)
+	if not floating:
+		at_raft.y = World.height_at(at_raft.x, at_raft.z) + 0.25
+	raft.global_position = at_raft
+
+
+func gate_handle() -> Vector3:
+	return gate.global_position + Vector3(0, 1.0, 1.0)
 
 
 func _square() -> void:
@@ -522,13 +615,14 @@ func _stage(lair: String) -> void:
 	for i in range(9):
 		b.box(Vector3(1.3, 0.03, 0.07), Vector3(-2.4 + (i % 5) * 1.25, 0.25 + 0.16 * (i % 4), z - 0.01), "paint_cream", false, Vector3(0, 0, 0.04 * (i % 3 - 1)))
 	for i in range(5):
-		b.prop("painted_wooden_chair_01", Vector3(-1.9 + i * 1.0, 0, z - 1.1), PI, 0.95)
+		FarmMap.worn(b.prop("painted_wooden_chair_01", Vector3(-1.9 + i * 1.0, 0, z - 1.1), PI, 0.95))
 	b.lamp(Vector3(-1.5, 2.2, z - 2.6), Color("#ffcf8a"), 2.6, 5.5)
 	b.finish()
 	# Quem ele copiou, de costas para a cadeira, com a máscara lisa.
 	var held := Folk.figure(copy if copy != "" else "lurdes")
-	held.position = Vector3(1.1, 0, z - 1.55)
+	held.position = Vector3(-1.9, 0, z - 1.55)
 	_set.add_child(held)
+	held.get_meta(&"rig").animate(1.0, 0.0)
 	var mask := MeshInstance3D.new()
 	var ball := SphereMesh.new()
 	ball.radius = 0.125
