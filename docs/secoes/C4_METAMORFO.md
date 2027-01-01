@@ -571,7 +571,34 @@ janelas. Parece vir da lanterna (`hunter.gd`), que não é desta seção; não c
 **Arquivos:** `port_dressing.gd`, `port_sounds.gd`, `port_marks.gd`, `port_flakes.gd`, `shaders/port_wall.gdshader`; `tools/porto_marcas.py`, `tools/gerar_audio_porto.py`;
 `game/tools/porto_criatura.gd`.
 
-### Segunda metade: a gente *(em construção)*
+### Segunda metade: a gente *(pronta, aguardando o Alex)*
 
 **Decisão do Alex em 01/01/2027:** vozes em murmúrio com timbre próprio, como na Mina e no Hospital. A cópia usa a mesma voz, lisa demais: ritmo sempre igual, sem
 respirar. Quem confirma continua sendo a foto.
+
+![O elenco](C4_elenco.jpg)
+![A gente no jogo](C4_gente.jpg)
+
+Amostra das vozes: [C4_vozes.mp3](C4_vozes.mp3). As três primeiras (Lurdes, Moraes, Otávio) vêm em par: a pessoa e, logo depois, a cópia.
+
+| Parte | O que mudou |
+|---|---|
+| Rostos | 14 modelos próprios `c4_*` (os moradores, Jonas e o retratista), feitos no MakeHuman. Pinta, cicatriz e risca do cabelo pintadas na pele; distintivo, relógio e faixa presos ao corpo. Retratos do estúdio refeitos com eles |
+| Cópia | O mesmo modelo espelhado, com a luz corrigida. Fala com a mesma voz, lisa demais |
+| Vozes | 108 sílabas: 13 pessoas, e a versão lisa de Lurdes, Moraes, Otávio, Vilma e Rosália |
+| Sinal (V) | As mãos do caçador fazem o gesto combinado, e quem está em volta o vê |
+| Cidade armada | Os cinco seguram a espingarda com as duas mãos e a lanterna junto ao cano |
+| Final | Os libertados voltam às portas de casa, e um vizinho pergunta “Diz uma coisa que só você sabe.” O gancho de Evaristo está em cena *(proposta)* |
+
+Zero crédito Tripo.
+
+**Medido** em OpenGL Compatibility a 960 x 540, sem placa de vídeo, nas cenas pesadas da noite: a fila caiu de 4,9 para 3,4 milhões de triângulos (2.569 chamadas); a cidade
+armada tem 3,2 milhões (1.814 chamadas). Ainda é um pouco acima do Hospital.
+
+**Testado depois da última mudança:** o dia (caminhos A e B); a noite no solo em todas as partes (caçada, cidade, cópia, captura, perda e a ronda de duas noites); a noite inteira e a separação em
+dupla, com dois processos na mesma máquina; a separação no solo; as três provas de campanha; o dia da Fazenda, da Mina e do Hospital (parte A); a abertura sem o cache do editor.
+
+**Não testado:** uma pessoa jogando; vozes e sons ouvidos; 30 fps; Forward+; dois computadores; WebRTC; abertura com o cache do editor.
+
+**Arquivos:** `assets/models/townsfolk/c4_*.glb`, `assets/audio/porto/voz_*`, `assets/textures/porto/`; `port_folk.gd`, `port_case.gd`, `port_night.gd`, `port_morning.gd`,
+`port_stage.gd`; `tools/porto_sinais.py`, `tools/gerar_moradores.py` (compartilhado: só ganhou o elenco `porto`); `game/tools/porto_gente.gd`, `game/tools/porto_retratos.gd`.
