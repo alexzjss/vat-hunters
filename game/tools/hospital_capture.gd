@@ -1,7 +1,7 @@
 ## Capturas do Hospital São Lázaro, com janela:
 ##   godot4 --path game --rendering-method gl_compatibility --fixed-fps 60 \
 ##     --script res://tools/hospital_capture.gd -- PASTA [partes…]
-## Partes: out, up, ground, below, gate. Escreve também o custo de cada quadro.
+## Partes: out, up, near, ground, below, gate. Escreve também o custo de cada quadro.
 extends SceneTree
 
 const Launcher := preload("res://scripts/cases/hospital/ward_launcher.gd")
@@ -42,7 +42,7 @@ func _run() -> void:
 		case._said[id] = true
 	case.notice_time = 0.0
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	for part: String in ["out", "up", "ground", "below", "gate"]:
+	for part: String in ["out", "up", "near", "ground", "below", "gate"]:
 		if args.size() < 2 or part in args.slice(1):
 			await call("_shoot_" + part)
 	print("CAPTURAS OK")
@@ -108,6 +108,16 @@ func _shoot_up() -> void:
 		var person: Node3D = map.people[who]
 		await stand(person.to_global(Vector3(0.35, 0.02, -1.25)), person.to_global(Vector3(0, 1.4, 0)))
 		await snap("gente_" + who)
+
+
+func _shoot_near() -> void:
+	var spots := [["big_ward", -6.0, 3.4, -11.0, -3.4], ["big_ward", -11.2, -0.3, -6.0, 3.4], ["big_ward", 2.2, 0.1, 6.0, 3.4], ["big_ward", 0.0, 0.3, 4.2, -3.6], ["big_ward", 11.2, -1.6, 2.0, 0.6],
+		["nurse", -1.0, -3.4, 4.0, 3.0], ["nurse", 6.0, -3.6, -4.0, 1.0], ["nurse", 0.2, 1.8, 5.5, -2.6], ["nurse", -2.9, -2.3, -5.6, 2.6], ["children", 1.8, -0.4, -3.2, -3.4],
+		["big_ward", 9.2, -0.9, 9.5, -3.6], ["big_ward", -7.6, 1.5, -8.9, 3.4], ["children", -2.4, -1.0, -4.4, -3.3], ["nurse", -3.7, -3.5, -1.0, 2.0]]
+	for i in range(spots.size()):
+		var s: Array = spots[i]
+		await stand(map.at(s[0], s[1], 0.03, s[2]), map.at(s[0], s[3], 0.5, s[4]))
+		await snap("perto_%d" % i)
 
 
 func _shoot_ground() -> void:

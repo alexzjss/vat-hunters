@@ -535,7 +535,7 @@ ouvidos (aqui não há saída de áudio; conferi só volume, duração e cortes)
 | Parte | O que mudou |
 |---|---|
 | Rostos | Dez próprios, no MakeHuman (CC0): os seis adultos, Lia, Tino, Couto e Osório. Zero crédito Tripo |
-| Crianças | Corpo, rosto e roupa de criança. Lia, 9 anos, de casaco amarelo gasto e cabelo preso; Tino, 5, de gorro e malha vermelha. Balançam o corpo, não param quietos. Um lampião marca o canto deles no corredor. Só aparecem de dia, no galpão e no final, sempre bem |
+| Crianças | Corpo, rosto e roupa de criança. Lia, 9 anos, de casaco amarelo gasto e cabelo preso; Tino, 5, de gorro e malha tijolo. Balançam o corpo, não param quietos. Um lampião marca o canto deles no corredor. Só aparecem de dia, no galpão e no final, sempre bem |
 | Amadeu | Sem o antebraço direito, com a manga vazia. É o braço claro, com a âncora, que está no Cabeça-Crua |
 | Couto e Osório | Têm rosto próprio, de pé, com o dedo nos lábios. Couto é parecido com a irmã |
 | Vozes | Seis sílabas por pessoa, no ritmo da legenda. Dalva tem também a voz do alto-falante, chiada e com eco. Uma gravação em `audio/voice/hospital/` toma o lugar |
@@ -553,4 +553,33 @@ abertura. **Não testado:** vozes e sons ouvidos, uma pessoa jogando, 30 fps, Fo
 ### Aprovação final
 
 O Alex aprovou a versão final em 01/01/2027, avisado de que ninguém jogou o caso e de que o som, os 30 fps e dois computadores não foram
-conferidos. **A publicação é perguntada em separado e ainda não foi autorizada.**
+conferidos. A publicação foi perguntada em separado e autorizada depois dos consertos de arte, abaixo.
+
+### Consertos de arte antes da publicação
+
+Pedidos pela sessão mestra, com o sim do Alex, em 01/01/2027. Só arte: nenhuma regra, fala ou autoridade de rede mudou.
+
+![Gente, antes e depois](C3_consertos_gente.jpg)
+
+![Abrigo e posto, antes e depois](C3_consertos_abrigo.jpg)
+
+| Defeito | Conserto |
+|---|---|
+| Rosto da Lia estourado, o do Tino sumido | A cor de cada pele agora é medida. O lampião foi para um banquinho à frente dos dois. Lia tem trança e jaqueta amarela; Tino, malha tijolo e gorro |
+| Roupas serrilhadas e atravessadas | Saíram os casacos moldados. Os dez vestem roupa inteira do pacote MakeHuman, com a cor de cada peça separada. O avental da Dalva é malha própria, de borda lisa. Conferidos de frente, de lado e de costas |
+| Ivone e Couto iguais | Ela: cabelo crespo cheio, pele mais clara, jaqueta vinho. Ele: mais velho, pesado, grisalho, camisa ocre. O ar de família ficou no rosto |
+| Abrigo e posto vazios | Colchões, travesseiros, cobertas caídas, lençóis com dobras, trouxas, mochilas, sapatos, galões, cantinhos de família, desenhos, doações, leitos de triagem com soro. Nove pessoas dormem sob as cobertas e respiram; saem com as famílias e não aparecem à noite |
+
+Prates, Osório e Dalva também deixaram de estourar na lanterna.
+
+**Caminhos:** o meio das salas e a frente das portas continuam livres. Dos objetos novos, só têm colisão, no posto, a bancada, as caixas, a pilha de colchões, os três leitos e as três cadeiras.
+
+**Medido de novo**, em OpenGL Compatibility a 960 x 540, sem placa de vídeo: andar de cima de dia, de 290 a 1.930 chamadas e de 0,5 a 2,7 milhões de triângulos
+(antes, de 300 a 1.800 e de 0,4 a 2,25). O pior quadro medido da noite, um corredor com o Cabeça-Crua, fica em 2.390 chamadas e 3,2 milhões. O hospital monta em cerca de 2 s.
+
+**Testado de novo:** o dia inteiro, a noite em todas as partes, uma ronda completa, a dupla na rede local e a campanha; a abertura, com e sem o cache do editor.
+**Não testado:** uma pessoa jogando, sons ouvidos, 30 fps, Forward+, dois computadores e WebRTC.
+
+**Arquivos:** `ward_bedding.gd`, `ward_shelter.gd`, `tools/gerar_tecidos.py`, elenco `hospital` em `tools/gerar_moradores.py`; parte `near` em `game/tools/hospital_capture.gd`.
+
+**O Alex aprovou os consertos e autorizou a publicação em 01/01/2027**, avisado do que não foi testado. A B2 põe o caso em `CASES`; a sessão mestra leva à main.
