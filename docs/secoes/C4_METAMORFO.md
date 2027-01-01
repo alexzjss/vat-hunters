@@ -1,7 +1,7 @@
 # C4 — O Homem dos Retratos (Porto Amaro)
 
 Situação: **roteiro e planta aprovados pelo Alex em 01/01/2027.** Falas aprovadas no mesmo dia, em
-[C4_FALAS.md](C4_FALAS.md). **O dia em blocos foi aprovado em 01/01/2027** (seção 17). **A noite em blocos está pronta e espera a aprovação dele** (seção 18);
+[C4_FALAS.md](C4_FALAS.md). **O dia em blocos foi aprovado em 01/01/2027** (seção 17). **A noite em blocos foi aprovada em 01/01/2027** (seção 18), e a versão final está em construção;
 a construção foi liberada em 01/01/2027, com o hospital aprovado. Nada disso está na `main`. *(proposta)* marca o que esta sessão escreveu para ligar as
 decisões, com o título e os nomes novos. Os tempos se calibram jogando. Complementa o
 [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a história de
@@ -475,6 +475,9 @@ sem o cache do editor. **Não testado:** uma pessoa jogando, ritmo, sons ouvidos
 
 ## 18. Versão em blocos: a noite
 
+**Aprovada pelo Alex em 01/01/2027**, para seguir à versão final. Vencer solta todos os originais; os armados ficam em cinco; a mentira a Evaristo é só
+“Foi o monstro.”
+
 ![A noite](C4_noite.jpg)
 
 **Para jogar:** `godot4 --path game res://scenes/porto.tscn -- --noite` (o anoitecer sem saber nada) ou `-- --noite --sabendo` (depois de um
@@ -496,8 +499,8 @@ dia bem investigado). Dupla: `-- --host` e `-- --join=ENDEREÇO`. À noite, **[V
 
 **Decidido ao construir** *(proposta)*:
 
-- **Cinco armados, e não seis:** só cinco moradores têm falas aprovadas.
-- **Vencer solta todos os originais.** O roteiro dizia que quem não foi solto se perde. Numa noite que falha, eles continuam no covil.
+- **Cinco armados, e não seis** (aprovado): só cinco moradores têm falas aprovadas.
+- **Vencer solta todos os originais** (aprovado, no lugar do que o roteiro dizia). Numa noite que falha, eles continuam no covil.
 - **O retrato fica sempre na casa de Nico**, na praça. Só o magnésio e a prata trocam de margem com o covil (farmácia e Nico, ou galpão e estúdio).
 - A fila só se forma quando alguém arma a câmera, com todos no covil.
 - Sem mostrar o nome, ou com o nome errado, o último clarão não basta: falta mais um.
@@ -505,7 +508,7 @@ dia bem investigado). Dupla: `-- --host` e `-- --join=ENDEREÇO`. À noite, **[V
 - No solo, o item perdido fica no covil e pode ser buscado.
 - Com alguém da dupla preso, a cidade persegue e não atira.
 - Ele olha das portas: o vidro das janelas ainda é opaco.
-- Textos novos, fora das falas aprovadas: “O que dizer a Evaristo?”, “Foi o monstro. O senhor acertou.”, “Quem fica na praça?”, “Ninguém segura o retrato.”,
+- Textos novos, fora das falas aprovadas: “O que dizer a Evaristo?”, “Quem fica na praça?”, “Ninguém segura o retrato.”,
   “Não cabe na mochila.”
 
 **Provisório:** sinais de mão com gestos emprestados; espingardas de blocos; sem sons próprios; câmera, cavalete e carro de Nico em caixas; retratos das

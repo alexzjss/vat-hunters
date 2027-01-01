@@ -45,7 +45,7 @@ const NICO_AGAIN := "“Olha a minha mão. Queimada dos dois lados. Isso ele nã
 const NICO_WINDOWS := "“Nas janelas é tudo papel. Quase tudo.”"
 
 const QUESTION := "O que dizer a Evaristo?"
-const CHOICES := [["O da mesa era o bicho.", "truth"], ["Foi o monstro. O senhor acertou.", "lie"]]
+const CHOICES := [["O da mesa era o bicho.", "truth"], ["Foi o monstro.", "lie"]]
 
 
 ## Falas do final: [quem, fala].
