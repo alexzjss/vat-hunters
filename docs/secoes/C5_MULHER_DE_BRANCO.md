@@ -97,3 +97,12 @@ Parte de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md) e com
 | A escolha | **Libertar é mais difícil:** abrir a parede e pôr nas mãos dela três coisas (algo de Clara, de Inês e dela), dizendo os nomes, com ela investindo entre uma e outra. **Prender:** fechar o círculo de sal com a parede de pé; rápido, e o segredo fica |
 | Quem decide na dupla | **Quem agir primeiro** |
 | Amanhecer | **A curva vazia,** passando devagar. Se foi presa, pegadas molhadas que terminam na estrada |
+
+### Rodada 9: captura e falhas
+
+| Tema | Decisão |
+|---|---|
+| Captura | **A estrada dela:** acorda-se ao volante de outro carro, na estrada de 20 anos atrás, ela calada ao lado, água aos poucos no assoalho; acha-se a saída entre placas que se repetem. O corpo fica num dos carros dos mortos, de motor ligado; o parceiro o acha pelo som e segura a porta por 3 s |
+| Captura no solo | De 20 a 30 s da mesma lembrança, com uma pista. Acorda-se ferido num carro do pátio, sem um item, e o Maverick ficou onde parou |
+| 1ª falha | **O delegado,** afogado no carro seco. No bolso, a queixa de Helena, guardada por 20 anos |
+| 2ª falha | **A colega de escola de Clara,** que foi à estrada chamar Helena pelo nome. Fica o caderno, com o que as meninas guardavam |
