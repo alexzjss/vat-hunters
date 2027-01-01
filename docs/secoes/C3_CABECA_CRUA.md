@@ -583,3 +583,5 @@ Prates, Osório e Dalva também deixaram de estourar na lanterna.
 **Arquivos:** `ward_bedding.gd`, `ward_shelter.gd`, `tools/gerar_tecidos.py`, elenco `hospital` em `tools/gerar_moradores.py`; parte `near` em `game/tools/hospital_capture.gd`.
 
 **O Alex aprovou os consertos e autorizou a publicação em 01/01/2027**, avisado do que não foi testado. A B2 põe o caso em `CASES`; a sessão mestra leva à main.
+
+**Publicado em 01/01/2027:** main em `dc8fde5`, versão de Windows `build-172`. Próximo passo: ajustes depois que o Alex jogar; nada novo à main sem o sim dele.
