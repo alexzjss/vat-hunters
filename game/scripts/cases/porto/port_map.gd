@@ -445,6 +445,13 @@ func _raft_and_gate(near: Vector3, far: Vector3, end: Vector3) -> void:
 	raft_at(0.0)
 
 
+## Altura do piso da passarela: um trecho plano e a descida.
+func bridge_height(x: float) -> float:
+	var high := spot(9.0, -56.0).y + 0.08
+	var low := spot(32.5, -56.0).y + 0.06
+	return clampf(remap(x, 14.0, 32.5, high, low), low, high)
+
+
 func open_gate(open: bool) -> void:
 	gate.rotation.y = -1.6 if open else 0.0
 
