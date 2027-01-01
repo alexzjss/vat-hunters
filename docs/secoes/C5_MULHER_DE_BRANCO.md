@@ -70,3 +70,12 @@ Parte de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md) e com
 | Dupla | **Ela troca de lugar:** um dos dois some do banco, e quem está ali é ela. O sumido acorda a pé na estrada, e o outro precisa buscá-lo. Separações de 1 a 2 min |
 | Resistir | **Os dois juntos:** olhar para ela cede aos poucos, e algumas perguntas pedem resposta; o silêncio também é resposta |
 | Controle | **Nas palavras do Alex:** "Puxa o volante, o motor morre e toma o controle dele enquanto tenta seduzir/matar". Sempre com aviso, e o carro nunca é destruído |
+
+### Rodada 6: limites do carro
+
+| Tema | Decisão |
+|---|---|
+| Controle por ato | **Um passo por ato:** no 1º ela só puxa o volante; no 2º o motor morre; no 3º ela toma o carro |
+| Quem some do banco | **Qualquer um dos dois.** Se some o carona, o motorista se vê ao lado dela. Se some o motorista, ela está ao volante, e o carona precisa puxar o freio de mão e assumir |
+| Solo | **O banco vazio é dela.** Conversa mais longa e íntima. Quando tira alguém do carro é o jogador: acorda a pé e vê o Maverick parado adiante, de faróis acesos, com ela dentro |
+| Recuo | **Na vaga da cidade,** motor desligado e chave fora. Ela só entra em carro que anda; aprende-se de dia, pelos carros dos mortos |
