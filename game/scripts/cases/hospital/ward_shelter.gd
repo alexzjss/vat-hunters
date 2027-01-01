@@ -201,6 +201,13 @@ static func _nurse(b: Builder, c: Vector3) -> void:
 	for i in range(2):
 		Bed.pallet(b, c + Vector3(0.55 + i * 1.15, 0, -1.95), 0.05 - 0.09 * i, 13 + i * 3, [Bed.TOSSED, Bed.MADE][i])
 	Bed.shoes(b, c + Vector3(0.6, 0, -0.75), 0.2, "h_boot")
+	# Quem espera a vez se ajeitou no chão, fora do caminho da porta à mesa.
+	Bed.nook(b, c + Vector3(-4.1, 0, 2.0), 0.15, 4)
+	Bed.bundle(b, c + Vector3(-3.05, 0, 2.35), 0.48, "h_quilt", 2)
+	Bed.pack(b, c + Vector3(-3.1, 0, 1.75), -0.5, "h_orange")
+	Bed.nook(b, c + Vector3(1.2, 0, 1.75), -0.1, 1)
+	Bed.lump(b, Vector3(0.62, 0.3, 0.3), c + Vector3(0.1, 0, 1.95), 0.5, "h_wool", 1)
+	Bed.stack(b, c + Vector3(2.25, 0, 1.6), 0.2, 5, 4)
 	# Haste do soro.
 	var drip := c + Vector3(4.75, 0, 3.5)
 	b.tube(0.012, 1.75, drip + Vector3(0, 0.875, 0), "chrome", false)

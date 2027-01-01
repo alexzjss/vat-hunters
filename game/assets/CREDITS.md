@@ -253,6 +253,7 @@ Modelos em 1K e texturas em 2K/1K, baixados de [Poly Haven](https://polyhaven.co
 | `textures/hosp_rust_*.jpg` | [rusty_metal_02](https://polyhaven.com/a/rusty_metal_02) | Rob Tuytel |
 | `textures/hosp_plank_*.jpg` | [weathered_brown_planks](https://polyhaven.com/a/weathered_brown_planks) | Dimitrios Savva, Rico Cilliers |
 | `textures/hosp_fabric_*.jpg` | [rough_linen](https://polyhaven.com/a/rough_linen) | colormass, Rico Cilliers |
+| `textures/hosp_{xadrez,listra,retalho,flor}_albedo.jpg` | Estampas do projeto (`tools/gerar_tecidos.py`) sobre a trama de [rough_linen](https://polyhaven.com/a/rough_linen), CC0 | Projeto; colormass, Rico Cilliers |
 | `models/hospital/industrial_caged_sconce.glb` | [industrial_caged_sconce](https://polyhaven.com/a/industrial_caged_sconce) | Ulan Cabanilla |
 | `models/hospital/steel_frame_shelves_01.glb` | [steel_frame_shelves_01](https://polyhaven.com/a/steel_frame_shelves_01) | James Ray Cock |
 | `models/hospital/binder_notebook.glb` | [binder_notebook](https://polyhaven.com/a/binder_notebook) | DaDrood |
@@ -474,4 +475,4 @@ Os 88 sons de `audio/mina/` (34 do lugar e da criatura, 54 sílabas de voz) fora
 
 `models/townsfolk/c2_{davi,baltazar,zulmira,inacio,beto,nora,nora_fim,lauro}.glb`, gerados no Blender por `tools/gerar_moradores.py` (elenco `mina`) com o MPFB 2.0.18 e o pacote **MakeHuman system assets** (corpo, peles, cabelos, roupas e sapatos), **CC0 1.0**, da [MakeHuman Community](https://static.makehumancommunity.org/about/license.html). Casacos, golas, gorros, cachecóis e o avental são do projeto, com texturas próprias. Zero crédito Tripo.
 
-`models/townsfolk/c3_{dalva,prates,ivone,rubens,amadeu,neide,lia,tino,couto,osorio}.glb` (Hospital São Lázaro), gerados por `tools/gerar_moradores.py` (elenco `hospital`) com o mesmo MPFB 2.0.18 e o mesmo pacote **MakeHuman system assets**, **CC0 1.0**. Casacos, golas, gorros, cachecóis, o avental de Dalva e o braço de Amadeu são do projeto. Zero crédito Tripo.
+`models/townsfolk/c3_{dalva,prates,ivone,rubens,amadeu,neide,lia,tino,couto,osorio}.glb` (Hospital São Lázaro), gerados por `tools/gerar_moradores.py` (elenco `hospital`) com o mesmo MPFB 2.0.18 e o mesmo pacote **MakeHuman system assets**, **CC0 1.0**. Os gorros, o avental de Dalva, o miolo do cabelo de Ivone e o braço de Amadeu são do projeto; roupas, cabelos e peles foram recoloridos. Zero crédito Tripo.
