@@ -5,12 +5,16 @@ extends "res://scripts/cases/case_guest.gd"
 const WardMap := preload("res://scripts/cases/hospital/ward_map.gd")
 const WardCase := preload("res://scripts/cases/hospital/ward_case.gd")
 const Texts := preload("res://scripts/cases/hospital/ward_texts.gd")
+const NightTexts := preload("res://scripts/cases/hospital/ward_night_texts.gd")
+## Segundos de estrada até a notícia.
+const NEWS_AFTER := 75.0
 const HOSPITAL := "case_03_hospital_alagado"
 ## Quanto da luz de fora sobra em cada andar, de dia.
 const INDOORS := [0.03, 0.32, 0.46]
 
 var ward: WardMap
 var _shade := 1.0
+var _news := 0.0
 
 
 func _init() -> void:
@@ -26,13 +30,28 @@ func build() -> void:
 	ward.build()
 
 
-func set_phase(phase: int, _before: int, state: State) -> void:
+func set_phase(phase: int, before: int, state: State) -> void:
+	var had := case != null
 	if is_open(phase, state):
 		_mount()
 		if case != null:
 			case.set_phase(phase)
 	else:
 		_unmount()
+	if phase == Campaign.Phase.ROAD and had and before == Campaign.Phase.DAWN and state.solved.has(HOSPITAL):
+		_news = NEWS_AFTER
+
+
+## Lia ou Amadeu contam pelo rádio, minutos depois, no que deu.
+func _tell_news(delta: float) -> void:
+	var run: Node = world.run
+	if _news <= 0.0 or run == null or run.radio == null or run.radio.speaking:
+		return
+	_news -= delta
+	if _news <= 0.0:
+		var line := NightTexts.radio(run.campaign.state.endings.get(HOSPITAL, {}))
+		var who := "Amadeu" if "Amadeu" in line else "Lia"
+		run.radio.say(who, line, "", hash(who))
 
 
 func _mount() -> void:
@@ -64,7 +83,8 @@ func stuck_lines() -> Array:
 
 
 ## O ambiente é da B2 (day_cycle.gd): aqui só se baixa o que ela calculou, com a câmera dentro.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_tell_news(delta)
 	var eye := get_viewport().get_camera_3d()
 	if eye == null or ward == null or world.run == null or world.run.cycle == null:
 		return

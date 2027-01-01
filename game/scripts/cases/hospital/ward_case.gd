@@ -1,10 +1,13 @@
-## O caso do Hospital São Lázaro, "O Filho do Porão": por enquanto, o dia. Roteiro:
-## docs/secoes/C3_CABECA_CRUA.md. Textos: ward_texts.gd, gerado de docs/secoes/C3_FALAS.md.
+## O caso do Hospital São Lázaro, "O Filho do Porão": o dia. A noite é de ward_night.gd e as
+## manhãs, de ward_morning.gd. Roteiro: docs/secoes/C3_CABECA_CRUA.md. Textos: ward_texts.gd, gerado de docs/secoes/C3_FALAS.md.
 extends "res://scripts/cases/world_case.gd"
 
 const Texts := preload("res://scripts/cases/hospital/ward_texts.gd")
 const Map := preload("res://scripts/cases/hospital/ward_map.gd")
 const Game := preload("res://scripts/cases/hospital/ward_game.gd")
+const Night := preload("res://scripts/cases/hospital/ward_night.gd")
+const NightTexts := preload("res://scripts/cases/hospital/ward_night_texts.gd")
+const Morning := preload("res://scripts/cases/hospital/ward_morning.gd")
 const Trail := preload("res://scripts/investigation/trail.gd")
 const Builder := preload("res://scripts/world/builder.gd")
 
@@ -31,6 +34,8 @@ const VISITS := {"big_ward": "abrigo", "old_ward": "enfermaria", "power": "forca
 
 var map: Map
 var game: Game
+var night: Night
+var morning: Morning
 var trail: Trail
 ## O que mudou nesta campanha, igual nos dois computadores.
 var lair := "laundry"
@@ -65,6 +70,10 @@ func _settled() -> void:
 	game.name = "Game"
 	game.case = self
 	add_child(game)
+	morning = Morning.new()
+	morning.case = self
+	morning.run = run
+	add_child(morning)
 	_lay_trail()
 	map.sink(sluice_shut() and inv.night, 0.0, true)
 	map.couto_pose(false)
@@ -107,22 +116,52 @@ func _song(line: String) -> String:
 	return line if peer_ids.size() < 2 else line.replace("hoje vem um moço", "hoje vêm dois moços")
 
 
+func dead() -> Array:
+	return run.campaign.fallen(run.campaign.active_case)
+
+
+## Como o caso terminou, para a campanha lembrar.
+func ending() -> Dictionary:
+	return {"who": inv.conclusion("who"), "dead": dead().duplicate(), "fate": ""}
+
+
 func sluice_shut() -> bool:
 	return run.campaign.fact("comporta", false)
 
 
 func set_phase(phase: int) -> void:
-	var night := phase == Campaign.Phase.NIGHT
-	local_hunter.can_sneak = night
-	map.open_gates(night)
-	map.light_wards([] if night else ["abrigo", "servico"])
+	var dark := phase == Campaign.Phase.NIGHT
+	local_hunter.can_sneak = dark
+	if night != null and not dark:
+		# Só na fila: o aviso pode vir do meio do quadro da própria noite.
+		night.stop()
+		night.queue_free()
+		night = null
+	map.open_gates(false)
+	map.light_wards([] if dark else ["abrigo", "servico"])
 	if game != null:
 		game.stop()
-	# O abrigo é retirado de barco; quem fica à noite é da próxima etapa.
-	for who: String in map.people:
-		(map.people[who] as Node3D).visible = not night
-	if phase == Campaign.Phase.DAWN:
-		_step_outside()
+	match phase:
+		Campaign.Phase.DAY:
+			for who: String in map.people:
+				(map.people[who] as Node3D).show()
+				map.send_home(who)
+			morning.apply_losses()
+		Campaign.Phase.NIGHT:
+			morning.apply_losses()
+			# O abrigo é retirado de barco. Quem fica, a noite mostra.
+			for who: String in map.people:
+				(map.people[who] as Node3D).hide()
+				map.send_home(who)
+			if night == null:
+				night = Night.new()
+				night.case = self
+				night.run = run
+				add_child(night)
+		Campaign.Phase.DAWN:
+			_step_outside()
+			if run.campaign.state.dawn == "victory":
+				morning.finale()
 
 
 ## Ninguém amanhece preso lá dentro.
@@ -132,7 +171,37 @@ func _step_outside() -> void:
 		local_hunter.velocity = Vector3.ZERO
 
 
+func welcome(peer: int) -> void:
+	super(peer)
+	if night != null:
+		supplies[peer] = night.state.ammo
+
+
+func farewell(peer: int) -> void:
+	if night != null:
+		night.part(peer)
+	super(peer)
+
+
+func wants_key() -> bool:
+	return bench != null and night != null and night.holds_me() or super()
+
+
+func _threat_position() -> Vector3:
+	return night.threat() if night != null else super()
+
+
+func _exit_tree() -> void:
+	super()
+	# A tabela da mochila é estática: não fica nada deste caso nela.
+	for item: String in NightTexts.LURES:
+		Backpack.extra.erase(item)
+
+
 func leave() -> void:
+	if night != null:
+		night.stop()
+	morning.leave()
 	_step_outside()
 	game.stop()
 	super()
@@ -149,6 +218,8 @@ func leave() -> void:
 func _declare() -> void:
 	inv.extra_question = "Quem ajudou a fazê-lo?"
 	inv.samples.extra = {"battery": "polos da pilha"}
+	for id: String in NightTexts.CATALOG:
+		inv.catalog[id] = NightTexts.CATALOG[id].duplicate(true)
 	inv.cards = Texts.CARDS.duplicate()
 	for id: String in Texts.CATALOG:
 		var entry: Dictionary = Texts.CATALOG[id].duplicate(true)
@@ -165,6 +236,8 @@ func _declare() -> void:
 		var person: Dictionary = Texts.RESIDENTS[who].duplicate(true)
 		person["node"] = map.people[who]
 		residents[who] = person
+	# Achado numa noite perdida, Osório também se mostra a Dalva.
+	residents.dalva.proofs["osorio"] = {"line": "“Ele não tinha ninguém. Eu pensei: ninguém vai chorar.”"}
 	inv.talk.residents = residents
 	_declare_shore()
 	_declare_upstairs()
@@ -330,6 +403,13 @@ func _on_effect(what: StringName, data: Dictionary) -> void:
 		for topic: String in Texts.HELP_AFTER.get(who, []):
 			if data.line == inv.talk.residents[who].topics[topic].line:
 				_unlock(who, "help")
+		if who == "dalva":
+			for proof: String in NightTexts.PLEAS:
+				if data.line == inv.talk.residents.dalva.proofs[proof].line:
+					var known: Array = (run.campaign.fact("dalva_sabe", []) as Array).duplicate()
+					if not proof in known:
+						known.append(proof)
+						run.campaign.set_fact("dalva_sabe", known)
 	# O convite é um assunto da conversa; dito, a partida começa.
 	if what == &"speech" and data.get("resident", "") == "lia" and data.line == Texts.GAME.invite and multiplayer.is_server():
 		_start_game.call_deferred()
@@ -391,6 +471,12 @@ func cross(inward: bool) -> void:
 func target() -> Dictionary:
 	if _seated() or run.scene != null or _crossing or game.running() and map.room_at(local_hunter.global_position) == "corridor" and map.level_at(local_hunter.global_position) == 2:
 		return {}
+	if night != null and local_hunter.captive in [&"", &"bound"] and bench.mode.is_empty() and not field.choosing():
+		var thing := night.target(local_hunter.head.global_position, -local_hunter.head.global_basis.z)
+		if not thing.is_empty():
+			return thing
+	if morning.waiting() and local_hunter.global_position.distance_to(map.people.dalva.global_position) < 5.0:
+		return {"do": "fate", "id": "dalva"}
 	if local_hunter.downed or local_hunter.captive != &"" or not bench.mode.is_empty() or not _talking.is_empty():
 		return super()
 	var origin := local_hunter.head.global_position
@@ -406,7 +492,11 @@ func target() -> Dictionary:
 			for level: int in [1, 2]:
 				if inv.sees(origin, direction, map.pipe_at(id, level), 2.0, 0.32):
 					return {"do": "knock", "id": "%s_%d" % [id, level]}
-	return super()
+	var now := super()
+	if night != null and now.get("do", "") in ["talk", "show"]:
+		# De noite, quem ficou não conversa: cada um tem um só recado.
+		now = {}
+	return now
 
 
 func _case_prompt() -> String:
@@ -420,7 +510,28 @@ func _seconds(now: Dictionary) -> float:
 	if now.do == "wheel":
 		var helped := hunters.values().any(func(hunter: Node3D) -> bool: return hunter != local_hunter and hunter.global_position.distance_to(wheel_at()) < WHEEL_REACH)
 		return WHEEL_TOGETHER if helped else WHEEL_ALONE
-	return float(HOLDS.get(now.do, 0.0))
+	return float(HOLDS.get(now.do, night.need(now.do) if night != null else 0.0))
+
+
+func _case_progress() -> float:
+	return night.rescue_share() if night != null and _hold.get("do", "") == "rescue" else super()
+
+
+func _case_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
+	if night != null and kind == ACT_ATTACK:
+		night.attack(id, slot, aim)
+
+
+func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
+	if kind == ACT_RELOAD:
+		if night != null and slot == Night.SHOTGUN and slot in loadout.get(id, []):
+			night.reload(id)
+		return
+	super(id, kind, slot, aim)
+
+
+func _tag() -> String:
+	return night.tag() if night != null and bench.mode.is_empty() and (kit == 0 or night.holds_me()) else super()
 
 
 func _interact() -> void:
@@ -430,12 +541,17 @@ func _interact() -> void:
 	var seconds := _seconds(now)
 	if seconds > 0.0:
 		_hold = {"do": now.do, "id": now.id, "time": 0.0, "need": seconds}
+		if night != null:
+			night.hold_begun(now.do)
 		return
 	act(now.do, now.id)
 
 
 func act(what: String, id: String) -> void:
+	if night != null and night.act(what, id):
+		return
 	match what:
+		"fate": morning.open_choice()
 		"door": cross(id == "in")
 		"wheel": _ask_wheel.rpc_id(1)
 		"knock":

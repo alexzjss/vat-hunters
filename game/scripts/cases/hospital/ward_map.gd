@@ -77,6 +77,9 @@ var fingers: Node3D
 var pane: StandardMaterial3D
 var daylight: Array[OmniLight3D] = []
 var built_in := 0
+## Cômodo cujas lâmpadas estão quebradas à noite.
+var broken := ""
+var _tub_water: Array[Node3D] = []
 var _photo_arm: Node3D
 
 
@@ -326,6 +329,7 @@ func _fixture(b: Builder, top: Vector3, ward: String) -> void:
 	tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	b.root.add_child(tube)
 	var light := b.lamp(top - Vector3(0, 0.55, 0), Color("#e4ecd0"), 1.9, 9.5)
+	light.set_meta(&"tube", tube)
 	lamps[ward].append(light)
 
 
@@ -501,7 +505,17 @@ func light_wards(on: Array) -> void:
 		(tubes[ward] as StandardMaterial3D).emission_energy_multiplier = 1.5 if lit else 0.0
 		(tubes[ward] as StandardMaterial3D).albedo_color = Color("#dfe8d2") if lit else Color("#4a4e48")
 		for lamp: OmniLight3D in lamps[ward]:
-			lamp.visible = lit
+			lamp.visible = lit and (broken.is_empty() or room_at(lamp.global_position) != broken)
+			(lamp.get_meta(&"tube") as Node3D).visible = lamp.visible or not lit
+
+
+## Só estas banheiras têm água; as outras ficam no azulejo seco.
+func fill_tubs(full: Array) -> void:
+	if _tub_water.is_empty():
+		for i in range(6):
+			_tub_water.append(floors[0].find_child("TubWater%d" % i, true, false))
+	for i in range(6):
+		_tub_water[i].visible = i in full
 
 
 ## Quanto de céu entra pelas janelas, de 0 a 1.
@@ -599,7 +613,7 @@ func _process(_delta: float) -> void:
 		floors[i].visible = absi(i - level) <= 1
 	for who: String in people:
 		var person: Node3D = people[who]
-		if person.visible and person.has_meta(&"rig") and eye.global_position.distance_to(person.global_position) < 16.0:
+		if person.visible and person.has_meta(&"rig") and not person.has_meta(&"walks") and eye.global_position.distance_to(person.global_position) < 16.0:
 			var to := person.to_local(eye.global_position)
 			person.get_meta(&"rig").glance = atan2(-to.x, -to.z) if Vector2(to.x, to.z).length() < 5.0 and to.z < 0.4 else 0.0
 			person.get_meta(&"rig").animate(_delta, 0.0)

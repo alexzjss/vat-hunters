@@ -2,6 +2,7 @@
 extends RefCounted
 
 const Builder := preload("res://scripts/world/builder.gd")
+const Art := preload("res://scripts/world/art.gd")
 const BLANKETS := ["h_blanket", "h_linen", "h_blanket_red"]
 
 
@@ -143,11 +144,23 @@ static func furnish(id: String, b: Builder, c: Vector3) -> void:
 				for side: float in [-1.0, 1.0]:
 					b.box(Vector3(3.4, 1.15, 0.2), t + Vector3(0, 0.57, side * 1.0), "h_tile")
 					b.box(Vector3(0.2, 1.15, 2.0), t + Vector3(side * 1.7, 0.57, 0), "h_tile")
-				b.box(Vector3(3.2, 0.02, 1.8), t + Vector3(0, 1.02, 0), "tar", false)
+				b.box(Vector3(3.2, 0.06, 1.8), t + Vector3(0, 0.12, 0), "h_tile", false)
+				var sheet := MeshInstance3D.new()
+				var shape := BoxMesh.new()
+				shape.size = Vector3(3.2, 0.02, 1.8)
+				sheet.mesh = shape
+				sheet.material_override = Art.skin("tar")
+				sheet.name = "TubWater%d" % i
+				sheet.position = t + Vector3(0, 1.02, 0)
+				b.root.add_child(sheet)
 				b.text(str(i + 1), t + Vector3(0, 0.98, 1.12), 0.0, 90, Color("#c8c2aa"), 0.003)
 		"gallery":
 			b.box(Vector3(13.6, 1.15, 6.4), c + Vector3(0, 0.57, 0.9), "h_concrete")
-			b.box(Vector3(2.6, 1.6, 0.3), c + Vector3(0, 2.1, 3.9), "metal")
+			b.box(Vector3(4.6, 1.3, 0.3), c + Vector3(0, 2.2, 4.0), "metal")
+			# Degraus da porta até o piso seco.
+			b.mesh_solid(PackedVector3Array([c + Vector3(-1.0, 0.0, -4.15), c + Vector3(1.0, 0.0, -4.15), c + Vector3(1.0, 1.15, -2.3), c + Vector3(-1.0, 0.0, -4.15), c + Vector3(1.0, 1.15, -2.3), c + Vector3(-1.0, 1.15, -2.3)]))
+			for i in range(6):
+				b.box(Vector3(2.0, 0.2, 0.33), c + Vector3(0, 0.06 + i * 0.19, -4.0 + i * 0.31), "h_concrete", false)
 		"laundry":
 			for i in range(3):
 				b.tube(0.55, 1.3, c + Vector3(-3.4 + i * 1.7, 0.65, -3.2), "metal", true)
