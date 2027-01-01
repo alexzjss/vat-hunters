@@ -55,13 +55,14 @@ const PORCHES := {"lanchonete": Color("#ffb566"), "delegacia": Color("#ffb566"),
 ## Quem ele pode prender, fora os três: gente que não se arma nem ajuda.
 const POOL := ["vilma", "rosalia"]
 
-## Arquivo, volume, tom. "@" é da Fazenda; "+", dos itens; sem marca, da criatura.
+## Arquivo, volume, tom e, se houver, variações. "/" é do jogo; "+", dos itens; sem marca, do porto.
 const SOUNDS := {
-	&"glass": ["@window_burst", 5.0, 1.0], &"chair": ["drag", 0.0, 1.25], &"shutter": ["+flash_click", 4.0, 0.9], &"nudge": ["+flash_click", -2.0, 0.7],
-	&"steps": ["step_1", 2.0, 1.0], &"warn": ["warn", 4.0, 1.1], &"swing": ["swing", 4.0, 1.0], &"rage": ["scream", 2.0, 0.8], &"grab": ["grab", 4.0, 1.0],
-	&"salt": ["hurt_salt", 4.0, 0.9], &"silver": ["hurt_iron", 5.0, 1.1], &"body": ["knock", 2.0, 0.9], &"release": ["release", 6.0, 0.9], &"bulb": ["bulb", -6.0, 1.0],
-	&"hand": ["hand", 3.0, 0.9], &"touch": ["hand", -3.0, 0.8], &"force": ["slam", 4.0, 0.9], &"take": ["+pickup", 0.0, 1.0], &"shot": ["#shotgun", 6.0, 0.95],
-	&"flash": ["+camera_shot", 8.0, 0.8], &"dark": ["bulb", 2.0, 0.7], &"frame": ["+stow", 0.0, 0.9],
+	&"glass": ["glass", 5.0, 1.0, 2], &"chair": ["chair", 2.0, 1.0, 3], &"shutter": ["shutter", 5.0, 1.0, 3], &"nudge": ["peel", 1.0, 1.0, 3],
+	&"steps": ["step", 2.0, 1.0, 3], &"warn": ["warn", 5.0, 1.0, 3], &"swing": ["swing", 4.0, 1.0], &"rage": ["rage", 5.0, 1.0], &"grab": ["grab", 5.0, 1.0],
+	&"salt": ["hurt", 5.0, 1.0], &"silver": ["hurt", 5.0, 1.12], &"body": ["/ghost/knock", 2.0, 0.9], &"release": ["unmask", 2.0, 0.9], &"bulb": ["/ghost/bulb", -6.0, 1.0],
+	&"hand": ["peel", 3.0, 0.8, 3], &"touch": ["peel", -3.0, 0.9, 3], &"force": ["/ghost/slam", 4.0, 0.9], &"take": ["+pickup", 0.0, 1.0], &"shot": ["shotgun_far", 7.0, 1.0],
+	&"cock": ["cock", 2.0, 1.0], &"flash": ["magnesium", 9.0, 1.0], &"dark": ["lights_out", 4.0, 1.0], &"lit": ["lights_on", 1.0, 1.0], &"frame": ["easel", 0.0, 1.0],
+	&"load": ["load", 1.0, 1.0], &"held": ["held", 1.0, 1.0, 2], &"murmur": ["murmur", 1.0, 1.0, 2], &"unmask": ["unmask", 6.0, 1.0], &"washed": ["washed", 3.0, 1.0],
 }
 
 var case: Node3D
@@ -107,6 +108,8 @@ var _crime_wait := 0.0
 var _knock_wait := 12.0
 var _meet_wait := 0.0
 var _last_state := -1
+var _last_form := ""
+var _voice_wait := 6.0
 var _sign_shown := -1
 var _escort_path := PackedVector3Array()
 var _escort_again := 0.0
@@ -133,6 +136,8 @@ func _ready() -> void:
 			join(peer)
 		_set_table()
 		mob.shouted.connect(func(who: String, line: int) -> void:
+			if line == 0:
+				_cue(&"cock", mob.people[who].at)
 			_line.rpc(who, Texts.ACCUSED if line == 0 and _told.has("crime") and hunt.rng.randf() < 0.4 else Texts.MOB[who][line], mob.people[who].at))
 		mob.fired.connect(_on_fired)
 		hunt.crime.connect(_on_crime)
@@ -140,6 +145,7 @@ func _ready() -> void:
 		row.dark_began.connect(_on_dark)
 		row.lit.connect(func() -> void:
 			hunt.brain.vanish(9999.0)
+			_cue(&"lit", stage.lair)
 			_share())
 		row.laughed.connect(func() -> void: _cue(&"rage", stage.seats[maxi(0, row.him())]))
 		row.won.connect(_win)
@@ -1298,6 +1304,10 @@ func _draw_creature(delta: float) -> void:
 			case.notice_time = 5.0
 			_speak(Texts.LAST, stage.to_world(view.at) + Vector3.UP * 1.5, 1.05)
 		_last_state = view.state
+	if key == "self" and key != _last_form and view.shown:
+		_heard(&"unmask", stage.to_world(view.at))
+	_last_form = key if view.shown else ""
+	_voice(delta, key)
 	if not view.shown:
 		return
 	var goal := stage.to_world(view.at)
@@ -1323,6 +1333,17 @@ func _draw_creature(delta: float) -> void:
 				_perform(lamp, animator, sign, -1.0)
 	elif figure.has_meta(&"rig"):
 		figure.get_meta(&"rig").animate(delta, speed)
+
+
+## Perto, mesmo sem aparecer: papel que se descola, ar preso, um murmúrio de boca fechada.
+func _voice(delta: float, key: String) -> void:
+	_voice_wait -= delta
+	if _voice_wait > 0.0 or sync.view.over or sync.view.state in [Brain.State.AWAY, Brain.State.WARN, Brain.State.GRAB, Brain.State.HURT]:
+		return
+	_voice_wait = randf_range(5.0, 10.0)
+	var near := stage.to_world(sync.view.at).distance_to(case.local_hunter.global_position)
+	if near < 5.5 or sync.view.shown and key == "self" and near < 18.0:
+		_heard([&"held", &"nudge", &"murmur"][randi() % 3], stage.to_world(sync.view.at))
 
 
 func _pose_of(view: Dictionary) -> int:
@@ -1563,13 +1584,13 @@ func _heard(kind: StringName, at: Vector3) -> void:
 	if not is_inside_tree() or not SOUNDS.has(kind):
 		return
 	var file: String = SOUNDS[kind][0]
-	var path := "ghost/" + file
-	if file.begins_with("@"):
-		path = "fazenda/" + file.substr(1)
+	if SOUNDS[kind].size() > 3:
+		file += "_%d" % randi_range(1, SOUNDS[kind][3])
+	var path := "porto/" + file
+	if file.begins_with("/"):
+		path = file.substr(1)
 	elif file.begins_with("+"):
 		path = "items/" + file.substr(1)
-	elif file.begins_with("#"):
-		path = file.substr(1)
 	for i in range(3 if kind == &"steps" else 1):
 		var clip := Audio.clip("res://assets/audio/%s.ogg" % path)
 		if clip == null:
@@ -1577,7 +1598,7 @@ func _heard(kind: StringName, at: Vector3) -> void:
 		get_tree().create_timer(i * 0.55).timeout.connect(func() -> void:
 			if not is_inside_tree():
 				return
-			var voice := Audio.spatial(self, clip, SOUNDS[kind][1], 110.0 if kind == &"shot" else 48.0, to_local(at + Vector3.UP), &"SFX")
+			var voice := Audio.spatial(self, clip, SOUNDS[kind][1], 130.0 if kind == &"shot" else 48.0, to_local(at + Vector3.UP), &"SFX")
 			voice.pitch_scale = SOUNDS[kind][2] * randf_range(0.96, 1.04)
 			voice.finished.connect(voice.queue_free)
 			voice.play())

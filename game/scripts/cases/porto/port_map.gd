@@ -8,6 +8,7 @@ const Builder := preload("res://scripts/world/builder.gd")
 const Art := preload("res://scripts/world/art.gd")
 const FarmMap := preload("res://scripts/cases/fazenda/farm_map.gd")
 const Folk := preload("res://scripts/cases/porto/port_folk.gd")
+const Dressing := preload("res://scripts/cases/porto/port_dressing.gd")
 
 const PLACE := "case_04_porto_amaro"
 const POND := "canal_porto"
@@ -60,6 +61,7 @@ var _steady: Dictionary = {}
 func build() -> void:
 	var start := Time.get_ticks_msec()
 	_skins()
+	Dressing.load_skins()
 	for id: String in BUILDINGS:
 		_building(id)
 	_waterfront()
@@ -113,19 +115,22 @@ func _building(id: String) -> void:
 	b.reach = 420.0
 	var enter: bool = entry[5]
 	var gap := size.x * 0.3
-	var kind := "window" if enter else "board"
+	# Os vãos das casas abertas levam vidro de verdade (port_dressing.gd).
+	var kind := "open" if enter else "window"
 	var wide := 2.6 if id in ["icehouse", "galpao"] else (1.9 if id == "cinema" else 1.25)
-	var look := {"wall": entry[4], "base": "concrete", "roof": "iron" if id in ["icehouse", "galpao", "fechada_2"] else "shingles",
-		"front": [{"x": -gap, "w": 1.3, "y": 0.9, "h": 1.2, "kind": kind}, {"x": 0.0, "w": wide, "y": 0.0, "h": 2.6 if wide > 2.0 else 2.15, "kind": "open" if enter else "door"},
-			{"x": gap, "w": 1.3, "y": 0.9, "h": 1.2, "kind": kind}]}
+	var look := {"wall": Dressing.wall_skin(id, entry[4]), "trim": "c4_trim", "base": "concrete", "roof": "iron" if id in ["icehouse", "galpao", "fechada_2"] else "shingles",
+		"front": [{"x": -gap, "w": 1.3, "y": 0.9, "h": 1.2, "kind": kind, "trim": "c4_trim"}, {"x": 0.0, "w": wide, "y": 0.0, "h": 2.6 if wide > 2.0 else 2.15, "kind": "open" if enter else "door", "trim": "c4_trim"},
+			{"x": gap, "w": 1.3, "y": 0.9, "h": 1.2, "kind": kind, "trim": "c4_trim"}]}
 	if id in LAIRS:
 		# A grade e a fresta da sala do fundo, do lado de fora.
 		look.back = [{"x": 2.0, "w": 0.34, "y": 1.1, "h": 0.8, "kind": "open"}]
 	if id == "studio":
-		look.front[0] = {"x": -gap, "w": 3.4, "y": 0.8, "h": 1.7, "kind": "dark"}
+		look.front[0] = {"x": -gap, "w": 3.4, "y": 0.8, "h": 1.7, "kind": "dark", "trim": "c4_ember"}
+		look.trim = "c4_ember"
 		look.roof = "tar"
 	if id in ["lanchonete", "nico"]:
-		look.chimney = true
+		b.box(Vector3(0.7, 1.9, 0.7), Vector3(size.x * 0.3, 0, 0) + Vector3(0, here.y - global_position.y - pose.origin.y + size.y + 2.3, -size.z * 0.2), "brick", false)
+	look.floor = {"lanchonete": "c4_lino", "farmacia": "c4_lino", "icehouse": "concrete", "studio": "c4_ember"}.get(id, "floor")
 	b.house(size, Vector3.ZERO, look)
 	var high := -INF
 	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2.ZERO]:
@@ -139,9 +144,21 @@ func _building(id: String) -> void:
 		_back_room(b, id, y, size)
 	if enter:
 		# O forro esconde o telhado por dentro.
-		b.box(Vector3(size.x - 0.1, 0.06, size.z - 0.1), Vector3(0, y + size.y - 0.05, 0), "tar" if id == "studio" else "planks", false)
+		b.box(Vector3(size.x - 0.1, 0.06, size.z - 0.1), Vector3(0, y + size.y - 0.05, 0), "tar" if id == "studio" else "c4_board", false)
 		call("_fill_" + id, b, y, size)
+		for i: int in [0, 2]:
+			if look.front[i].kind == "open":
+				Dressing.window(b, look.front[i], y, size.z * 0.5, "" if id in ["icehouse", "galpao"] else "c4_lace", not id in ["icehouse", "galpao", "studio"], "c4_ember" if id == "studio" else "c4_trim")
+	Dressing.outside(b, id, y, size)
 	b.finish()
+	Dressing.weather(b.root, id, global_position.y + pose.origin.y + y)
+	if enter:
+		# O recheio some de longe; as paredes, não.
+		var inner := Builder.new(self, pose)
+		Dressing.inside(inner, id, y, size, look.front)
+		inner.finish()
+		Dressing.weather(inner.root, id, global_position.y + pose.origin.y + y)
+		Dressing.reach(inner, Dressing.NEAR)
 
 
 func _sign(b: Builder, text: String, y: float, size: Vector3, high := 0.5) -> void:
@@ -240,8 +257,8 @@ func _fill_cinema(b: Builder, y: float, size: Vector3) -> void:
 	b.wall(size.x - 0.2, 3.4, Transform3D(Basis.IDENTITY, Vector3(0, y, 7.0)), "plaster", [{"x": -3.6, "w": 1.8, "y": 0.0, "h": 2.2, "kind": "open"}])
 	for row in range(5):
 		for x: float in [-4.6, 3.4]:
-			b.box(Vector3(5.4, 0.44, 0.5), Vector3(x, y + 0.22, 5.2 - row * 1.5), "cloth")
-			b.box(Vector3(5.4, 0.55, 0.1), Vector3(x, y + 0.7, 5.44 - row * 1.5), "cloth", false)
+			b.box(Vector3(5.4, 0.44, 0.5), Vector3(x, y + 0.22, 5.2 - row * 1.5), "c4_velvet")
+			b.box(Vector3(5.4, 0.55, 0.1), Vector3(x, y + 0.7, 5.44 - row * 1.5), "c4_velvet", false)
 	b.box(Vector3(6.4, 3.0, 0.06), Vector3(-2.6, y + 2.6, -2.8), "white", false)
 	_sign(b, "CINE AMARO", y, size, 1.4)
 	b.lamp(Vector3(0, y + 3.0, 9.0), Color("#ffb566"), 3.7, 9.5)
@@ -267,7 +284,7 @@ func _fill_jonas(b: Builder, y: float, _size: Vector3) -> void:
 	b.prop("vila/old_bed_frame", Vector3(-5.0, y, 2.6), 0.0, 1.0, Vector3(1.1, 0.6, 1.9))
 	b.box(Vector3(0.7, 0.26, 0.45), Vector3(5.6, y + 0.13, 3.6), "wood_dark")
 	# O vestido, no prego da parede.
-	b.box(Vector3(0.46, 1.1, 0.06), Vector3(5.2, y + 1.3, -0.9), "paint_blue", false, Vector3(0, -PI * 0.5, 0))
+	Dressing.gown(b, Vector3(6.2, y + 1.85, -0.9), -PI * 0.5, "c4_floral")
 	b.box(Vector3(1.3, 0.012, 0.5), Vector3(0, y + 0.035, 4.6), "paint_cream", false)
 	b.lamp(Vector3(-0.8, y + 2.5, -0.4), Color("#ffb566"), 4.1, 10.0)
 
@@ -325,9 +342,7 @@ func _fill_studio(b: Builder, y: float, size: Vector3) -> void:
 
 
 func _fill_galpao(b: Builder, y: float, size: Vector3) -> void:
-	for i in range(5):
-		b.box(Vector3(0.02, 1.9, 2.2), Vector3(-5.6 + i * 0.05, y + 1.5, -4.0 + i * 1.9), "cloth", false, Vector3(0, 0, 0.05))
-	b.box(Vector3(2.2, 0.5, 1.6), Vector3(-3.6, y + 0.25, -3.6), "cloth")
+	b.block(Vector3(2.0, 0.6, 1.4), Transform3D(Basis.IDENTITY, Vector3(-3.6, y + 0.3, -3.6)))
 	b.box(Vector3(0.5, 0.45, 0.5), Vector3(-2.4, y + 0.22, -3.0), "planks")
 	b.box(Vector3(3.0, 0.9, 0.7), Vector3(3.6, y + 0.45, -6.4), "wood_dark")
 	b.tube(0.02, 1.5, Vector3(5.6, y + 1.5, -2.0), "wood", false, Vector3(0.12, 0, 0))
@@ -401,13 +416,24 @@ func _waterfront() -> void:
 	# Cais: uma esplanada na beira e três braços.
 	var deck := spot(97.0, -22.0).y - g.y + 0.16
 	b.box(Vector3(6.0, 0.24, 92.0), Vector3(104, deck - 0.06, -22), "planks")
+	b.paved(Vector2(6.0, 92.0), Vector3(104, 0, -22))
 	for z: float in [-54.0, -20.0, 12.0]:
 		b.box(Vector3(32.0, 0.22, 3.0), Vector3(122, deck - 0.06, z), "planks")
 		for i in range(5):
 			for side: float in [-1.3, 1.3]:
 				b.tube(0.14, 6.0, Vector3(110.0 + i * 6.5, deck - 2.4, z + side), "wood_dark", false, Vector3.ZERO, -1.0, 8)
 		b.prop("world/barrel_03", Vector3(108.5, deck + 0.06, z - 1.0), z, 0.95, Vector3(0.6, 0.95, 0.6))
+	# Cabeços e barcos, todos amarrados do mesmo lado.
+	for z: float in [-54.0, -20.0, 12.0]:
+		for i in range(3):
+			Dressing.bollard(b, Vector3(112.0 + i * 9.0, deck + 0.05, z + 1.2))
 	b.finish()
+	var fleet := Builder.new(self)
+	for i in range(3):
+		var z: float = [-54.0, -20.0, 12.0][i]
+		Dressing.boat(fleet, Vector3(123.0, 0.15 - g.y, z + 3.1), 0.0, ["c4_hull", "paint_blue", "paint_red"][i], i)
+	fleet.finish()
+	Dressing.reach(fleet, 260.0)
 
 
 ## O portão da passarela, do lado do porto, e a balsa: os dois se mexem à noite.
@@ -473,11 +499,23 @@ func _square() -> void:
 	var b := Builder.new(self)
 	b.reach = 420.0
 	var g := global_position
-	# Um poste apagado no meio da praça e dois bancos.
-	for p: Vector2 in [Vector2(-50, -4), Vector2(-50, 40), Vector2(62, -18)]:
-		var foot := spot(p.x + 4.6, p.y) - g
-		b.tube(0.07, 4.2, foot + Vector3(0, 2.1, 0), "metal", true)
-		b.box(Vector3(0.9, 0.09, 0.2), foot + Vector3(-0.4, 4.2, 0), "metal", false)
+	Dressing.street(b, -50.0, -78.0, 66.0, 7.0)
+	Dressing.street(b, 62.5, -88.0, 44.0, 6.0)
+	for a: Array in [[Vector3(-58, 0, -50), Vector3(-58, 0, -58)], [Vector3(-71, 0, 40), Vector3(-79, 0, 40)], [Vector3(46, 0, -72), Vector3(46, 0, -80)]]:
+		Dressing.washing(b, a[0], a[1], int(a[0].z))
+	Dressing.lamps(b, -45.6, -66.0, 54.0, 1.0)
+	Dressing.lamps(b, 66.4, -74.0, 26.0, 1.0)
+	b.paved(Vector2(7.4, 144.0), Vector3(-50, 0, -6))
+	b.paved(Vector2(6.4, 132.0), Vector3(62.5, 0, -22))
+	for side: float in [-1.0, 1.0]:
+		for span: Vector2 in [Vector2(-100, -62), Vector2(-50, -16), Vector2(4, 44)]:
+			var path := []
+			var z := span.x
+			while z <= span.y:
+				var x := channel(z) + side * 11.6
+				path.append(Vector3(x, b.ground(x, z), z))
+				z += 4.0
+			Dressing.chain(b, path)
 	for z: float in [-3.0, 12.0]:
 		b.prop("vila/painted_wooden_bench", spot(-59.5, z) - g, PI * 0.5, 1.5, Vector3(1.6, 0.5, 0.5))
 	# O cemitério: muro baixo e lápides sem leitura de longe.

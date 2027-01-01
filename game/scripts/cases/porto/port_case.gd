@@ -10,6 +10,7 @@ const Album := preload("res://scripts/cases/porto/port_album.gd")
 const Tide := preload("res://scripts/cases/porto/port_tide.gd")
 const Night := preload("res://scripts/cases/porto/port_night.gd")
 const Morning := preload("res://scripts/cases/porto/port_morning.gd")
+const Sounds := preload("res://scripts/cases/porto/port_sounds.gd")
 const Builder := preload("res://scripts/world/builder.gd")
 
 ## As respostas certas; o jogo não confere, só a noite e os finais usam.
@@ -96,6 +97,9 @@ func _settled() -> void:
 	morning.case = self
 	morning.run = run
 	add_child(morning)
+	var sounds := Sounds.new()
+	sounds.case = self
+	add_child(sounds)
 	album = Album.new()
 	add_child(album)
 	album.closed.connect(_sync_cursor)

@@ -117,7 +117,6 @@ func _open(open: bool, peer: int) -> void:
 	gate = open
 	map.open_gate(open)
 	if open and peer != 0:
-		case.ItemAudio.play_at(case, "creak", map.gate_handle(), 4.0, 60.0, 0.6)
 		gate_opened.emit(peer)
 
 
@@ -210,7 +209,7 @@ func _stay_dry() -> void:
 		if _dry.is_finite():
 			hunter.global_position = _dry
 			hunter.velocity = Vector3.ZERO
-			case.ItemAudio.play_at(case, "draw_liquid", _dry, 2.0, 20.0, 0.6)
+			case.night._heard(&"washed", _dry)
 			washed.emit(_me())
 	elif hunter.is_on_floor() and at.y > World.water_level_at(at.x, at.z) + 0.05:
 		# Dois passos para dentro, para não voltar já na beira.
