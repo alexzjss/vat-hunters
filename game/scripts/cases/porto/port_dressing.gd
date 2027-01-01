@@ -44,9 +44,9 @@ static func load_skins() -> void:
 		made.uv1_scale = Vector3.ONE / float(entry[2])
 		made.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		Art._skins[entry[0]] = made
-	for entry: Array in [["c4_lace", "#cfc8b6", 1.0, 0.0], ["c4_linen", "#d9d4c6", 1.0, 0.0], ["c4_geranium", "#8c2f26", 0.9, 0.0], ["c4_leaf", "#3c4a2c", 0.9, 0.0],
+	for entry: Array in [["c4_lace", "#8d8676", 1.0, 0.0], ["c4_linen", "#d9d4c6", 1.0, 0.0], ["c4_geranium", "#8c2f26", 0.9, 0.0], ["c4_leaf", "#3c4a2c", 0.9, 0.0],
 			["c4_clay", "#8a5238", 0.9, 0.0], ["c4_net", "#4a5a52", 1.0, 0.0], ["c4_cork", "#a8865a", 0.95, 0.0], ["c4_rope", "#8d7c5c", 1.0, 0.0], ["c4_hull", "#8c9a98", 0.6, 0.0],
-			["c4_ember", "#050505", 1.0, 0.0], ["c4_ash", "#4a4845", 1.0, 0.0], ["c4_trim", "#c9c6ba", 0.6, 0.0], ["c4_brass", "#8f7440", 0.35, 0.8], ["c4_velvet", "#4a1c1c", 1.0, 0.0],
+			["c4_ember", "#050505", 1.0, 0.0], ["c4_ash", "#4a4845", 1.0, 0.0], ["c4_trim", "#a29f93", 0.6, 0.0], ["c4_brass", "#8f7440", 0.35, 0.8], ["c4_velvet", "#4a1c1c", 1.0, 0.0],
 			["c4_ice", "#b8c8cc", 0.2, 0.0], ["c4_fish", "#8c979a", 0.3, 0.3]]:
 		var made := StandardMaterial3D.new()
 		made.albedo_color = Color(entry[1])
@@ -74,6 +74,10 @@ static func wall_skin(id: String, fallback: String) -> String:
 
 ## Troca a tinta lisa pela gasta. Depois de cada prédio montado.
 static func weather(root: Node, id: String, floor_y: float) -> void:
+	for piece: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if piece.material_override in [Art._skins["c4_pane"], Art._skins["c4_lace"], Art._skins["c4_trim"]]:
+			# Vidro, renda e caixilho não fazem sombra: a lanterna passa e mostra quem está atrás.
+			piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not PAINT.has(id):
 		return
 	var plain: Material = Art._skins["c4_wall_" + id]

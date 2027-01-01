@@ -476,3 +476,7 @@ Os 88 sons de `audio/mina/` (34 do lugar e da criatura, 54 sílabas de voz) fora
 `models/townsfolk/c2_{davi,baltazar,zulmira,inacio,beto,nora,nora_fim,lauro}.glb`, gerados no Blender por `tools/gerar_moradores.py` (elenco `mina`) com o MPFB 2.0.18 e o pacote **MakeHuman system assets** (corpo, peles, cabelos, roupas e sapatos), **CC0 1.0**, da [MakeHuman Community](https://static.makehumancommunity.org/about/license.html). Casacos, golas, gorros, cachecóis e o avental são do projeto, com texturas próprias. Zero crédito Tripo.
 
 `models/townsfolk/c3_{dalva,prates,ivone,rubens,amadeu,neide,lia,tino,couto,osorio}.glb` (Hospital São Lázaro), gerados por `tools/gerar_moradores.py` (elenco `hospital`) com o mesmo MPFB 2.0.18 e o mesmo pacote **MakeHuman system assets**, **CC0 1.0**. Os gorros, o avental de Dalva, o miolo do cabelo de Ivone e o braço de Amadeu são do projeto; roupas, cabelos e peles foram recoloridos. Zero crédito Tripo.
+
+## Porto Amaro no mundo aberto (Caso 4)
+
+Os 43 sons de `audio/porto/` foram sintetizados para o projeto por `tools/gerar_audio_porto.py`, sem amostras de terceiros. `creatures/metamorfo_marcas.jpg` foi pintada por `tools/porto_marcas.py` sobre a textura de `creatures/metamorfo_sem_rosto.glb`, sem créditos novos do Tripo; segue os termos do Tripo citados acima. Os retratos de `textures/porto/` são capturas do próprio jogo. A cidade usa só texturas e modelos CC0 já creditados neste arquivo.

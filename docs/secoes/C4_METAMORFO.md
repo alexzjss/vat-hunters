@@ -536,4 +536,35 @@ caçadores) e em dupla na rede local, do anoitecer à vitória, com o covil em c
 | Som dele | **Papel e obturador:** papel molhado que se descola, o estalo do obturador, respiração presa de quem posa. Ao atacar, várias vozes começam a mesma frase e nenhuma termina |
 | Janelas | **Vidro de verdade:** vê-se para dentro, com cortinas e luz âmbar em algumas; ele aparece atrás do vidro, e na volta os retratos ficam do lado de dentro |
 
-### Primeira metade: lugar, criatura e sons *(em construção)*
+### Primeira metade: lugar, criatura e sons *(pronta, à espera do Alex)*
+
+![Lugar](C4_lugar.jpg)
+
+![Criatura](C4_criatura.jpg)
+
+Amostra dos sons: [C4_sons.mp3](C4_sons.mp3).
+
+| Parte | O que mudou |
+|---|---|
+| Por fora | Tinta própria em cada casa (`port_wall.gdshader`), que descasca até a madeira, com sal junto ao chão e ferrugem sob o beiral. Floreiras com três flores, vasos aos pares, capacho e luminária iguais em todas as portas. Rua de pedra com meio-fio, postes à mesma distância, frades brancos na beira do canal, varais, três barcos |
+| Por dentro | Papel de parede, lambri, forro e piso; toalhas xadrez e açucareiro no mesmo canto em todas as mesas; potes com rótulo; retratos da mesma moldura, na mesma altura. Na casa de Jonas, a marca de um quadro tirado. A casa de Nico é a única bagunçada |
+| Estúdio | Preto de fuligem, caibros quebrados, cinza, câmera derretida, molduras sem foto |
+| Janelas | Vidro de verdade com cortina. Ele volta a aparecer atrás delas; na volta do caso, os retratos ficam do lado de dentro |
+| Ele | Mãos, antebraços e pescoço queimados; pele quase sem cor, que se solta em 120 folhas pequenas; roupa chamuscada na barra, com manchas de prata nas mangas |
+| Sons | 43 próprios: papel que se descola, obturador, ar preso, murmúrio; ao atacar, várias vozes começam a mesma frase e nenhuma termina; magnésio, luzes que caem, cadeira, vidro, espingarda, portão, balsa; o ar da praça, do porto, dos mastros e do covil |
+
+Nenhum modelo novo: tudo é geometria no código ou modelo CC0 que o jogo já tinha. Zero crédito Tripo.
+
+**Texto novo** *(proposta)*: o letreiro do cinema, "HOJE O RETRATO HOJE".
+
+**Medido** em OpenGL Compatibility a 960 x 540, sem placa de vídeo: de 68 a 2.665 chamadas de desenho e de 0,25 a 3,6 milhões de triângulos. A fila com o
+rosto do caçador é o pior caso, com 4,9 milhões. Passa um pouco do Hospital (2.390 chamadas e 3,2 milhões); a fila será aliviada na segunda metade, junto com os rostos.
+
+**Testado depois da arte:** o dia inteiro; a noite em todas as partes, sozinho e em dupla na rede local; a separação no solo; a campanha; o dia da Fazenda e do Hospital (parte A); a
+abertura sem o cache do editor. **Não testado:** sons ouvidos (aqui não há saída de áudio), uma pessoa jogando, 30 fps, Forward+, dois computadores, WebRTC e a abertura com cache.
+
+**Defeito visto, fora desta seção:** a lanterna do caçador desenha listras de sombra em paredes a mais de uns 9 m, em OpenGL Compatibility. Aparece no cinema. É da base do
+caçador; fica para quem cuida dela.
+
+**Arquivos:** `port_dressing.gd`, `port_sounds.gd`, `port_marks.gd`, `port_flakes.gd`, `shaders/port_wall.gdshader`; `tools/porto_marcas.py`, `tools/gerar_audio_porto.py`;
+`game/tools/porto_criatura.gd`.
