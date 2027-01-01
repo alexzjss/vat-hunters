@@ -106,3 +106,12 @@ Parte de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md) e com
 | Captura no solo | De 20 a 30 s da mesma lembrança, com uma pista. Acorda-se ferido num carro do pátio, sem um item, e o Maverick ficou onde parou |
 | 1ª falha | **O delegado,** afogado no carro seco. No bolso, a queixa de Helena, guardada por 20 anos |
 | 2ª falha | **A colega de escola de Clara,** que foi à estrada chamar Helena pelo nome. Fica o caderno, com o que as meninas guardavam |
+
+### Rodada 10: o dia
+
+| Tema | Decisão |
+|---|---|
+| Atividades | **A casa medida** (falta um cômodo; contam-se passos e janelas); **o carro dos mortos** (três carros apreendidos ensinam a regra dela); **refazer a última viagem** do motorista, dirigindo. Mais o rastro molhado e as conversas. Recusado: remontar o vestido |
+| Desmascarar Augusto | **Três caminhos:** caixão vazio; cama morna e comida fresca na serraria parada; uma frase que ele repete no rádio e que a cidade lembra |
+| Cúmplice | **O pedreiro:** murou o quarto sem perguntar; quando entende, dá a marreta e a chave da serraria |
+| Susto de dia | Sorteia-se entre o cinto preso com o assento molhado, a mancha branca no retrovisor e o vulto na janela que não existe por dentro |
