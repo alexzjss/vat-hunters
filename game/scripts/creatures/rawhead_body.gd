@@ -149,8 +149,10 @@ func animate(delta: float, speed: float, next: int) -> void:
 				goal[limb + "Hand"] = Vector3(-0.5, 0, 0)
 		Mode.HOLD_DOWN:
 			# Ajeita quem perdeu: inclinado, as duas mãos à frente, sem pressa.
-			height = _crouch(goal, 0.4)
-			goal.Spine = Vector3(-0.2, 0, sin(_clock * 0.7) * 0.06)
+			height = _crouch(goal, 0.0)
+			goal.Hips = Vector3(0.18, 0, 0)
+			goal.Spine = Vector3(0.22, 0, sin(_clock * 0.7) * 0.06)
+			goal.Spine1 = Vector3(0.15, 0, 0)
 			goal.Head = Vector3(0.1, sin(_clock * 0.5) * 0.2, 0.35)
 			for side: float in [-1.0, 1.0]:
 				var limb := "Left" if side < 0.0 else "Right"

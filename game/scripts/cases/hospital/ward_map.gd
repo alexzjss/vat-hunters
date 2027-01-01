@@ -8,6 +8,7 @@ const Builder := preload("res://scripts/world/builder.gd")
 const Art := preload("res://scripts/world/art.gd")
 const HeroModel := preload("res://scripts/hero_model.gd")
 const Rooms := preload("res://scripts/cases/hospital/ward_rooms.gd")
+const Dressing := preload("res://scripts/cases/hospital/ward_dressing.gd")
 const Rig := preload("res://scripts/cases/hospital/ward_rig.gd")
 const Folk := preload("res://scripts/creatures/townsfolk.gd")
 
@@ -115,6 +116,7 @@ func build() -> void:
 	_couto()
 	for i in range(3):
 		_put_on_layer(floors[i], LAYERS[i])
+	Dressing.weather(inside)
 	_outside()
 	light_wards(["abrigo", "servico"])
 	built_in = Time.get_ticks_msec() - began
@@ -302,6 +304,8 @@ func _room(id: String) -> void:
 	for i in range(maxi(1, int(w / 9.0))):
 		_fixture(b, Vector3(x + (i + 0.5) * w / maxi(1, int(w / 9.0)), CEILING, -(y + d * 0.5)), r[6])
 	Rooms.furnish(id, b, Vector3(mid, 0, -(y + d * 0.5)))
+	Dressing.dress(id, b, Vector3(mid, 0, -(y + d * 0.5)))
+	Dressing.near(b)
 	b.finish()
 
 
@@ -359,6 +363,8 @@ func _corridor(level: int) -> void:
 				spill.set_meta(&"share", 0.5)
 				b.root.add_child(spill)
 				daylight.append(spill)
+		Dressing.corridor(level, b, x, w)
+		Dressing.near(b)
 		# Canos que correm pelo teto e um corrimão de madeira.
 		b.tube(0.07, w, Vector3(x + w * 0.5, 3.15, -11.2), "h_rust", false, Vector3(0, 0, PI * 0.5))
 		b.tube(0.045, w, Vector3(x + w * 0.5, 3.0, -11.25), "h_rust", false, Vector3(0, 0, PI * 0.5))
@@ -441,7 +447,7 @@ func _waters() -> void:
 	normal.bump_strength = 2.0
 	normal.noise = noise
 	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(0.07, 0.11, 0.1, 0.7)
+	skin.albedo_color = Color(0.12, 0.125, 0.095, 0.74)
 	skin.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	skin.roughness = 0.07
 	skin.metallic = 0.3
@@ -459,7 +465,10 @@ func _waters() -> void:
 		sheet.position = Vector3((SIZE.x - TOWER) * 0.5, WATER[i], -SIZE.y * 0.5)
 		sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		floors[i].add_child(sheet)
+		Dressing.flotsam(i, sheet, SIZE, TOWER)
 		water.append(sheet)
+	for i in range(6):
+		(floors[0].find_child("TubWater%d" % i, true, false) as MeshInstance3D).material_override = skin
 
 
 ## A comporta fechada desce a água um pouco por quadro; `now` pula o caminho.
@@ -523,7 +532,7 @@ func set_sky(amount: float) -> void:
 	pane.emission_energy_multiplier = 0.02 + 0.85 * amount
 	pane.albedo_color = Color("#aeb9c0") * lerpf(0.12, 0.8, amount)
 	for sky in daylight:
-		sky.light_energy = 1.9 * amount * float(sky.get_meta(&"share", 1.0))
+		sky.light_energy = 3.4 * amount * float(sky.get_meta(&"share", 1.0))
 		sky.visible = amount > 0.02
 
 
@@ -562,8 +571,12 @@ func _couto() -> void:
 	couto.global_position = inn(0, COUTO.x, 0.0, COUTO.y)
 	var b := _builder(0)
 	b.tube(0.08, STOREY, Vector3(COUTO.x, 2.0, -(COUTO.y - 0.36)), "h_rust")
-	for i in range(5):
-		b.tube(0.255 - 0.01 * (i % 2), 0.065, Vector3(COUTO.x, 0.52 + i * 0.19, -(COUTO.y + 0.01)), "h_gauze", false, Vector3(0.06 * sin(i * 2.0), 0, 0.09 * cos(i * 3.0)), -1.0, 24)
+	for i in range(13):
+		var lift := 0.46 + i * 0.066 + 0.015 * sin(i * 3.0)
+		Dressing.bandage(b, Vector3(COUTO.x, lift, -(COUTO.y - 0.045)), Vector2(0.235 + 0.012 * sin(lift * 7.0), 0.222), 0.062, Vector2(0.035 * sin(i * 2.1), 0.03 * cos(i * 1.7)), i)
+	# As pontas que sobraram dos nós.
+	for x: float in [0.1, 0.15]:
+		b.box(Vector3(0.04, 0.2, 0.005), Vector3(COUTO.x + x, 0.98, -(COUTO.y + 0.19)), "h_gauze", false, Vector3(0.05, 0, 4.0 * (x - 0.125)))
 	# A marca da água, acima da boca, na parede atrás dele.
 	b.box(Vector3(3.4, 0.05, 0.02), Vector3(COUTO.x - 0.4, 1.66, -8.63), "tar", false)
 	b.finish()
@@ -685,6 +698,7 @@ func _outside() -> void:
 		for side: float in [-1.0, 1.0]:
 			b.box(Vector3(3.3, 0.45, 0.07), c + Vector3(0, 0.25, 0.6 * side).rotated(Vector3.UP, 0.3 * i), "h_plank", false, Vector3(0.2 * side, 0.3 * i, 0))
 	b.finish()
+	Dressing.weather(out)
 	_walkway()
 	_shore()
 
