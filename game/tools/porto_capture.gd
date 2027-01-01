@@ -1,7 +1,7 @@
 ## Capturas de Porto Amaro, com janela:
 ##   godot4 --path game --rendering-method gl_compatibility --fixed-fps 60 \
 ##     --script res://tools/porto_capture.gd -- PASTA [partes…]
-## Partes: out, houses, people, close, cost, night. Escreve também o custo de cada quadro.
+## Partes: out, houses, people, close, cost, night, mob, double, lair, row, end, again. Escreve também o custo de cada quadro.
 extends SceneTree
 
 const Launcher := preload("res://scripts/cases/porto/port_launcher.gd")
@@ -42,7 +42,7 @@ func _run() -> void:
 		case._said[id] = true
 	case.notice_time = 0.0
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	for part: String in ["out", "houses", "people", "close", "cost", "night"]:
+	for part: String in ["out", "houses", "people", "close", "cost", "night", "mob", "double", "lair", "row", "end", "again"]:
 		if args.size() < 2 or part in args.slice(1):
 			await call("_shoot_" + part)
 	print("CAPTURAS OK")
@@ -174,3 +174,134 @@ func _shoot_night() -> void:
 	light(true)
 	await stand(at(8, 44), at(44, 52, 0.6))
 	await snap("41_canal_cheio")
+
+
+## A noite aberta e quieta: nada acontece fora do que a captura pede.
+func _dark() -> Node3D:
+	if case.night == null:
+		await _shoot_night()
+	var night: Node3D = case.night
+	night.hunt.hunt_wait = 1e9
+	night.hunt.scares.silence_left = 1e9
+	night._swap_wait = 1e9
+	return night
+
+
+func _shoot_mob() -> void:
+	var night := await _dark()
+	await stand(at(-50, 8), at(-50, -6, 1.2))
+	for who: String in night.mob.people.keys():
+		night.mob.remove(who)
+	var place := {"celso": Vector3(-51.2, 0, 2.5), "zeca": Vector3(-48.4, 0, 0), "donato": Vector3(-52.5, 0, -4)}
+	for who: String in place:
+		night.mob.add(who, 0)
+		night.mob.people[who].at = place[who]
+		night.mob._face(night.mob.people[who], Vector3(-50, 0, 8))
+		night.mob.people[who].mood = night.Mob.Mood.SHOUT
+		night.mob.people[who].wait = 1e9
+		night.mob.people[who].target = 1
+	await steps(20)
+	night.mob.people.donato.mood = night.Mob.Mood.CALM
+	await steps(10)
+	await snap("42_cidade_armada")
+	for who: String in place:
+		night.mob.remove(who)
+
+
+func _shoot_double() -> void:
+	var night := await _dark()
+	await stand(at(-50, 8), at(-50, -6, 1.3))
+	night.hunt.echo.clock += 1.0
+	var brain: RefCounted = night.hunt.brain
+	brain.at = Vector3(-49.2, 0, -1.5)
+	brain.form = "hunter"
+	brain.worn = 1
+	brain.pose = {"pitch": 0.0, "lamp": true, "sign": -1}
+	brain.show({"clip": &"walk", "seconds": 99.0, "hold": 99.0, "sure": true, "face": Vector3(0.6, 0, 1)})
+	night.set_physics_process(false)
+	night.mask = {"form": "hunter", "worn": 1, "pose": brain.pose}
+	night.sync.view.at = brain.at
+	night.sync.view.yaw = atan2(-0.5, -1.0)
+	night.sync.view.shown = true
+	night.sync.view.state = 2
+	await steps(30)
+	await snap("43_voce_mesmo")
+	night.mask = {"form": "self", "worn": 0, "pose": {}}
+	night.sync.view.clip = &"watch"
+	night.sync.view.at = Vector3(-49.6, 0, 3.6)
+	await steps(30)
+	await snap("44_sem_rosto")
+	brain.vanish()
+	night.sync.view.shown = false
+	night.set_physics_process(true)
+
+
+func _inside_lair(night: Node3D, x: float, z: float, to: Vector3) -> void:
+	var size: Vector3 = map.places[case.lair].size
+	await stand(map.at(case.lair, x, 0.05, -size.z * 0.5 + z), to)
+
+
+func _shoot_lair() -> void:
+	var night := await _dark()
+	night.state.open = true
+	for who: String in ["vilma", "rosalia", "moraes"]:
+		if not who in night.state.held:
+			night.state.held.append(who)
+	night._share()
+	await _inside_lair(night, 0.9, 3.2, night.stage.to_world(night.stage.seats[1]) + Vector3.UP * 0.9)
+	await snap("45_covil")
+
+
+func _shoot_row() -> void:
+	var night := await _dark()
+	night.state.open = true
+	night.state.print = 2
+	night._load(1, "print", 1)
+	night._load(1, "mag", 5)
+	for who: String in ["vilma", "rosalia"]:
+		if not who in night.state.held:
+			night.state.held.append(who)
+	night.state.met = true
+	night.hunt._advance(3)
+	await _inside_lair(night, 0.9, 3.0, night.seat_at(1))
+	night.hunt.hunt_wait = 1e9
+	night._try_row()
+	night.row.state.size = 5
+	night.row._deal()
+	night._share()
+	await steps(20)
+	print("fila: ", night.state.row.seats)
+	await snap("46_a_fila")
+	night.state.row.hits = 1
+	night.row._deal()
+	night.row.frame(night.row.him(), 1)
+	night._share()
+	await steps(20)
+	print("fila: ", night.state.row.seats)
+	await snap("47_a_fila_com_o_seu_rosto")
+
+
+func _shoot_end() -> void:
+	var night := await _dark()
+	launcher.study()
+	night._win()
+	for i in range(900):
+		await physics_frame
+		if launcher.run.campaign.phase == 3:
+			break
+	await steps(30)
+	launcher.run._finish_scene()
+	await steps(60)
+	await stand(map.at("lanchonete", 2.0, -0.6, 13.5), map.people.evaristo.global_position + Vector3.UP * 1.0)
+	await snap("48_amanhecer")
+
+
+## A volta depois de perder o caso: papel nas janelas, e Nico no cais.
+func _shoot_again() -> void:
+	launcher.run.campaign.state.fallen[launcher.Guest.PORTO] = ["otavio", "irene", "cidade"]
+	case.morning.apply_losses()
+	await steps(10)
+	await stand(map.at("lanchonete", 1.0, -0.6, 10.5), map.at("lanchonete", 0.6, 1.5, 4.0))
+	await snap("51_papel_na_janela")
+	await stand(map.people.nico.global_position + Vector3(-2.2, 0.05, 0.6), map.people.nico.global_position + Vector3.UP * 1.3)
+	await snap("52_nico_no_cais")

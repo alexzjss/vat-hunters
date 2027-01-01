@@ -7,10 +7,11 @@ const Folk := preload("res://scripts/cases/porto/port_folk.gd")
 const Texts := preload("res://scripts/cases/porto/port_night_texts.gd")
 const Builder := preload("res://scripts/world/builder.gd")
 
-## Retratos em pé nas janelas, na volta: [morador, prédio, x, z].
-const STANDING := [["lurdes", "lanchonete", -3.9, 4.9], ["moraes", "delegacia", 3.9, 4.4], ["vilma", "farmacia", -3.9, 3.9], ["celso", "cinema", 5.1, 10.9],
-	["graca", "icehouse", 5.4, 12.9], ["evaristo", "galpao", 3.6, 6.4], ["irene", "jonas", -3.9, 3.9], ["rosalia", "lanchonete", 3.9, 4.9], ["otavio", "farmacia", 3.9, 3.9],
-	["zeca", "delegacia", -3.9, 4.4], ["donato", "galpao", -3.6, 6.4]]
+## Retratos nas janelas, na volta: [morador, prédio, lado].
+const STANDING := [["lurdes", "lanchonete", -1.0], ["moraes", "delegacia", 1.0], ["vilma", "farmacia", -1.0], ["celso", "cinema", 1.0], ["graca", "icehouse", 1.0],
+	["evaristo", "galpao", 1.0], ["irene", "jonas", -1.0], ["rosalia", "lanchonete", 1.0], ["otavio", "farmacia", 1.0], ["zeca", "delegacia", -1.0], ["donato", "galpao", -1.0]]
+## O carro velho em que Nico dorme, no começo do cais.
+const WRECK := Vector2(98.0, 4.0)
 
 var case: Node3D
 var run: Node
@@ -49,7 +50,7 @@ func apply_losses() -> void:
 				_remove(who)
 		talk.residents.nico.greeting = Texts.NICO_AGAIN
 		var nico: Node3D = map.people.nico
-		nico.global_position = map.spot(99.0, 8.0, 0.16)
+		nico.global_position = map.spot(WRECK.x - 1.7, WRECK.y + 0.4)
 		nico.basis = Basis(Vector3.UP, PI * 0.5)
 		_portraits()
 	else:
@@ -99,20 +100,34 @@ func _portraits() -> void:
 		return
 	_shown.append("portraits")
 	for entry: Array in STANDING:
-		var tall: float = Folk.FACES[entry[0]][1]
 		var board := MeshInstance3D.new()
 		var quad := QuadMesh.new()
-		quad.size = Vector2(tall * 0.46, tall)
+		# Do tamanho de uma pessoa de verdade, da cintura para cima.
+		quad.size = Vector2(0.94, 1.2)
 		board.mesh = quad
+		var file := "res://assets/textures/porto/retrato_%s.jpg" % entry[0]
 		var paint := StandardMaterial3D.new()
-		paint.albedo_texture = Map.portrait(entry[0]) if ResourceLoader.exists("res://assets/textures/porto/retrato_%s.jpg" % entry[0]) or FileAccess.file_exists("res://assets/textures/porto/retrato_%s.jpg" % entry[0]) else Map.portrait("lurdes")
-		paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+		paint.albedo_texture = Map.portrait(entry[0] if ResourceLoader.exists(file) or FileAccess.file_exists(file) else "jonas")
 		paint.roughness = 0.8
 		board.material_override = paint
 		add_child(board)
-		board.global_position = map.at(entry[1], entry[2], tall * 0.5 + 0.03, entry[3])
+		var size: Vector3 = Map.BUILDINGS[entry[1]][3]
+		board.global_position = map.at(entry[1], entry[2] * size.x * 0.3, 1.5, size.z * 0.5 + 0.11)
 		board.global_rotation.y = map.turn(entry[1])
 		_added.append(board)
+	var root := Node3D.new()
+	add_child(root)
+	root.global_position = map.spot(WRECK.x, WRECK.y)
+	root.global_rotation.y = 0.3
+	_added.append(root)
+	var b := Builder.new(root)
+	b.box(Vector3(1.7, 0.55, 4.3), Vector3(0, 0.62, 0), "rust")
+	b.box(Vector3(1.5, 0.55, 1.9), Vector3(0, 1.15, 0.2), "rust", false)
+	b.box(Vector3(1.52, 0.4, 1.7), Vector3(0, 1.17, 0.2), "glass", false)
+	for x: float in [-0.8, 0.8]:
+		for z: float in [-1.4, 1.4]:
+			b.tube(0.3, 0.2, Vector3(x, 0.3, z), "black", false, Vector3(0, 0, PI * 0.5))
+	b.finish()
 
 
 # --- o final ---

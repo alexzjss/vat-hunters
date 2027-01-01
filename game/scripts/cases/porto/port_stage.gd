@@ -111,8 +111,8 @@ func _house(id: String) -> void:
 		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 			corners.append(inside(id, corner.x * (w - 1.2), corner.y * (d - 1.2)))
 		rooms.append({"name": id, "rect": rect, "corners": corners})
-		for side: float in [-1.0, 1.0]:
-			windows.append({"inside": inside(id, side * size.x * 0.3, d - 0.9), "outside": inside(id, side * size.x * 0.3, d + 0.9)})
+		# O vidro das janelas é opaco: quem observa de uma casa fica no vão da porta.
+		windows.append({"inside": inside(id, 0.0, d - 0.9), "outside": inside(id, 0.0, d + 1.2)})
 	var gap: Array[float] = []
 	if entry[5]:
 		gap.append(w)

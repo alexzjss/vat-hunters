@@ -51,6 +51,7 @@ const WALK_EVERY := 1.0 / 12.0
 const ESCORT_SPEED := 2.9
 const PROOF_REACH := 7.5
 const TIMES := {"force": 4.0, "mag": 1.0, "blade": 0.6, "untie": 2.0, "rescue": 3.4, "trust": 1.0, "frame": 0.8, "arm": 1.6, "name": 1.2, "proof": 0.8, "irene": 0.8, "gate": 1.5, "raft": 0.8}
+const PORCHES := {"lanchonete": Color("#ffb566"), "delegacia": Color("#ffb566"), "nico": Color("#c8261a"), "jonas": Color("#ffb566"), "icehouse": Color("#ffb566"), "galpao": Color("#ffb566"), "donato": Color("#ffb566")}
 ## Quem ele pode prender, fora os três: gente que não se arma nem ajuda.
 const POOL := ["vilma", "rosalia"]
 
@@ -629,7 +630,7 @@ func _win() -> void:
 		if hunt.captivity.held.has(prey.id):
 			hunt.captivity._release(prey, hunt.captivity.held[prey.id].body, Captivity.AFTER_HEALTH, true)
 	hunt.brain.vanish()
-	hunt.brain.at = stage.seats[maxi(0, int(state.row.aim))]
+	hunt.brain.at = stage.seats[maxi(0, int(state.row.get("aim", 0)))]
 	hunt.brain.yaw = map.turn(case.lair) + PI
 	hunt.report(&"rite_done")
 	state.free.append_array(state.held)
@@ -1207,6 +1208,7 @@ func _build_view() -> void:
 	e.box(Vector3(0.4, 0.5, 0.02), Vector3(0, 1.2, 0), "paper", false)
 	e.finish()
 	_easel.hide()
+	_porches()
 	# Caixa de magnésio e lâmina, onde estiverem.
 	var things := Builder.new(self, Transform3D(Basis.IDENTITY, to_local(mag_at())))
 	things.box(Vector3(0.34, 0.14, 0.22), Vector3.ZERO, "paint_red", false)
@@ -1384,7 +1386,50 @@ func _arm_figure(figure: Node3D) -> Node3D:
 	lamp.distance_fade_begin = 50.0
 	lamp.distance_fade_length = 15.0
 	gear.add_child(lamp)
+	# O vidro aceso, que se vê de longe antes de se ver a pessoa.
+	var glass := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 0.045
+	ball.height = 0.09
+	glass.mesh = ball
+	glass.material_override = _glow(Color("#ffdca0"), 3.0)
+	glass.position = lamp.position
+	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	gear.add_child(glass)
 	return gear
+
+
+func _glow(color: Color, power: float) -> StandardMaterial3D:
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = color
+	paint.emission_enabled = true
+	paint.emission = color
+	paint.emission_energy_multiplier = power
+	return paint
+
+
+## Uma lâmpada sobre algumas portas: âmbar pontual, com muito escuro entre uma e outra.
+func _porches() -> void:
+	for id: String in PORCHES:
+		var size: Vector3 = Map.BUILDINGS[id][3]
+		var at := map.at(id, 0.0, 2.75, size.z * 0.5 + 0.35)
+		var lamp := OmniLight3D.new()
+		lamp.light_color = PORCHES[id]
+		lamp.light_energy = 2.2
+		lamp.omni_range = 9.0
+		lamp.distance_fade_enabled = true
+		lamp.distance_fade_begin = 70.0
+		lamp.distance_fade_length = 20.0
+		add_child(lamp)
+		lamp.global_position = at
+		var bulb := MeshInstance3D.new()
+		var ball := SphereMesh.new()
+		ball.radius = 0.07
+		ball.height = 0.14
+		bulb.mesh = ball
+		bulb.material_override = _glow(PORCHES[id], 2.5)
+		add_child(bulb)
+		bulb.global_position = at
 
 
 func _draw_rest(delta: float) -> void:
@@ -1409,8 +1454,7 @@ func _draw_rest(delta: float) -> void:
 			_sit(figure)
 			figure.position.y = figure.get_meta(&"low") + 0.006 * sin(Time.get_ticks_msec() * 0.0021 + i) + 0.002 * sin(Time.get_ticks_msec() * 0.05 + i)
 		elif figure.has_meta(&"animator"):
-			(figure.get_meta(&"animator") as CharacterAnimator).update_hunter(delta, 0.0, 0.0, false, false)
-			figure.position.y = figure.get_meta(&"low") + 0.006 * sin(Time.get_ticks_msec() * 0.0021 + i)
+			_sit_hunter(figure, sin(Time.get_ticks_msec() * 0.0021 + i))
 	# O preso some de onde estava; fica sentado no covil ou na cela.
 	for peer: int in case.hunters:
 		if peer == _me:
@@ -1425,6 +1469,21 @@ func _sit(figure: Node3D) -> void:
 	for limb: String in ["Left", "Right"]:
 		rig._turn(limb + "UpLeg", Quaternion(Vector3.RIGHT, 1.45))
 		rig._turn(limb + "Leg", Quaternion(Vector3.RIGHT, -1.4))
+
+
+func _sit_hunter(figure: Node3D, breath: float) -> void:
+	var animator: CharacterAnimator = figure.get_meta(&"animator")
+	if not animator.is_bound():
+		return
+	animator._begin_pose(0.0)
+	animator._rotate("Spine1", Vector3(1.6 * breath, 0, 0))
+	animator._rotate("Head", Vector3(-1.2 * breath, 0, 0))
+	for side: float in [-1.0, 1.0]:
+		var limb := "Left" if side < 0.0 else "Right"
+		animator._rotate(limb + "UpLeg", Vector3(84, 0, side * 4.0))
+		animator._rotate(limb + "Leg", Vector3(-82, 0, 0))
+		animator._arm(limb, side, 64.0, 18.0, 62.0, 30.0)
+	animator._apply_pose(Vector3(0, -0.42, 0), 1.0)
 
 
 ## Quem está nas cadeiras: os originais, cada um com a máscara lisa, ou a fila de iguais.
@@ -1453,8 +1512,9 @@ func _draw_seats() -> void:
 			(figure.get_meta(&"lamp") as SpotLight3D).light_energy = 0.0
 			# Na fila todos seguram a lanterna apagada; a dele está na outra mão.
 			var b := Builder.new(figure)
-			b.tube(0.025, 0.2, Vector3(0.26, 0.92, -0.12), "chrome", false, Vector3(1.2, 0, 0))
+			b.tube(0.025, 0.2, Vector3(0.2, 0.72, -0.42), "chrome", false, Vector3(1.2, 0, 0))
 			b.finish()
+			_sit_hunter(figure, 0.0)
 		else:
 			figure = Folk.figure(face, him)
 			add_child(figure)
