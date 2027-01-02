@@ -1,4 +1,5 @@
-## O caso de Remanso Fundo, "Me Leva para Casa": o DIA, em blocos. A noite ainda não existe.
+## O caso de Remanso Fundo, "Me Leva para Casa", em blocos. A noite é de fundo_night.gd e as manhãs,
+## de fundo_morning.gd.
 ## Roteiro: docs/secoes/C5_MULHER_DE_BRANCO.md. Textos: fundo_texts.gd, gerado de C5_FALAS.md.
 extends "res://scripts/cases/world_case.gd"
 
@@ -6,6 +7,8 @@ const Texts := preload("res://scripts/cases/remanso/fundo_texts.gd")
 const Map := preload("res://scripts/cases/remanso/fundo_map.gd")
 const Builder := preload("res://scripts/world/builder.gd")
 const Ground := preload("res://scripts/cases/remanso/ride_ground.gd")
+const Night := preload("res://scripts/cases/remanso/fundo_night.gd")
+const Morning := preload("res://scripts/cases/remanso/fundo_morning.gd")
 const CallBook := preload("res://scripts/campaign/call_book.gd")
 
 ## As respostas certas; o jogo não confere, só a noite e os finais usam.
@@ -24,6 +27,9 @@ const TRIP_PACE := 6.0
 const TO_PLACE := {"gate": "ao portão", "cove": "ao remanso", "station": "à delegacia", "clinic": "ao consultório", "store": "ao armazém", "school": "à escola", "house": "à casa velha", "road": "à curva"}
 
 var map: Map
+## A caçada em curso, só à noite.
+var night: Night
+var morning: Morning
 ## O que mudou nesta campanha, igual nos dois computadores.
 var lair := "bridge"
 var half_spot := "store"
@@ -55,6 +61,10 @@ func _prepare() -> void:
 
 
 func _settled() -> void:
+	morning = Morning.new()
+	morning.case = self
+	morning.run = run
+	add_child(morning)
 	run.campaign.stuck.connect(_on_stuck)
 	_place_chalk()
 
@@ -68,7 +78,7 @@ func case_location() -> String:
 
 
 func trunk_items() -> Array:
-	return ["emf", "camera", "recorder", "thermometer", "shotgun", "salt", "lighter"]
+	return ["emf", "camera", "recorder", "thermometer", "shotgun", "iron", "lighter"]
 
 
 func _daylight(at: Vector3) -> float:
@@ -84,16 +94,61 @@ func _fill(text: String) -> String:
 		.replace("{b1}", pair[2]).replace("{b2}", pair[3]).replace("{lugar}", HALF_PLACE[half_spot])
 
 
+func dead() -> Array:
+	return run.campaign.fallen(run.campaign.active_case)
+
+
+## Como o caso terminou, para a campanha lembrar.
+func ending() -> Dictionary:
+	return {"who": inv.conclusion("who"), "fate": "held" if night != null and night.state.bound else "free", "dead": dead().duplicate(), "older": pair[0] + pair[1], "younger": pair[2] + pair[3]}
+
+
 func set_phase(phase: int) -> void:
 	local_hunter.can_sneak = phase == Campaign.Phase.NIGHT
 	map.show_watcher(false)
-	if phase == Campaign.Phase.NIGHT:
-		_show_notice("Fim do dia. A noite de Remanso Fundo ainda não foi construída.")
-		notice_time = 20.0
+	if phase != Campaign.Phase.NIGHT and night != null:
+		# Só na fila: o aviso pode vir do meio do quadro da própria noite.
+		night.stop()
+		night.name = "OldNight"
+		night.queue_free()
+		night = null
+	match phase:
+		Campaign.Phase.DAY:
+			morning.apply_losses(true)
+		Campaign.Phase.NIGHT:
+			morning.apply_losses(false)
+			if _belt != null:
+				_belt.queue_free()
+				_belt = null
+			if night == null:
+				night = Night.new()
+				night.case = self
+				night.run = run
+				add_child(night)
+		Campaign.Phase.DAWN:
+			if run.campaign.state.dawn == "victory":
+				morning.finale()
+
+
+func farewell(peer: int) -> void:
+	if night != null:
+		night.part(peer)
+	super(peer)
+
+
+func wants_key() -> bool:
+	return bench != null and night != null and night.dreaming() or super()
+
+
+func _threat_position() -> Vector3:
+	return night.threat() if night != null else super()
 
 
 func leave() -> void:
 	super()
+	if night != null:
+		night.stop()
+	morning.leave()
 	map.set_chalk("")
 	map.show_watcher(false)
 	if run.campaign.stuck.is_connected(_on_stuck):
@@ -333,7 +388,7 @@ func _ask_silent(id: String) -> void:
 func _update_case(delta: float) -> void:
 	super(delta)
 	_listen_silence(delta)
-	map.show_lady(not _seated() or _scare == "mirror" and not _scare_done)
+	map.show_lady(night == null and not _seated() or night == null and _scare == "mirror" and not _scare_done)
 	if run.campaign.phase != Campaign.Phase.DAY:
 		return
 	_scare_step()
@@ -381,7 +436,14 @@ func _listen_silence(delta: float) -> void:
 func target() -> Dictionary:
 	if _seated() or run.scene != null:
 		return {}
+	if night != null and bench.mode.is_empty() and local_hunter.captive == &"":
+		var thing := night.target(local_hunter.head.global_position, -local_hunter.head.global_basis.z)
+		if not thing.is_empty():
+			return thing
 	var now := super()
+	if night != null and now.get("do", "") in ["talk", "show"]:
+		# À noite ninguém para para conversar.
+		now = {}
 	if not now.is_empty() or local_hunter.downed or local_hunter.captive != &"" or not bench.mode.is_empty() or not _talking.is_empty():
 		return now
 	# Depois de faltar uma janela, qualquer parede serve; o jogo não diz qual é a boa.
@@ -394,11 +456,15 @@ func target() -> Dictionary:
 
 
 func _case_prompt() -> String:
-	return "Segure [E]" if target().get("do", "") == "chalk" else super()
+	var now: String = target().get("do", "")
+	return "Segure [E]" if now == "chalk" or night != null and night.need_time(now) > 0.0 else super()
 
 
 func _interact() -> void:
 	var now := target()
+	if night != null and night.need_time(now.get("do", "")) > 0.0:
+		_hold = {"do": now.do, "id": now.id, "time": 0.0, "need": night.need_time(now.do)}
+		return
 	if now.get("do", "") == "chalk":
 		_hold = {"do": "chalk", "id": now.id, "time": 0.0, "need": CHALK_TIME}
 		ItemAudio.play_at(self, "board_pin", local_hunter.global_position, -8.0, 8.0, 0.7)
@@ -406,7 +472,35 @@ func _interact() -> void:
 	super()
 
 
+func _case_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
+	if night != null and kind == ACT_ATTACK:
+		night.attack(id, slot, aim)
+
+
+func _handle_action(id: int, kind: int, slot: int, aim: Vector3) -> void:
+	if kind == ACT_RELOAD:
+		if night != null and slot == Night.SHOTGUN and slot in loadout.get(id, []):
+			night.reload(id)
+		return
+	super(id, kind, slot, aim)
+
+
+func _tag() -> String:
+	return night.tag() if night != null and bench.mode.is_empty() else super()
+
+
+## [N] diz o nome da mais velha; [K], o da mais nova. J e M já são o dossiê e o mapa.
+func _input(event: InputEvent) -> void:
+	if night != null and run.scene == null and not run.menu.visible and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_N, KEY_K] and not _has_overlay():
+		night.call_name("older" if event.physical_keycode == KEY_N else "younger")
+		get_viewport().set_input_as_handled()
+		return
+	super(event)
+
+
 func act(what: String, id: String) -> void:
+	if night != null and night.act_on(what, id):
+		return
 	if what == "chalk":
 		_ask_chalk.rpc_id(1, id)
 		return

@@ -1,7 +1,7 @@
 ## Capturas do dia de Remanso Fundo, com janela:
 ##   godot4 --path game --rendering-method gl_compatibility --fixed-fps 60 \
 ##     --script res://tools/remanso_capture.gd -- PASTA [partes…]
-## Partes: out, town, manor, water, proof. Escreve também o custo de cada quadro.
+## Partes: out, town, manor, water, proof e, à noite, night. Escreve também o custo de cada quadro.
 extends SceneTree
 
 const Launcher := preload("res://scripts/cases/remanso/fundo_launcher.gd")
@@ -45,6 +45,8 @@ func _run() -> void:
 	for part: String in ["out", "town", "manor", "water", "proof"]:
 		if args.size() < 2 or part in args.slice(1):
 			await call("_shoot_" + part)
+	if "night" in args:
+		await _shoot_night()
 	print("CAPTURAS OK")
 	quit()
 
@@ -177,3 +179,53 @@ func _shoot_proof() -> void:
 	case.run.campaign.set_fact("chalk", "corridor")
 	case._place_chalk()
 	await _inside("45_giz", "manor", Vector2(0.3, -0.6), Vector3(0.5, 1.4, -1.8))
+
+
+func _shoot_night() -> void:
+	launcher.study()
+	launcher.run.campaign.end_day()
+	await steps(5)
+	launcher.run._finish_scene()
+	await steps(30)
+	var night: Node3D = case.night
+	night._lines.clear()
+	launcher.run.radio.clear()
+	night._seen_wait = 1e9
+	case._set_flashlight(true)
+	case._sync_hands()
+	await _inside("51_armazem", "store", Vector2(-2.6, 1.4), Vector3(-2.6, 1.1, -1.0))
+	await stand(at(-100, 6), at(-80, 14, 1.2))
+	night.her = {"on": true, "at": at(-91, 10, 0.0), "yaw": 0.0, "mode": "still", "form": 1}
+	night._still_left = 1e9
+	night.her.yaw = atan2(-(case.local_hunter.global_position.x - night.her.at.x), -(case.local_hunter.global_position.z - night.her.at.z))
+	await snap("52_ela_a_pe")
+	night.her.on = false
+	night._capture(1)
+	await steps(150)
+	await snap_dream("53_sonho")
+	night._wake(1, true)
+	await steps(5)
+	night.state.has = {"ribbon": true, "doll": true, "thimble": true, "salt": true}
+	night.state.hammer = true
+	night.state.salt = 3
+	night.state.house = true
+	night.ride.idle = true
+	night.act = 3
+	night._hunt_left = INF
+	night.her = {"on": true, "at": map.at("manor", 0.8, 0.0, 5.4), "yaw": map.turn("manor"), "mode": "still", "form": 1}
+	night._still_left = 1e9
+	night.state.doors["hall"] = 1e9
+	await _inside("54_corredor", "manor", Vector2(1.3, -1.3), Vector3(0.9, 1.2, 4.0))
+	night.state.broken.append("corridor")
+	night._share()
+	await _inside("55_parede", "manor", Vector2(0.5, -0.5), Vector3(0.5, 1.2, -4.0))
+	night.her.at = map.at("manor", 0.5, 0.0, -2.9)
+	await _inside("56_quarto", "manor", Vector2(-0.5, -4.4), Vector3(0.9, 1.0, -2.6))
+
+
+func snap_dream(name: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	for i in range(3):
+		await process_frame
+	root.get_texture().get_image().save_jpg("%s/%s.jpg" % [folder, name], 0.9)
+	RenderingServer.render_loop_enabled = false

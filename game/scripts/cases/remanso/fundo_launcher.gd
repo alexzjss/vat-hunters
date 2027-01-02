@@ -1,7 +1,9 @@
-## Abre o DIA de Remanso Fundo, em blocos, sozinho ou em dupla pela rede local. Nada é gravado: as
-## campanhas salvas ficam como estão. A noite ainda não existe.
+## Abre Remanso Fundo, em blocos, sozinho ou em dupla pela rede local. Nada é gravado: as
+## campanhas salvas ficam como estão.
 ##   godot4 --path game res://scenes/remanso.tscn             do posto, com o chamado
 ##   ... -- --dia                                             já na cidade, de manhã
+##   ... -- --noite                                           o anoitecer, sem nada investigado
+##   ... -- --noite --sabendo                                 o anoitecer depois de um dia bem investigado
 ##   ... -- --host    e, no outro computador,    ... -- --join=ENDEREÇO     (com --dia no anfitrião, se quiser)
 extends Node
 
@@ -19,6 +21,7 @@ var run: Run
 var world: World
 var partner := 0
 var _start := ""
+var _knowing := false
 
 
 func _ready() -> void:
@@ -50,7 +53,9 @@ func _ready() -> void:
 		elif argument.begins_with("--join"):
 			network.join_lan(argument.get_slice("=", 1) if "=" in argument else "127.0.0.1")
 			return
-		elif argument == "--dia":
+		elif argument == "--sabendo":
+			_knowing = true
+		elif argument in ["--dia", "--noite"]:
 			_start = argument
 	if hosting:
 		network.host_lan(true)
@@ -88,6 +93,24 @@ func _skip_ahead() -> void:
 	run.radio.clear()
 	world.send_back(Guest.REMANSO)
 	run.campaign.enter_case()
+	if _start == "--noite":
+		run._finish_scene()
+		if _knowing:
+			study()
+		run.campaign.end_day()
+
+
+## O quadro certo e a ajuda dos moradores.
+func study() -> void:
+	var inv: Node = world.case.inv
+	for id: String in ["valter_car", "wet_seat", "residue", "thread", "window", "wall", "iron_feet", "register", "half", "names", "staged_room", "stones", "note", "tickets", "coffin", "warm_bed", "help_zefa", "help_queiroz", "help_sales", "help_odete", "help_genesio", "help_marina"]:
+		inv.discover(id, 1)
+	var answers: Dictionary = Guest.FundoCase.ANSWERS.duplicate()
+	answers.lair = world.case.lair
+	for question: String in answers:
+		inv.board.answers[question] = answers[question]
+	run.campaign.set_fact("chalk", "corridor")
+	inv.push()
 
 
 @rpc("authority", "call_remote", "reliable")

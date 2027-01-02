@@ -39,3 +39,4 @@ const WINDOW := "Janela. Abre a janela."
 const PARTNER := "Ei. Olha para a estrada."
 const LOST := ["Cadê você?", "Estou na estrada. Estou a pé. Quem está dirigindo?"]
 const CRANK := "Vai. Pega. Pega."
+const WRONG := "Quem é essa?"

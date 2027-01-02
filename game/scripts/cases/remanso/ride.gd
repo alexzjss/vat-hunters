@@ -35,6 +35,10 @@ const RETAKE := 2.0
 const PULL := 0.5
 
 var world: Node3D
+## A noite do caso (fundo_night.gd); nula na prova da estrada.
+var night: Node
+## Desligada quando a noite passa para dentro da casa.
+var idle := false
 var lady: Lady
 var ui: Ui
 var measure: Measure
@@ -114,6 +118,8 @@ func solo() -> bool:
 
 
 func act() -> int:
+	if night != null:
+		return clampi(night.act, 1, 2)
 	return 1 if _rides <= 1 else 2
 
 
@@ -246,6 +252,8 @@ func _sender() -> int:
 # --- Anfitrião ------------------------------------------------------------------------
 
 func _host(delta: float) -> void:
+	if idle:
+		return
 	_wait = maxf(0.0, _wait - delta)
 	_pass_cool = maxf(0.0, _pass_cool - delta)
 	_track()
@@ -276,6 +284,8 @@ func _host(delta: float) -> void:
 		Phase.GATE:
 			if _wait <= 0.0:
 				_leave("")
+				if night != null:
+					night.at_gate()
 		Phase.DARK:
 			if _wait <= 0.0:
 				_ashore()
@@ -286,7 +296,7 @@ func _host(delta: float) -> void:
 	elif missing != 0 and phase == Phase.TALK and world.position_of(missing).distance_to(world.car.global_position) < 9.0 and absf(world.car.speed) < 2.5:
 		_leave("")
 	_fog_wait = maxf(0.0, _fog_wait - delta)
-	if phase == Phase.IDLE and _fog_wait <= 0.0 and Ground.along(world.car.global_position).y > 42.0 and World.road_distance(world.car.global_position.x, world.car.global_position.z) < 4.0:
+	if night == null and phase == Phase.IDLE and _fog_wait <= 0.0 and Ground.along(world.car.global_position).y > 42.0 and World.road_distance(world.car.global_position.x, world.car.global_position.z) < 4.0:
 		# Toda saída devolve à curva.
 		_fog_wait = 6.0
 		_fog_back()
@@ -354,7 +364,7 @@ func _warn() -> void:
 	var riders: Array = world.seats.peers.filter(func(id: int) -> bool: return id != 0)
 	target = world.seats.peers[0]
 	seat = -1 if riders.size() > 1 else 1
-	_enter(Phase.WARN, WARN_TIME)
+	_enter(Phase.WARN, WARN_TIME + (night.head_start() if night != null and _rides == 1 else 0.0))
 
 
 func _sit() -> void:
@@ -512,6 +522,9 @@ var _lamp_on := false
 # A troca: um pisca dos faróis, e quem está no banco é ela.
 func _swap() -> void:
 	question = {}
+	if night != null and not night.may_swap():
+		_wait = 1.0
+		return
 	_all(&"_blink", [])
 	var at := Ground.along(world.car.global_position).x
 	var ahead := 1.0 if (-world.car.global_basis.z).dot(-Ground.pose(at).basis.z) >= 0.0 else -1.0
@@ -602,6 +615,7 @@ func plunge() -> void:
 	if phase == Phase.DARK or not multiplayer.is_server():
 		return
 	measure.note("queda no rio (fase %s)" % Phase.keys()[phase])
+	_sunk = target if phase in [Phase.DRAG, Phase.WHEEL] or phase == Phase.TALK and given > 0.5 else 0
 	_all(&"_curtain", [4.6, "water"])
 	_enter(Phase.DARK, 2.2)
 
@@ -614,6 +628,36 @@ func _ashore() -> void:
 	world.gather()
 	world.harm(0.15)
 	_leave("")
+	if night != null and _sunk != 0:
+		night.drowned(_sunk)
+	_sunk = 0
+
+
+## Quem ela levou para a água, contado como captura.
+var _sunk := 0
+
+
+func accepts() -> bool:
+	if night != null:
+		return night.may_accept()
+	return _rides >= (2 if solo() else 3)
+
+
+## Alguém disse um nome. Certo, ela some do banco no meio da palavra; errado, chega mais perto.
+func named(good: bool) -> void:
+	if not phase in [Phase.WARN, Phase.TALK, Phase.STALL, Phase.DRAG, Phase.THROWN, Phase.WHEEL]:
+		return
+	if good:
+		if phase == Phase.THROWN:
+			missing = 0
+		elif phase == Phase.WHEEL:
+			braking = true
+			_share()
+			return
+		_leave("")
+	else:
+		given = minf(0.95, given + 0.3)
+		_say(Texts.WRONG, 0)
 
 
 # --- Pedidos de quem joga ----------------------------------------------------------------
@@ -625,7 +669,7 @@ func offer_to(peer: int) -> void:
 	var mine := {}
 	match phase:
 		Phase.IDLE:
-			if sat == 0 and on_curve and _rides >= (2 if solo() else 3) and missing == 0 and absf(car.speed) < 1.0 and car.global_position.distance_to(Ground.pose(Ground.mark(Ground.CURVE)).origin) < 16.0:
+			if sat == 0 and on_curve and accepts() and missing == 0 and absf(car.speed) < 1.0 and car.global_position.distance_to(Ground.pose(Ground.mark(Ground.CURVE)).origin) < 16.0:
 				mine = {"kind": "accept", "text": "Segure [E] para abrir a porta", "hold": 1.6}
 		Phase.STALL:
 			if sat == 0 and absf(car.speed) < 1.5:
@@ -643,7 +687,7 @@ func offer_to(peer: int) -> void:
 				mine = {"kind": "key", "text": "Segure [E] para tirar a chave", "hold": 0.8}
 	if not mine.is_empty():
 		world.offer = mine
-	elif phase in [Phase.TRIP, Phase.GATE, Phase.DARK, Phase.DRAG, Phase.WHEEL, Phase.THROWN]:
+	elif not idle and phase in [Phase.TRIP, Phase.GATE, Phase.DARK, Phase.DRAG, Phase.WHEEL, Phase.THROWN]:
 		world.offer = {}
 
 
@@ -684,7 +728,7 @@ func _want(kind: String) -> void:
 	var sat: int = world.seats.seat_of(id)
 	match kind:
 		"accept":
-			if phase == Phase.IDLE and sat == 0 and on_curve and absf(world.car.speed) < 1.5:
+			if phase == Phase.IDLE and sat == 0 and on_curve and absf(world.car.speed) < 1.5 and (night == null or night.may_accept()):
 				_accept()
 		"crank":
 			if phase == Phase.STALL and sat == 0:

@@ -9,6 +9,9 @@ const Ground := preload("res://scripts/cases/remanso/ride_ground.gd")
 ## [pontos, meia largura a menos que a da estrada]
 const PATHS := [[[Vector2(-62, 20), Vector2(-98, 4), Vector2(-136, -14)], 2.0], [[Vector2(-56, 22), Vector2(-60, 48)], 2.2], [[Vector2(-143, -20), Vector2(-165, -20)], 1.2],
 	[[Vector2(-60, 50), Vector2(-54, 57)], 2.4], [[Vector2(-64, 50), Vector2(-73, 55)], 2.4], [[Vector2(132, -73), Vector2(140, -73)], 0.8]]
+## A vaga da cidade, e onde a névoa devolve quem tenta a estrada a pé.
+const PARK := Vector2(38, 21)
+const STREET_END := Vector2(56, 20)
 ## As pegadas, do portão à água.
 const TRAIL: Array[Vector2] = [Vector2(-138, -26), Vector2(-118, -58), Vector2(-78, -82), Vector2(-34, -98), Vector2(8, -104), Vector2(36, -111.5)]
 ## Descidas até a água: [na margem, lá em cima, meia largura]. O barranco do remanso tem 5 m em 5 m.

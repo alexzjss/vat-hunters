@@ -49,6 +49,11 @@ var people: Dictionary = {}
 var lair := ""
 var built_in := 0
 var valter: Node3D
+## Parede falsa -> [inteira, derrubada].
+var plugs: Dictionary = {}
+## O carro de Valter e a luz da serraria, que mudam com as voltas da noite.
+var valter_car_node: Node3D
+var mill_glow: Array[Node3D] = []
 var _lady: Node3D
 var _watcher: Node3D
 var _chalk: Node3D
@@ -257,7 +262,7 @@ func valter_car() -> Transform3D:
 
 
 ## Um sedã em blocos, com a frente em -Z; aberto em cima para se olhar dentro. O carona fica em +X.
-func _car(pose: Transform3D, paint: String) -> void:
+func _car(pose: Transform3D, paint: String) -> Node3D:
 	var b := Builder.new(self, Transform3D(pose.basis, pose.origin - global_position))
 	b.box(Vector3(1.7, 0.3, 4.3), Vector3(0, 0.45, 0), paint)
 	b.box(Vector3(1.6, 0.34, 1.25), Vector3(0, 0.77, -1.5), paint)
@@ -280,7 +285,7 @@ func _car(pose: Transform3D, paint: String) -> void:
 	b.box(Vector3(0.24, 0.08, 0.02), Vector3(0.02, 1.0, -0.61), "chrome", false)
 	b.box(Vector3(0.03, 0.05, 0.05), Vector3(-0.2, 0.98, -0.6), "chrome", false)
 	b.box(Vector3(0.24, 0.07, 0.03), Vector3(0, 1.38, -0.42), "chrome", false, Vector3(0, 0.75, 0))
-	b.finish()
+	return b.finish()
 
 
 func _square() -> void:
@@ -400,14 +405,19 @@ func _manor() -> void:
 		for z: float in [-6.0, 6.0]:
 			b.box(Vector3(0.24, 6.0, 0.24), Vector3(x, y + 3.0, z), "wood_dark", false)
 	# Térreo: os fundos têm três cômodos, e só dois têm porta.
-	along_x.call(-6.5, 6.5, -1.9, y, 3.0, inner, [gap.call(-2.05), gap.call(3.45)])
-	along_z.call(-6.0, -1.9, -1.3, y, 3.0, inner)
-	along_z.call(-6.0, -1.9, 2.3, y, 3.0, inner)
+	along_x.call(-6.5, -0.2, -1.9, y, 3.0, inner, [gap.call(-2.05)])
+	along_x.call(1.2, 6.5, -1.9, y, 3.0, inner, [gap.call(3.45)])
+	for x: float in [-1.3, 2.3]:
+		along_z.call(-6.0, -4.7, x, y, 3.0, inner)
+		along_z.call(-3.3, -1.9, x, y, 3.0, inner)
+	# Os três trechos que escondem o quarto: de noite, a marreta os derruba.
+	for plug: Array in [["corridor", Vector3(0.5, y, -1.9), 0.0], ["music", Vector3(-1.3, y, -4.0), PI * 0.5], ["office", Vector3(2.3, y, -4.0), PI * 0.5]]:
+		_plug(b, plug[0], plug[1], plug[2], inner)
 	along_x.call(-6.5, 6.5, -0.3, y, 3.0, inner, [gap.call(-3.9), gap.call(1.3), gap.call(4.5)])
 	along_z.call(-0.3, 6.0, -0.9, y, 3.0, inner, [gap.call(3.15, 1.3)])
 	along_z.call(-0.3, 6.0, 2.5, y, 3.0, inner, [gap.call(3.15, 1.3)])
 	# O rodapé do corredor: no meio, a madeira é outra.
-	for part: Array in [[-6.4, -2.65, "wood_dark"], [-1.45, 2.3, "planks"], [2.3, 2.85, "wood_dark"], [4.05, 6.4, "wood_dark"]]:
+	for part: Array in [[-6.4, -2.65, "wood_dark"], [-1.45, -0.2, "planks"], [1.2, 2.3, "planks"], [2.3, 2.85, "wood_dark"], [4.05, 6.4, "wood_dark"]]:
 		b.box(Vector3(part[1] - part[0], 0.16, 0.03), Vector3((part[0] + part[1]) * 0.5, y + 0.1, -1.8), part[2], false)
 	# O andar de cima, com o vão da escada.
 	for slab: Array in [[-6.5, 5.2, -6.0, 6.0], [5.2, 6.5, -6.0, 0.2], [5.2, 6.5, 3.9, 6.0]]:
@@ -430,6 +440,35 @@ func _manor() -> void:
 	_step(b, 0.8, 6.0, y, 1.4)
 	_furnish(b, y, up)
 	b.finish()
+
+
+func _plug(b: Builder, id: String, at_spot: Vector3, yaw: float, skin: String) -> void:
+	var root := Node3D.new()
+	b.root.add_child(root)
+	root.transform = Transform3D(Basis(Vector3.UP, yaw), at_spot)
+	var whole := Builder.new(root)
+	whole.wall(1.4, 3.0, Transform3D.IDENTITY, skin)
+	if id == "corridor":
+		whole.box(Vector3(1.4, 0.16, 0.03), Vector3(0, 0.1, 0.1), "planks", false)
+	whole.finish()
+	var broken := Builder.new(root)
+	for side: float in [-1.0, 1.0]:
+		broken.wall(0.1, 3.0, Transform3D(Basis.IDENTITY, Vector3(side * 0.65, 0, 0)), skin)
+	broken.box(Vector3(1.2, 0.5, 0.16), Vector3(0, 2.75, 0), skin, false, Vector3(0, 0, 0.08))
+	for i in range(9):
+		broken.box(Vector3(0.2 + 0.05 * (i % 3), 0.12, 0.18), Vector3(-0.5 + i * 0.13, 0.06, 0.35 * sin(i * 2.3)), "brick", false, Vector3(0.3 * i, i * 0.8, 0))
+	broken.finish()
+	plugs[id] = [whole.root, broken.root]
+	open_wall(id, false)
+
+
+func open_wall(id: String, on: bool) -> void:
+	for i in range(2):
+		var piece: Node3D = plugs[id][i]
+		var up := (i == 1) == on
+		piece.visible = up
+		for shape: Node in piece.find_children("*", "CollisionShape3D", true, false):
+			(shape as CollisionShape3D).disabled = not up
 
 
 func _stairs(b: Builder, y: float, up: float) -> void:
@@ -480,6 +519,16 @@ func _furnish(b: Builder, y: float, up: float) -> void:
 	b.box(Vector3(0.05, 0.9, 0.02), Vector3(3.1, up + 1.35, -1.6), "wood_dark", false)
 	b.box(Vector3(0.09, 0.08, 0.03), Vector3(3.1, up + 0.92, -1.6), "chrome", false)
 	b.box(Vector3(0.3, 0.07, 0.06), Vector3(4.75, up + 1.2, -1.39), "iron", false)
+	# O quarto de costura: duas camas feitas, a máquina com um vestido pela metade, e a altura das duas.
+	for x: float in [-0.8, 1.8]:
+		_bed(b, Vector3(x, y, -5.0), Vector2(0.75, 1.6), "white")
+	_table(b, Vector3(0.5, y, -5.5), Vector2(1.0, 0.5), "wood_dark", 0.74)
+	b.box(Vector3(0.36, 0.24, 0.14), Vector3(0.35, y + 0.9, -5.5), "tar", false)
+	b.box(Vector3(0.5, 0.03, 0.4), Vector3(0.65, y + 0.79, -5.45), "white", false)
+	b.box(Vector3(0.4, 0.7, 0.02), Vector3(0.7, y + 0.42, -5.22), "white", false)
+	b.box(Vector3(0.5, 0.3, 0.4), Vector3(1.9, y + 0.15, -2.6), "paint_yellow", false)
+	for h: float in [1.06, 1.22]:
+		b.box(Vector3(0.012, 0.008, 0.12), Vector3(2.2, y + h, -2.4), "tar", false)
 	# As três alturas, no batente da cozinha.
 	for h: float in [1.06, 1.22, 1.27]:
 		b.box(Vector3(0.012, 0.008, 0.12), Vector3(-0.99, y + h, 2.42), "tar", false)
@@ -504,7 +553,7 @@ func _gate() -> void:
 			b.box(Vector3(0.05, 1.7, 0.05), Vector3(side * (3.3 + i * 0.8), 0.8, 0), "iron", false)
 		b.box(Vector3(5.6, 0.07, 0.07), Vector3(side * 5.9, 1.5, 0), "iron", false)
 	b.finish()
-	_car(valter_car(), "paint_red")
+	valter_car_node = _car(valter_car(), "paint_red")
 
 
 # --- a serraria e a água ---
@@ -532,6 +581,13 @@ func _sawmill() -> void:
 	b.box(Vector3(1.1, 0.02, 0.12), Vector3(7.1, y + 0.03, -1.55), "white", false)
 	b.box(Vector3(0.5, 0.35, 0.3), Vector3(6.2, y + 1.0, -2.1), "metal", false)
 	b.lamp(Vector3(7.6, y + 2.4, -4.0), Color("#ffb566"), 1.8, 6.5)
+	mill_glow.append(b.lamp(Vector3(0, y + 3.2, 8.2), Color("#ffb060"), 3.2, 17.0))
+	var inside_glow := Builder.new(b.root)
+	for x: float in [-9.0, -6.5, 6.5, 9.0]:
+		inside_glow.box(Vector3(1.3, 0.9, 0.05), Vector3(x, y + 2.9, 6.6), "glow:#d98f3f", false)
+	inside_glow.finish()
+	mill_glow.append(inside_glow.root)
+	set_mill(false)
 	b.lamp(Vector3(-1.5, y + 3.6, 1.0), Color("#c9cfd4"), 3.6, 14.0)
 	b.finish()
 
@@ -688,6 +744,19 @@ func _person(who: String) -> void:
 	var figure := Folk.figure(home[0])
 	add_child(figure)
 	people[who] = figure
+	_home(who)
+
+
+## Todos de volta ao lugar de sempre.
+func send_home() -> void:
+	for who: String in people:
+		(people[who] as Node3D).show()
+		_home(who)
+
+
+func _home(who: String) -> void:
+	var home: Array = HOMES[who]
+	var figure: Node3D = people[who]
 	if who == "zefa":
 		figure.global_position = spot(Vector2(-60.4, 50.2))
 		figure.rotation.y = PI - 0.25
@@ -760,6 +829,11 @@ func _white(layer: int) -> Node3D:
 			(piece as GeometryInstance3D).layers = layer
 			(piece as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return holder
+
+
+func set_mill(on: bool) -> void:
+	for light in mill_glow:
+		light.visible = on
 
 
 func lady_at() -> Vector3:
