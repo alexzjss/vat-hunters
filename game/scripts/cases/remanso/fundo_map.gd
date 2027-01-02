@@ -32,8 +32,8 @@ const TOMB := Vector2(-52, 62)
 const MILL := Vector2(147.5, -73)
 const BODY := Vector2(37.9, -112.6)
 ## Covil -> [água fria, estaca com a linha, água de sempre]
-const LAIRS := {"bridge": [Vector2(112.5, -106.8), Vector2(115.6, -102.8), Vector2(116.5, -107.6)], "wheel": [Vector2(160.5, -92), Vector2(155.4, -92), Vector2(160.5, -97.5)],
-	"boat": [Vector2(47, -104.5), Vector2(46.5, -98.8), Vector2(52, -104)]}
+const LAIRS := {"bridge": [Vector2(120.5, -106.6), Vector2(124.4, -101.6), Vector2(124, -108.5)], "wheel": [Vector2(165.5, -90), Vector2(161.5, -93.2), Vector2(166, -95)],
+	"boat": [Vector2(48.5, -105.5), Vector2(46.3, -100), Vector2(53, -105)]}
 ## Morador -> [modelo emprestado de Porto Amaro, prédio, x, z, giro].
 const HOMES := {
 	"zefa": ["rosalia", "", 0.0, 0.0, 0.0], "queiroz": ["donato", "station", 0.8, -1.7, 0.0], "sales": ["otavio", "clinic", 1.0, -1.5, 0.0],
@@ -544,7 +544,7 @@ func _lairs() -> void:
 		b.box(Vector3(0.14, 1.5, 0.14), Vector3(0, 0.55, 0), "wood_dark", true)
 		b.box(Vector3(0.9, 0.1, 0.06), Vector3(0.35, 0.95, 0), "planks", false)
 		b.finish()
-	# A roda: eixo na calha, quebrada de um lado.
+	# A roda: eixo sobre o rio, quebrada de um lado.
 	var hub := Ground.world_point(LAIRS.wheel[0] + Vector2(0, 0))
 	var wheel := Builder.new(self, Transform3D(Basis.IDENTITY, Vector3(hub.x, level + 1.5, hub.y) - global_position))
 	for side: float in [-0.5, 0.5]:

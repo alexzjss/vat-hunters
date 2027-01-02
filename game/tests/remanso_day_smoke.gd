@@ -364,6 +364,18 @@ func walk_in() -> void:
 	check("a escada leva ao andar de cima", map.in_manor(hunter.global_position).y > 2.7)
 
 
+func walk(hunter: Node3D, goal: Vector3) -> bool:
+	for i in range(700):
+		var way := (goal - hunter.global_position) * Vector3(1, 0, 1)
+		if way.length() < 0.3:
+			return true
+		hunter.velocity = way.normalized() * 3.0 + Vector3(0, hunter.velocity.y - 0.3, 0)
+		hunter.move_and_slide()
+		await physics_frame
+	print("  parou a ", goal - hunter.global_position)
+	return false
+
+
 func _mill() -> void:
 	for id: String in ["residue", "saw", "salt_line"]:
 		await examine(id, 1.3)
@@ -377,7 +389,14 @@ func _water() -> void:
 	bank.y = _floor(bank, bank.y)
 	var cold: Vector3 = case.inv.spot("cold_water")
 	print("covil a %.1f m da margem; a água fica %.1f m abaixo dos pés" % [Vector2(bank.x - cold.x, bank.z - cold.z).length(), bank.y - cold.y])
-	await measure("cold_water", bank.move_toward(Vector3(cold.x, bank.y, cold.z), 1.2))
+	# Desce à beira andando, mede, e tem de conseguir voltar.
+	await stand(bank, cold)
+	var hunter: Node3D = case.local_hunter
+	await stand(bank + (bank - cold).cross(Vector3.UP).normalized() * 0.9 * signf((bank - cold).cross(Vector3.UP).dot(map.spot(map.Paths.RAMPS[{"bridge": 2, "wheel": 3, "boat": 1}[case.lair]][0]) - bank)), cold)
+	check("desce à água", await walk(hunter, bank.move_toward(Vector3(cold.x, bank.y, cold.z), 2.6)))
+	await measure("cold_water", hunter.global_position)
+	var ramp: Array = map.Paths.RAMPS[{"bridge": 2, "wheel": 3, "boat": 1}[case.lair]]
+	check("e sobe de volta", await walk(hunter, map.spot(ramp[1])))
 	await tape("tape_lair", bank + Vector3(0.8, 0, 0))
 	var body: Vector3 = case.inv.spot("valter")
 	var from := map.spot(Map.BODY + Vector2(-0.5, 1.2), 0.05)

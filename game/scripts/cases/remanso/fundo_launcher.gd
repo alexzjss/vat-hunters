@@ -76,7 +76,8 @@ func begin() -> void:
 	run.campaign.rewards[Guest.REMANSO] = sheet.get("reward", [])
 	run.campaign.supply_floor[Guest.REMANSO] = sheet.get("floor", {})
 	run.begin(Campaign.fresh(0))
-	if not _start.is_empty():
+	# Em dupla, só depois que o parceiro montou o mundo.
+	if not _start.is_empty() and partner == 0:
 		_skip_ahead()
 
 
@@ -107,3 +108,5 @@ func _joined() -> void:
 	if run != null and multiplayer.is_server():
 		network.wait_for_loading(multiplayer.get_remote_sender_id(), false)
 		run.partner_joined(multiplayer.get_remote_sender_id(), false)
+		if not _start.is_empty() and run.campaign.active_case.is_empty():
+			_skip_ahead()

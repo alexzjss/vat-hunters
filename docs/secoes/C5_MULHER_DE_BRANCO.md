@@ -422,7 +422,8 @@ Encerrado o dia, anoitece e um aviso diz que a noite ainda não existe.
 - **O EMF que não lê nada:** parar junto do jazigo ou das pedras com ele na mão anota a leitura vazia.
 - **A queixa:** Queiroz a entrega quando admite "era assim que eu escrevia".
 - **Desmascarar** é prender "Augusto Vidal" na pergunta do rádio. Daí em diante quem dá dicas é Marina.
-- **Barco e roda:** o barco ficou 8 m mais perto da margem que na planta, para se medir a água a pé; a roda, 5 m mais para o rio, com uma calha.
+- **Covis:** o barco ficou 8 m mais perto da margem que na planta e a roda, 8 m mais para leste, já dentro do rio. A água da ponte se mede pela margem leste, ao lado dela.
+- **Descidas à água:** o remanso da B1 tem barranco de 5 m, e quem descesse não voltaria. Abri quatro rampas: no fim do rastro, no barco, na ponte e na roda.
 - **Ela na foto:** só a câmera a mostra. Escureci o vestido, que o clarão estourava.
 
 ### Texto a aprovar
@@ -431,12 +432,13 @@ Em dupla ela senta atrás e não alcança o câmbio. O gesto passa a ser **"A m�
 
 ### Provisório
 
-Cenário, carros e objetos são blocos; os moradores e Valter usam modelos emprestados de Porto Amaro; as vozes são o murmúrio comum. O terreno (circuito, remanso, rua,
-trilha) é escrito só na memória, até a entrega da B1. Em `call_book.gd` e `case_sheets.gd` entraram só as entradas deste caso.
+Cenário, carros e objetos são blocos; os moradores e Valter usam modelos emprestados de Porto Amaro; as vozes são o murmúrio comum. Circuito, remanso, ponte, rua e vaga já são
+os da B1 (commit b514f0c, juntado aqui). As trilhas a pé, as clareiras e as rampas ainda são escritas na memória, e viram pedido a ela. Em `call_book.gd` e `case_sheets.gd` entraram só as entradas deste caso.
 
 **Testado:** `tests/remanso_day_smoke.gd`, sozinho (inteiro e em três partes) e em dupla com dois processos; andar da porta ao andar de cima; abrir o jogo e o lançador sem
 cache; `ride_smoke` (solo e desvio), campanha, mundo e o dia de Porto Amaro em dupla. Cena mais pesada vista: 2,4 milhões de triângulos e 1.680 desenhos (OpenGL
-Compatibility). Com o cache do editor, numa cópia importada, o jogo abre sem erro e a primeira parte do teste passa. Cada covil foi sorteado e testado.
+Compatibility). Cada covil foi sorteado e testado, com ida à água e volta a pé. Com o
+cache do editor, o jogo abriu sem erro antes de eu juntar o terreno da B1; depois dela, só sem cache.
 **Não testado:** uma pessoa jogando (os 25 a 35 min são estimativa), sons ouvidos, 30 fps, Forward+, dois computadores e WebRTC.
 
 **Arquivos:** `scripts/cases/remanso/fundo_*`, `scenes/remanso.tscn`, `tools/remanso_textos.py`, `game/tools/remanso_capture.gd`.
