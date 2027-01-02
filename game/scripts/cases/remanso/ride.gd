@@ -437,7 +437,7 @@ func _ask() -> void:
 	_used[pick[0]] = true
 	_token += 1
 	var hot_left := randf() < 0.5
-	question = {"token": _token, "line": pick[0], "gesture": pick[1], "left": pick[2] if hot_left else pick[3], "right": pick[3] if hot_left else pick[2],
+	question = {"token": _token, "line": pick[0], "gesture": pick[1] if solo() else Texts.FROM_BEHIND.get(pick[1], pick[1]), "left": pick[2] if hot_left else pick[3], "right": pick[3] if hot_left else pick[2],
 		"hot_left": hot_left, "silence": pick[4]}
 	_open_for = 0.0
 	_share()

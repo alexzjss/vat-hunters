@@ -1,7 +1,7 @@
 # C5 — Me Leva para Casa (Remanso Fundo)
 
 Situação: **roteiro e planta aprovados pelo Alex em 02/01/2027;** falas aprovadas no mesmo dia, em [C5_FALAS.md](C5_FALAS.md). Ele autorizou só perguntas, roteiro, planta e
-falas; depois foi liberada **só a prova da estrada**, em blocos. *(proposta)* marca o que esta sessão escreveu para ligar as decisões, aprovado junto; os
+falas; depois foram liberados, em blocos, a prova da estrada e **o dia**. *(proposta)* marca o que esta sessão escreveu para ligar as decisões, aprovado junto; os
 tempos se calibram jogando. Complementa o [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a
 história de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md).
 
@@ -400,6 +400,46 @@ medidas de `ride_ground.gd` viram o pedido.
 
 **Arquivos:** `scripts/cases/remanso/` (`ride`, `ride_world`, `ride_ground`, `ride_lady`, `ride_ui`, `ride_blocks`, `ride_measure`, `ride_texts`, `ride_launcher`);
 `shaders/ride_yield` e `ride_shade`; capturas em `game/tools/estrada_capture.gd`.
+
+## O dia, em blocos *(construído em 02/01/2027, aguarda o Alex)*
+
+Liberado pelo Alex em 02/01/2027: **só o dia.** A noite, a caçada a pé e a versão final não começam antes do sim dele.
+
+![O dia em blocos](C5_dia.jpg)
+
+**Para jogar:** `godot4 --path game res://scenes/remanso.tscn -- --dia`. Em dupla, `-- --host --dia` num computador e `-- --join=ENDEREÇO` no outro. Nada é
+gravado, e o caso não entra no menu.
+
+**Funciona:** o chamado; os sete prédios abertos, nas medidas da planta; os seis moradores, com todas as falas aprovadas; as 68 provas; o rastro a pé, do portão
+à água; a casa medida; a última viagem; os nomes em dois pedaços; os três covis; o quadro com as sete respostas; os três sustos raros; e as dicas do rádio.
+Encerrado o dia, anoitece e um aviso diz que a noite ainda não existe.
+
+### Decidido ao construir *(proposta)*
+
+- **As janelas:** olhar os fundos por fora rende "Quatro."; ter entrado na sala de música e no escritório, "Três.". A prova nasce das duas coisas, e em dupla cada um pode fazer uma.
+- **O giz:** achada a janela a mais, seis paredes do casarão aceitam o risco, três delas certas. Vale a última riscada.
+- **A última viagem:** passar devagar (menos de uns 20 km/h) sobre as três marcas, na ordem curva, acostamento, portão. A pé, examinar as três também vale.
+- **O EMF que não lê nada:** parar junto do jazigo ou das pedras com ele na mão anota a leitura vazia.
+- **A queixa:** Queiroz a entrega quando admite "era assim que eu escrevia".
+- **Desmascarar** é prender "Augusto Vidal" na pergunta do rádio. Daí em diante quem dá dicas é Marina.
+- **Barco e roda:** o barco ficou 8 m mais perto da margem que na planta, para se medir a água a pé; a roda, 5 m mais para o rio, com uma calha.
+- **Ela na foto:** só a câmera a mostra. Escureci o vestido, que o clarão estourava.
+
+### Texto a aprovar
+
+Em dupla ela senta atrás e não alcança o câmbio. O gesto passa a ser **"A mão dela pousa no seu ombro."** *(provisório, já em `ride_texts.gd`)*
+
+### Provisório
+
+Cenário, carros e objetos são blocos; os moradores e Valter usam modelos emprestados de Porto Amaro; as vozes são o murmúrio comum. O terreno (circuito, remanso, rua,
+trilha) é escrito só na memória, até a entrega da B1. Em `call_book.gd` e `case_sheets.gd` entraram só as entradas deste caso.
+
+**Testado:** `tests/remanso_day_smoke.gd`, sozinho (inteiro e em três partes) e em dupla com dois processos; andar da porta ao andar de cima; abrir o jogo e o lançador sem
+cache; `ride_smoke` (solo e desvio), campanha, mundo e o dia de Porto Amaro em dupla. Cena mais pesada vista: 2,4 milhões de triângulos e 1.680 desenhos (OpenGL
+Compatibility). Com o cache do editor, numa cópia importada, o jogo abre sem erro e a primeira parte do teste passa. Cada covil foi sorteado e testado.
+**Não testado:** uma pessoa jogando (os 25 a 35 min são estimativa), sons ouvidos, 30 fps, Forward+, dois computadores e WebRTC.
+
+**Arquivos:** `scripts/cases/remanso/fundo_*`, `scenes/remanso.tscn`, `tools/remanso_textos.py`, `game/tools/remanso_capture.gd`.
 
 ## 15. Já decidido antes desta seção
 

@@ -427,9 +427,48 @@ func _people() -> void:
 	# O rádio, para quem emperra: Américo antes, Marina depois.
 	world.gather()
 	await steps(20)
+	# No teste inteiro já se passou por todos os lugares: esquece um.
+	case.inv.visited.erase("road")
 	case._on_stuck()
 	check("Américo cita um lugar", launcher.run.radio.speaking)
 	launcher.run.radio.clear()
+	case.inv.board.answers["extra"] = "vidal"
+	case._on_stuck()
+	check("desmascarado, quem chama é Marina", launcher.run.radio._queue.size() == 1 and launcher.run.radio._queue[0].who == "Marina" and not "{" in launcher.run.radio._queue[0].line)
+	launcher.run.radio.clear()
+	await _scares()
+
+
+## Os três sustos raros, um de cada vez; no jogo sai no máximo um, e metade dos dias não tem nenhum.
+func _scares() -> void:
+	case._scare = "belt"
+	case._scare_done = false
+	await stand(map.at("store", 0, 0.05, 2), map.at("store", 0, 1.5, -2))
+	await steps(5)
+	check("o cinto do banco vazio se afivela sozinho", case._belt != null)
+	world._next_seats([me, 0] as Array[int])
+	await steps(600)
+	check("e solta depois de visto", case._belt == null and case._scare_done)
+	check("sentado, o retrovisor não a mostra", not map._lady.visible)
+	case._scare = "mirror"
+	case._scare_done = false
+	await steps(3)
+	check("no dia do susto, mostra", map._lady.visible)
+	case._scare = "window"
+	case._scare_done = false
+	world.empty_seats()
+	case.inv.taken["in_music"] = true
+	case.local_hunter.camera.make_current()
+	var out := map.at("manor", 0.55, 0.0, -22.0)
+	out.y = _floor(out, out.y)
+	# Aparece enquanto se olha para outro lado; quem se vira é que vê.
+	await stand(out, out * 2.0 - map.at("manor", 0.55, 0.0, -6.1))
+	await steps(5)
+	check("há alguém na janela a mais", map._watcher.visible)
+	await stand(out.lerp(map.at("manor", 0.55, 0.05, -6.1), 0.7), map.at("manor", 0.55, 1.6, -6.1))
+	await steps(5)
+	check("de perto, ninguém", not map._watcher.visible)
+	case._scare = ""
 
 
 func _finish() -> void:

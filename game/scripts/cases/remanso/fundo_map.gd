@@ -32,7 +32,7 @@ const TOMB := Vector2(-52, 62)
 const MILL := Vector2(147.5, -73)
 const BODY := Vector2(37.9, -112.6)
 ## Covil -> [água fria, estaca com a linha, água de sempre]
-const LAIRS := {"bridge": [Vector2(111, -107.5), Vector2(116.5, -101.5), Vector2(120, -107.5)], "wheel": [Vector2(160.5, -92), Vector2(155.4, -92), Vector2(160.5, -97.5)],
+const LAIRS := {"bridge": [Vector2(112.5, -106.8), Vector2(115.6, -102.8), Vector2(116.5, -107.6)], "wheel": [Vector2(160.5, -92), Vector2(155.4, -92), Vector2(160.5, -97.5)],
 	"boat": [Vector2(47, -104.5), Vector2(46.5, -98.8), Vector2(52, -104)]}
 ## Morador -> [modelo emprestado de Porto Amaro, prédio, x, z, giro].
 const HOMES := {
@@ -751,7 +751,10 @@ func _white(layer: int) -> Node3D:
 			if skin != null:
 				# O clarão da câmera estoura o branco.
 				skin = skin.duplicate()
-				skin.albedo_color = Color(0.3, 0.32, 0.35)
+				skin.albedo_color = Color(0.5, 0.52, 0.55)
+				skin.metallic = 0.0
+				skin.roughness = 1.0
+				skin.metallic_specular = 0.1
 				(piece as MeshInstance3D).material_override = skin
 		for piece: Node in body.find_children("*", "GeometryInstance3D", true, false):
 			(piece as GeometryInstance3D).layers = layer
