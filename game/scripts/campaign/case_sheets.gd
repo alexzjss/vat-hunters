@@ -72,6 +72,15 @@ const SHEETS := {
 			"“Aqui é o Jonas. Meu pai acertou de novo.”",
 		],
 	},
+	# docs/secoes/C5_MULHER_DE_BRANCO.md, seções 9 e 10. O piso é proposta. As dicas e as manhãs são ditas
+	# pelo próprio caso: quem fala no rádio muda conforme o que a dupla descobriu.
+	"case_05_mulher_de_branco": {
+		"losses": ["queiroz", "marina", "cidade"],
+		"reward": ["fita_de_cabelo"],
+		"floor": {"sal": 3},
+		# C5_FALAS.md, seção 12.
+		"defeat": [[2.0, "“Tem alguém em Remanso Fundo?”"], [7.4, "“Tem. Você está de carro?”"]],
+	},
 	"case_06_lobisomem": {"reward": ["uv"]},
 	"case_07_espantalho": {"reward": ["vigil"]},
 }

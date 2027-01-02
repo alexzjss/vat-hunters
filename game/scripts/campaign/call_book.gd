@@ -90,6 +90,21 @@ const CALLS := {
 		"note": ["Porto Amaro, litoral", "Jonas, visto em dois lugares"],
 		"note_hints": ["Asfalto até o mar, bomba na entrada", "Praça, antes do canal"],
 	},
+	# docs/secoes/C5_MULHER_DE_BRANCO.md, seção 11. Quem chama é Augusto Vidal, que se diz zelador.
+	"case_05_mulher_de_branco": {
+		"caller": "Américo",
+		"lines": [
+			"“Boa noite. Desculpem incomodar. É o Américo, zelador da serraria de Remanso Fundo.”",
+			"“Um moço sumiu na estrada, e o carro ficou seco. Tem uma mulher que anda por lá, coitada.”",
+			"“Eu só queria que ela descansasse.”",
+		],
+		"hints": [
+			"“É o Américo. Pela Encruzilhada Sul, para o lado do rio. Passou a ponte, está perto.”",
+			"“Tem uma bomba de gasolina antes da entrada. Se ela pedir carona, sejam gentis. E não parem.”",
+		],
+		"note": ["Remanso Fundo", "Motorista sumido, carro seco"],
+		"note_hints": ["Encruzilhada Sul, depois da ponte", "Bomba na entrada. Não parar"],
+	},
 }
 
 

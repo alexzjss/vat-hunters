@@ -11,7 +11,8 @@ const CENTER := Vector2(-1250, 1420)
 const LOOP: Array[Vector2] = [Vector2(116, 82), Vector2(133, 42), Vector2(126, -5), Vector2(133, -52), Vector2(117, -95), Vector2(106, -132),
 	Vector2(62, -150), Vector2(12, -138), Vector2(-38, -147), Vector2(-92, -124), Vector2(-128, -88), Vector2(-143, -46), Vector2(-140, 2),
 	Vector2(-150, 44), Vector2(-128, 88), Vector2(-92, 116), Vector2(-48, 110), Vector2(-8, 126), Vector2(44, 118), Vector2(84, 110)]
-const COVE: Array[Vector2] = [Vector2(172, -96), Vector2(140, -100), Vector2(112, -104), Vector2(84, -98), Vector2(58, -96), Vector2(38, -106),
+## O dente em x 157 a 164 é a calha da roda d'água da serraria.
+const COVE: Array[Vector2] = [Vector2(172, -96), Vector2(164, -97), Vector2(164, -87), Vector2(157, -87), Vector2(157, -98), Vector2(140, -100), Vector2(112, -104), Vector2(84, -98), Vector2(58, -96), Vector2(38, -106),
 	Vector2(40, -122), Vector2(64, -130), Vector2(92, -127), Vector2(114, -126), Vector2(142, -124), Vector2(176, -126)]
 const CURVE := Vector2(-128, 88)
 const GATE := Vector2(-142, -20)
