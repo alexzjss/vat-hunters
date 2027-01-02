@@ -1,6 +1,6 @@
 # C5 — Me Leva para Casa (Remanso Fundo)
 
-Situação: **roteiro e planta aprovados pelo Alex em 02/01/2027;** falas em [C5_FALAS.md](C5_FALAS.md), à espera da aprovação. Ele autorizou só perguntas, roteiro, planta e
+Situação: **roteiro e planta aprovados pelo Alex em 02/01/2027;** falas aprovadas no mesmo dia, em [C5_FALAS.md](C5_FALAS.md). Ele autorizou só perguntas, roteiro, planta e
 falas: **a construção não foi liberada.** *(proposta)* marca o que esta sessão escreveu para ligar as decisões, aprovado junto; os
 tempos se calibram jogando. Complementa o [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a
 história de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md).
@@ -491,3 +491,7 @@ O chamado não cita outro caso, porque a ordem é sorteada.
 Roteiro e planta aprovados, com o que estava como proposta. Última frase dela ao ser libertada: **"Já estou em casa."** Tom dos
 moradores: **frases prontas.** Repetem o que a cidade combinou dizer, quase com as mesmas palavras; a verdade aparece quando
 alguém foge da frase.
+
+Falas, papéis, fitas e rádio aprovados no mesmo dia, sem mudanças. **A seção para aqui** até a sessão mestra avisar que a construção
+foi liberada. Ao retomar: juntar a `main`, reler o que o Alex notou ao jogar os primeiros casos, enviar os pedidos da seção 13 e provar
+cedo os riscos da seção 14, começando pelo carro em rede.

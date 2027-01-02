@@ -1,6 +1,6 @@
 # C5 — Textos de Remanso Fundo: falas, papéis, fitas e provas
 
-Situação: **à espera da aprovação do Alex.** Tom escolhido por ele: **frases prontas.** A cidade repete o que combinou dizer, quase
+Situação: **aprovado pelo Alex em 02/01/2027.** Tom escolhido por ele: **frases prontas.** A cidade repete o que combinou dizer, quase
 com as mesmas palavras; a verdade aparece quando alguém foge da frase. Complementa
 [C5_MULHER_DE_BRANCO.md](C5_MULHER_DE_BRANCO.md), no formato de conversa da [B3](B3.md).
 
