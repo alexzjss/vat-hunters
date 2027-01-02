@@ -401,7 +401,7 @@ medidas de `ride_ground.gd` viram o pedido.
 **Arquivos:** `scripts/cases/remanso/` (`ride`, `ride_world`, `ride_ground`, `ride_lady`, `ride_ui`, `ride_blocks`, `ride_measure`, `ride_texts`, `ride_launcher`);
 `shaders/ride_yield` e `ride_shade`; capturas em `game/tools/estrada_capture.gd`.
 
-## O dia, em blocos *(construído em 02/01/2027, aguarda o Alex)*
+## O dia, em blocos *(aprovado pelo Alex em 02/01/2027, sem jogar)*
 
 Liberado pelo Alex em 02/01/2027: **só o dia.** A noite, a caçada a pé e a versão final não começam antes do sim dele.
 
@@ -426,9 +426,13 @@ Encerrado o dia, anoitece e um aviso diz que a noite ainda não existe.
 - **Descidas à água:** o remanso da B1 tem barranco de 5 m, e quem descesse não voltaria. Abri quatro rampas: no fim do rastro, no barco, na ponte e na roda.
 - **Ela na foto:** só a câmera a mostra. Escureci o vestido, que o clarão estourava.
 
-### Texto a aprovar
+### Opinião do Alex
 
-Em dupla ela senta atrás e não alcança o câmbio. O gesto passa a ser **"A mão dela pousa no seu ombro."** *(provisório, já em `ride_texts.gd`)*
+| Tema | Resposta |
+|---|---|
+| O dia | **Aprovado, sem jogar.** Ele viu as capturas; ninguém jogou ainda |
+| Gesto em dupla | **Ombro:** "A mão dela pousa no seu ombro.". No solo continua a mão no câmbio |
+| Giz | **Só depois de contar as janelas** |
 
 ### Provisório
 

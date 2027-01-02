@@ -2,7 +2,7 @@
 ## tests/ride_smoke.gd confere se cada uma está no documento.
 extends RefCounted
 
-## Em dupla ela vai no banco de trás: a mão não alcança o câmbio. PROVISÓRIO, a aprovar pelo Alex.
+## Em dupla ela vai no banco de trás: a mão não alcança o câmbio. Aprovado pelo Alex.
 const FROM_BEHIND := {"A mão dela cobre a sua no câmbio.": "A mão dela pousa no seu ombro."}
 ## [ela, gesto, resposta quente, resposta fria, o que ela diz ao silêncio]
 const FIRST: Array[Array] = [
