@@ -103,7 +103,7 @@ ficam na **mesma** seção.
 | C2 | Wendigo: **publicado em 31/12/2026** | C1 aprovado |
 | C3 | Cabeça-Crua: **publicada em 01/01/2027** (build 172); mínimo de quatro rodadas de estátua | C2 aprovado |
 | C4 | Metamorfo: **versão final aprovada em 01/01/2027** e **publicado** (`eaf5ecd`, build 173), com a correção da lanterna, interiores menores e praça mais próxima; 12 moradores, exceção aprovada; vencer solta todos os originais. | C3 aprovado |
-| C5 | Mulher de Branco, "Me Leva para Casa": **roteiro, planta e falas aprovados em 02/01/2027** (`32b3992`); **prova da estrada em blocos aprovada em 02/01/2027**, inclusive o vazio entre as caronas; **dia em blocos aprovado em 02/01/2027**, só pelas capturas, sem jogar; giz só depois de contar as janelas; a noite espera o sim do Alex. Recuo só com o carro na vaga da cidade; sedução só em fala, voz e proximidade, sem imagem sexual; vale o aviso geral de violência | C4 aprovado |
+| C5 | Mulher de Branco, "Me Leva para Casa": **roteiro, planta e falas aprovados em 02/01/2027** (`32b3992`); **prova da estrada em blocos aprovada em 02/01/2027**, inclusive o vazio entre as caronas; **dia em blocos aprovado em 02/01/2027**, só pelas capturas, sem jogar; giz só depois de contar as janelas; noite em blocos construída em 02/01/2027 (`b1727a0`), espera a opinião do Alex; a caçada a pé ainda não usa o diretor da B4. Recuo só com o carro na vaga da cidade; sedução só em fala, voz e proximidade, sem imagem sexual; vale o aviso geral de violência | C4 aprovado |
 | C6 | Lobisomem (trocar os nomes Jonas e Irene, usados no C4) | C5 aprovado |
 | C7 | Espantalho (idem) | C6 aprovado |
 
