@@ -1,6 +1,6 @@
 # C5 — Me Leva para Casa (Remanso Fundo)
 
-Situação: **roteiro e planta aprovados pelo Alex em 02/01/2027;** falas em escrita. Ele autorizou só perguntas, roteiro, planta e
+Situação: **roteiro e planta aprovados pelo Alex em 02/01/2027;** falas em [C5_FALAS.md](C5_FALAS.md), à espera da aprovação. Ele autorizou só perguntas, roteiro, planta e
 falas: **a construção não foi liberada.** *(proposta)* marca o que esta sessão escreveu para ligar as decisões, aprovado junto; os
 tempos se calibram jogando. Complementa o [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a
 história de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md).
@@ -97,7 +97,7 @@ duas salas dos fundos somam 12. A parede é mais fria, e o rodapé é de outra m
 escolher, certa ou errada.
 
 **A última viagem.** Três paradas: a borracha na curva, onde ele freou; o acostamento onde o motor ficou ligado uns minutos,
-com a marca de um anel no volante; e o portão. É o mesmo circuito da noite, à luz do dia.
+e onde ele tirou a aliança; e o portão. É o mesmo circuito da noite, à luz do dia.
 
 **Os nomes.** Nunca estão inteiros. Metade das letras está no livro de chamada da escola, raspado; a outra, numa etiqueta
 bordada, num verso de foto ou no desenho de Marina, conforme o sorteio.
@@ -115,11 +115,11 @@ Cada pergunta tem ao menos dois caminhos, de lugares e métodos diferentes, só 
 
 | Pergunta | Respostas | Provas que sustentam a certa |
 |---|---|---|
-| O que é? | **O fantasma de Helena**; uma mulher viva; uma lenda que encobre assaltos | EMF nos bancos dos quatro carros; foto da curva vazia com a noiva nela; marcas que não secam |
-| Fraqueza | **O nome das meninas**; sal; fogo; o vestido | Na fita do portão ela conta "as duas" e a voz falha onde viria o nome; Zefa já a fez parar, a pé, chamando as meninas; o sal da serraria está pisado |
-| Covil | **Ponte, roda d'água ou barco virado**; casarão | Linha de bordado presa; EMF que cresce até a água; água mais fria que o resto do rio |
+| O que é? | **O fantasma de Helena**; uma mulher viva; assalto na estrada | EMF nos bancos dos quatro carros; foto da curva vazia com a noiva nela; marcas que não secam |
+| Fraqueza | **O nome das meninas**; o nome Sofia, da placa falsa; sal; o vestido | Na fita do portão ela conta "as duas" e a voz falha onde viria o nome; Zefa já a fez parar, a pé, chamando as meninas; o sal da serraria está pisado |
+| Covil | **Ponte, roda d'água ou barco virado**; casarão | Resto preso na pegada molhada da serraria; linha de bordado que o EMF segue até a água; água mais fria que o resto do rio |
 | Quem matou as meninas? | **Helena**; Augusto; Odete; ninguém, mudaram-se | O bilhete na letra dela; o recibo que põe Augusto a 200 km naquela noite; as duas pedras sem nome |
-| Como? | **Na banheira, em casa**; no rio; no poço | Quatro marcas de pé de banheira no ladrilho; a conta de Genésio, que tirou a banheira e murou o quarto; Zefa: pediram água quente antes de ela sair |
+| Como? | **Na banheira, em casa**; no rio; de febre | Quatro marcas de pé de banheira no ladrilho; a conta de Genésio, que tirou a banheira e murou o quarto; Zefa: pediram água quente antes de ela sair |
 | Por quê? | **Ele ia levá-las de manhã**; "histeria"; por causa de Odete | Três passagens no nome dele; a queixa; as datas do laudo, que derrubam a doença |
 | Quem é a voz do rádio? *(extra)* | **Augusto Vidal**; Genésio; Queiroz; um zelador | Caixão com tábuas, visto pela fresta na foto e mudo no EMF; cama morna e comida fresca; a frase dele: "Com jeito, tudo se ajeita" |
 
