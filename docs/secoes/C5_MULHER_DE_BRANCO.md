@@ -447,7 +447,7 @@ cache do editor, o jogo abriu sem erro antes de eu juntar o terreno da B1; depoi
 
 **Arquivos:** `scripts/cases/remanso/fundo_*`, `scenes/remanso.tscn`, `tools/remanso_textos.py`, `game/tools/remanso_capture.gd`.
 
-## A noite, em blocos *(construída em 02/01/2027, aguarda o Alex)*
+## A noite, em blocos *(aprovada pelo Alex em 02/01/2027, sem dizer se jogou)*
 
 Liberada pelo Alex em 02/01/2027, depois do dia. A versão final (modelos, animação, som e cenário) não começa antes do sim dele.
 
