@@ -1,8 +1,8 @@
 # C5 — Me Leva para Casa (Remanso Fundo)
 
-Situação: **roteiro e planta à espera da aprovação do Alex.** Ele autorizou em 01/01/2027 só perguntas, roteiro, planta e
-falas; nenhum código do jogo. *(proposta)* marca o que esta sessão escreveu para ligar as decisões; os nomes novos, idades e
-tempos são todos proposta, e os tempos se calibram jogando. Complementa o [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a
+Situação: **roteiro e planta aprovados pelo Alex em 02/01/2027;** falas em escrita. Ele autorizou só perguntas, roteiro, planta e
+falas: **a construção não foi liberada.** *(proposta)* marca o que esta sessão escreveu para ligar as decisões, aprovado junto; os
+tempos se calibram jogando. Complementa o [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a
 história de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md).
 
 **Este arquivo entrega a história inteira.**
@@ -246,8 +246,8 @@ Tempos *(proposta)*.
 | 6. A escolha | Quem agir primeiro decide pelos dois | — |
 
 **Libertar.** No quarto, pôr nas mãos dela o laço, a boneca e o dedal, um de cada vez, 2 s cada, dizendo o nome. Entre um e outro
-ela recua, nega e investe. No terceiro, para. Olha as próprias mãos. **"Fui eu."** Não há perdão dito por ninguém. Ela se senta no
-chão, ao lado das duas camas, e a água escorre para fora do vestido até não sobrar quem o vista.
+ela recua, nega e investe. No terceiro, para. Olha as próprias mãos, depois as duas camas. **"Já estou em casa."** (escolha do
+Alex). Ninguém a perdoa nem a consola em palavras. Ela se senta no chão, ao lado das camas, e a água escorre para fora do vestido até não sobrar quem o vista.
 
 **Prender.** Com a parede ainda de pé, atraí-la ao corredor e fechar o círculo de sal: 4 s. Ela encosta a testa na parede, a um palmo
 do quarto, e continua pedindo que a levem para casa. Escuta-se do lado de fora.
@@ -302,7 +302,7 @@ Voz educada, cansada, de quem pede favor.
 
 O chamado não cita outro caso, porque a ordem é sorteada.
 
-## 12. Planta *(à espera de aprovação)*
+## 12. Planta *(aprovada)*
 
 ![Planta de Remanso Fundo](C5_planta.jpg)
 
@@ -485,3 +485,9 @@ O chamado não cita outro caso, porque a ordem é sorteada.
 | Nomes das meninas | **Sorteados:** um par entre três. Foram riscados e raspados da cidade; juntam-se pedaços de dois lugares. Nome errado a enfurece |
 | O dia muda a noite | Nomes certos: podem ser ditos desde o começo. Augusto desmascarado: o rádio não engana, e a parede cai em 3 golpes, e não 8. Covil certo: o objeto dela antes do primeiro encontro, que vem com aviso. Moradores convencidos: cada um ajuda com uma coisa |
 | Título | **Me Leva para Casa** |
+
+### Aprovação (02/01/2027)
+
+Roteiro e planta aprovados, com o que estava como proposta. Última frase dela ao ser libertada: **"Já estou em casa."** Tom dos
+moradores: **frases prontas.** Repetem o que a cidade combinou dizer, quase com as mesmas palavras; a verdade aparece quando
+alguém foge da frase.
