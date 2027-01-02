@@ -117,6 +117,17 @@ def near(path, levels, reach):
     return dist, level
 
 
+def ring(points, gap=4.0):
+    """Curva fechada pelos pontos, a cada `gap` metros; o último ponto repete o primeiro."""
+    p = np.array(points, float)
+    t = np.linspace(0, 1, 60, endpoint=False)[:, None]
+    out = []
+    for i in range(len(p)):
+        a, b, c, d = p[i - 1], p[i], p[(i + 1) % len(p)], p[(i + 2) % len(p)]
+        out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3))
+    return resample(np.vstack(out + [p[:1]]), gap)
+
+
 def soften(v, metres):
     k = max(3, int(metres / 4) | 1)
     w = np.hanning(k + 2)[1:-1]
@@ -306,6 +317,16 @@ def build():
             ground = np.maximum(ground, deck)
         roads.append({"path": p, "y": ground, "kind": kind, "time": time, "tight": tight, "bridge": over,
                       "grade": float(np.abs(np.diff(soften(ground, 24))).max() / 4), "from": road["from"], "to": road["to"]})
+    # Circuitos de um caso: sempre depois das estradas, para os índices delas não mudarem.
+    for loop in D.get("loops", []):
+        p = ring(loop["path"])
+        rise = np.maximum(at(h, p[:-1]), loop["lowest"])
+        for _ in range(12):
+            rise = (np.roll(rise, 1) + 2 * rise + np.roll(rise, -1)) / 4
+        kind = np.full(len(p), loop["surface"])
+        time, tight = travel(p, kind)
+        roads.append({"path": p, "y": np.r_[rise, rise[0]], "kind": kind, "time": time, "tight": tight, "bridge": np.zeros(len(p), bool),
+                      "grade": float(np.abs(np.diff(rise)).max() / 4), "from": loop["place"], "to": loop["place"], "loop": loop})
     ground = np.zeros((N, N, 4), np.uint8)
     road_d = np.full((N, N), 1e6)
     for road in roads:
@@ -340,8 +361,11 @@ def build():
         inside, q = region(p["shape"])
         h = np.where(inside, np.minimum(h, h + (p["floor"] - h) * smooth(0, 5, q)), h)
         rim = h[~inside & (q < 6)].min()
-        if rim < p["level"] + 0.15:
+        if rim < p["level"] + 0.15 and not p.get("open"):
             print(f"   ATENÇÃO: a água de {p['id']} escorre, borda em {rim:.2f}")
+    for road in roads:
+        if "loop" in road:
+            road["bridge"] = at(h, road["path"]) < road["y"] - 0.7
     road_d = fine_distance(roads, road_d)
     gz, gx = np.gradient(h, STEP)
     steep = np.hypot(gx, gz)
@@ -360,6 +384,14 @@ def build():
     forest *= smooth(5, 11, lane_d)
     off_road = smooth(5, 9, road_d)
     road_d = np.minimum(road_d, 3.95 + np.maximum(lane_d - 2.4, 0))
+    # A mata que acompanha um circuito, menos onde o caso pede limpo.
+    for loop in D.get("loops", []):
+        q, _ = profile([[x, z, 0] for x, z in ring(loop["path"])])
+        woods = loop["woods"]
+        belt = (q > woods["from"]) & (q < woods["to"]) & (h > 1.0) & (road_d > 7)
+        forest = np.where(belt, np.maximum(forest, 0.47), forest)
+        for x, z, clear in woods["clear"]:
+            forest = np.where(np.hypot(X - x, Z - z) < clear, 0, forest)
     ground[..., 0] = np.clip(road_d * 10, 0, 255)
     # Na serra a entrada aparece pisada na neve.
     ground[..., 2] = snow * (1 - 0.55 * (1 - smooth(2, 4.5, lane_d)) * off_road) * 255

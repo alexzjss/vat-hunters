@@ -39,7 +39,7 @@ static func ready() -> bool:
 	roads = []
 	for entry: Dictionary in baked.roads:
 		roads.append({"from": entry.from, "to": entry.to, "seconds": entry.seconds,
-			"points": _points(entry.points), "surface": entry.surface, "bridge": entry.bridge})
+			"points": _points(entry.points), "surface": entry.surface, "bridge": entry.bridge, "loop": entry.from == entry.to})
 	_floors.clear()
 	ponds.clear()
 	for entry: Dictionary in layout.get("ponds", []):
@@ -48,7 +48,11 @@ static func ready() -> bool:
 		for p: Array in entry.shape:
 			shape.append(Vector2(p[0], p[1]))
 			area = area.expand(Vector2(p[0], p[1]))
-		ponds[entry.id] = {"shape": shape, "area": area, "level": float(entry.level), "tide": entry.get("tide", false)}
+		# `surface`: a água desenhada, quando ela termina antes do contorno, na água de um rio.
+		var surface := PackedVector2Array()
+		for p: Array in entry.get("surface", entry.shape):
+			surface.append(Vector2(p[0], p[1]))
+		ponds[entry.id] = {"shape": shape, "surface": surface, "area": area, "level": float(entry.level), "tide": entry.get("tide", false)}
 	ground = _unpack("alkor_ground.bin", SIDE * SIDE * 4)
 	heights = _unpack("alkor_height.bin", SIDE * SIDE * 4).to_float32_array()
 	traps.clear()

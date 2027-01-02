@@ -37,6 +37,8 @@ func build() -> void:
 func _crossings(skin: Material) -> void:
 	var nodes := {}
 	for road: Dictionary in World.roads:
+		if road.loop:
+			continue
 		for end: Array in [[road.from, road.points[0]], [road.to, road.points[road.points.size() - 1]]]:
 			nodes[end[0]] = [end[1], (road.surface as String).contains("a") or (nodes.has(end[0]) and nodes[end[0]][1])]
 	for entry: Array in nodes.values():

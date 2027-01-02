@@ -26,7 +26,7 @@ func roll(delta: float, at: Vector3, moving: bool) -> Dictionary:
 		return {}
 	_wait = randf_range(GAP.x, GAP.y)
 	var road := World.nearest_road(at)
-	if road.distance > 6.0:
+	if road.distance > 6.0 or World.roads[road.road].loop:
 		return {}
 	var points: PackedVector3Array = World.roads[road.road].points
 	# Nasce longe, fora da névoa, dos dois lados possíveis.

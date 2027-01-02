@@ -50,7 +50,7 @@ func build() -> void:
 
 func _pond(id: String) -> void:
 	# Um pouco além do desenho: a borda fica escondida no barranco.
-	var shape: PackedVector2Array = Geometry2D.offset_polygon(World.ponds[id].shape, 2.0)[0]
+	var shape: PackedVector2Array = Geometry2D.offset_polygon(World.ponds[id].surface, 2.0)[0]
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var order := Geometry2D.triangulate_polygon(shape)
