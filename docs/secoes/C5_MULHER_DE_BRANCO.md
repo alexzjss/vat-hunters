@@ -339,7 +339,7 @@ O chamado não cita outro caso, porque a ordem é sorteada.
 - **Sem aviso próprio** (escolha do Alex): vale só o aviso geral da abertura do jogo.
 - **Desempenho** do casarão contínuo e da estrada de noite: a medir.
 
-## Prova da estrada, em blocos *(à espera da opinião do Alex)*
+## Prova da estrada, em blocos *(aprovada pelo Alex em 02/01/2027)*
 
 Liberada pelo Alex por meio da sessão mestra em 02/01/2027: **só a estrada**, não o caso. O dia, a cidade, o casarão e a caçada a pé não
 começam antes do sim dele.
@@ -354,6 +354,15 @@ rio; dizer sim e a viagem até o portão. A cada volta aparece uma coisa nova: p
 
 **Como se joga:** os botões do mouse respondem (o lado de cada resposta é sorteado); V abre o vidro, R liga o rádio, e ela desfaz os dois em
 8 a 9 s. No controle, LB e RB respondem.
+
+### Opinião do Alex (02/01/2027)
+
+| Tema | Resposta |
+|---|---|
+| Direção | **Está boa.** Ficam o traçado de 944 m e a velocidade |
+| Ritmo das falas | **No ponto.** 7,5 s para responder, 4 a 6 s entre perguntas, botões do mouse |
+| Puxão do volante | **Justo** |
+| Voltas | **O vazio é bom.** Continua uma carona por volta; o silêncio entre elas assusta |
 
 ### O que se mediu
 
