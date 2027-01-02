@@ -24,7 +24,7 @@ Quando a dupla decide, anoitece e começa a caçada.
 | Tema | Decisão |
 |---|---|
 | Tamanho | 4 x 4 km, uns 5 min de ponta a ponta |
-| Carregamento | Misto: vilas e fazenda contínuas; interiores pesados (hospital, casarão da Mulher de Branco) carregam ao entrar. O casarão da Fazenda e a mina do Wendigo são contínuos, sem carregamento; desempenho com placa de vídeo ainda não medido |
+| Carregamento | Tudo contínuo, sem tela de carga, inclusive o casarão da Mulher de Branco (Alex, 02/01/2027); desempenho com placa de vídeo ainda não medido |
 | Regiões | Serra nevada ao norte com a mina, vale agrícola no centro, rio e baixada, litoral com Porto Amaro |
 | Casos | Os 7 têm lugar no mapa; cada um só recebe chamado depois de refeito. O mundo aberto aparece com a Fazenda nova; nessa hora os 6 casos antigos saem do menu e o progresso antigo é apagado |
 | Entre casos | Encontros raros na estrada (curtos, sem combate) e lugares para explorar. Sem base dos caçadores e sem trama VF-17 solta pelo mapa |
@@ -102,8 +102,8 @@ ficam na **mesma** seção.
 | C1 | Fazenda e vila (fantasma): **publicada em 31/12/2026** | B1 a B4 na `main` |
 | C2 | Wendigo: **publicado em 31/12/2026** | C1 aprovado |
 | C3 | Cabeça-Crua: **publicada em 01/01/2027** (build 172); mínimo de quatro rodadas de estátua | C2 aprovado |
-| C4 | Metamorfo: **versão final aprovada em 01/01/2027**  e **publicado** (`eaf5ecd`, build 173), com a correção da lanterna, interiores menores e praça mais próxima; 12 moradores, exceção aprovada; vencer solta todos os originais. | C3 aprovado |
-| C5 | Mulher de Branco: **em roteiro** (só perguntas, roteiro, planta e falas, com o ok do Alex em 01/01/2027) | C4 aprovado |
+| C4 | Metamorfo: **versão final aprovada em 01/01/2027** e **publicado** (`eaf5ecd`, build 173), com a correção da lanterna, interiores menores e praça mais próxima; 12 moradores, exceção aprovada; vencer solta todos os originais. | C3 aprovado |
+| C5 | Mulher de Branco, "Me Leva para Casa": **roteiro e planta aprovados em 02/01/2027**, falas em escrita; construção não liberada. Recuo só com o carro na vaga da cidade; sedução só em fala, voz e proximidade, sem imagem sexual; vale o aviso geral de violência | C4 aprovado |
 | C6 | Lobisomem (trocar os nomes Jonas e Irene, usados no C4) | C5 aprovado |
 | C7 | Espantalho (idem) | C6 aprovado |
 
