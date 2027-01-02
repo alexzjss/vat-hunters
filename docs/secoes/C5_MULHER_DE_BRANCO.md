@@ -142,3 +142,13 @@ Parte de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md) e com
 | Prédios | **Sete abertos de doze:** armazém da Odete, consultório, delegacia com o pátio dos carros, escola, casa do pedreiro, casarão e serraria. Fechados: capela, oficina e casas |
 | Casarão | **Madeira nobre:** vitrine da serraria, torre estreita, madeira escura envernizada, escada entalhada; hoje a umidade incha as portas. Dois andares, compacto |
 | Defesa | **Nomes, sal e luz alta.** Cada nome a para por segundos, uma vez por ato; sal atrasa; o farol alto mostra a afogada por baixo da noiva. Ferro e espingarda só afastam |
+
+### Rodadas 14 e 15: sedução, nomes e título
+
+| Tema | Decisão |
+|---|---|
+| Sedução | O Alex pediu mais sexual ("Tem que ser mais sexual"). Fechado em **desejo às claras:** ela diz que quer você, duplo sentido, voz perto do ouvido, a mão sobre a sua no câmbio. Fica na fala, na voz e na proximidade; **nenhuma imagem sexual**, e Helena, adulta, está sempre vestida |
+| Desejo e filhas | **Nunca juntos.** No carro ela só seduz; as meninas só aparecem na boca dela diante do portão, quando vira a afogada |
+| Nomes das meninas | **Sorteados:** um par entre três. Foram riscados e raspados da cidade; juntam-se pedaços de dois lugares. Nome errado a enfurece |
+| O dia muda a noite | Nomes certos: podem ser ditos desde o começo. Augusto desmascarado: o rádio não engana, e a parede cai em 3 golpes, e não 8. Covil certo: o objeto dela antes do primeiro encontro, que vem com aviso. Moradores convencidos: cada um ajuda com uma coisa |
+| Título | **Me Leva para Casa** |
