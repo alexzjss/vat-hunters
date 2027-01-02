@@ -387,7 +387,7 @@ o cenário, que é de blocos. O circuito é escrito só na memória, por cima do
 medidas de `ride_ground.gd` viram o pedido.
 
 **Testado:** `tests/ride_smoke.gd`: solo inteiro, ritmo, desvio, comandos de mouse, teclado e controle simulados, e a dupla em quatro partes, com cada um ao volante, por
-`tools/atraso_udp.py`. **Não testado:** uma pessoa dirigindo, sons ouvidos, controle físico, 30 fps, Forward+, dois computadores e WebRTC.
+`tools/atraso_udp.py`; e a abertura com e sem o cache do editor. **Não testado:** uma pessoa dirigindo, sons ouvidos, controle físico, 30 fps, Forward+, dois computadores e WebRTC.
 
 **Arquivos:** `scripts/cases/remanso/` (`ride`, `ride_world`, `ride_ground`, `ride_lady`, `ride_ui`, `ride_blocks`, `ride_measure`, `ride_texts`, `ride_launcher`);
 `shaders/ride_yield` e `ride_shade`; capturas em `game/tools/estrada_capture.gd`.
