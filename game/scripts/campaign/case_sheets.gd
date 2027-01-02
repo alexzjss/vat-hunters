@@ -60,6 +60,18 @@ const SHEETS := {
 		],
 		"defeat": [[2.0, "“Um. Dois. Três. Quatro… nove.”"], [8.4, "(um riso)"]],
 	},
+	# docs/secoes/C4_METAMORFO.md, seções 10 e 11. O piso é proposta, a calibrar jogando.
+	"case_04_porto_amaro": {
+		"losses": ["otavio", "irene", "cidade"],
+		"reward": ["lamina_de_prata"],
+		"floor": {"magnesio": 5},
+		# C4_FALAS.md, seção 11.
+		"defeat": [[2.0, "“Porto Amaro? Alguém aí?”"], [7.4, "“Boa noite. Aqui está tudo resolvido. Podem vir.”"]],
+		"mornings": [
+			"“Aqui é o Jonas. O Otávio não chegou em casa. Ele quase chegou.”",
+			"“Aqui é o Jonas. Meu pai acertou de novo.”",
+		],
+	},
 	"case_06_lobisomem": {"reward": ["uv"]},
 	"case_07_espantalho": {"reward": ["vigil"]},
 }

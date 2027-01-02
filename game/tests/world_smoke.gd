@@ -83,6 +83,50 @@ func _hospital_ground() -> void:
 	check("pontos da represa", world.mark("represa_volante").origin.y > World.lake.level and world.mark("represa_livro") != Transform3D.IDENTITY)
 
 
+## Porto Amaro: duas margens, canal, mar no cais e a maré que sobe o mar junto.
+func _harbour_ground() -> void:
+	var level := true
+	for x in range(1450, 1516, 6):
+		for z in range(970, 1119, 6):
+			level = level and absf(World.height_at(x, z) - 6.0) < 0.3
+	for x in range(1576, 1635, 6):
+		for z in range(958, 1097, 6):
+			level = level and absf(World.height_at(x, z) - 3.0) < 0.3 or (x < 1580 and absf(z - 1042) < 5)
+	check("praça a 6 m e porto a 3 m", level)
+	check("canal seco de dia e mar no cais", World.water_level_at(1550, 1016) < World.height_at(1550, 1016) and World.surface_at(1642, 1040) == World.Surface.WATER)
+	world.set_pond("canal_porto", 2.8)
+	check("maré cheia", World.water_level_at(1552, 1042) > World.height_at(1552, 1042) + 1.9 and World.water_level_at(1640, 1040) > 2.7
+		and World.surface_at(1592, 1060) != World.Surface.WATER and is_equal_approx(world.water.sea.position.y, World.sea_level))
+	world.set_pond("canal_porto", 0.4)
+	check("maré volta", World.water_level_at(1642, 1040) < 0.5)
+	world.bring_back("case_04_porto_amaro")
+	await steps(30)
+	check("vaga na praça", absf(world.car.global_position.y - 6.0) < 0.6)
+
+
+## Anda em linha reta pelos pontos (x, z); falso se algo barra.
+func _stroll(path: Array[Vector2]) -> bool:
+	world.bring_back("case_04_porto_amaro")
+	world.car.place(Transform3D(Basis.IDENTITY, Locations.ground(1480, 1090) + Vector3(0, 0.3, 0)))
+	world.hunters[1].global_position = Locations.ground(path[0].x, path[0].y - 3.0) + Vector3(0, 0.3, 0)
+	var center := Locations.ground(path[0].x, path[0].y)
+	world.terrain.collide_around([center, world.car.global_position] as Array[Vector3], true)
+	var base := Node3D.new()
+	base.name = "poi_passeio"
+	world.places.add_child(base)
+	base.global_position = center
+	var local := PackedVector3Array()
+	for i in range(path.size() - 1):
+		var parts := ceili(path[i].distance_to(path[i + 1]) / 8.0)
+		for k in range(parts):
+			var p := path[i].lerp(path[i + 1], float(k) / parts)
+			local.append(base.to_local(Locations.ground(p.x, p.y)))
+	local.append(base.to_local(Locations.ground(path[-1].x, path[-1].y)))
+	var arrived := await _climb("passeio", local)
+	base.free()
+	return arrived
+
+
 ## Todo triângulo das peças convexas olha para fora, como no cilindro do Godot.
 func _shapes_face_out() -> void:
 	var made := Builder.new(world)
@@ -199,6 +243,7 @@ func _solo() -> void:
 	_mouse_once()
 	await _mine_ground()
 	_hospital_ground()
+	await _harbour_ground()
 	world.bring_back("motel")
 	await steps(5)
 	check("começa perto do motel", world.car.global_position.distance_to(Locations.ground(900, 560)) < 350.0)
@@ -350,6 +395,8 @@ func _solo() -> void:
 	check("papéis abrem", opened.size() == world.places.finds.filter(func(f: Dictionary) -> bool: return f.kind == "paper").size())
 	check("8 lembranças no carro", world.keepsakes.size() == 8 and world.car.dash._hung.size() == 8)
 
+	check("atravessa a rua baixa a pé", await _stroll([Vector2(1500, 1042), Vector2(1530, 1042), Vector2(1552, 1042), Vector2(1575, 1042), Vector2(1592, 1042)]))
+	check("barranco do canal não se sobe", not await _stroll([Vector2(1550, 1016), Vector2(1572, 1016)]) and not await _stroll([Vector2(1550, 1016), Vector2(1528, 1016)]) and not await _stroll([Vector2(1562, 1092), Vector2(1584, 1087)]))
 	check("da casa do operador à comporta, a pé", await _climb("represa", _dam_steps()))
 	check("sobe a torre a pé", await _climb("torre", _tower_steps()))
 	check("sobe o farol a pé", await _climb("farol", _spiral_steps()))
