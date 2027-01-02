@@ -133,3 +133,12 @@ Parte de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md) e com
 | Voz do chamado | **Homem de boa fala,** que diz ser o zelador da serraria. Fala dela com pena ("coitada"), dá ordens como favor e nunca diz o nome dela |
 | Finais | Além de libertar ou prender, **o que a cidade vai dizer,** conforme o quadro. Certo: dizem os nomes, e o busto cai ou é coberto. Odete culpada: vai embora a pé. Augusto culpado pelas meninas: meia verdade confortável. Vazio: a família "se mudou" para sempre |
 | Volta do caso | **Cidade sem carros.** Só ficou a ex-empregada, que nunca aprendeu a dirigir, e é ela quem chama, sem mentira |
+
+### Rodada 13: lugar e defesa
+
+| Tema | Decisão |
+|---|---|
+| Planta | **A estrada em volta:** a rua da cidade no meio, a pé em menos de 30 s; em volta, o circuito de uns 2 min passa pela ponte, pela serraria na beira do rio e pelo casarão, no lado oposto |
+| Prédios | **Sete abertos de doze:** armazém da Odete, consultório, delegacia com o pátio dos carros, escola, casa do pedreiro, casarão e serraria. Fechados: capela, oficina e casas |
+| Casarão | **Madeira nobre:** vitrine da serraria, torre estreita, madeira escura envernizada, escada entalhada; hoje a umidade incha as portas. Dois andares, compacto |
+| Defesa | **Nomes, sal e luz alta.** Cada nome a para por segundos, uma vez por ato; sal atrasa; o farol alto mostra a afogada por baixo da noiva. Ferro e espingarda só afastam |
