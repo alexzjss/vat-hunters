@@ -1,7 +1,7 @@
 ## Capturas do dia de Remanso Fundo, com janela:
 ##   godot4 --path game --rendering-method gl_compatibility --fixed-fps 60 \
 ##     --script res://tools/remanso_capture.gd -- PASTA [partes…]
-## Partes: out, town, manor, water, proof e, à noite, night. Escreve também o custo de cada quadro.
+## Partes: out, town, manor, water, proof e, à noite, night e end. Escreve também o custo de cada quadro.
 extends SceneTree
 
 const Launcher := preload("res://scripts/cases/remanso/fundo_launcher.gd")
@@ -45,8 +45,8 @@ func _run() -> void:
 	for part: String in ["out", "town", "manor", "water", "proof"]:
 		if args.size() < 2 or part in args.slice(1):
 			await call("_shoot_" + part)
-	if "night" in args:
-		await _shoot_night()
+	if "night" in args or "end" in args:
+		await _shoot_night("end" in args)
 	print("CAPTURAS OK")
 	quit()
 
@@ -181,7 +181,7 @@ func _shoot_proof() -> void:
 	await _inside("45_giz", "manor", Vector2(0.3, -0.6), Vector3(0.5, 1.4, -1.8))
 
 
-func _shoot_night() -> void:
+func _shoot_night(late: bool) -> void:
 	launcher.study()
 	launcher.run.campaign.end_day()
 	await steps(5)
@@ -193,15 +193,18 @@ func _shoot_night() -> void:
 	night._seen_wait = 1e9
 	case._set_flashlight(true)
 	case._sync_hands()
-	await _inside("51_armazem", "store", Vector2(-2.6, 1.4), Vector3(-2.6, 1.1, -1.0))
-	await stand(at(-100, 6), at(-80, 14, 1.2))
-	night.her = {"on": true, "at": at(-91, 10, 0.0), "yaw": 0.0, "mode": "still", "form": 1}
-	night._still_left = 1e9
-	night.her.yaw = atan2(-(case.local_hunter.global_position.x - night.her.at.x), -(case.local_hunter.global_position.z - night.her.at.z))
-	await snap("52_ela_a_pe")
-	night.her.on = false
+	if not late:
+		await _inside("51_armazem", "store", Vector2(-2.6, 1.4), Vector3(-2.6, 1.1, -1.0))
+		await stand(at(-100, 6), at(-80, 14, 1.2))
+		night.her = {"on": true, "at": at(-91, 10, 0.0), "yaw": 0.0, "mode": "still", "form": 1}
+		night._still_left = 1e9
+		night.her.yaw = atan2(-(case.local_hunter.global_position.x - night.her.at.x), -(case.local_hunter.global_position.z - night.her.at.z))
+		await snap("52_ela_a_pe")
+		night.her.on = false
+		await _inside("57_serraria", "mill", Vector2(7.1, -2.4), Vector3(9.4, 0.5, -4.6))
+		return
 	night._capture(1)
-	await steps(150)
+	await steps(330)
 	await snap_dream("53_sonho")
 	night._wake(1, true)
 	await steps(5)

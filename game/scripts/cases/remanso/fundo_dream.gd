@@ -37,20 +37,20 @@ func build(seed_value: int, many: int, hint: String) -> void:
 	_eye.position = Vector3(-0.37, 1.28, 0.1)
 	var night := Environment.new()
 	night.background_mode = Environment.BG_COLOR
-	night.background_color = Color("#1a2430")
+	night.background_color = Color("#2b3a4d")
 	night.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	night.ambient_light_color = Color("#7f93ad")
-	night.ambient_light_energy = 0.5
+	night.ambient_light_energy = 1.1
 	night.fog_enabled = true
-	night.fog_light_color = Color("#1a2430")
-	night.fog_density = 0.016
+	night.fog_light_color = Color("#2b3a4d")
+	night.fog_density = 0.006
 	_eye.environment = night
 	_cabin.add_child(_eye)
 	# O outro carro, o de vinte anos atrás, e ela ao lado, calada.
 	var b := Builder.new(_cabin)
-	b.box(Vector3(1.6, 0.3, 0.4), Vector3(0, 0.92, -0.75), "tar", false)
-	b.box(Vector3(1.66, 0.06, 1.5), Vector3(0, 0.84, -1.75), "paint_cream", false)
-	b.tube(0.19, 0.03, Vector3(-0.37, 1.04, -0.5), "black", false, Vector3(1.15, 0, 0), -1.0, 18)
+	b.box(Vector3(1.6, 0.22, 0.4), Vector3(0, 0.82, -0.75), "tar", false)
+	b.box(Vector3(1.66, 0.06, 1.5), Vector3(0, 0.74, -1.75), "paint_cream", false)
+	b.tube(0.19, 0.03, Vector3(-0.37, 0.92, -0.5), "black", false, Vector3(1.15, 0, 0), -1.0, 18)
 	for side: float in [-1.0, 1.0]:
 		b.box(Vector3(0.06, 0.8, 0.06), Vector3(side * 0.78, 1.35, -0.7), "tar", false, Vector3(-0.5, 0, 0))
 		b.box(Vector3(0.06, 0.5, 2.0), Vector3(side * 0.82, 0.75, 0.2), "tar", false)
@@ -65,11 +65,11 @@ func build(seed_value: int, many: int, hint: String) -> void:
 	_pool.material_override = preload("res://scripts/world/art.gd").skin("glass")
 	_cabin.add_child(_pool)
 	var beam := SpotLight3D.new()
-	beam.position = Vector3(0, 0.9, -2.4)
-	beam.rotation.x = -0.06
-	beam.spot_range = 46.0
+	beam.position = Vector3(0, 1.0, -2.8)
+	beam.rotation.x = 0.01
+	beam.spot_range = 90.0
 	beam.spot_angle = 34.0
-	beam.light_energy = 5.0
+	beam.light_energy = 14.0
 	beam.light_color = Color("#ffe2b0")
 	_cabin.add_child(beam)
 	_legs = Node3D.new()
@@ -94,13 +94,13 @@ func _lay() -> void:
 	for right: bool in [false, true]:
 		var out: bool = right == _sides[at]
 		var side := 1.0 if right else -1.0
-		var sign_ := Builder.new(_legs, Transform3D(Basis.IDENTITY, Vector3(side * 4.2, 0, -LEG + 3.0)))
+		var sign_ := Builder.new(_legs, Transform3D(Basis.IDENTITY, Vector3(side * 5.0, 0, -LEG + 3.0)))
 		for x: float in [-1.2, 1.2]:
 			sign_.tube(0.06, 3.0, Vector3(x, 1.5, 0), "wood_dark")
-		sign_.box(Vector3(3.2, 1.1, 0.07), Vector3(0, 2.4, 0), "planks", false)
-		sign_.text("REMANSO FUNDO  %d KM" % (3 if out else 2), Vector3(0, 2.5, 0.06), 0.0, 56)
+		sign_.box(Vector3(5.2, 1.5, 0.07), Vector3(0, 2.4, 0), "planks", false)
+		sign_.text("REMANSO FUNDO  %d KM" % (3 if out else 2), Vector3(0, 2.6, 0.06), 0.0, 72)
 		if out and clue != "":
-			sign_.text(clue, Vector3(0, 2.1, 0.06), 0.0, 34, Color("#d8b27a"))
+			sign_.text(clue, Vector3(0, 2.0, 0.06), 0.0, 48, Color("#d8b27a"))
 		sign_.finish()
 
 

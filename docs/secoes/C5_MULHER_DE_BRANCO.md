@@ -412,7 +412,7 @@ gravado, e o caso não entra no menu.
 
 **Funciona:** o chamado; os sete prédios abertos, nas medidas da planta; os seis moradores, com todas as falas aprovadas; as 68 provas; o rastro a pé, do portão
 à água; a casa medida; a última viagem; os nomes em dois pedaços; os três covis; o quadro com as sete respostas; os três sustos raros; e as dicas do rádio.
-Encerrado o dia, anoitece e um aviso diz que a noite ainda não existe.
+Encerrado o dia, começa a noite (seção seguinte).
 
 ### Decidido ao construir *(proposta)*
 
@@ -446,6 +446,46 @@ cache do editor, o jogo abriu sem erro antes de eu juntar o terreno da B1; depoi
 **Não testado:** uma pessoa jogando (os 25 a 35 min são estimativa), sons ouvidos, 30 fps, Forward+, dois computadores e WebRTC.
 
 **Arquivos:** `scripts/cases/remanso/fundo_*`, `scenes/remanso.tscn`, `tools/remanso_textos.py`, `game/tools/remanso_capture.gd`.
+
+## A noite, em blocos *(construída em 02/01/2027, aguarda o Alex)*
+
+Liberada pelo Alex em 02/01/2027, depois do dia. A versão final (modelos, animação, som e cenário) não começa antes do sim dele.
+
+![A noite em blocos](C5_noite.jpg)
+
+**Para jogar:** `godot4 --path game res://scenes/remanso.tscn -- --noite --sabendo` (depois de um dia bem investigado), ou só `-- --noite` (sem saber nada). Em dupla,
+`-- --host --noite --sabendo` e `-- --join=ENDEREÇO`.
+
+**Teclas da noite:** N diz o nome da mais velha e K, o da mais nova, no carro ou a pé. O resto é o de sempre: E age, V abre o vidro, R liga o rádio, botões do mouse respondem a ela.
+
+**Funciona, do anoitecer ao final:** os três atos; a carona da prova da estrada, agora no caso; sal, marreta, laço, boneca e dedal; Augusto mentindo e morrendo no rádio, e o corpo
+no quarto seco; ela a pé, que fere, para com um nome e recua com ferro ou espingarda; o rio e a captura, com a estrada dela e as placas; o parceiro que acha o carro pelo som do motor; a
+viagem, o portão e a perseguição pela casa, com o sal nas portas; a parede, que cai em 3 ou 8 golpes (2 ou 5 no solo); libertar e prender; as manhãs depois de Queiroz e de Marina; o final.
+
+### Decidido ao construir *(proposta)*
+
+- **Números:** ela fere 35 por toque e anda a 3,4 m/s (2,9 no solo); vocês, a 4,1. O nome a para por 6 s, a espingarda por 3,5 s. O 1º ato passa sozinho em 8 min.
+- **Captura:** a segunda perde a noite no solo; em dupla, a terceira, ou os dois presos ao mesmo tempo. O preso tem 150 s, e cada placa errada tira 30.
+- **No 3º ato ela não captura:** derruba e segue. No solo, a segunda queda perde a noite.
+- **Ela hesita 5 s** diante de quem tem um objeto das meninas, para dar tempo de entregá-lo.
+- **Sem o dedal do covil,** há outro na máquina de costura: a escolha nunca se fecha.
+- **A parede** pode ser golpeada antes do 3º ato, mas cada golpe a atrai; e, derrubada, não dá mais para prendê-la.
+- **Laço e boneca** têm os nomes bordados: quem não juntou os nomes de dia os aprende ali.
+- **Nas casas da cidade ela não entra:** espera na porta. Na vaga também não chega perto.
+- **Encerrar o dia e recuar** só valem a 14 m da vaga. Antes, ESPAÇO, que é o freio de mão, oferecia isso em todo o circuito.
+
+### Fica de fora ou provisório
+
+- O farol alto que mostra a afogada, o chiado diferente das mentiras, Zefa entregar a boneca, a fita no retrovisor, a notícia no rádio da estrada, a volta do caso perdido e as frases dos
+  caçadores no carro.
+- **A caçada a pé usa regras próprias,** e não o diretor da B4: limites e prazos imitam os dele, mas sustos, aprendizado e memória entre noites só entram na versão final.
+- Ela a pé é um corpo parado que desliza; sons são emprestados.
+
+**Testado:** `tests/remanso_night_smoke.gd`, sozinho em cinco partes (libertar; rio, sonho e noite perdida; prender; textos e portas; carona ao volante) e em dupla com dois processos.
+Continuam passando o dia, a prova da estrada, a campanha e a noite de Porto Amaro. Cena mais pesada vista: 3,4 milhões de triângulos e 2.028 desenhos (OpenGL Compatibility).
+**Não testado:** uma pessoa jogando, a duração e a dificuldade, sons ouvidos, 30 fps, Forward+, dois computadores, WebRTC, e a noite com o cache do editor.
+
+**Arquivos:** `scripts/cases/remanso/fundo_night.gd`, `fundo_dream.gd`, `fundo_morning.gd`, `fundo_night_texts.gd`.
 
 ## 15. Já decidido antes desta seção
 

@@ -57,6 +57,7 @@ var mill_glow: Array[Node3D] = []
 var _lady: Node3D
 var _watcher: Node3D
 var _chalk: Node3D
+var _chalked := ""
 
 
 func build() -> void:
@@ -469,6 +470,8 @@ func open_wall(id: String, on: bool) -> void:
 		piece.visible = up
 		for shape: Node in piece.find_children("*", "CollisionShape3D", true, false):
 			(shape as CollisionShape3D).disabled = not up
+	if _chalk != null and _chalked == id:
+		_chalk.visible = not on
 
 
 func _stairs(b: Builder, y: float, up: float) -> void:
@@ -857,6 +860,7 @@ func set_chalk(id: String) -> void:
 	if not WALLS.has(id):
 		return
 	var wall: Array = WALLS[id]
+	_chalked = id
 	_chalk = Node3D.new()
 	add_child(_chalk)
 	_chalk.global_transform = Transform3D(Basis(Vector3.UP, turn("manor") + float(wall[3])), at("manor", wall[0], wall[1], wall[2]))
