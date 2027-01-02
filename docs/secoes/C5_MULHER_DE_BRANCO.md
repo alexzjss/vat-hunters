@@ -1,7 +1,7 @@
 # C5 — Me Leva para Casa (Remanso Fundo)
 
 Situação: **roteiro e planta aprovados pelo Alex em 02/01/2027;** falas aprovadas no mesmo dia, em [C5_FALAS.md](C5_FALAS.md). Ele autorizou só perguntas, roteiro, planta e
-falas: **a construção não foi liberada.** *(proposta)* marca o que esta sessão escreveu para ligar as decisões, aprovado junto; os
+falas; depois foi liberada **só a prova da estrada**, em blocos. *(proposta)* marca o que esta sessão escreveu para ligar as decisões, aprovado junto; os
 tempos se calibram jogando. Complementa o [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a
 história de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md).
 
@@ -338,6 +338,59 @@ O chamado não cita outro caso, porque a ordem é sorteada.
   mesma cena.
 - **Sem aviso próprio** (escolha do Alex): vale só o aviso geral da abertura do jogo.
 - **Desempenho** do casarão contínuo e da estrada de noite: a medir.
+
+## Prova da estrada, em blocos *(à espera da opinião do Alex)*
+
+Liberada pelo Alex por meio da sessão mestra em 02/01/2027: **só a estrada**, não o caso. O dia, a cidade, o casarão e a caçada a pé não
+começam antes do sim dele.
+
+![A prova da estrada](C5_estrada.jpg)
+
+**Para jogar:** `godot4 --path game res://scenes/estrada.tscn`. A tela pergunta se é sozinho ou em dupla. Nada é gravado, o menu não muda.
+
+**Funciona:** o circuito de 944 m à noite, com a ponte; ela na curva; o aviso de 2 s; a conversa no banco, com as falas aprovadas, duas respostas e o
+silêncio; ceder e voltar; o volante que puxa; o motor que morre, com ela vindo nos clarões do farol; a troca de lugar, no solo e em dupla; a queda no
+rio; dizer sim e a viagem até o portão. A cada volta aparece uma coisa nova: placa e ponte molhada, busto e serraria acesa, o carro de Valter que some.
+
+**Como se joga:** os botões do mouse respondem (o lado de cada resposta é sorteado); V abre o vidro, R liga o rádio, e ela desfaz os dois em
+8 a 9 s. No controle, LB e RB respondem.
+
+### O que se mediu
+
+| O quê | Resultado |
+|---|---|
+| Uma volta, sem ela | 113 s a uns 31 km/h |
+| A viagem aceita, 829 m | 75 s (pedido: até 70) |
+| Ceder tudo até cair na água | de 29 a 37 s, perto da curva |
+| Largar o volante, sem puxão | sai da pista em 2,6 s no pior ponto, 6,9 s no mediano |
+| Largar o volante, tendo cedido 30%, 60%, 90% | 3,3 s, 1,8 s e 1,5 s no ponto mediano |
+| Três voltas de um motorista de mentira | 357 s, 2 caronas; **58% do tempo sem ela**, com até 82 s seguidos |
+| Convidado ao volante, 200 ms de ida e volta, variação de 30 ms, 3% de perda | tudo funciona; o carro nunca salta mais de 0,3 m num quadro |
+| Cena mais pesada vista | 3,5 milhões de triângulos, 1.204 desenhos (OpenGL Compatibility, 960 x 540) |
+
+**A autoridade de rede não mudou.** O anfitrião decide a fase e quanto se cedeu; quem está ao volante continua simulando o carro, e é nesse computador que o
+puxão e o caminho dela se somam aos comandos. Quando some o motorista, o banco fica vazio, e a regra que já existe passa o carro ao anfitrião.
+
+### Decidido ao construir *(proposta)*
+
+- **Ela senta atrás quando há dois no carro,** e só quem ela escolheu a vê e a ouve; o outro vê o vidro embaçar. No solo, e quando o carona some, ela vai na frente.
+- **O rosto pega luz, o corpo fica na sombra da cabine.** O modelo aprovado em dezembro tem decote, e de perto ele tomava a cena.
+- Ceder perto do fim da estrada leva ao rio pela margem, antes da ponte: o parapeito segura o carro.
+- "Chave fora" ainda não existe: parar, puxar o freio e apagar o farol vale por isso.
+- Ela só entra depois de o carro passar pela curva; quem freia para parar ainda pode aceitar.
+- Aceitar só aparece depois da segunda carona no solo, e da terceira em dupla, para se verem as duas trocas.
+
+### Fica de fora ou provisório
+
+Os nomes das meninas, as falas dos caçadores, a névoa que devolve quem anda a pé, o som dela (murmúrio emprestado de Porto Amaro), a animação (poses paradas) e todo
+o cenário, que é de blocos. O circuito é escrito só na memória, por cima do mapa: **nenhum arquivo da B1 mudou e nada foi pedido a ela.** Aprovada a prova, as
+medidas de `ride_ground.gd` viram o pedido.
+
+**Testado:** `tests/ride_smoke.gd`: solo inteiro, ritmo, desvio, comandos de mouse, teclado e controle simulados, e a dupla em quatro partes, com cada um ao volante, por
+`tools/atraso_udp.py`. **Não testado:** uma pessoa dirigindo, sons ouvidos, controle físico, 30 fps, Forward+, dois computadores e WebRTC.
+
+**Arquivos:** `scripts/cases/remanso/` (`ride`, `ride_world`, `ride_ground`, `ride_lady`, `ride_ui`, `ride_blocks`, `ride_measure`, `ride_texts`, `ride_launcher`);
+`shaders/ride_yield` e `ride_shade`; capturas em `game/tools/estrada_capture.gd`.
 
 ## 15. Já decidido antes desta seção
 
