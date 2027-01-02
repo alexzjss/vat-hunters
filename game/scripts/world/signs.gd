@@ -17,6 +17,8 @@ static func node_name(id: String) -> String:
 func build() -> void:
 	var arms := {}
 	for road: Dictionary in World.roads:
+		if road.loop:
+			continue
 		var points: PackedVector3Array = road.points
 		var back := points.duplicate()
 		back.reverse()

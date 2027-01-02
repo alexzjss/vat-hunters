@@ -12,6 +12,9 @@ const POLE_HEIGHT := 7.6
 func build() -> void:
 	for r in range(World.roads.size()):
 		var road: Dictionary = World.roads[r]
+		# A beira de um circuito é do caso.
+		if road.loop:
+			continue
 		var points: PackedVector3Array = road.points
 		var paved: bool = (road.surface as String).contains("a")
 		if paved or r in [0, 3, 5, 12]:

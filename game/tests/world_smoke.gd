@@ -104,6 +104,32 @@ func _harbour_ground() -> void:
 	check("vaga na praça", absf(world.car.global_position.y - 6.0) < 0.6)
 
 
+## Remanso Fundo: o circuito fechado, a ponte sobre o braço de água e o círculo do caso,
+## que não pega a estrada vizinha.
+func _backwater_ground() -> void:
+	const PLACE := "case_05_mulher_de_branco"
+	var place := Locations.find(PLACE)
+	var loop: Dictionary = World.roads.filter(func(road: Dictionary) -> bool: return road.loop)[0]
+	var line: PackedVector3Array = loop.points
+	var long := 0.0
+	var inside := true
+	for i in range(line.size() - 1):
+		long += Vector2(line[i].x - line[i + 1].x, line[i].z - line[i + 1].z).length()
+		inside = inside and Locations.at(line[i]).get("id") == PLACE
+	check("circuito fechado de 944 m, dentro do caso", absf(long - 944.0) < 3.0 and line[0].distance_to(line[-1]) < 0.1 and inside)
+	var outside := true
+	for road: Dictionary in World.roads:
+		if not road.loop:
+			for p: Vector3 in road.points:
+				outside = outside and Locations.at(p).get("id") != PLACE
+	check("estrada vizinha não começa o caso", outside)
+	var over := World.water_level_at(-1140, 1536)
+	check("ponte sobre o remanso", World.height_at(-1140, 1536) < over - 2.0 and (loop.bridge as String).contains("1") and World.surface_at(-1186, 1532) == World.Surface.WATER)
+	check("queda sem mata", World.forest_at(-1135, 1502) < 0.05 and World.forest_at(-1180, 1562) < 0.05)
+	check("mata na beira do circuito", World.forest_at(-1409, 1376) > 0.3 or World.forest_at(-1378, 1318) > 0.3)
+	check("vaga na rua", World.height_at(-1212, 1399) > 3.5 and place.parking.basis.z.x > 0.9)
+
+
 ## Anda em linha reta pelos pontos (x, z); falso se algo barra.
 func _stroll(path: Array[Vector2]) -> bool:
 	world.bring_back("case_04_porto_amaro")
@@ -244,6 +270,7 @@ func _solo() -> void:
 	await _mine_ground()
 	_hospital_ground()
 	await _harbour_ground()
+	_backwater_ground()
 	world.bring_back("motel")
 	await steps(5)
 	check("começa perto do motel", world.car.global_position.distance_to(Locations.ground(900, 560)) < 350.0)
