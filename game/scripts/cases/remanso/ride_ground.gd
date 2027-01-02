@@ -20,6 +20,10 @@ const BRIDGE := Vector2(110, -116)
 const MILL := Vector2(147, -73)
 const HOUSE := Vector2(-173, -20)
 const DECK := 3.4
+## Por onde ela leva o carro à água, antes do parapeito da ponte: no sentido da planta e no
+## contrário. Nada nasce nessas duas faixas.
+const PLUNGE: Dictionary = {1.0: [Vector2(125, -72), Vector2(115, -82), Vector2(104, -93), Vector2(93, -104), Vector2(80, -113)],
+	-1.0: [Vector2(58, -149), Vector2(70, -142), Vector2(79, -131), Vector2(84, -121), Vector2(86, -112)]}
 
 ## O traçado, a cada 4 m mais ou menos, no sentido da planta: cidade, ponte, casarão, curva.
 static var path := PackedVector3Array()
@@ -138,6 +142,9 @@ static func _dig() -> void:
 			World.ground[cell * 4 + 3] = 0
 		elif far < 5.0:
 			World.heights[cell] = minf(World.heights[cell], lerpf(level + 0.5, World.heights[cell], far / 5.0)))
+	for way: float in PLUNGE:
+		for p: Vector2 in PLUNGE[way]:
+			_cells(world_point(p), 11.0, func(cell: int, _p: Vector2) -> void: World.ground[cell * 4 + 3] = 0)
 	World.ponds["remanso"] = {"shape": shape, "area": area, "level": level, "tide": false}
 	var listed: Array = World.layout.get("ponds", [])
 	listed.append({"id": "remanso", "level": level})

@@ -2,6 +2,7 @@
 ##   solo:  godot4 --headless --fixed-fps 60 --path game --script res://tests/ride_smoke.gd
 ##   dupla: ... --script res://tests/ride_smoke.gd -- --host [--dirige=convidado]
 ##          e, em outro processo, as mesmas opções com --guest no lugar de --host
+##          --parte=carona | motorista | viagem | rio faz só um pedaço (cerca de 1 min cada)
 ##   atraso de rede: tools/atraso_udp.py no meio, e --port=N no convidado
 extends SceneTree
 
@@ -20,7 +21,7 @@ var pace := 8.6
 ## Guardados por quadro: maior salto do carro entre dois quadros e maior distância da pista.
 var jump := 0.0
 var _was := Vector3.INF
-var _walk := Vector3.INF
+var part := ""
 
 
 func _initialize() -> void:
@@ -65,7 +66,7 @@ func _texts() -> void:
 	for entry: Array in Texts.TRIP:
 		all.append(entry[1])
 	for line: String in all:
-		if not said.contains(line):
+		if line != "" and not said.contains(line):
 			lost.append(line)
 	check("falas iguais às aprovadas %s" % [lost], lost.is_empty())
 
@@ -264,7 +265,9 @@ func _solo() -> void:
 func _duo(host: bool, guest_drives: bool) -> void:
 	var port := PORT
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--port="):
+		if arg.begins_with("--parte="):
+			part = arg.trim_prefix("--parte=")
+		elif arg.begins_with("--port="):
 			port = int(arg.trim_prefix("--port="))
 	var peer := ENetMultiplayerPeer.new()
 	if host:
@@ -298,6 +301,20 @@ func _duo(host: bool, guest_drives: bool) -> void:
 		return
 	world.seat_all([wheel, rider] as Array[int])
 	check("os dois sentados", await until(func() -> bool: return world.seats.peers[0] == wheel, 4.0))
+	if part in ["", "carona"]:
+		await _duo_rider(ride, P, guest_drives, wheel, rider)
+	if part in ["", "motorista"]:
+		await _duo_driver(ride, P, guest_drives, wheel, rider)
+	if part in ["", "viagem"]:
+		await _duo_trip(ride, P, guest_drives, wheel)
+	if part in ["", "rio"]:
+		await _duo_river(ride, P)
+	_tell_guest("end")
+	await create_timer(1.5).timeout
+	finish()
+
+
+func _duo_rider(ride: Node3D, P: Dictionary, guest_drives: bool, wheel: int, rider: int) -> void:
 	# Primeira carona, curta, e a força no volante de quem dirige.
 	ride._rides = 0
 	await near_curve(60.0)
@@ -344,6 +361,8 @@ func _duo(host: bool, guest_drives: bool) -> void:
 	await until(func() -> bool: return ride.missing == 0, 4.0)
 	check("os dois de novo", ride.missing == 0)
 
+
+func _duo_driver(ride: Node3D, P: Dictionary, guest_drives: bool, wheel: int, rider: int) -> void:
 	# Some o motorista.
 	_tell_guest("drive")
 	driving = true
@@ -376,7 +395,10 @@ func _duo(host: bool, guest_drives: bool) -> void:
 	world.seat_all([wheel, rider] as Array[int])
 	await until(func() -> bool: return ride.missing == 0 and world.seats.peers[0] == wheel, 4.0)
 
+
+func _duo_trip(ride: Node3D, P: Dictionary, guest_drives: bool, wheel: int) -> void:
 	# A viagem aceita, com quem dirige simulando o caminho dela.
+	var worst := 0.0
 	ride.on_curve = true
 	ride._pass_cool = 500.0
 	ride._rides = 3
@@ -393,17 +415,19 @@ func _duo(host: bool, guest_drives: bool) -> void:
 	check("aceitam", await until(func() -> bool: return ride.phase == P.TRIP, 5.0))
 	check("a autoridade não muda: simula quem está ao volante", world.car.driving == (wheel == 1))
 	jump = 0.0
-	worst = 0.0
 	var clock := 0.0
 	while ride.phase == P.TRIP and clock < 110.0:
 		await step()
 		clock += 1.0 / 60.0
 		if ride._clock > 1.0:
 			worst = maxf(worst, Ground.along(world.car.global_position).y)
-	check("a viagem: %.0f s, até %.1f m do meio, salto de %.2f m" % [ride._trip_time if "_trip_time" in ride else clock, worst, jump], ride.phase == P.GATE and worst < 4.0 and jump < 1.2)
+	check("a viagem: %.0f s, até %.1f m do meio, salto de %.2f m" % [clock, worst, jump], ride.phase == P.GATE and worst < 4.0 and jump < 1.2)
 
-	# Ceder, com quem dirige simulando até a água.
 	await until(func() -> bool: return ride.phase == P.IDLE, 12.0)
+
+
+func _duo_river(ride: Node3D, P: Dictionary) -> void:
+	# Ceder, com quem dirige simulando até a água.
 	_tell_guest("drive")
 	driving = true
 	ride._rides = 0
@@ -411,17 +435,14 @@ func _duo(host: bool, guest_drives: bool) -> void:
 	ride._pass_cool = 0.0
 	await near_curve(60.0)
 	await until(func() -> bool: return ride.phase == P.TALK, 60.0)
+	var clock := 0.0
 	ride.given = 1.0
 	check("ela toma o volante", await until(func() -> bool: return ride.phase == P.DRAG, 5.0))
-	clock = 0.0
 	while ride.phase == P.DRAG and clock < 80.0:
 		await step()
 		clock += 1.0 / 60.0
 	check("até a água em %.0f s" % clock, ride.phase == P.DARK)
 	check("os dois na margem", await until(func() -> bool: return ride.phase == P.IDLE and world.seats.peers == [0, 0], 8.0) and world.car.global_position.y > 2.5)
-	_tell_guest("end")
-	await create_timer(1.5).timeout
-	finish()
 
 
 ## Os recados do teste vão pelo próprio jogo: um texto a uma só pessoa.
@@ -447,7 +468,7 @@ func _guest(ride: Node3D, P: Dictionary) -> void:
 					driving = true
 				"end":
 					await create_timer(0.3).timeout
-					check("o convidado viu a água e a margem", ride.phase == P.IDLE)
+					check("o convidado termina na mesma fase", ride.phase == P.IDLE)
 					check("nenhum salto do carro na tela dele: %.2f m" % stretch, stretch < 1.6)
 					finish()
 					return
@@ -455,7 +476,7 @@ func _guest(ride: Node3D, P: Dictionary) -> void:
 					ride.ask(order)
 		if ride.phase == P.TALK and ride.target == world._me and ride.given < 0.5:
 			cold()
-		if ride.phase in [P.TRIP, P.WHEEL] and ride._clock > 1.0 and _was != Vector3.INF:
+		if ride.phase in [P.TRIP, P.WHEEL, P.DRAG] and ride._clock > 1.0 and _was != Vector3.INF:
 			stretch = maxf(stretch, jump)
 		else:
 			jump = 0.0

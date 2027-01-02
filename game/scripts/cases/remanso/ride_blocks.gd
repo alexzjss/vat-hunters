@@ -30,7 +30,7 @@ func _at(spot: Vector2, toward: Vector2) -> Builder:
 func _town() -> void:
 	for entry: Array in [[Vector2(-53, 30), 13, 8], [Vector2(-36, 29), 10, 7.5], [Vector2(-5, 30), 10.4, 8.5], [Vector2(20, 30), 9, 8], [Vector2(-55, 10), 9.8, 7.5], [Vector2(-25, 10), 9, 7.5], [Vector2(-9, 10), 10, 8]]:
 		var b := _at(entry[0], entry[0] + Vector2(0, -10 if entry[0].y > 20 else 10))
-		b.house(Vector3(entry[1], 2.9, entry[2]), Vector3.ZERO, {"front": [{"x": -2.0, "w": 1.0, "h": 2.1}]})
+		b.house(Vector3(entry[1], 2.9, entry[2]), Vector3.ZERO, {"front": [{"x": -2.0, "y": 0.0, "w": 1.0, "h": 2.1, "kind": "door"}]})
 		b.finish()
 	var post := _at(Vector2(112, 26), Vector2(133, 26))
 	post.tube(0.09, 5.0, Vector3(0, 2.3, 0), "wood_dark", true)
@@ -41,7 +41,7 @@ func _town() -> void:
 
 func _house() -> void:
 	var b := _at(Ground.HOUSE, Ground.GATE)
-	b.house(Vector3(13, 5.6, 12), Vector3.ZERO, {"wall": "wood_dark", "front": [{"x": 0.0, "w": 1.3, "h": 2.3}]})
+	b.house(Vector3(13, 5.6, 12), Vector3.ZERO, {"wall": "wood_dark", "front": [{"x": 0.0, "y": 0.0, "w": 1.3, "h": 2.3, "kind": "door"}]})
 	b.box(Vector3(3.0, 10.5, 3.0), Vector3(-5.2, 5.2, 4.6), "wood_dark")
 	b.finish()
 	var gate := _at(Ground.GATE + Vector2(-9, 0), Ground.GATE)
@@ -69,7 +69,7 @@ func _house() -> void:
 
 func _sawmill() -> void:
 	var b := _at(Ground.MILL, Vector2(133, -60))
-	b.house(Vector3(20, 4.6, 12), Vector3.ZERO, {"wall": "planks", "front": [{"x": 0.0, "w": 3.2, "h": 3.2}]})
+	b.house(Vector3(20, 4.6, 12), Vector3.ZERO, {"wall": "planks", "front": [{"x": 0.0, "y": 0.0, "w": 3.2, "h": 3.2, "kind": "board"}]})
 	b.finish()
 	_mill.append(b.lamp(Vector3(0, 3.6, 8.2), Color("#ffb060"), 3.2, 17.0))
 	_mill.append(b.lamp(Vector3(6.0, 2.2, 6.9), Color("#ffb060"), 1.6, 9.0))

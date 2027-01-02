@@ -63,6 +63,8 @@ var _used: Dictionary = {}
 var _rides := 0
 var _swapped := false
 var _stalled := false
+## Perguntas respondidas ou deixadas em silêncio nesta carona.
+var _heard := 0
 var _metres := 0.0
 var _last_along := 0.0
 var _pass_cool := 0.0
@@ -181,7 +183,7 @@ func _route(car: RigidBody3D) -> PackedVector3Array:
 	var at := Ground.along(car.global_position).x
 	var out := PackedVector3Array()
 	var ahead := 1.0 if (-car.global_basis.z).dot(-Ground.pose(at).basis.z) >= 0.0 else -1.0
-	var goal := Ground.mark(Ground.GATE) if phase == Phase.TRIP else Ground.mark(Ground.BRIDGE) - ahead * 24.0
+	var goal := Ground.mark(Ground.GATE) if phase == Phase.TRIP else Ground.mark(Ground.PLUNGE[ahead][0])
 	var far := fposmod((goal - at) * ahead, Ground.length)
 	if phase == Phase.THROWN:
 		far = 62.0
@@ -190,7 +192,7 @@ func _route(car: RigidBody3D) -> PackedVector3Array:
 		out.append(Ground.pose(at + ahead * metres).origin)
 		metres += 4.0
 	if phase in [Phase.DRAG, Phase.WHEEL]:
-		for spot: Vector2 in [Vector2(104, -108), Vector2(94, -112), Vector2(80, -113)] if ahead > 0.0 else [Vector2(98, -124), Vector2(90, -117), Vector2(78, -113)]:
+		for spot: Vector2 in Ground.PLUNGE[ahead]:
 			out.append(Ground.ground_at(spot))
 	while out.size() < 4:
 		out.append(Ground.pose(at + ahead * (metres + out.size() * 4.0)).origin)
@@ -336,6 +338,7 @@ func _warn() -> void:
 	given = 0.0
 	refusals = 0
 	_look = 0.0
+	_heard = 0
 	_stalled = false
 	_swapped = _rides < 2
 	var riders: Array = world.seats.peers.filter(func(id: int) -> bool: return id != 0)
@@ -380,7 +383,8 @@ func _talk(delta: float) -> void:
 		_radio_left = 0.0
 		world.car.dash.set_radio(false)
 		world._broadcast()
-	if given >= 1.0:
+	# Um fio abaixo de 1: quem acabou de ceder tudo não escapa pelo alívio do próprio quadro.
+	if given >= 0.985:
 		_say(Texts.YIELDED, target)
 		_enter(Phase.DRAG)
 		return
@@ -399,7 +403,7 @@ func _talk(delta: float) -> void:
 		return
 	if refusals >= 3:
 		_leave(Texts.REFUSED)
-	elif act() == 2 and not _stalled and _used.size() % 4 >= 1 and _clock > 14.0:
+	elif act() == 2 and not _stalled and _heard >= 1:
 		_stalled = true
 		_creep = 15.0
 		_enter(Phase.STALL)
@@ -451,6 +455,7 @@ func _answer(token: int, left: bool) -> void:
 
 func _close(_kind: int) -> void:
 	question = {}
+	_heard += 1
 	_wait = randf_range(PAUSE.x, PAUSE.y)
 	_share()
 
