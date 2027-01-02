@@ -25,6 +25,17 @@ func _open(mode: String, address: String) -> void:
 func begin(peers: PackedInt32Array) -> void:
 	if world != null:
 		return
+	# Os dois montam o mapa ao mesmo tempo, e a rede espera.
+	var other := 0
+	for peer in peers:
+		if peer != multiplayer.get_unique_id():
+			other = peer
+	if network != null and other != 0:
+		network.wait_for_loading(other, true)
+		network.flush()
+		get_tree().create_timer(25.0).timeout.connect(func() -> void:
+			if other in multiplayer.get_peers():
+				network.wait_for_loading(other, false))
 	world = RideWorld.new()
 	world.name = "OpenWorld"
 	add_child(world)

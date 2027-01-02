@@ -69,6 +69,7 @@ var _metres := 0.0
 var _last_along := 0.0
 var _pass_cool := 0.0
 var _enter_in := -1.0
+var _met := false
 var _look := 0.0
 var _send := 0.0
 var _hold := 0.0
@@ -208,6 +209,9 @@ func _physics_process(delta: float) -> void:
 	_gaze(delta)
 	if multiplayer.is_server():
 		_host(delta)
+	if phase == Phase.STALL:
+		# O farol tenta voltar: é nesses clarões que se vê quanto ela andou.
+		world.car.haunt_lights(fmod(_clock, 1.7) > 0.3)
 	lady.advance(delta, self)
 	ui.advance(delta, self)
 
@@ -318,9 +322,15 @@ func _track() -> void:
 		world.fuel.left = world.fuel.TANK
 		_share()
 	var gap := world.car.global_position.distance_to(Ground.pose(Ground.mark(Ground.CURVE)).origin) as float
-	if gap < 13.0 and phase == Phase.IDLE and on_curve and _enter_in < 0.0 and _pass_cool <= 0.0 and missing == 0 and absf(world.car.speed) > 2.5 and world.seats.peers[0] != 0:
+	if phase != Phase.IDLE or not on_curve or _pass_cool > 0.0:
+		_met = false
+	elif gap < 14.0:
+		_met = true
+	elif _met and gap > 19.0 and _enter_in < 0.0 and missing == 0 and world.seats.peers[0] != 0:
+		# Só depois de passar por ela: quem freia para parar ainda pode aceitar.
+		_met = false
 		_pass_cool = 25.0
-		_enter_in = randf_range(7.0, 12.0)
+		_enter_in = randf_range(3.0, 6.0)
 		on_curve = false
 		_share()
 	# A curva fica vazia enquanto ela está com vocês; volta quando o carro está longe.

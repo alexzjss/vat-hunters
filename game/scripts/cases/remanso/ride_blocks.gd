@@ -6,7 +6,7 @@ const World := preload("res://scripts/world/world_data.gd")
 const Builder := preload("res://scripts/world/builder.gd")
 const Ground := preload("res://scripts/cases/remanso/ride_ground.gd")
 
-var _mill: Array[OmniLight3D] = []
+var _mill: Array[Node3D] = []
 var _bust: Node3D
 var _plates: Node3D
 var _wet: Node3D
@@ -72,6 +72,14 @@ func _sawmill() -> void:
 	b.house(Vector3(20, 4.6, 12), Vector3.ZERO, {"wall": "planks", "front": [{"x": 0.0, "y": 0.0, "w": 3.2, "h": 3.2, "kind": "board"}]})
 	b.finish()
 	_mill.append(b.lamp(Vector3(0, 3.6, 8.2), Color("#ffb060"), 3.2, 17.0))
+	# Acesa por dentro: janelas que brilham sozinhas e se leem de longe.
+	var inside := Node3D.new()
+	add_child(inside)
+	var glow := Builder.new(inside, b.root.transform)
+	for x: float in [-7.4, -4.4, 4.4, 7.4]:
+		glow.box(Vector3(1.5, 1.1, 0.06), Vector3(x, 2.6, 6.12), "glow:#d98f3f", false)
+	glow.finish()
+	_mill.append(inside)
 	_mill.append(b.lamp(Vector3(6.0, 2.2, 6.9), Color("#ffb060"), 1.6, 9.0))
 
 

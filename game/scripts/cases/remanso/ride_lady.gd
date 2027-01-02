@@ -13,6 +13,8 @@ const Dash := preload("res://scripts/car/car_dash.gd")
 ## Quadril em cada banco: atrás (inclinada entre os dois), volante e carona.
 const HIPS := {-1: Vector3(0.0, 0.66, 0.62), 0: Vector3(-0.37, 0.64, 0.1), 1: Vector3(0.37, 0.64, 0.1)}
 const TALL := 1.66
+## Para onde ela vira o rosto, em graus: positivo é a esquerda do carro.
+const GAZE := {-1: 14.0, 0: -48.0, 1: 74.0}
 
 var _curve: Node3D
 var _bride: Node3D
@@ -59,8 +61,15 @@ func _standing(asset: String) -> Node3D:
 	var holder := Node3D.new()
 	add_child(holder)
 	var body := HeroModel.load_model("characters/" + asset)
-	if body != null and HeroModel.fit(body, PI / 2.0, Vector3.AXIS_Y, TALL, Vector3.ZERO):
+	if body != null and HeroModel.fit(body, 0.0, Vector3.AXIS_Y, TALL, Vector3.ZERO):
 		holder.add_child(body)
+		for piece: Node in body.find_children("*", "MeshInstance3D", true, false):
+			var skin := (piece as MeshInstance3D).get_active_material(0) as BaseMaterial3D
+			if skin != null:
+				# O farol estoura o branco; mais escura, sobra o desenho do vestido.
+				skin = skin.duplicate()
+				skin.albedo_color = Color(0.36, 0.38, 0.41)
+				(piece as MeshInstance3D).material_override = skin
 	holder.hide()
 	return holder
 
@@ -69,7 +78,7 @@ func _seat(where: int) -> Node3D:
 	var holder := Node3D.new()
 	_car.shell.add_child(holder)
 	var body := HeroModel.load_model("characters/remanso_mulher")
-	if body == null or not HeroModel.fit(body, PI / 2.0, Vector3.AXIS_Y, TALL, Vector3.ZERO):
+	if body == null or not HeroModel.fit(body, 0.0, Vector3.AXIS_Y, TALL, Vector3.ZERO):
 		return holder
 	holder.add_child(body)
 	var found := body.find_children("*", "Skeleton3D", true, false)
@@ -84,16 +93,36 @@ func _seat(where: int) -> Node3D:
 		Seated.aim(_car.shell, bones, prefix + "Leg", prefix + "Foot", Vector3(0, -0.9, -0.42))
 		Seated.aim(_car.shell, bones, prefix + "Arm", prefix + "ForeArm", Vector3(side * 0.16, -0.9, -0.3))
 		Seated.aim(_car.shell, bones, prefix + "ForeArm", prefix + "Hand", Vector3(-side * 0.25, -0.12, -1.0))
+	for part: Array in [["Spine2", 0.25], ["Neck", 0.35], ["Head", 0.4]]:
+		_turn(bones, Seated.bone(bones, part[0]), deg_to_rad(GAZE[where] * part[1]))
 	# A saia segue as pernas: seis tiras em volta do quadril.
 	for strip in range(1, 7):
 		Seated.aim(_car.shell, bones, "Skirt%d_1" % strip, "Skirt%d_2" % strip, Vector3(0, -0.12, -1.0))
 		Seated.aim(_car.shell, bones, "Skirt%d_2" % strip, "Skirt%d_3" % strip, Vector3(0, -0.75, -0.65))
+	# Só o rosto e as mãos pegam a luz da cabine; o corpo fica na sombra.
+	var shade := ShaderMaterial.new()
+	shade.shader = preload("res://shaders/ride_shade.gdshader")
+	shade.set_shader_parameter("top", HIPS[where].y + 0.47)
+	for piece: Node in body.find_children("*", "MeshInstance3D", true, false):
+		(piece as MeshInstance3D).material_overlay = shade
 	var hips := Seated.bone(bones, "Hips")
 	if hips >= 0:
 		holder.position = HIPS[where] - Seated.relative(bones, holder) * bones.get_bone_global_pose(hips).origin
+	for piece: Node in body.find_children("*", "MeshInstance3D", true, false):
+		shade.set_shader_parameter("car_from_mesh", Projection(Seated.relative(piece as Node3D, _car.shell)))
 	_heads[where] = [bones, Seated.bone(bones, "Head")]
 	holder.hide()
 	return holder
+
+
+## Gira um osso em torno do eixo de pé do carro.
+func _turn(bones: Skeleton3D, bone: int, angle: float) -> void:
+	if bone < 0:
+		return
+	var up := (Seated.relative(bones, _car.shell).basis.inverse() * Vector3.UP).normalized()
+	var now := bones.get_bone_global_pose(bone).basis.orthonormalized()
+	var above := bones.get_bone_global_pose(bones.get_bone_parent(bone)).basis.orthonormalized()
+	bones.set_bone_pose_rotation(bone, (above.inverse() * Basis(up, angle) * now).get_rotation_quaternion())
 
 
 func face() -> Vector3:

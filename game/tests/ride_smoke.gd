@@ -1,5 +1,8 @@
 ## A prova da estrada do C5, sem tela.
 ##   solo:  godot4 --headless --fixed-fps 60 --path game --script res://tests/ride_smoke.gd
+##     -- --ritmo     quatro voltas com um motorista que responde em 2,5 s, e o que acontece quando
+##     -- --desvio    quanto tempo se pode largar o volante em cada ponto, com e sem o puxão
+##     -- --comandos  mouse, teclado e controle de verdade, pela tela da prova
 ##   dupla: ... --script res://tests/ride_smoke.gd -- --host [--dirige=convidado]
 ##          e, em outro processo, as mesmas opções com --guest no lugar de --host
 ##          --parte=carona | motorista | viagem | rio faz só um pedaço (cerca de 1 min cada)
@@ -31,6 +34,12 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if "--host" in args or "--guest" in args:
 		await _duo("--host" in args, "--dirige=convidado" in args)
+	elif "--ritmo" in args:
+		await _rhythm()
+	elif "--desvio" in args:
+		await _drift()
+	elif "--comandos" in args:
+		await _controls()
 	else:
 		await _solo()
 
@@ -488,3 +497,163 @@ func _guest(ride: Node3D, P: Dictionary) -> void:
 
 func multiplayer_gone() -> bool:
 	return root.multiplayer.get_peers().is_empty()
+
+
+# --- Medidas ------------------------------------------------------------------------------
+
+func _alone() -> void:
+	world = RideWorld.new()
+	world.name = "OpenWorld"
+	root.add_child(world)
+	world.setup(PackedInt32Array([1]))
+	world.test_input = {}
+	for i in range(40):
+		await step()
+	world.seat_all([1, 0] as Array[int])
+
+
+## Quatro voltas como alguém jogaria: responde em 2,5 s, recusa quase sempre, dá partida, vai
+## a pé até o carro e, na última, aceita.
+func _rhythm() -> void:
+	await _alone()
+	var ride := world.ride
+	var P: Dictionary = ride.Phase
+	var clock := 0.0
+	var spent := {}
+	var was := -1
+	var open := 0.0
+	var hold := 0.0
+	ride.force_look = 0.12
+	driving = true
+	while clock < 560.0 and ride.phase != P.GATE:
+		await step()
+		clock += 1.0 / 60.0
+		var phase: int = ride.phase
+		if phase != was:
+			print("  %3.0f s  volta %d  %s" % [clock, ride.lap, P.keys()[phase]])
+			was = phase
+			hold = 0.0
+		spent[phase] = spent.get(phase, 0.0) + 1.0 / 60.0
+		open = open + 1.0 / 60.0 if not ride.question.is_empty() else 0.0
+		if open > 2.5:
+			if randf() < 0.25:
+				hot()
+			else:
+				cold()
+			open = 0.0
+		hold += 1.0 / 60.0
+		if phase == P.STALL and absf(world.car.speed) < 0.8 and hold > 6.0:
+			ride.ask("crank")
+		elif phase == P.THROWN and ride._flights == 0 and hold > 16.0:
+			# O tempo de andar até lá, e a porta.
+			world.put_person(1, world.car.global_transform * Vector3(-1.5, 0.2, 0.3), 0.0)
+			await step()
+			ride.ask("key")
+			world.ask("sit", 0)
+		elif phase == P.DRAG and hold > 6.0:
+			ride.ask("retake")
+		elif phase == P.IDLE and ride.lap >= 2 and ride.on_curve and ride._rides >= 2 and world.car.global_position.distance_to(Ground.pose(Ground.mark(Ground.CURVE)).origin) < 30.0:
+			pace = 3.0 if world.car.global_position.distance_to(Ground.pose(Ground.mark(Ground.CURVE)).origin) > 11.0 else 0.0
+			if absf(world.car.speed) < 0.9:
+				ride.ask("accept")
+				pace = 8.6
+	for phase: int in spent:
+		print("  %s: %.0f s, %.0f%%" % [P.keys()[phase], spent[phase], spent[phase] / clock * 100.0])
+	check("chega ao portão em %.0f s, %d caronas" % [clock, ride._rides], ride.phase == P.GATE)
+	finish()
+
+
+## Solta o volante onde está e conta até a roda sair da pista.
+func _drift() -> void:
+	await _alone()
+	var ride := world.ride
+	driving = true
+	for given: float in [0.0, 0.3, 0.6, 0.9]:
+		var times: Array[float] = []
+		for k in range(14):
+			ride.phase = ride.Phase.IDLE
+			ride._pass_cool = 999.0
+			world.put_car(Ground.pose(k * Ground.length / 14.0 + 12.0).translated(Vector3(0, 0.15, 0)))
+			driving = true
+			for i in range(200):
+				await step()
+			driving = false
+			ride.phase = ride.Phase.TALK
+			ride.target = 1
+			var time := 0.0
+			world.test_input = {"throttle": 0.35, "steer": (world.test_input as Dictionary).get("steer", 0.0)}
+			while time < 8.0 and Ground.along(world.car.global_position).y < 4.2:
+				ride.given = given
+				ride._wait = 9.0
+				ride.refusals = 0
+				await step()
+				time += 1.0 / 60.0
+			times.append(time)
+		times.sort()
+		print("  cedeu %.0f%%: o pior ponto dá %.1f s, o do meio %.1f s" % [given * 100.0, times[0], times[7]])
+		if given == 0.0:
+			check("sem o puxão, dá tempo de ler uma resposta curta no ponto médio", times[7] > 1.4)
+	finish()
+
+
+func _controls() -> void:
+	var Launcher: GDScript = load("res://scripts/cases/remanso/ride_launcher.gd")
+	var launcher: Node = Launcher.new()
+	root.add_child(launcher)
+	if launcher.world == null:
+		launcher.begin(PackedInt32Array([1]))
+	world = launcher.world
+	var ride := world.ride
+	for i in range(40):
+		await step()
+	world.seat_all([1, 0] as Array[int])
+	world.car.lights_on = true
+	var throttle := InputEventJoypadMotion.new()
+	throttle.axis = JOY_AXIS_TRIGGER_RIGHT
+	throttle.axis_value = 1.0
+	Input.parse_input_event(throttle)
+	for i in range(120):
+		await step()
+	check("gatilho do controle acelera: %.1f m/s" % world.car.speed, world.car.speed > 3.0)
+	ride._rides = 0
+	ride._warn()
+	ride.force_look = 0.0
+	for entry: Array in [["botão esquerdo", InputEventMouseButton.new(), true], ["botão direito", InputEventMouseButton.new(), false], ["tecla 1", InputEventKey.new(), true], ["LB", InputEventJoypadButton.new(), true], ["RB", InputEventJoypadButton.new(), false]]:
+		ride.refusals = 0
+		ride.given = 0.5
+		world.put_car(Ground.pose(300.0).translated(Vector3(0, 0.15, 0)))
+		await until(func() -> bool: return not ride.question.is_empty(), 20.0)
+		var event: InputEvent = entry[1]
+		if event is InputEventMouseButton:
+			event.button_index = MOUSE_BUTTON_LEFT if entry[2] else MOUSE_BUTTON_RIGHT
+		elif event is InputEventKey:
+			event.physical_keycode = KEY_1
+		else:
+			event.button_index = JOY_BUTTON_LEFT_SHOULDER if entry[2] else JOY_BUTTON_RIGHT_SHOULDER
+		event.pressed = true
+		var hot_left: bool = ride.question.get("hot_left", false)
+		var before: float = ride.given
+		Input.parse_input_event(event)
+		await step()
+		await step()
+		check("%s responde" % entry[0], ride.question.is_empty() and (ride.given > before) == (hot_left == entry[2]))
+	world.put_car(Ground.pose(300.0).translated(Vector3(0, 0.15, 0)))
+	var glass := InputEventJoypadButton.new()
+	glass.button_index = JOY_BUTTON_DPAD_LEFT
+	glass.pressed = true
+	Input.parse_input_event(glass)
+	await step()
+	await step()
+	check("direcional abre o vidro", ride.window)
+	throttle = throttle.duplicate()
+	throttle.axis_value = 0.0
+	Input.parse_input_event(throttle)
+	ride._enter(ride.Phase.STALL)
+	await until(func() -> bool: return absf(world.car.speed) < 1.0, 20.0)
+	var hand := InputEventKey.new()
+	hand.physical_keycode = KEY_E
+	hand.pressed = true
+	Input.parse_input_event(hand)
+	check("segurar E dá a partida", await until(func() -> bool: return ride.phase == ride.Phase.TALK, 4.0))
+	check("a tecla aparece na tela", launcher.ui.prompt != null)
+	finish()

@@ -27,9 +27,9 @@ func setup(peers: PackedInt32Array, start := Ground.PLACE) -> bool:
 	return true
 
 
-## Na entrada da cidade, já de frente para o circuito.
+## Entre a ponte e o casarão, de frente para a curva: uns 35 s até a primeira carona.
 func _begin_here() -> void:
-	var at := Ground.pose(Ground.mark(Ground.TOWN) + 8.0)
+	var at := Ground.pose(Ground.mark(Ground.BRIDGE) + 150.0)
 	terrain.collide_around([at.origin] as Array[Vector3], true)
 	if DisplayServer.get_name() != "headless":
 		forest.look_from(at.origin, true)

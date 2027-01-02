@@ -1,5 +1,5 @@
 ## Capturas da prova da estrada do C5, em OpenGL Compatibility:
-##   xvfb-run -a -s "-screen 0 1280x720x24" godot4 --path game --rendering-method gl_compatibility --script res://tools/estrada_capture.gd -- PASTA
+##   xvfb-run -a -s "-screen 0 1280x720x24" godot4 --path game --fixed-fps 60 --rendering-method gl_compatibility --script res://tools/estrada_capture.gd -- PASTA [nomes…]
 extends SceneTree
 
 const RideWorld := preload("res://scripts/cases/remanso/ride_world.gd")
@@ -12,8 +12,9 @@ var folder := ""
 
 func _initialize() -> void:
 	await process_frame
+	RenderingServer.render_loop_enabled = false
 	folder = OS.get_cmdline_user_args()[0]
-	root.size = Vector2i(1280, 720)
+	root.size = Vector2i(960, 540)
 	var cycle := DayCycle.new()
 	root.add_child(cycle)
 	cycle.hour = 22.0
@@ -43,6 +44,15 @@ func _initialize() -> void:
 	world.seats._look = Vector2(-0.5, -0.06)
 	world.seats._idle = -999.0
 	await shot("2_carona")
+	world.seats._look = Vector2(-1.2, -0.12)
+	await shot("2b_ao_lado")
+	world.seats._look = Vector2(-0.5, -0.06)
+	ride.seat = -1
+	ride._show()
+	world.seats._look = Vector2(-1.9, -0.1)
+	await shot("2c_atras")
+	ride.seat = 1
+	ride._show()
 	ride.given = 0.85
 	world.seats._look = Vector2(0.0, -0.05)
 	await shot("3_cedendo", 0.85)
@@ -69,6 +79,7 @@ func _initialize() -> void:
 	await _place(Ground.BRIDGE, -26.0)
 	await shot("6_ponte")
 	await _place(Ground.MILL, -38.0)
+	print("volta ", world.blocks._lap, " luz ", world.blocks._mill[0].visible, " ", world.blocks._mill[0].global_position, " carro ", world.car.global_position)
 	await shot("7_serraria")
 	await _place(Ground.GATE, -14.0)
 	ride.phase = P.GATE
@@ -82,7 +93,12 @@ func _initialize() -> void:
 
 
 func _place(mark: Vector2, metres: float) -> void:
+	# Nos passos da física: fora deles o corpo volta para onde estava.
+	for i in range(3):
+		await physics_frame
 	world.put_car(Ground.pose(Ground.mark(mark) + metres).translated(Vector3(0, 0.12, 0)))
+	for i in range(3):
+		await physics_frame
 	world.forest.look_from(world.car.global_position, true)
 	world.undergrowth.look_from(world.car.global_position, true)
 	world.seats._look = Vector2(0, -0.05)
@@ -90,11 +106,18 @@ func _place(mark: Vector2, metres: float) -> void:
 
 
 func shot(name: String, given := 0.0) -> void:
-	for i in range(26):
+	var wanted := OS.get_cmdline_user_args().slice(1)
+	if not wanted.is_empty() and not name in wanted:
+		return
+	# Só os últimos quadros são desenhados; precisa de --fixed-fps 60.
+	RenderingServer.render_loop_enabled = false
+	for i in range(40):
+		if i == 37:
+			RenderingServer.render_loop_enabled = true
 		world.ride.given = given
 		world.ride._open_for = 0.0
-		world.ride._clock = 0.5
+		world.ride._clock = 0.1
 		await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(folder.path_join(name + ".png"))
-	print(name, " desenhos ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " triangulos ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	print(name, " ", world.car.global_position.snapped(Vector3.ONE), " desenhos ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " triangulos ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))

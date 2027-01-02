@@ -92,6 +92,7 @@ func ask(question: Dictionary) -> void:
 		return
 	_token = token
 	if token == 0:
+		_line_left = minf(_line_left, 1.6)
 		return
 	_gesture.text = question.gesture
 	_line.text = "“%s”" % question.line

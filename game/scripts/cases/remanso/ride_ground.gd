@@ -99,13 +99,11 @@ static func _flatten() -> void:
 			var far := foot.distance_to(p)
 			if far < 26.0 and (not near.has(cell) or far < near[cell].x):
 				near[cell] = Vector2(far, lerpf(path[i].y, path[i + 1].y, a.distance_to(foot) / maxf(0.01, a.distance_to(b)))))
-	# Em volta, mata: dentro do círculo de hoje o chão está limpo.
+	# Uma faixa de mata acompanha a pista; o resto fica limpo, que de noite não se vê.
 	for z in range(-210, 211, 2):
 		for x in range(-210, 211, 2):
 			var cell := roundi((CENTER.y + z + World.HALF) / World.STEP) * World.SIDE + roundi((CENTER.x + x + World.HALF) / World.STEP)
-			var at := Vector2(x, -z)
-			var town := at.distance_to(Vector2(20, 20)) < 62.0
-			World.ground[cell * 4 + 3] = 0 if town or at.distance_to(HOUSE) < 24.0 or at.distance_to(MILL) < 22.0 else maxi(World.ground[cell * 4 + 3], 150 if World.ground[cell * 4] > 60 else 0)
+			World.ground[cell * 4 + 3] = 0
 	for cell: int in near:
 		var far: float = near[cell].x
 		World.heights[cell] = lerpf(near[cell].y, World.heights[cell], smoothstep(5.5, 17.0, far))
@@ -113,8 +111,9 @@ static func _flatten() -> void:
 			World.ground[cell * 4] = int(far * 10.0)
 			World.ground[cell * 4 + 1] = 128
 			World.ground[cell * 4 + 2] = 0
-		if far < 8.0:
-			World.ground[cell * 4 + 3] = 0
+		var at := Vector2(float(cell % World.SIDE) * World.STEP - World.HALF - CENTER.x, CENTER.y - (float(cell / World.SIDE) * World.STEP - World.HALF))
+		if far > 8.0 and at.distance_to(Vector2(20, 20)) > 62.0 and at.distance_to(HOUSE) > 24.0 and at.distance_to(MILL) > 22.0:
+			World.ground[cell * 4 + 3] = 120
 
 
 ## O braço de água parada, ligado ao rio.
