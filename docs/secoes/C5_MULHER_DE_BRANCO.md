@@ -1,12 +1,345 @@
-# C5 — A Mulher de Branco (Remanso Fundo)
+# C5 — Me Leva para Casa (Remanso Fundo)
 
-Situação: **em perguntas.** O Alex autorizou em 01/01/2027 só perguntas, roteiro, planta e falas; nenhum código do jogo.
-Parte de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md) e complementa o
-[plano mestre](../PLANO_MUNDO_ABERTO.md). *(proposta)* marca o que não foi decidido por ele.
+Situação: **roteiro e planta à espera da aprovação do Alex.** Ele autorizou em 01/01/2027 só perguntas, roteiro, planta e
+falas; nenhum código do jogo. *(proposta)* marca o que esta sessão escreveu para ligar as decisões; os nomes novos, idades e
+tempos são todos proposta, e os tempos se calibram jogando. Complementa o [plano mestre](../PLANO_MUNDO_ABERTO.md) e substitui a
+história de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md).
 
 **Este arquivo entrega a história inteira.**
 
-## Já decidido antes desta seção
+## 1. A verdade
+
+Helena Duarte costurava para meia Remanso Fundo e casou com Augusto Vidal, dono da serraria que empregava a outra metade. Ele
+batia nela. Ela deu queixa, e o delegado Queiroz escreveu "briga de casal". O Dr. Sales assinou um laudo de histeria com a data
+da véspera da consulta. Com esse papel, Augusto ia levar as duas filhas embora de vez.
+
+**Há 20 anos**, na noite antes da viagem, com ele fora da cidade, Helena mandou a empregada não vir no dia seguinte e afogou as
+meninas na banheira. Depois vestiu o vestido de noiva, saiu pela estrada e entrou no rio. O corpo dela nunca foi achado.
+
+Augusto voltou de manhã. Para não perder nome nem serraria, mandou enterrar as meninas à noite, sob duas pedras sem nome atrás
+da capela, e mandou o pedreiro Genésio murar o quarto de costura, onde elas dormiam. A cidade passou a dizer que a família se
+mudou. Ninguém mais pronunciou os nomes.
+
+**Helena não sabe o que fez.** Sabe que as filhas a esperam e que não consegue chegar. Enquanto Augusto dirigia por ali, ela só
+parava o carro dele. **Há quatro anos** ele não aguentou mais: fingiu a própria morte, ganhou um busto e se escondeu num quarto
+da serraria, atrás de sal. Ela ficou sem quem procurar, e passou a parar qualquer um. Morreram três. O esconderijo dele é pago por
+quem passa.
+
+**Há duas noites** Valter, um vendedor, parou para ela. Levou-a até o portão do casarão. Diante da casa, ela deixou de ser quem
+era, e o rio o levou. O carro ficou seco, na porta.
+
+**Agora** há pegadas molhadas em volta da serraria. Ela achou Augusto, e o sal está no fim. Ele pega o rádio, diz ser o zelador e
+chama gente que saiba prendê-la.
+
+**A regra:** ela só entra em carro que anda, e mata quem se deixa levar.
+
+**O cuidado.** O jogo conta o que fizeram com Helena e conta o que ela fez, e não usa uma coisa para desculpar a outra. As meninas
+aparecem por um desenho, um laço, uma altura riscada na porta; nunca em cena, nunca em som, nunca em susto.
+
+## 2. Por que não é nenhum dos outros
+
+| Fazenda | Mina | Hospital | Porto Amaro | Remanso Fundo |
+|---|---|---|---|---|
+| Ele quer entrar | Ele tem fome | Ele quer brincar | Ele quer que vocês errem | **Ela quer carona** |
+| Fecham-se portas | Olha-se para cima | Para-se | Comparam-se rostos | **Não se olha para ela, e dirige-se** |
+| Defender | Armar | Jogar | Separados, reconhecer-se | **Juntos no carro, com ela entre os dois** |
+| Ninguém abriu a porta | O culpado foge | A culpada ama o monstro | A cidade o usou | **Quem os chamou é o culpado que se esconde, e ela também é culpada** |
+
+**Os dois problemas do jogo antigo.** O dia é medir uma casa, examinar carros, seguir um rastro e refazer uma viagem ao volante;
+há quatro papéis curtos. E ela não surge ao lado do jogador a toda hora: fica na curva, à vista, e cada carona é uma cena
+inteira, seguida de silêncio.
+
+**O que o afasta de *Supernatural*:** o morto que chama, a cidade cúmplice, o quarto que falta, os nomes proibidos, e um
+fim em que a dupla a faz lembrar, em vez de ela ser levada pelos filhos.
+
+## 3. Quem é quem
+
+| Pessoa | Hoje | Versão que conta | O que calou | O que quebra a mentira |
+|---|---|---|---|---|
+| **Zefa**, 67 | Ex-empregada; senta no degrau da capela | "Eu já não trabalhava lá" | Recebeu o bilhete e estranhou. Não voltou | O bilhete, na letra de Helena |
+| **Queiroz**, 70 | Delegado aposentado; guarda os carros | "Dormiram ao volante" | Arquivou a queixa, e a guarda no bolso | Banco molhado em carro seco; a pasta vazia |
+| **Dr. Sales**, 74 | Médico; ainda atende | "Era uma mulher doente" | O laudo com data anterior; o óbito de Augusto sem ver o corpo | As datas do livro de consultas |
+| **Odete**, 52 | Dona do armazém; a cidade a culpa | "Ele me prometeu o litoral" | Nada sobre o crime: não sabia que havia meninas | As cartas; ela ainda espera resposta |
+| **Genésio**, 60 | Pedreiro; leva comida à serraria | "É para os gatos" | Murou o quarto; enterrou o caixão com tábuas; sabe que Augusto vive | O prato para um; a conta do serviço |
+| **Marina**, 28 | Professora; amiga da filha mais velha | "Ela não se despediu de mim" | Nunca acreditou na mudança; tinha medo de perguntar | O desenho que guardou |
+
+**Ausentes:** Augusto Vidal (65), que se apresenta como **seu Américo**, zelador; Valter (39), o motorista.
+Humor inicial: Odete e Marina abertas; Zefa e Dr. Sales desconfiados; Queiroz e Genésio fechados.
+
+**A primeira rachadura é de graça:** quem disser que o zelador da serraria os chamou ouve que a serraria não tem zelador.
+
+**As meninas,** de 8 e 5 anos, são "as meninas" na boca de todos.
+
+## 4. O dia (25 a 35 min)
+
+A ordem é livre; esta é a que o lugar sugere.
+
+| Onde | O que se faz | Ferramenta ou atividade | Min |
+|---|---|---|---|
+| Portão do casarão | O carro de Valter: seco, chave na ignição, retrovisor virado para o carona, banco do lado molhado. O portão nunca foi aberto | Exame, **gravador** | 3 |
+| Do portão ao rio | Marcas molhadas que não secam, de pé descalço e de sapato; só o sapato vai ficando mais curto de passo | Rastro | 3 a 4 |
+| Remanso | O corpo de Valter: água do rio nos pulmões, sem luta, o rosto em paz | Exame | 2 a 3 |
+| Cidade | Seis moradores; o busto de Augusto, com a frase dele | Conversa | 6 a 8 |
+| Pátio da delegacia | Três carros apreendidos, um por morto: banco, rádio, retrovisor, câmbio, o que levavam | **O carro dos mortos,** **EMF** | 3 a 4 |
+| Casarão | Quatro janelas por fora, três por dentro. Contar passos, encostar o **termômetro** na parede | **A casa medida** | 5 a 6 |
+| Escola e consultório | Os nomes raspados do livro de chamada; uma altura riscada na porta; o livro de consultas | Juntar pedaços, **câmera** | 3 |
+| Serraria | Máquinas paradas, cama morna, sal na soleira, pegadas em volta | Exploração, **termômetro** | 2 a 3 |
+| Estrada | Dirigir o trajeto de Valter, das marcas de freio na curva até o portão | **Refazer a última viagem** | 3 |
+
+**Papéis, quatro e curtos:** a queixa arquivada, o laudo, o bilhete de Helena a Zefa, o recibo de cartório de Augusto.
+
+**O carro dos mortos.** Três homens, três carros, o mesmo desenho: espelho virado para ela, janela fechada, rádio desligado,
+chave ligada. Um quarto caso é o que ensina: um caminhão que Queiroz devolveu ao dono, com a janela aberta e o rádio alto. Esse
+chegou em casa. De dia aprende-se, sem ninguém dizer, o que salva à noite.
+
+**A casa medida.** Nada indica a parede falsa. De fora se contam as janelas; de dentro falta uma. O corredor tem 17 passos, e as
+duas salas dos fundos somam 12. A parede é mais fria, e o rodapé é de outra madeira. Pode-se marcar a giz a parede que se
+escolher, certa ou errada.
+
+**A última viagem.** Três paradas: a borracha na curva, onde ele freou; o acostamento onde o motor ficou ligado uns minutos,
+com a marca de um anel no volante; e o portão. É o mesmo circuito da noite, à luz do dia.
+
+**Os nomes.** Nunca estão inteiros. Metade das letras está no livro de chamada da escola, raspado; a outra, numa etiqueta
+bordada, num verso de foto ou no desenho de Marina, conforme o sorteio.
+
+**Susto:** no máximo um, e metade dos dias não tem nenhum: o cinto do banco vazio afivelado e o assento molhado; a mancha
+branca no retrovisor; o vulto na janela que não existe por dentro.
+
+**Se a dupla emperra** por uns 6 min, seu Américo cita pelo rádio um lugar não visitado. É verdade, e sempre longe da serraria:
+depois de desmascarado, quem ajuda é Marina, pelo rádio da escola.
+
+## 5. O quadro
+
+Cada pergunta tem ao menos dois caminhos, de lugares e métodos diferentes, só com EMF, câmera, gravador e termômetro. Em
+**negrito**, as certas.
+
+| Pergunta | Respostas | Provas que sustentam a certa |
+|---|---|---|
+| O que é? | **O fantasma de Helena**; uma mulher viva; uma lenda que encobre assaltos | EMF nos bancos dos quatro carros; foto da curva vazia com a noiva nela; marcas que não secam |
+| Fraqueza | **O nome das meninas**; sal; fogo; o vestido | Na fita do portão ela conta "as duas" e a voz falha onde viria o nome; Zefa já a fez parar, a pé, chamando as meninas; o sal da serraria está pisado |
+| Covil | **Ponte, roda d'água ou barco virado**; casarão | Linha de bordado presa; EMF que cresce até a água; água mais fria que o resto do rio |
+| Quem matou as meninas? | **Helena**; Augusto; Odete; ninguém, mudaram-se | O bilhete na letra dela; o recibo que põe Augusto a 200 km naquela noite; as duas pedras sem nome |
+| Como? | **Na banheira, em casa**; no rio; no poço | Quatro marcas de pé de banheira no ladrilho; a conta de Genésio, que tirou a banheira e murou o quarto; Zefa: pediram água quente antes de ela sair |
+| Por quê? | **Ele ia levá-las de manhã**; "histeria"; por causa de Odete | Três passagens no nome dele; a queixa; as datas do laudo, que derrubam a doença |
+| Quem é a voz do rádio? *(extra)* | **Augusto Vidal**; Genésio; Queiroz; um zelador | Caixão com tábuas, visto pela fresta na foto e mudo no EMF; cama morna e comida fresca; a frase dele: "Com jeito, tudo se ajeita" |
+
+### Pistas falsas
+
+- **Augusto matou as meninas.** Batia, mentia e fingiu morrer. Mas naquela noite assinava papéis em outra cidade. Ele é culpado de
+  muita coisa, e não disso.
+- **O quarto de cima.** Arrumado demais, com brinquedos novos e cama sem uso: foi montado para quem viesse perguntar.
+- **Odete.** A cidade precisa que seja ela. As cartas mostram que ele lhe disse que não tinha filhos.
+
+## 6. O que varia a cada campanha
+
+O par de nomes (um entre três); o ponto da água onde está o corpo de Helena; onde ficam o laço da mais velha, a boneca da mais
+nova e o segundo pedaço de cada nome; que carro tem qual sinal; os sobrenomes de quem morreu, só em papéis.
+
+## 7. A noite (20 a 25 min)
+
+A ficha da B4 continua: 6 a 9 aparições, silêncio depois de susto forte, tudo com causa. Cada carona conta como uma aparição.
+
+### A estrada que volta
+
+O circuito tem uns 950 m, quase 2 min por volta. Liga a cidade, a ponte, a serraria e o casarão, e qualquer saída devolve à curva. **A
+pé, a estrada não chega:** a névoa devolve à cidade quem tenta ir andando. Por isso se dirige, umas cinco ou seis vezes na noite.
+
+Cada volta muda uma coisa, e só uma: a placa que diz REMANSO FUNDO dos dois lados; o busto à beira da pista, de costas; a
+serraria acesa; a ponte molhada; o carro de Valter, que não está mais no portão; a própria curva, sem ninguém.
+
+### A carona
+
+1. **Ela está na curva,** parada no limite do farol. Passar por ela não a deixa para trás.
+2. **O aviso.** O vidro embaça do lado dela, o cinto estala, o ar cheira a rio. Uns 2 s depois ela está dentro.
+3. **Ela conversa.** Diz que quer você, às claras, com a voz perto do ouvido e a mão sobre a sua no câmbio. Sempre vestida, nada
+   explícito.
+4. **Você cede** quando olha para ela e quando responde com calor. A estrada fica âmbar e macia, o motor some, a borda do
+   olhar fecha.
+5. **Você volta** quando olha para a estrada, abre a janela, liga o rádio ou responde com frieza. O silêncio também é resposta, e a
+   irrita.
+6. **Ela vai embora** depois de três recusas, de um nome dito ou de o carro parar com a chave fora.
+
+Cada pergunta tem duas falas e o silêncio. Nenhuma é "a certa": importa quantas vezes se cede. Dito um nome, ela se cala no
+meio da frase e some; não responde, e nunca fala das filhas dentro do carro.
+
+### A troca de lugar
+
+Em dupla, uma ou duas vezes por noite *(proposta)*. Uma piscada dos faróis, e quem está no banco é ela.
+
+- **Sumiu o carona:** o motorista está sozinho com ela até voltar para buscá-lo.
+- **Sumiu o motorista:** é ela quem dirige. O carona tem uns 6 s para puxar o freio de mão e mais alguns para assumir o volante.
+- **Quem sumiu** acorda a pé, na estrada, sem ferimento. Ouve o motor ao longe, acende a lanterna, e ela não o ataca. Fica a menos de
+  uma volta; a separação dura de 1 a 2 min.
+
+### O solo
+
+O banco vazio é dela. A conversa é mais longa, e ela repara nisso: pergunta quem devia estar ali. Na troca, quem acorda na
+estrada é você, e o Maverick está parado 60 m adiante, de faróis acesos, com ela no volante, esperando. Aproximar-se por trás, pela
+porta do motorista, e tirar a chave; ou dizer um nome.
+
+### Os três atos
+
+| Ato | O que a dupla faz | O que ela faz | No carro | Passa quando |
+|---|---|---|---|---|
+| **1. Assombra** (6 a 8 min) | Busca sal e marreta; procura o covil e os objetos das meninas. Seu Américo manda pôr sal na curva | Pede carona, some, volta. Não fere | O volante puxa para o lado do rio | Alguém pega o dedal dela no covil, ou entra na serraria |
+| **2. Persegue** (7 a 9 min) | Ouve no rádio Augusto morrer; acha-o afogado num quarto seco. Junta o que falta | Mais afogada a cada vez. Fere, troca de lugar; no máximo uma captura | O motor morre: um dá partida, o outro a mantém longe | Alguém para na curva e **aceita levá-la** |
+| **3. Confronta** (5 a 8 min) | A viagem, o portão, a casa, a parede, a escolha | Toma o carro pelo caminho mais longo, uns 70 s; depois persegue a pé | O carro é dela até o portão | Libertar ou prender |
+
+**Augusto.** Morre no começo do 2º ato, sempre. Até lá ele mente pelo rádio: diz que ela está longe quando está perto. Nas últimas
+palavras, pede que não a tragam para casa. Ela não se acalma: perguntou pelas
+meninas, e ele repetiu a mentira da cidade, que se mudaram.
+
+### Cair no rio
+
+Ceder tudo leva o carro para a água, e conta como captura de quem dirige. O outro é jogado na margem. O Maverick volta ao
+acostamento, amassado, como em qualquer queda no rio.
+
+### Defesa
+
+| Recurso | O que faz | Limite |
+|---|---|---|
+| Um nome | Ela para por uns 6 s, ou some do carro | Cada nome, uma vez por ato. Nome errado: ela investe |
+| Sal | Fecha uma porta por uns 12 s | Porções contadas. O círculo do fim tem reserva própria |
+| Farol alto | Mostra a afogada por baixo da noiva; quem a vê assim não cede | Só com ela na frente do carro |
+| Ferro, espingarda | Afastam por segundos | Nunca dentro do carro |
+
+### O que o dia muda
+
+| Descoberta | Efeito à noite |
+|---|---|
+| Nomes certos | Podem ser ditos desde o começo. Sem isso, acham-se no covil ou atrás da parede |
+| Augusto desmascarado | As mentiras do rádio chegam com chiado diferente, e Genésio entrega marreta e chave: a parede cai em 3 golpes, não em 8 |
+| Covil certo | O dedal é pego antes do primeiro encontro, e a primeira aparição vem com aviso mais longo. Sem isso, três lugares no escuro |
+| Parede marcada certa | Vai-se direto. Marcada errada, perde-se o tempo dos golpes |
+| Odete | Duas porções de sal a mais |
+| Queiroz | Acende o holofote do pátio: uma luz para se orientar da estrada |
+| Dr. Sales | Deixa o consultório aberto, com um curativo |
+| Marina | Avisa pelo rádio quando vê branco na curva |
+| Zefa | Ensina que ela para quando ouve um nome, e entrega a boneca, se estiver com ela |
+
+**Nada depende do arsenal:** sal, marreta, dedal, laço e boneca estão no lugar. Sem o laço e a boneca, há um de cada atrás da
+parede: a escolha nunca se fecha, só fica mais longa e perigosa.
+
+### Captura: a estrada dela
+
+O preso acorda ao volante de outro carro, na estrada de 20 anos atrás, de noite clara. Ela vai ao lado, calada, olhando para a
+frente. A água sobe no assoalho. Nas três bifurcações todas as placas dizem REMANSO FUNDO, 2 KM, menos uma, que diz 3: sai quem
+toma o caminho em que a distância aumenta. Errar sobe a água.
+
+O corpo fica num dos quatro carros dos mortos, de motor ligado e faróis apagados. O parceiro segue o som e segura a porta por
+3 s. **No solo,** dura de 20 a 30 s, com uma bifurcação e uma pista do caso na placa; acorda-se ferido, num carro do pátio, sem um
+item, e o Maverick ficou onde parou. Prazos e limites são os da B4.
+
+**Recuo:** só na vaga da cidade, motor desligado e chave fora. Ela vem até o vidro, e não entra.
+
+## 8. Me leva para casa
+
+Tempos *(proposta)*.
+
+| Passo | Dupla | Solo |
+|---|---|---|
+| 1. Parar na curva e abrir a porta para ela | Quem aceita está ao volante; ela senta ao lado, e o outro vai no banco de trás | Igual, sozinho |
+| 2. A viagem | Ela dirige sem tocar no volante. Não se luta: aguenta-se | Igual |
+| 3. O portão | "Elas já jantaram?" O rosto muda, o vidro racha, as portas destravam | Igual |
+| 4. A casa | Ela entra pela primeira vez em 20 anos. Jardim, sala, corredor: sal nas portas, um nome guardado | Ela é um pouco mais lenta |
+| 5. A parede | 8 golpes ou 3; um bate, o outro segura | 5 ou 2 |
+| 6. A escolha | Quem agir primeiro decide pelos dois | — |
+
+**Libertar.** No quarto, pôr nas mãos dela o laço, a boneca e o dedal, um de cada vez, 2 s cada, dizendo o nome. Entre um e outro
+ela recua, nega e investe. No terceiro, para. Olha as próprias mãos. **"Fui eu."** Não há perdão dito por ninguém. Ela se senta no
+chão, ao lado das duas camas, e a água escorre para fora do vestido até não sobrar quem o vista.
+
+**Prender.** Com a parede ainda de pé, atraí-la ao corredor e fechar o círculo de sal: 4 s. Ela encosta a testa na parede, a um palmo
+do quarto, e continua pedindo que a levem para casa. Escuta-se do lado de fora.
+
+As duas camas estão vazias e feitas. O quarto tem brinquedos, um vestido pela metade na máquina e a altura das duas na porta.
+
+## 9. Falhas, derrota e volta
+
+| Quando | O que se perde | O que fica |
+|---|---|---|
+| 1ª falha | **Queiroz,** que saiu para "resolver isso de uma vez". Afogado no carro seco | No bolso, a queixa, dobrada há 20 anos |
+| 2ª falha | **Marina,** que foi à curva dizer o nome da amiga. Ela parou, e só havia um nome | O caderno dela, com um dos nomes inteiro e o desenho do quarto de costura |
+| 3ª falha | A cidade: os carros em fila na estrada, motores ligados, portas do carona abertas | No rádio, a voz dela, gentil, pede carona. X no mapa |
+
+**Augusto morre na primeira noite,** mesmo que ela se perca. De manhã a cidade carrega o corpo do homem que já enterrou, e cada um
+olha o busto. O rádio fica mudo, Genésio conta tudo, e nas noites seguintes ela começa já no jeito do 2º ato, com um ato curto de
+assombro *(proposta)*. Noite em que se recuou antes do 2º ato: ele continua vivo.
+
+**A volta:** cidade sem carros, fila enferrujando na estrada. Zefa, que nunca aprendeu a dirigir, chama do rádio da escola e diz a
+verdade. Novo sorteio.
+
+**Piso por noite** *(proposta)*: três porções de sal, mais a do círculo; a marreta; laço, boneca e dedal onde foram deixados.
+
+## 10. Finais
+
+Imagem comum: sol âmbar, o Maverick passa devagar pela curva. **Ninguém.** Se foi presa, pegadas molhadas saem da mata e
+terminam no meio da pista.
+
+| "Quem" no quadro | Libertada | Presa |
+|---|---|---|
+| **Helena** | Zefa e Marina dizem os dois nomes diante das pedras. O busto vai para dentro do rio | Os nomes são ditos, e o busto amanhece coberto por um pano. Genésio refaz a parede |
+| **Augusto** | A cidade aceita depressa. Ninguém pergunta do laudo nem da queixa | Igual, e o busto é vendido a peso |
+| **Odete** | Ela fecha o armazém e vai embora a pé pela estrada | Igual. Ninguém oferece carona |
+| **Ninguém** | A família se mudou. Alguém limpa o busto | Igual |
+
+Se Marina morreu, só Zefa diz os nomes, e um deles ela erra e corrige *(proposta)*.
+
+*(proposta)* Ao passar de novo: duas pedras com nome e flores; ou a parede rebocada, e uma luz acesa que ninguém acendeu.
+
+**Item: a fita de cabelo,** amarrada no retrovisor. Uma vez por noite, em qualquer caso, encharca segundos antes de a criatura chegar
+perto do carro. Não ocupa a mochila. Se Helena foi presa, às vezes pinga à toa.
+
+## 11. O chamado *(falas: proposta)*
+
+Voz educada, cansada, de quem pede favor.
+
+| Vez | Fala | Bilhete no mapa |
+|---|---|---|
+| 1ª | "Boa noite. Desculpem incomodar. É o Américo, zelador da serraria de Remanso Fundo." "Um moço sumiu na estrada, e o carro ficou seco. Tem uma mulher que anda por lá, coitada." "Eu só queria que ela descansasse." | Remanso Fundo. Motorista sumido, carro seco |
+| 2ª | "É o Américo. Pela Encruzilhada Sul, para o lado do rio. Passou a ponte, está perto." | Encruzilhada Sul, depois da ponte |
+| 3ª em diante | "Tem uma bomba de gasolina antes da entrada. Se ela pedir carona, sejam gentis. E não parem." | Bomba na entrada. Não parar |
+
+O chamado não cita outro caso, porque a ordem é sorteada.
+
+## 12. Planta *(à espera de aprovação)*
+
+![Planta de Remanso Fundo](C5_planta.jpg)
+
+- **Escala:** tudo a pé em 20 s na rua da cidade. Prédios de 9 a 13 m de frente, nas medidas que Porto Amaro teve no fim, e não no começo.
+- **Cidade:** dez prédios na rua e em volta, cinco abertos; mais o casarão e a serraria, abertos. São sete de doze.
+- **Circuito:** a volta inteira tem 944 m. A curva fica a 115 m do portão, mas ela escolhe o outro lado: 829 m, pouco mais de 1 min.
+- **Casarão:** 13 x 12 m, dois andares. O quarto murado fica no meio dos fundos, e a perseguição vai da porta até ele.
+- **Trilha** da cidade ao casarão, 26 s a pé, só de dia: à noite a névoa a fecha.
+- **O terreno de hoje não tem** o circuito, a ponte de dentro nem o remanso. O chão é plano, a uns 4 m, e sobe ao sul.
+- Os tempos são calculados, a 31 km/h de carro e 4,1 m/s a pé; ninguém dirigiu ainda.
+- `tools/remanso_planta.py` refaz o desenho e as distâncias a partir do relevo, do rio e das estradas reais.
+
+## 13. O que o caso pede às bases *(nada enviado)*
+
+| Base | Pedido |
+|---|---|
+| B1 | Circuito de estrada com entrada da cidade e portão; um braço de água parada a oeste do rio, com ponte; área do caso maior que o círculo de 145 m, sem começar só de passar na estrada vizinha; força externa no volante, motor que morre, carro conduzido pelo anfitrião por até 80 s, tirar alguém do banco e pô-lo na estrada; farol alto; banco de trás |
+| B2 | Névoa que devolve à curva, de carro, e à cidade, a pé; recuo só na vaga; chamado e dicas de Américo e, depois, de Marina; Augusto morto guardado entre noites; aviso de quem caiu da rede fora do carro |
+| B3 | Respostas de diálogo enquanto se dirige; marca de giz numa parede escolhida; letras de nome juntadas de duas provas; dizer um nome como ação; fita no retrovisor fora da mochila |
+| B4 | Carona como encontro dentro do carro; o "ceder" por olhar e por resposta; duas formas de Helena com troca; perseguição que atravessa a casa; cativeiro ao volante; os seis movimentos próprios |
+| C6, C7 | Nenhum nome daqui repete os dos outros seis casos, salvo Sales, que é sobrenome de Irene no Caso 7 antigo |
+
+## 14. Riscos
+
+- **Repetir a estrada.** Cinco ou seis voltas iguais cansam. A mudança por volta e a troca de lugar existem para isso; é o
+  primeiro ponto a provar nos blocos.
+- **Ler e dirigir.** Escolher respostas ao volante pode ser demais, sobretudo no controle. Testar com fala curta e duas teclas.
+- **Rede.** Hoje quem dirige simula o carro e o anfitrião valida. Ela mexer no volante e tomar o carro muda quem manda nele por
+  alguns segundos: provar cedo, com o convidado dirigindo.
+- **Quem age primeiro decide** (escolha do Alex): um parceiro distraído pode fechar o círculo. A tecla de prender precisa ser
+  segurada até o fim.
+- **Assunto.** Violência doméstica e morte de crianças. As falas passam pelo Alex inteiras; o desejo e as meninas nunca ficam na
+  mesma cena.
+- **Sem aviso próprio** (escolha do Alex): vale só o aviso geral da abertura do jogo.
+- **Desempenho** do casarão contínuo e da estrada de noite: a medir.
+
+## 15. Já decidido antes desta seção
 
 - A caçada termina em perseguição e escolha. Ela é vingativa; a vingança esconde a negação sobre as filhas, e persegue
   quem cede à sedução. Seis movimentos próprios (B4).
@@ -16,7 +349,7 @@ Parte de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md) e com
 - O Maverick só amassa por fora: dano nenhum muda a direção (B1).
 - Lugar: círculo de 145 m na baixada, com bomba de gasolina na entrada, rio e ponte ao lado.
 
-## Conflitos levados ao Alex
+## 16. Conflitos levados ao Alex
 
 | Conflito | Entre | Resposta |
 |---|---|---|
@@ -25,7 +358,7 @@ Parte de [CASO_5_MULHER_DE_BRANCO.md](../casos/CASO_5_MULHER_DE_BRANCO.md) e com
 | O carro é o refúgio do recuo, e ela senta nele | B2 x caso antigo | Recuo só na vaga da cidade, motor desligado |
 | À noite, a névoa devolve quem sai do local; o caso antigo usa uma estrada longa | Plano mestre x caso antigo | A estrada que volta: a névoa vira parte do caso |
 
-## Registro das respostas
+## 17. Registro das respostas
 
 ### Rodada 1: o que fica
 
